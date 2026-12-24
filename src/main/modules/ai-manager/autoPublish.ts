@@ -712,6 +712,12 @@ export async function publishBlock(clip: GuardClipInput, uid: string, tasks: Cre
 let running = false
 
 export const autoPublish = {
+  /** 排好时间、到点会自己发的任务（发布页标「已排期」用）；自动发布的号被去掉的不算 */
+  async queuedTaskIds(settings: AutoPublishSettings): Promise<string[]> {
+    const { posts } = await store.read()
+    return posts.flatMap((post) => (post.status === 'scheduled' && post.taskId && post.scheduleAt && settings.accounts.some((item) => item.uid === post.uid) ? [post.taskId] : []))
+  },
+
   async view(): Promise<AutoPublishView> {
     const db = await store.read()
     const { rates } = await rateByKind(await deps.records()).catch(() => ({ rates: new Map<PublishKind, AutoPublishRate>() }))

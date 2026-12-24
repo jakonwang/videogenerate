@@ -130,7 +130,7 @@ const roiText = (value: number) => (value ? value.toFixed(2) : '—')
 .aim-products__spark { width: 80px; height: 28px; stroke: color-mix(in srgb, var(--km-chart-1) 65%, var(--km-muted)); }
 .aim-products__plan { min-width: 160px; font-size: 13px; line-height: 1.5; color: var(--km-body); }
 .aim-products__plan.is-proposal { color: var(--km-text); }
-.aim-products__none { padding: 28px 12px; text-align: center; color: var(--theme-text-muted); }
+.aim-products__none { padding: 28px 12px; text-align: center; color: var(--km-muted); }
 .aim-products__clear { align-self: flex-start; margin-top: 10px; font-size: 12px; }
 .aim-products__empty { margin: 0; font-size: 13px; line-height: 1.6; }
 @media (max-width: 760px) { .aim-products__quads { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

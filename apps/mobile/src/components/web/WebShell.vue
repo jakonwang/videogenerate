@@ -157,6 +157,9 @@ onBeforeUnmount(() => document.body.classList.remove('is-web-shell'))
 .web-shell { display: flex; flex-direction: column; height: 100vh; background: var(--theme-shell); }
 .web-shell__body { flex: 1; min-height: 0; }
 .web-workspace { min-height: 100%; }
+/* 带底部操作条的页面：内容少时也撑满，操作条贴着窗口底边 */
+.web-workspace:has(.km-actionbar) { display: flex; flex-direction: column; }
+.web-workspace:has(.km-actionbar) > :deep(*) { flex: 1 0 auto; }
 /* AI 修图自己分栏滚动，占满工作区 */
 .web-workspace:has(> .garment) { height: 100%; padding: 0; }
 

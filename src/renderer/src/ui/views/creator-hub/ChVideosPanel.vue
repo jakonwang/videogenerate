@@ -150,32 +150,33 @@ function openVideo(video: VideoRow) {
       <div class="vg-stat"><span class="vg-stat__icon"><Package :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.sampleVideos') }}</span><span class="vg-stat__value">{{ formatCount(summary.sampleVideos) }}<small>{{ formatMoney(summary.sampleMoney.value, summary.sampleMoney.currency) }}</small></span></div></div>
     </div>
 
-    <div class="vg-toolbar">
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.videos.search')" />
+    <div class="km-filterrow">
+      <div class="km-filter" role="group" data-testid="creator-hub-spark-filter">
+        <button type="button" class="km-filter__item" :class="{ 'is-on': sparkView === 'all' }" @click="sparkView = 'all'">{{ t('creatorHub.spark.all') }}</button>
+        <button type="button" class="km-filter__item" :class="{ 'is-on': sparkView === 'worth', 'is-zero': !sparkCounts.worth }" :title="t('creatorHub.spark.worthRule')" @click="sparkView = 'worth'">{{ t('creatorHub.spark.worth') }}<b>{{ sparkCounts.worth }}</b></button>
+        <button type="button" class="km-filter__item pending" :class="{ 'is-on': sparkView === 'requested', 'is-zero': !sparkCounts.requested }" @click="sparkView = 'requested'">{{ t('creatorHub.spark.requested') }}<b>{{ sparkCounts.requested }}</b></button>
+        <button type="button" class="km-filter__item done" :class="{ 'is-on': sparkView === 'got', 'is-zero': !sparkCounts.got }" @click="sparkView = 'got'">{{ t('creatorHub.spark.got') }}<b>{{ sparkCounts.got }}</b></button>
       </div>
-      <select v-model="sortKey" class="vg-select" :aria-label="t('creatorHub.videos.sortBy')">
-        <option value="gmv">{{ t('creatorHub.videos.sortGmv') }}</option>
-        <option value="orders">{{ t('creatorHub.videos.sortOrders') }}</option>
-        <option value="views">{{ t('creatorHub.videos.sortViews') }}</option>
-        <option value="gpm">{{ t('creatorHub.videos.sortGpm') }}</option>
-        <option value="finishRate">{{ t('creatorHub.videos.sortFinish') }}</option>
-        <option value="commission">{{ t('creatorHub.videos.sortCommission') }}</option>
-        <option value="postedAt">{{ t('creatorHub.videos.sortPosted') }}</option>
-      </select>
-      <label class="vg-switch" :class="{ 'is-on': filters.onlySample }" @click.prevent="filters.onlySample = !filters.onlySample"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySample') }}</label>
-      <label class="vg-switch" :class="{ 'is-on': filters.onlySales }" @click.prevent="filters.onlySales = !filters.onlySales"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySales') }}</label>
-      <div class="vg-seg vg-seg--sm" role="group" data-testid="creator-hub-spark-filter">
-        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'all' }" @click="sparkView = 'all'">{{ t('creatorHub.spark.all') }}</button>
-        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'worth' }" :title="t('creatorHub.spark.worthRule')" @click="sparkView = 'worth'">{{ t('creatorHub.spark.worth') }}<span class="vg-count">{{ sparkCounts.worth }}</span></button>
-        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'requested' }" @click="sparkView = 'requested'">{{ t('creatorHub.spark.requested') }}<span class="vg-count">{{ sparkCounts.requested }}</span></button>
-        <button class="vg-seg__btn" :class="{ 'is-active': sparkView === 'got' }" @click="sparkView = 'got'">{{ t('creatorHub.spark.got') }}<span class="vg-count">{{ sparkCounts.got }}</span></button>
+      <div class="km-filterrow__right">
+        <label class="vg-switch" :class="{ 'is-on': filters.onlySample }" @click.prevent="filters.onlySample = !filters.onlySample"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySample') }}</label>
+        <label class="vg-switch" :class="{ 'is-on': filters.onlySales }" @click.prevent="filters.onlySales = !filters.onlySales"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySales') }}</label>
+        <select v-model="sortKey" class="vg-select" :aria-label="t('creatorHub.videos.sortBy')">
+          <option value="gmv">{{ t('creatorHub.videos.sortGmv') }}</option>
+          <option value="orders">{{ t('creatorHub.videos.sortOrders') }}</option>
+          <option value="views">{{ t('creatorHub.videos.sortViews') }}</option>
+          <option value="gpm">{{ t('creatorHub.videos.sortGpm') }}</option>
+          <option value="finishRate">{{ t('creatorHub.videos.sortFinish') }}</option>
+          <option value="commission">{{ t('creatorHub.videos.sortCommission') }}</option>
+          <option value="postedAt">{{ t('creatorHub.videos.sortPosted') }}</option>
+        </select>
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.videos.search')" />
+        </div>
       </div>
-      <span class="vg-toolbar__spacer" />
-      <span v-if="sparkView === 'worth'" class="vg-muted" style="display: inline-flex; align-items: center; gap: 4px"><Info :size="13" />{{ t('creatorHub.spark.worthRule') }}</span>
-      <span v-else-if="summary.window" class="vg-muted">{{ t('creatorHub.overview.window', { start: formatDate(summary.window.start), end: formatDate(summary.window.end - 1) }) }}</span>
     </div>
+    <p v-if="sparkView === 'worth'" class="vg-muted ch-small">{{ t('creatorHub.spark.worthRule') }}</p>
+    <p v-else-if="summary.window" class="vg-muted ch-small">{{ t('creatorHub.overview.window', { start: formatDate(summary.window.start), end: formatDate(summary.window.end - 1) }) }}</p>
 
     <section class="vg-card vg-card--flush">
       <div v-if="!videos.length && loading" class="cf-loading"><RefreshCw :size="16" class="vg-spin" />{{ t('creatorHub.common.loading') }}</div>
@@ -186,7 +187,7 @@ function openVideo(video: VideoRow) {
       </div>
       <template v-else>
         <div class="ch-table-scroll">
-          <table class="vg-table vg-table--compact">
+          <table class="vg-table vg-table--compact cs-sticky">
             <thead>
               <tr>
                 <th style="width: 34px" />
@@ -244,7 +245,7 @@ function openVideo(video: VideoRow) {
                   <span v-else class="vg-muted">{{ t('creatorHub.spark.none') }}</span>
                 </td>
                 <td class="ch-nowrap">
-                  <button v-if="sparks.get(video.id)?.status === 'got'" class="vg-btn vg-btn--sm vg-btn--primary" :title="t('creatorHub.spark.goTip')" @click="copyCode(sparks.get(video.id)!, true)"><Zap :size="13" />{{ t('creatorHub.spark.go') }}</button>
+                  <button v-if="sparks.get(video.id)?.status === 'got'" class="vg-btn vg-btn--sm" :title="t('creatorHub.spark.goTip')" @click="copyCode(sparks.get(video.id)!, true)"><Zap :size="13" />{{ t('creatorHub.spark.go') }}</button>
                   <button v-else-if="sparks.get(video.id)?.status === 'requested'" class="vg-btn vg-btn--sm" :disabled="!video.creatorId" @click="requestSpark([video])">{{ t('creatorHub.spark.nudge') }}</button>
                   <button v-else class="vg-btn vg-btn--sm" :disabled="!video.creatorId" data-testid="creator-hub-spark-request" @click="requestSpark([video])"><KeyRound :size="13" />{{ t('creatorHub.spark.request') }}</button>
                   <button v-if="sparks.get(video.id)?.status !== 'got'" class="vg-icon-btn" :title="t('creatorHub.spark.paste')" @click="pasteCode(video)"><ClipboardPaste :size="14" /></button>

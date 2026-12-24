@@ -79,7 +79,7 @@ watch(() => props.shopKey, () => { setting.value = null; void loadLink() }, { im
 </template>
 
 <style scoped>
-.ad-link { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--km-line); }
+.ad-link { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-top: 1px solid var(--km-line); }
 .ad-link__label { font-size: 12px; font-weight: 600; color: var(--km-muted); }
 .ad-link__text { margin: 0; font-size: 13px; color: var(--km-body); }
 .ad-link__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -45,7 +45,7 @@ async function main() {
 
     const localeSelect = page.locator('[data-testid="app-locale-select"]')
     await localeSelect.selectOption('zh-CN')
-    await assertText(page, '[data-testid="product-image-materials-title"]', '\u5546\u54c1\u56fe\u7247\u7d20\u6750')
+    await assertText(page, '[data-testid="product-image-materials-title"] h1', '\u62c6\u56fe\u6362\u666f')
     await page.locator('[data-testid="product-image-materials-local-videos"]').waitFor()
     await page.locator('[data-testid="product-image-materials-queue"]').waitFor()
 
@@ -75,7 +75,7 @@ async function main() {
     })
     assert.equal(videoUsage, 'used')
 
-    await page.locator('.pm-tab').filter({ hasText: '\u56fe\u751f\u56fe' }).click()
+    await page.locator('[data-testid="pm-tab-swap"]').click()
     const emptyPreview = await page.locator('[data-testid="product-image-materials-source-preview"]').boundingBox()
     assert.ok(emptyPreview && emptyPreview.height > 0)
     await page.locator('[data-testid="product-image-materials-local-image"]').waitFor()
@@ -85,19 +85,19 @@ async function main() {
     assert.equal(await page.locator('[data-testid="asset-picker-select-qa-video"]').count(), 0)
     await page.locator('[data-testid="asset-picker-select-qa-image"]').click()
     await page.locator('[data-testid="asset-picker-confirm"]').click()
-    await page.locator('.pm-source-img').getByText('qa-image.png').waitFor()
-    await page.locator('[data-testid="product-image-materials-source-preview"] img').waitFor()
+    await page.locator('[data-testid="product-image-materials-source-grid"] [title$="qa-image.png"]').waitFor()
+    await page.locator('[data-testid="product-image-materials-source-grid"] img').waitFor()
     await page.locator('[data-testid="product-image-materials-clear-image"]').click()
-    await page.locator('[data-testid="product-image-materials-source-preview"] img').waitFor({ state: 'hidden' })
+    await page.locator('[data-testid="product-image-materials-source-grid"] img').waitFor({ state: 'hidden' })
     await page.locator('[data-testid="product-image-materials-library-image"]').click()
     await page.locator('[data-testid="asset-picker-select-qa-image"]').click()
     await page.locator('[data-testid="asset-picker-confirm"]').click()
-    await page.locator('[data-testid="product-image-materials-source-preview"] img').waitFor()
+    await page.locator('[data-testid="product-image-materials-source-grid"] img').waitFor()
 
     await localeSelect.selectOption('en-US')
-    await assertText(page, '[data-testid="product-image-materials-title"]', 'Product Image Materials')
+    await assertText(page, '[data-testid="product-image-materials-title"] h1', 'Frames & Scenes')
     await localeSelect.selectOption('vi-VN')
-    await assertText(page, '[data-testid="product-image-materials-title"]', 'Tu lieu hinh anh san pham')
+    await assertText(page, '[data-testid="product-image-materials-title"] h1', 'Tach anh doi canh')
     await localeSelect.selectOption('zh-CN')
     await page.screenshot({ path: screenshotPath, type: 'png' })
 
@@ -106,7 +106,7 @@ async function main() {
       scrollWidth: document.documentElement.scrollWidth,
     }))
     assert.ok(viewport.scrollWidth <= viewport.width)
-    console.log(JSON.stringify({ screenshotPath, pickerScreenshotPath, emptySourceScreenshotPath, columns, videoUsage }))
+    console.log(JSON.stringify({ screenshotPath, pickerScreenshotPath, emptySourceScreenshotPath, videoUsage }))
   } finally {
     if (app) await app.close().catch(() => {})
     await rm(runtimeRoot, { recursive: true, force: true })

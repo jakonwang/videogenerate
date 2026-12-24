@@ -67,8 +67,8 @@ function formatTime(value: number) {
       <div class="cloud-credits__balance">
         <span class="vg-muted">{{ t('cloud.membership.creditsBalance') }}</span>
         <strong class="vg-num" data-testid="cloud-credits-balance">{{ data.unlimited ? '∞' : data.balance }}</strong>
-        <span v-if="data.unlimited" class="vg-pill vg-pill--accent">{{ t('cloud.membership.creditsUnlimited') }}</span>
-        <span v-else-if="!membershipActive" class="vg-pill vg-pill--amber">{{ t('cloud.membership.creditsNeedMembership') }}</span>
+        <span v-if="data.unlimited" class="km-tag success">{{ t('cloud.membership.creditsUnlimited') }}</span>
+        <span v-else-if="!membershipActive" class="km-tag warning">{{ t('cloud.membership.creditsNeedMembership') }}</span>
       </div>
 
       <div v-if="!data.unlimited" class="vg-list">
@@ -86,7 +86,7 @@ function formatTime(value: number) {
       </div>
 
       <div class="cloud-credits__ledger-title">{{ t('cloud.membership.ledgerTitle') }}</div>
-      <table v-if="ledger.length" class="vg-table">
+      <table v-if="ledger.length" class="vg-table vg-table--compact">
         <tbody>
           <tr v-for="entry in ledger" :key="entry.id">
             <td>{{ t(`cloud.membership.ledgerKind.${entry.kind}`) }}<span v-if="entry.note" class="vg-secondary cloud-credits__note"> · {{ entry.note }}</span></td>
@@ -105,11 +105,12 @@ function formatTime(value: number) {
 .cloud-credits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .cloud-credits .vg-card__title { flex-wrap: wrap; white-space: normal; min-width: 0; }
 .cloud-credits .vg-list__item { flex-wrap: wrap; }
+.cloud-credits .vg-list__title { display: flex; align-items: center; gap: 8px; }
 .cloud-credits .vg-table td { white-space: normal; overflow-wrap: anywhere; }
 .cloud-credits__balance { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
 .cloud-credits__balance strong { font-size: 28px; line-height: 1; }
 .cloud-credits__count { font-size: 12px; white-space: nowrap; }
 .cloud-credits__ledger-title { font-weight: 600; font-size: 13px; }
 .cloud-credits__note { font-size: 12px; }
-.cloud-credits__plus { color: var(--theme-success, #16a34a); font-weight: 600; }
+.cloud-credits__plus { color: var(--km-success); font-weight: 600; }
 </style>

@@ -167,33 +167,33 @@ const setLimit = (tool: AiManagerToolKey, value: string) => save({ limits: { [to
 .aim-set { display: flex; flex-direction: column; gap: 14px; }
 .aim-set__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
 .aim-set__card { display: flex; flex-direction: column; padding: 12px 16px; }
-.aim-set__card h3, .aim-set__adv summary { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--theme-text); }
+.aim-set__card h3, .aim-set__adv summary { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--km-text); }
 .aim-set__card h3 svg, .aim-set__adv summary > svg:first-child { color: var(--km-brand-text); }
-.aim-set__area { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); }
-.aim-set__icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--vg-accent) 22%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 14%, var(--theme-panel)); color: var(--km-brand-text); }
-.aim-set__area strong { display: block; font-size: 13px; color: var(--theme-text); }
-.aim-set__area small, .aim-set__row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
+.aim-set__area { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--km-line); }
+.aim-set__icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid color-mix(in srgb, var(--km-brand) 22%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--km-brand) 14%, var(--km-panel)); color: var(--km-brand-text); }
+.aim-set__area strong { display: block; font-size: 13px; color: var(--km-text); }
+.aim-set__area small, .aim-set__row small { display: block; font-size: 12px; color: var(--km-muted); }
 .aim-set__later { margin: 10px 0 2px; font-size: 12px; }
-.aim-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text); }
+.aim-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--km-line); font-size: 13px; color: var(--km-text); }
 .aim-set__row:last-child, .aim-set__area:last-of-type { border-bottom: 0; }
 .aim-set__adv { padding: 0; }
 .aim-set__adv summary { margin: 0; padding: 12px 16px; list-style: none; cursor: pointer; }
 .aim-set__adv summary::-webkit-details-marker { display: none; }
 .aim-set__adv summary small { font-weight: 400; font-size: 12px; }
-.aim-set__chev { margin-left: auto; color: var(--theme-text-muted); transition: transform .15s; }
+.aim-set__chev { margin-left: auto; color: var(--km-muted); transition: transform .15s; }
 .aim-set__adv[open] .aim-set__chev { transform: rotate(180deg); }
-.aim-set__table { overflow-x: auto; border-top: 1px solid var(--theme-border); }
+.aim-set__table { overflow-x: auto; border-top: 1px solid var(--km-border); }
 .aim-set__table table { min-width: 860px; }
 .aim-set__table td { vertical-align: middle; font-size: 13px; }
-.aim-set__table td b { display: block; color: var(--theme-text); }
-.aim-set__table td small { display: block; font-size: 12px; color: var(--theme-text-muted); }
+.aim-set__table td b { display: block; color: var(--km-text); }
+.aim-set__table td small { display: block; font-size: 12px; color: var(--km-muted); }
 .aim-set__markets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 0 0; font-size: 12px; }
 .aim-set__pair { display: inline-flex; gap: 6px; }
-.aim-set__paused div { color: var(--vg-amber, #f59e0b); }
+.aim-set__paused div { color: var(--km-warning); }
 .aim-set__row .vg-link { font-size: 12px; }
 .aim-set__limit { display: inline-flex; align-items: center; gap: 6px; }
 .aim-set__limit .vg-input { width: 64px; }
-.aim-set__guard { max-width: 280px; color: var(--theme-text-secondary); }
+.aim-set__guard { max-width: 280px; color: var(--km-body); }
 .aim-set__limits-note { margin: 0; padding: 10px 16px 0; font-size: 12px; }
 .aim-set__never { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 16px 14px; font-size: 12px; }
 @media (max-width: 1000px) { .aim-set__grid { grid-template-columns: minmax(0, 1fr); } }

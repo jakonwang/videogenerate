@@ -65,6 +65,11 @@ export function registerTiktokCreativeStudioIpc(ipcMain: IpcMain, getWindow: () 
   ipcMain.handle('plugin:tiktokPublisher:trendingMusic', async (_e, connection: string) => await creatokPublisherService.trendingMusic(connection))
   ipcMain.handle('plugin:tiktokPublisher:music', async (_e, query: string, connection?: string) => await creatokPublisherService.music(query, connection))
   ipcMain.handle('plugin:tiktokPublisher:listTasks', async () => await creatokPublisherService.listTasks())
+  ipcMain.handle('plugin:tiktokPublisher:autoQueue', async () => {
+    const [{ aiManager }, { autoPublish }] = await Promise.all([import('../modules/ai-manager/service'), import('../modules/ai-manager/autoPublish')])
+    const settings = await aiManager.settings()
+    return settings.enabled && settings.areas.publish && settings.autoPublish.mode !== 'off' ? await autoPublish.queuedTaskIds(settings.autoPublish) : []
+  })
   ipcMain.handle('plugin:tiktokPublisher:removeTask', async (_e, id: string) => await creatokPublisherService.removeTask(id))
   ipcMain.handle('plugin:tiktokPublisher:updateTask', async (_e, id: string, patch) => await creatokPublisherService.updateTask(id, patch))
   ipcMain.handle('plugin:tiktokPublisher:createDrafts', async (_e, payload) => await creatokPublisherService.createDrafts(payload))

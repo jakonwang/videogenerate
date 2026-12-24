@@ -71,7 +71,8 @@
   },
   "filter": {
     "all": "Tất cả",
-    "attention": "Cần nhập",
+    "restock": "Cần nhập",
+    "out": "Hết hàng",
     "hot": "Bán chạy / tăng",
     "slow": "Bán chậm",
     "unmapped": "Chưa ghép",

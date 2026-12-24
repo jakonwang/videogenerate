@@ -1,12 +1,12 @@
 <script lang="ts">
 // rules page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
 import { defineComponent } from "vue";
-import { Gavel, CheckCircle2, Clock3, Pencil, ShieldAlert, CircleDollarSign, Gauge, Target, Database, ShieldCheck, BarChart3, Plus, Trash2, Check, ChevronRight, ChevronDown } from "lucide-vue-next";
+import { Gavel, CheckCircle2, Clock3, Pencil, ShieldAlert, CircleDollarSign, Gauge, Target, Database, ShieldCheck, BarChart3, Plus, Trash2, Check, ChevronRight, ChevronDown, X } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
 
 export default defineComponent({
   name: "GmvRulesPage",
-  components: { Gavel, CheckCircle2, Clock3, Pencil, ShieldAlert, CircleDollarSign, Gauge, Target, Database, ShieldCheck, BarChart3, Plus, Trash2, Check, ChevronRight, ChevronDown },
+  components: { Gavel, CheckCircle2, Clock3, Pencil, ShieldAlert, CircleDollarSign, Gauge, Target, Database, ShieldCheck, BarChart3, Plus, Trash2, Check, ChevronRight, ChevronDown, X },
   setup() {
     return useGmvWorkspace();
   },
@@ -60,7 +60,7 @@ export default defineComponent({
       <button class="gmv-button gmv-button--secondary" data-testid="gmv-run-backtest" :disabled="!!busyAction" @click="runBacktest">
         <BarChart3 class="gmv-icon" />{{ t("gmvMaxAdvanced.actions.backtest") }}
       </button>
-      <button class="gmv-button gmv-button--primary" data-testid="gmv-new-rule" @click="openRule()">
+      <button class="gmv-button gmv-button--secondary" data-testid="gmv-new-rule" @click="openRule()">
         <Plus class="gmv-icon" />{{ t("gmvMaxConsole.newRule") }}
       </button>
     </div>

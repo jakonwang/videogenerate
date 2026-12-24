@@ -6,6 +6,8 @@ import { storeToRefs } from 'pinia'
 import { ArrowRight, Box, CornerDownLeft, FileImage, FolderKanban, LayoutGrid, Search, Sparkles, Wand2 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import { AI_RECIPES } from '@/lib/aiRecipes'
+import { featureForPath, useCloudAuthStore } from '@/stores/cloudAuth'
+import { SECTION_GROUPS } from '@/ui/navigation/sectionTabs'
 
 type Entry = {
   id: string
@@ -28,9 +30,13 @@ const projects = ref<Array<{ ref: string; title: string; line: string; route: st
 const assets = ref<Array<{ id: string; name: string; type: string }>>([])
 let assetTimer = 0
 
-const pages = computed(() => [
+const cloudAuth = useCloudAuthStore()
+type Page = { to: string; label: string; section?: string }
+const mainPages = computed<Page[]>(() => [
   { to: '/home', label: t('nav.home') },
+  { to: '/ai-manager', label: t('aiManager.title') },
   { to: '/inbox', label: t('ai.nav.inbox') },
+  { to: '/launch', label: t('ai.nav.launch') },
   { to: '/product-research', label: t('nav.productResearch') },
   { to: '/clone', label: t('nav.clone') },
   { to: '/plugins/tiktok-creative-studio', label: t('ai.nav.creativeStudio') },
@@ -43,9 +49,17 @@ const pages = computed(() => [
   { to: '/asset-library', label: t('nav.assets') },
   { to: '/templates', label: t('nav.templates') },
   { to: '/live-slicer', label: t('nav.liveSlicer') },
+  { to: '/plugins/product-image-materials', label: t('ai.nav.frameScene') },
+  { to: '/garment-studio', label: t('ai.nav.garmentStudio') },
   { to: '/plugins', label: t('ai.nav.tools') },
   { to: '/settings', label: t('nav.settings') },
 ])
+/** 菜单里的页面都能搜到：上面没写的分栏（店铺、达人、销售与库存、GMV MAX、直播……）从菜单配置补齐；后台关掉的不出现 */
+const pages = computed<Page[]>(() => {
+  const known = new Set(mainPages.value.map((page) => page.to))
+  const tabs = SECTION_GROUPS.flatMap((group) => group.tabs.filter((tab) => !known.has(tab.to)).map((tab) => ({ to: tab.to, label: t(tab.labelKey), section: t(group.labelKey) })))
+  return [...mainPages.value, ...tabs].filter((page) => cloudAuth.hasFeature(featureForPath(page.to)))
+})
 
 const lineLabel = (line: string) => t(`ai.line.${line}`)
 
@@ -72,11 +86,11 @@ const entries = computed<Entry[]>(() => {
     }
   }
   for (const page of pages.value) {
-    if (!needle || matches(page.label, needle)) list.push({ id: `page-${page.to}`, group: 'page', title: page.label, run: () => void router.push(page.to) })
+    if (!needle || matches(`${page.label} ${page.section || ''}`, needle)) list.push({ id: `page-${page.to}`, group: 'page', title: page.label, subtitle: page.section, run: () => void router.push(page.to) })
   }
   if (needle) {
     for (const product of products.value.filter((item) => matches(item.name, needle)).slice(0, 6)) {
-      list.push({ id: `product-${product.id}`, group: 'product', title: product.name, subtitle: t('ai.command.productSpace'), run: () => void router.push(`/products/${product.id}`) })
+      list.push({ id: `product-${product.id}`, group: 'product', title: product.name, subtitle: t('ai.command.productSpace'), run: () => void router.push(`/products/${product.id}?tab=space`) })
     }
     for (const project of projects.value.filter((item) => matches(`${item.title} ${item.productName || ''}`, needle)).slice(0, 6)) {
       list.push({ id: `project-${project.ref}`, group: 'project', title: project.title, subtitle: lineLabel(project.line), run: () => void router.push(project.route) })

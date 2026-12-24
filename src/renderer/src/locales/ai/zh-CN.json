@@ -914,7 +914,7 @@
       },
       "video-batch-subtitle": {
         "name": "视频批量字幕",
-        "desc": "自动识别语音，批量生成并烧录字幕"
+        "desc": "给一批视频统一加标题字幕，实时看效果"
       },
       "video-batch-watermark": {
         "name": "视频批量水印",

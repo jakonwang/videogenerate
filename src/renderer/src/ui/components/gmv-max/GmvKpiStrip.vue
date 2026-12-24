@@ -29,14 +29,18 @@ function text(value: number) {
   <div class="gmv-kpistrip" :style="{ '--kpi-count': items.length }">
     <div v-for="kpi in items" :key="kpi.key" class="gmv-kpistrip__item" :data-kpi="kpi.key">
       <i class="gmv-kpistrip__icon" aria-hidden="true"><component :is="ICONS[kpi.key] || Gauge" :size="22" /></i>
-      <span>{{ kpi.label }}</span>
-      <strong :title="kpi.value" :style="{ '--chars': textUnits(kpi.value) }">{{ kpi.value }}</strong>
-      <em v-if="kpi.sub" class="gmv-kpistrip__sub">{{ kpi.sub }}</em>
-      <small v-if="compare && kpi.change !== undefined" :class="['gmv-kpistrip__change', tone(kpi.change, kpi.goodWhenUp)]">
-        <template v-if="kpi.change !== null">{{ text(kpi.change) }} <i>{{ t('gmvV2.compare.vsPrevious') }}</i></template>
-        <i v-else>{{ t('gmvV2.compare.noPrevious') }}</i>
-      </small>
-      <small v-else-if="kpi.hint" class="gmv-kpistrip__hint">{{ kpi.hint }}</small>
+      <div>
+        <span>{{ kpi.label }}</span>
+        <p>
+          <strong :title="kpi.value" :style="{ '--chars': textUnits(kpi.value) }">{{ kpi.value }}</strong>
+          <em v-if="kpi.sub" class="gmv-kpistrip__sub">{{ kpi.sub }}</em>
+          <small v-if="compare && kpi.change !== undefined" :class="['gmv-kpistrip__change', tone(kpi.change, kpi.goodWhenUp)]" :title="t('gmvV2.compare.vsPrevious')">
+            <template v-if="kpi.change !== null">{{ text(kpi.change) }}</template>
+            <i v-else>{{ t('gmvV2.compare.noPrevious') }}</i>
+          </small>
+          <small v-else-if="kpi.hint" class="gmv-kpistrip__hint" :title="kpi.hint">{{ kpi.hint }}</small>
+        </p>
+      </div>
     </div>
   </div>
 </template>

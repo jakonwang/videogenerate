@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarRange } from 'lucide-vue-next'
+import { CalendarRange, ChevronDown } from 'lucide-vue-next'
 
 /**
  * One date-range control for every GMV MAX data page: quick presets ending yesterday (the last complete day),
- * a custom range, and a "compare with the previous period" switch.
+ * a custom range, and a "compare with the previous period" switch. Shown as one button; the choices open below it.
  */
 const props = defineProps<{ startDate: string; endDate: string; compare: boolean }>()
 const emit = defineEmits<{ change: [range: { startDate: string; endDate: string }]; compare: [enabled: boolean] }>()
@@ -33,8 +33,24 @@ watch(() => [props.startDate, props.endDate], ([start, end]) => {
   draftEnd.value = end
 })
 
+const open = ref(false)
+const root = ref<HTMLElement | null>(null)
+const outside = (event: Event) => { if (!root.value?.contains(event.target as Node)) open.value = false }
+const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); open.value = false } }
+const off = () => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', onKey, true) }
+watch(open, (on) => {
+  off()
+  if (on) { document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', onKey, true) }
+})
+onBeforeUnmount(off)
+
+const presetLabel = (days: number) => (days === 1 ? t('gmvV2.range.yesterday') : t('gmvV2.range.lastDays', { days }))
+const slash = (date: string) => date.slice(5).replace('-', '/')
+const rangeLabel = computed(() => (activePreset.value ? presetLabel(activePreset.value) : `${slash(props.startDate)}–${slash(props.endDate)}`))
+
 function pick(days: number) {
   customOpen.value = false
+  open.value = false
   emit('change', presetRange(days))
 }
 function applyCustom() {
@@ -54,76 +70,37 @@ const previousLabel = computed(() => {
 </script>
 
 <template>
-  <div class="gmv-range vg-scope" data-testid="gmv-date-range">
-    <CalendarRange class="gmv-range__icon" aria-hidden="true" />
-    <div class="gmv-range__presets" role="group" :aria-label="t('gmvV2.range.label')">
-      <button
-        v-for="days in PRESETS"
-        :key="days"
-        type="button"
-        :class="{ 'is-active': activePreset === days && !customOpen }"
-        :data-testid="`gmv-range-${days}`"
-        @click="pick(days)"
-      >
-        {{ days === 1 ? t('gmvV2.range.yesterday') : t('gmvV2.range.lastDays', { days }) }}
-      </button>
-      <button type="button" :class="{ 'is-active': customOpen }" data-testid="gmv-range-custom" @click="customOpen = !customOpen">
-        {{ t('gmvV2.range.custom') }}
-      </button>
+  <div ref="root" class="gmv-range" data-testid="gmv-date-range">
+    <button type="button" class="vg-btn gmv-range__trigger" aria-haspopup="dialog" :aria-expanded="open" :title="`${startDate} – ${endDate}`" data-testid="gmv-range-open" @click="open = !open">
+      <CalendarRange :size="15" />{{ rangeLabel }}<template v-if="compare"> · {{ t('gmvV2.range.compare') }}</template><ChevronDown :size="14" />
+    </button>
+    <div v-if="open" class="gmv-range__panel" role="dialog" :aria-label="t('gmvV2.range.label')">
+      <div class="gmv-range__presets" role="group" :aria-label="t('gmvV2.range.label')">
+        <button v-for="days in PRESETS" :key="days" type="button" class="vg-btn vg-btn--sm" :class="{ 'is-active': activePreset === days && !customOpen }" :data-testid="`gmv-range-${days}`" @click="pick(days)">{{ presetLabel(days) }}</button>
+        <button type="button" class="vg-btn vg-btn--sm" :class="{ 'is-active': customOpen }" data-testid="gmv-range-custom" @click="customOpen = !customOpen">{{ t('gmvV2.range.custom') }}</button>
+      </div>
+      <div v-if="customOpen" class="gmv-range__custom">
+        <input v-model="draftStart" class="vg-input vg-input--sm" type="date" :max="draftEnd" :aria-label="t('gmvV2.range.start')" @change="applyCustom" />
+        <span>–</span>
+        <input v-model="draftEnd" class="vg-input vg-input--sm" type="date" :min="draftStart" :aria-label="t('gmvV2.range.end')" @change="applyCustom" />
+      </div>
+      <label class="gmv-range__compare">
+        <input type="checkbox" :checked="compare" data-testid="gmv-range-compare" @change="emit('compare', ($event.target as HTMLInputElement).checked)" />
+        <span>{{ t('gmvV2.range.compare') }}</span>
+        <small v-if="previousLabel">{{ previousLabel }}</small>
+      </label>
     </div>
-    <div v-if="customOpen" class="gmv-range__custom">
-      <input v-model="draftStart" type="date" :max="draftEnd" :aria-label="t('gmvV2.range.start')" @change="applyCustom" />
-      <span>–</span>
-      <input v-model="draftEnd" type="date" :min="draftStart" :aria-label="t('gmvV2.range.end')" @change="applyCustom" />
-    </div>
-    <label class="gmv-range__compare" :title="previousLabel">
-      <input type="checkbox" :checked="compare" data-testid="gmv-range-compare" @change="emit('compare', ($event.target as HTMLInputElement).checked)" />
-      <span>{{ t('gmvV2.range.compare') }}</span>
-      <small v-if="compare && previousLabel">{{ previousLabel }}</small>
-    </label>
   </div>
 </template>
 
 <style scoped>
-.gmv-range { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
-.gmv-range__icon { width: 16px; height: 16px; color: var(--theme-text-muted); flex-shrink: 0; }
-.gmv-range__presets { display: inline-flex; padding: 2px; border: 1px solid var(--theme-border); border-radius: 8px; }
-.gmv-range__custom { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text-muted); }
-.gmv-range__compare { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text-secondary); font-size: 13px; cursor: pointer; white-space: nowrap; }
-.gmv-range__compare input { width: 14px; height: 14px; accent-color: var(--theme-accent); }
-.gmv-range__compare small { color: var(--theme-text-muted); font-size: 12px; }
-</style>
-
-<style>
-html[data-app-theme] body #app .gmv-range .gmv-range__presets button {
-  height: 28px !important;
-  min-height: 28px !important;
-  padding: 0 10px !important;
-  border: 0 !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--theme-text-muted) !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  white-space: nowrap;
-  cursor: pointer;
-}
-html[data-app-theme] body #app .gmv-range .gmv-range__presets button:hover { color: var(--theme-text) !important; }
-html[data-app-theme] body #app .gmv-range .gmv-range__presets button.is-active {
-  background: var(--km-selected) !important;
-  color: var(--km-brand-text) !important;
-  font-weight: 600 !important;
-}
-html[data-app-theme] body #app .gmv-range .gmv-range__custom input {
-  height: 30px !important;
-  min-height: 30px !important;
-  padding: 0 8px !important;
-  border: 1px solid var(--theme-border) !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  color: var(--theme-text) !important;
-  font-size: 13px !important;
-  color-scheme: inherit;
-}
+.gmv-range { position: relative; display: inline-flex; }
+.gmv-range__trigger { padding: 0 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gmv-range__panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--km-z-dropdown); display: flex; flex-direction: column; gap: 12px; width: max-content; padding: 14px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-raised); box-shadow: var(--km-shadow); }
+.gmv-range__presets { display: flex; gap: 6px; }
+.gmv-range__custom { display: flex; align-items: center; gap: 8px; color: var(--km-muted); }
+.gmv-range__custom .vg-input { flex: 1; min-width: 0; }
+.gmv-range__compare { display: inline-flex; align-items: center; gap: 8px; color: var(--km-body); font-size: 13px; cursor: pointer; }
+.gmv-range__compare input { width: 15px; height: 15px; accent-color: var(--km-brand); }
+.gmv-range__compare small { color: var(--km-muted); font-size: 12px; }
 </style>

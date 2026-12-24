@@ -71,7 +71,8 @@
   },
   "filter": {
     "all": "All",
-    "attention": "Restock",
+    "restock": "Restock",
+    "out": "Sold out",
     "hot": "Hot / rising",
     "slow": "Slow",
     "unmapped": "Unmapped",

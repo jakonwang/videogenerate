@@ -205,7 +205,7 @@ const today = formatDay(Date.now())
             <button v-if="filters.from || filters.to" class="prd-icon-btn" :title="ut('k_fe2fe2fab3b5')" @click="filters.from = ''; filters.to = ''"><RotateCcw :size="12" /></button>
           </label>
           <button v-if="hasLive" class="prd-btn prd-btn--outline" :disabled="filling" :title="ut('k_949af666f667')" @click="fillFromLive"><Tv :size="14" />{{ filling ? ut('k_f950213ab758') : ut('k_24022096f614') }}</button>
-          <button class="prd-btn prd-btn--primary" @click="openNew"><Plus :size="15" />{{ ut('k_a4188ad56fbf') }}</button>
+          <button class="prd-btn" :class="{ 'prd-btn--primary': !concluded }" @click="openNew"><Plus :size="15" />{{ ut('k_a4188ad56fbf') }}</button>
           <button class="prd-btn prd-btn--outline" @click="exportData"><Download :size="14" />{{ ut('k_437d69f3e30b') }}</button>
         </div>
       </div>
@@ -335,7 +335,7 @@ const today = formatDay(Date.now())
       <div class="prd-footer__right">
         <span v-if="!concluded" class="prd-footer__hint">{{ ut('k_e4481e4dcfbf') }}</span>
         <button class="prd-btn prd-btn--outline prd-btn--lg" @click="ws.goStep(3)"><ArrowLeft :size="16" />{{ ut('k_e739a7e22dec') }}</button>
-        <button class="prd-btn prd-btn--primary prd-btn--lg" :disabled="!concluded" @click="ws.goStep(5)">{{ ut('k_a8d85904a481') }}<ArrowRight :size="16" /></button>
+        <button class="prd-btn prd-btn--lg" :class="{ 'prd-btn--primary': concluded }" :disabled="!concluded" @click="ws.goStep(5)">{{ ut('k_a8d85904a481') }}<ArrowRight :size="16" /></button>
       </div>
     </footer>
 

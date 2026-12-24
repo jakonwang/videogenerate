@@ -2,7 +2,8 @@
 import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, Gift, ImagePlus, Images, LayoutTemplate, LoaderCircle, Package, PenLine, Plus, RefreshCw, Send, Sparkles, Store, Trash2, Upload, X } from 'lucide-vue-next'
+import { Check, CircleAlert, CircleCheck, Gift, ImagePlus, Images, LayoutTemplate, LoaderCircle, Package, PenLine, Plus, RefreshCw, Send, Sparkles, Store, Trash2, X } from 'lucide-vue-next'
+import { ut } from '@/lib/uiText'
 import ProductSelectDialog from '@/ui/components/ProductSelectDialog.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
 import BrandItemCard from './BrandItemCard.vue'
@@ -17,7 +18,7 @@ import type { ListingDraftView } from '../../../../../shared/listingDraft'
 
 /** 商品管理 · 品牌模板：选商品 → 选模板 → 批量出整套主图和详情图 → 检查后放进上架草稿 */
 const props = defineProps<{ view: 'new' | 'done'; /** 从「店铺商品」带过来要换图的商品 */ liveIds?: string[] }>()
-const emit = defineEmits<{ used: []; view: [view: 'new' | 'done']; editor: [draftId: string] }>()
+const emit = defineEmits<{ used: []; count: [count: number]; view: [view: 'new' | 'done']; editor: [draftId: string] }>()
 const { t } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.brand.${key}`, params)
 
@@ -28,7 +29,9 @@ const state = ref<BrandTemplatesState | null>(null)
 const drafts = ref<ListingDraftView[]>([])
 const products = ref<Product[]>([])
 const picks = ref<Pick[]>([])
-const source = ref<'draft' | 'live' | 'upload' | 'library'>('draft')
+const SOURCES = [{ key: 'draft', label: 'fromDraft' }, { key: 'live', label: 'fromLive' }, { key: 'upload', label: 'fromUpload' }, { key: 'library', label: 'fromLibrary' }] as const
+const source = ref<(typeof SOURCES)[number]['key']>('draft')
+const byFile = computed(() => source.value === 'upload' || source.value === 'library')
 const pickerOpen = ref(false)
 const kitOpen = ref(false)
 const sceneOpen = ref(false)
@@ -48,6 +51,8 @@ const kit = computed(() => state.value?.kit || null)
 const kitReady = computed(() => Boolean(kit.value?.updatedAt && kit.value.brandName))
 const templates = computed(() => state.value?.templates || [])
 const items = computed(() => state.value?.items || [])
+/** 「做好的图」的数量显示在标签行右边 */
+watch(() => items.value.length, (count) => emit('count', count), { immediate: true })
 const working = computed(() => items.value.filter((item) => item.status === 'queued' || item.status === 'running').length)
 const isSwapping = (item: BrandTemplatesState['items'][number]) => item.liveSwap?.status === 'queued' || item.liveSwap?.status === 'running'
 const swapping = computed(() => items.value.filter(isSwapping).length)
@@ -255,91 +260,83 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
 <template>
   <div class="brt" data-testid="brand-templates">
     <div class="vg-card brt__kit">
-      <span class="brt__mark" :class="{ 'is-empty': !kitReady }">
+      <b>{{ k('kitTitle') }}</b>
+      <span class="brt__mark" :class="{ 'is-empty': !kitReady, 'has-logo': kit?.wordmarkPath }">
         <img v-if="kit?.wordmarkPath" :src="thumbnailUrl(kit.wordmarkPath, 160)" alt="" />
         <b v-else>{{ kit?.brandName || k('kitEmpty') }}</b>
       </span>
-      <span class="brt__kit-text"><b>{{ k('kitTitle') }}</b><small>{{ kitReady ? k('kitReady', { gift: kit?.giftBoxPath ? k('has') : k('hasNot'), policy: kit?.policyVi ? k('has') : k('hasNot') }) : k('kitHint') }}</small></span>
-      <button type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !kitReady }" data-testid="brand-kit-open" @click="kitOpen = true"><PenLine :size="14" />{{ kitReady ? k('kitEdit') : k('kitFill') }}</button>
-      <div class="vg-seg vg-seg--sm brt__views" role="tablist">
-        <button type="button" role="tab" class="vg-seg__btn" :class="{ 'is-active': view === 'new' }" :aria-selected="view === 'new'" @click="emit('view', 'new')">{{ k('viewNew') }}</button>
-        <button type="button" role="tab" class="vg-seg__btn" :class="{ 'is-active': view === 'done' }" :aria-selected="view === 'done'" data-testid="brand-view-done" @click="emit('view', 'done')">{{ k('viewDone') }}<span v-if="items.length" class="vg-count">{{ items.length }}</span></button>
-      </div>
+      <small>{{ kitReady ? k('kitReady', { gift: kit?.giftBoxPath ? k('has') : k('hasNot'), policy: kit?.policyVi ? k('has') : k('hasNot') }) : k('kitHint') }}</small>
+      <button type="button" class="vg-btn vg-btn--sm" data-testid="brand-kit-open" @click="kitOpen = true"><PenLine :size="14" />{{ kitReady ? k('kitEdit') : k('kitFill') }}</button>
     </div>
 
     <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="error = ''"><X :size="14" /></button></div>
     <div v-if="notice" class="vg-notice vg-notice--success" role="status"><Check :size="14" /><span>{{ notice }}</span></div>
 
     <!-- 套模板 -->
-    <div v-if="view === 'new'" class="brt__new">
-      <div class="brt__main">
-        <section class="vg-card brt__card">
-          <div class="brt__step"><span class="brt__no">1</span><h2>{{ k('step1') }}</h2><p>{{ k('step1Hint', { max: BRAND_MAX_ITEMS }) }}</p></div>
-          <nav class="gs-tabs" :aria-label="k('step1')">
-            <button type="button" class="gs-tab" :class="{ 'is-active': source === 'draft' }" @click="source = 'draft'"><Send :size="15" />{{ k('fromDraft') }}</button>
-            <button type="button" class="gs-tab" :class="{ 'is-active': source === 'live' }" data-testid="brand-source-live" @click="source = 'live'"><Store :size="15" />{{ k('fromLive') }}</button>
-            <button type="button" class="gs-tab" :class="{ 'is-active': source === 'upload' }" @click="source = 'upload'"><Upload :size="15" />{{ k('fromUpload') }}</button>
-            <button type="button" class="gs-tab" :class="{ 'is-active': source === 'library' }" @click="source = 'library'"><Package :size="15" />{{ k('fromLibrary') }}</button>
-          </nav>
-          <div v-if="source === 'draft'" class="brt__drafts">
-            <button v-for="draft in usableDrafts" :key="draft.id" type="button" class="brt__draft" :class="{ 'is-on': picks.some((pick) => pick.draftId === draft.id) }" :title="draft.source.title" @click="toggleDraft(draft)">
-              <img :src="thumbnailUrl(draft.sourceImages[0], 120)" alt="" /><span>{{ draft.source.title || draft.title }}</span><em><Check :size="11" /></em>
+    <template v-if="view === 'new'">
+      <section class="vg-card brt__card">
+        <div class="brt__step"><h2>1 {{ k('step1') }}</h2><p>{{ k('selected', { count: picks.length }) }} · {{ k('step1Hint', { max: BRAND_MAX_ITEMS }) }}</p>
+          <div class="vg-seg vg-seg--sm" role="group" :aria-label="k('step1')">
+            <button v-for="item in SOURCES" :key="item.key" type="button" class="vg-seg__btn" :class="{ 'is-active': source === item.key }" :aria-pressed="source === item.key" :data-testid="`brand-source-${item.key}`" @click="source = item.key">{{ k(item.label) }}</button>
+          </div>
+        </div>
+        <div v-if="source === 'draft'" class="brt__drafts">
+          <button v-for="draft in usableDrafts" :key="draft.id" type="button" class="brt__draft" :class="{ 'is-on': picks.some((pick) => pick.draftId === draft.id) }" :title="draft.source.title" @click="toggleDraft(draft)">
+            <img :src="thumbnailUrl(draft.sourceImages[0], 120)" alt="" /><span>{{ draft.source.title || draft.title }}</span><em><Check :size="11" /></em>
+          </button>
+          <p v-if="!usableDrafts.length" class="brt__empty">{{ k('noDrafts') }}</p>
+        </div>
+        <BrandLivePicker v-else-if="source === 'live'" ref="livePicker" :picked="picks.flatMap((pick) => (pick.live ? [pick.live.productId] : []))" :busy="Boolean(busy)" @toggle="toggleLive" @restore="restoreLive({ shopKey: $event.shopKey, productId: $event.row.productId }, $event.row.name)" />
+        <ul v-if="picks.length || byFile" class="brt__picks" @dragover.prevent @drop.prevent="onDrop">
+          <li v-for="pick in picks" :key="pick.key">
+            <img v-if="pick.path" :src="pick.live ? pick.path : thumbnailUrl(pick.path, 160)" alt="" />
+            <span class="brt__pick">
+              <span><input v-model="pick.name" class="vg-input vg-input--sm" :placeholder="k('name')" :aria-label="k('name')" maxlength="60" /><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('remove')" :title="k('remove')" @click="picks = picks.filter((item) => item.key !== pick.key)"><X :size="14" /></button></span>
+              <input v-model="pick.facts" class="vg-input vg-input--sm" :placeholder="k(pick.live ? 'live.facts' : pick.draftId ? 'factsDraft' : 'factsPlaceholder')" :aria-label="k('facts')" maxlength="300" />
+            </span>
+          </li>
+        </ul>
+        <button v-if="byFile" type="button" class="brt__drop" :class="{ 'is-wide': !picks.length }" @dragover.prevent @drop.prevent="onDrop" @click="source === 'upload' ? pickImages() : (pickerOpen = true)">
+          <component :is="source === 'upload' ? ImagePlus : Package" :size="18" /><b>{{ k(source === 'upload' ? 'pickImages' : 'pickProducts') }}</b><small>{{ k(source === 'upload' ? 'dropHint' : 'libraryHint') }}</small>
+        </button>
+      </section>
+
+      <section class="vg-card brt__card">
+        <div class="brt__step"><h2>2 {{ k('step2') }}</h2><p>{{ k('step2Hint', { max: BRAND_MAX_COVERS }) }}</p></div>
+        <div class="brt__templates">
+          <div v-for="template in templates" :key="template.id" class="brt__template" :class="{ 'is-on': templateIds.includes(template.id) }">
+            <button type="button" class="brt__template-pick" :aria-pressed="templateIds.includes(template.id)" :data-testid="`brand-template-${template.id}`" @click="toggleTemplate(template.id)">
+              <span class="brt__cover"><img :src="templateImage(template)" alt="" /><i v-if="templateIds.includes(template.id)">{{ templateIds.indexOf(template.id) === 0 ? k('mainTemplate') : k('altTemplate', { n: templateIds.indexOf(template.id) + 1 }) }}</i></span>
+              <b>{{ templateName(template) }}</b><small>{{ template.builtin ? k(`templateFor.${template.id}`) : k('mine') }}</small>
             </button>
-            <p v-if="!usableDrafts.length" class="brt__empty">{{ k('noDrafts') }}</p>
+            <button v-if="!template.builtin" type="button" class="vg-icon-btn vg-icon-btn--sm brt__template-del" :aria-label="k('removeTemplate')" :title="k('removeTemplate')" @click="removeTemplate(template)"><Trash2 :size="13" /></button>
           </div>
-          <BrandLivePicker v-else-if="source === 'live'" ref="livePicker" :picked="picks.flatMap((pick) => (pick.live ? [pick.live.productId] : []))" :busy="Boolean(busy)" @toggle="toggleLive" @restore="restoreLive({ shopKey: $event.shopKey, productId: $event.row.productId }, $event.row.name)" />
-          <div v-else class="brt__drop" @dragover.prevent @drop.prevent="onDrop">
-            <ImagePlus :size="22" /><span>{{ k(source === 'upload' ? 'dropHint' : 'libraryHint') }}</span>
-            <button v-if="source === 'upload'" type="button" class="vg-btn vg-btn--sm" @click="pickImages"><Plus :size="14" />{{ k('pickImages') }}</button>
-            <button v-else type="button" class="vg-btn vg-btn--sm" @click="pickerOpen = true"><Package :size="14" />{{ k('pickProducts') }}</button>
-          </div>
-          <ul v-if="picks.length" class="brt__picks">
-            <li v-for="pick in picks" :key="pick.key">
-              <img v-if="pick.path" :src="pick.live ? pick.path : thumbnailUrl(pick.path, 96)" alt="" />
-              <input v-model="pick.name" class="vg-input vg-input--sm brt__pick-name" :placeholder="k('name')" :aria-label="k('name')" maxlength="60" />
-              <input v-model="pick.facts" class="vg-input vg-input--sm brt__pick-facts" :placeholder="k(pick.live ? 'live.facts' : pick.draftId ? 'factsDraft' : 'factsPlaceholder')" :aria-label="k('facts')" maxlength="300" />
-              <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('remove')" @click="picks = picks.filter((item) => item.key !== pick.key)"><X :size="14" /></button>
-            </li>
-          </ul>
-        </section>
+          <button type="button" class="brt__template brt__template--new" @click="sceneOpen = true"><Plus :size="22" /><b>{{ k('newTemplate') }}</b><small>{{ k('newTemplateHint') }}</small></button>
+        </div>
+      </section>
 
-        <section class="vg-card brt__card">
-          <div class="brt__step"><span class="brt__no">2</span><h2>{{ k('step2') }}</h2><p>{{ k('step2Hint', { max: BRAND_MAX_COVERS }) }}</p></div>
-          <div class="brt__templates">
-            <div v-for="template in templates" :key="template.id" class="brt__template" :class="{ 'is-on': templateIds.includes(template.id) }">
-              <button type="button" class="brt__template-pick" :aria-pressed="templateIds.includes(template.id)" :data-testid="`brand-template-${template.id}`" @click="toggleTemplate(template.id)">
-                <span class="brt__cover"><img :src="templateImage(template)" alt="" /><i v-if="templateIds.includes(template.id)">{{ templateIds.indexOf(template.id) === 0 ? k('mainTemplate') : k('altTemplate', { n: templateIds.indexOf(template.id) + 1 }) }}</i></span>
-                <b>{{ templateName(template) }}</b><small>{{ template.builtin ? k(`templateFor.${template.id}`) : k('mine') }}</small>
-              </button>
-              <button v-if="!template.builtin" type="button" class="vg-icon-btn vg-icon-btn--sm brt__template-del" :aria-label="k('removeTemplate')" :title="k('removeTemplate')" @click="removeTemplate(template)"><Trash2 :size="13" /></button>
-            </div>
-            <button type="button" class="brt__template brt__template--new" @click="sceneOpen = true"><Plus :size="22" /><b>{{ k('newTemplate') }}</b><small>{{ k('newTemplateHint') }}</small></button>
-          </div>
-        </section>
+      <section class="vg-card brt__card brt__shots">
+        <h2>3 {{ k('step3') }}</h2>
+        <button v-for="shot in BRAND_SHOTS" :key="shot" type="button" class="vg-chip brt__shot" :class="{ 'is-on': shots.includes(shot) }" :aria-pressed="shots.includes(shot)" :disabled="shot === 'cover'" @click="toggleShot(shot)"><Check v-if="shots.includes(shot)" :size="12" />{{ k(`shot.${shot}`) }}</button>
+        <p>{{ k('step3Hint') }}</p>
+        <label class="brt__gift"><Gift :size="15" /><span>{{ k('giftBox') }}</span>
+          <button type="button" class="vg-switch" :class="{ 'is-on': giftBox && kit?.giftBoxPath }" role="switch" :aria-checked="giftBox && Boolean(kit?.giftBoxPath)" :aria-label="k('giftBox')" :disabled="!kit?.giftBoxPath" @click="giftBox = !giftBox"><span class="vg-switch__track"></span></button>
+          <small v-if="!kit?.giftBoxPath">{{ k('giftBoxNone') }}</small>
+        </label>
+      </section>
 
-        <section class="vg-card brt__card">
-          <div class="brt__step"><span class="brt__no">3</span><h2>{{ k('step3') }}</h2><p>{{ k('step3Hint') }}</p></div>
-          <div class="brt__shots">
-            <button v-for="shot in BRAND_SHOTS" :key="shot" type="button" class="vg-chip brt__shot" :class="{ 'is-on': shots.includes(shot) }" :aria-pressed="shots.includes(shot)" :disabled="shot === 'cover'" @click="toggleShot(shot)"><Check v-if="shots.includes(shot)" :size="12" />{{ k(`shot.${shot}`) }}</button>
-            <label class="brt__gift"><Gift :size="15" /><span>{{ k('giftBox') }}</span>
-              <button type="button" class="vg-switch" :class="{ 'is-on': giftBox && kit?.giftBoxPath }" role="switch" :aria-checked="giftBox && Boolean(kit?.giftBoxPath)" :aria-label="k('giftBox')" :disabled="!kit?.giftBoxPath" @click="giftBox = !giftBox"><span class="vg-switch__track"></span></button>
-              <small v-if="!kit?.giftBoxPath">{{ k('giftBoxNone') }}</small>
-            </label>
-          </div>
-        </section>
+      <div class="km-actionbar">
+        <span :class="picks.length ? 'km-ok' : 'km-lack'"><component :is="picks.length ? CircleCheck : CircleAlert" />{{ picks.length ? ut('k_lay_goods_n_products', [picks.length]) : ut('k_lay_goods_no_product') }}</span>
+        <span :class="templateIds.length ? 'km-ok' : 'km-lack'"><component :is="templateIds.length ? CircleCheck : CircleAlert" />{{ templateIds.length ? ut('k_lay_goods_n_templates', [templateIds.length]) : ut('k_lay_goods_no_template') }}</span>
+        <small class="brt__sum">{{ k('sumPer') }} {{ perProduct }}<template v-if="total"> · {{ k('sumTotal') }} {{ total }}</template></small>
+        <div class="km-actionbar__right">
+          <small v-if="!kitReady" class="brt__sum">{{ k('kitHint') }}</small>
+          <small v-else-if="points !== null && total" class="brt__sum" :title="k('startHint')">{{ k('estimate') }} {{ k('pointsAbout', { points: points * total }) }} · {{ k('estimateNote') }}</small>
+          <button v-if="!kitReady" type="button" class="vg-btn vg-btn--primary" @click="kitOpen = true"><PenLine :size="16" />{{ k('kitFill') }}</button>
+          <button v-else type="button" class="vg-btn vg-btn--primary" :disabled="Boolean(blocked) || Boolean(busy)" data-testid="brand-start" @click="start"><LoaderCircle v-if="busy === 'start'" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ k('start') }}</button>
+        </div>
       </div>
-
-      <aside class="vg-card brt__card brt__side">
-        <h2>{{ k('summary') }}</h2>
-        <div class="brt__row"><span>{{ k('sumProducts') }}</span><b>{{ picks.length }}</b></div>
-        <div class="brt__row"><span>{{ k('sumPer') }}</span><b>{{ perProduct }}</b></div>
-        <div class="brt__row"><span>{{ k('sumTotal') }}</span><b>{{ total }}</b></div>
-        <div v-if="points !== null && total" class="brt__cost"><span>{{ k('estimate') }}</span><b>{{ k('pointsAbout', { points: points * total }) }}</b><small>{{ k('estimateNote') }}</small></div>
-        <button v-if="!kitReady" type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" @click="kitOpen = true"><PenLine :size="16" />{{ k('kitFill') }}</button>
-        <button v-else type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" :disabled="Boolean(blocked) || Boolean(busy)" data-testid="brand-start" @click="start"><LoaderCircle v-if="busy === 'start'" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ k('start') }}</button>
-        <small class="brt__foot">{{ kitReady ? blocked || k('startHint') : k('kitHint') }}</small>
-      </aside>
-    </div>
+    </template>
 
     <!-- 做好的图 -->
     <div v-else class="brt__done">
@@ -352,7 +349,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
           <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" @click="removeOnes(chosen.map((item) => item.id))"><Trash2 :size="14" />{{ k('delete') }}</button>
           <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" @click="exportOnes(chosen.map((item) => item.id))"><Images :size="14" />{{ k('export') }}</button>
           <button v-if="reviewing" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || Boolean(swapping)" data-testid="brand-live-check" @click="checkLive"><LoaderCircle v-if="busy === 'check'" :size="14" class="vg-spin" /><RefreshCw v-else :size="14" />{{ k('live.check', { count: reviewing }) }}</button>
-          <button v-if="livesChosen.length" type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="Boolean(busy)" data-testid="brand-live-open" @click="liveOpen = true"><Store :size="14" />{{ k('live.swap', { count: livesChosen.length }) }}</button>
+          <button v-if="livesChosen.length" type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !draftsChosen.length }" :disabled="Boolean(busy)" data-testid="brand-live-open" @click="liveOpen = true"><Store :size="14" />{{ k('live.swap', { count: livesChosen.length }) }}</button>
           <button v-if="draftsChosen.length || !livesChosen.length" type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="!draftsChosen.length || Boolean(busy)" :title="draftsChosen.length ? '' : k('applyNone')" data-testid="brand-apply" @click="applyOnes(draftsChosen.map((item) => item.id))"><LoaderCircle v-if="busy === 'apply'" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ k('apply', { count: draftsChosen.length }) }}</button>
         </span>
       </div>
@@ -387,65 +384,62 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
 </template>
 
 <style scoped>
-.brt { display: flex; flex-direction: column; gap: 14px; }
-.brt__kit { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 16px; }
-.brt__mark { display: grid; place-items: center; width: 150px; height: 46px; overflow: hidden; border-radius: 8px; background: #fff; color: #5d463a; }
-.brt__mark img { max-width: 130px; max-height: 34px; object-fit: contain; }
-.brt__mark b { max-width: 130px; overflow: hidden; font-family: 'Palatino Linotype', Georgia, serif; font-size: 18px; font-weight: 400; letter-spacing: .14em; text-overflow: ellipsis; white-space: nowrap; }
-.brt__mark.is-empty b { font-family: inherit; font-size: 12px; letter-spacing: 0; opacity: .6; }
-.brt__kit-text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 180px; font-size: 14px; color: var(--theme-text); }
-.brt__kit-text small { font-size: 12px; color: var(--theme-text-muted); }
-.brt__views .vg-count { margin-left: 6px; }
-.brt__new { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; align-items: start; }
-.brt__main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.brt__card { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
-.brt__card h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--theme-text); }
-.brt__step { display: flex; align-items: center; gap: 10px; }
-.brt__step p { margin: 0 0 0 auto; font-size: 12px; color: var(--theme-text-muted); }
-.brt__no { display: inline-grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; background: var(--theme-accent-soft); color: var(--theme-control-selected-text); font-size: 12px; font-weight: 700; }
+.brt { display: flex; flex: 1; flex-direction: column; gap: 14px; }
+.brt__kit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; font-size: 13px; }
+.brt__kit > b { color: var(--km-text); font-size: 14px; }
+.brt__kit > small { flex: 1; min-width: 180px; color: var(--km-muted); font-size: 13px; }
+.brt__mark { display: grid; place-items: center; max-width: 160px; height: 32px; overflow: hidden; padding: 0 14px; border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-text); }
+/* Logo 多半是深色字，只有白底上才看得清 */
+.brt__mark.has-logo { background: white; }
+.brt__mark img { max-width: 130px; max-height: 24px; object-fit: contain; }
+.brt__mark b { max-width: 130px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.brt__mark.is-empty b { color: var(--km-muted); font-weight: 400; }
+.brt__card { display: flex; flex-direction: column; gap: 12px; }
+.brt__card h2 { margin: 0; flex-shrink: 0; font-size: 14px; font-weight: 600; color: var(--km-text); }
+.brt__card p { margin: 0; font-size: 13px; color: var(--km-muted); }
+.brt__step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.brt__step .vg-seg { margin-left: auto; }
 .brt__drafts { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; max-height: 300px; overflow-y: auto; }
 .brt__draft { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.brt__draft img { width: 100%; aspect-ratio: 1; border-radius: 6px; object-fit: cover; background: #fff; }
+.brt__draft img { width: 100%; aspect-ratio: 1; border-radius: 6px; object-fit: cover; background: var(--km-raised); }
 .brt__draft span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brt__draft em { position: absolute; top: 11px; right: 11px; display: none; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--theme-accent); color: var(--theme-on-accent); }
 .brt__draft.is-on { border-color: var(--theme-accent); }
 .brt__draft.is-on em { display: grid; }
 .brt__empty { grid-column: 1 / -1; margin: 0; padding: 14px; font-size: 13px; color: var(--theme-text-muted); }
-.brt__drop { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px dashed var(--theme-border-control); border-radius: 8px; background: var(--theme-input); color: var(--theme-text-muted); font-size: 13px; }
-.brt__drop > svg { flex-shrink: 0; color: var(--km-brand-text); }
-.brt__drop > span { flex: 1; min-width: 0; }
-.brt__picks { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.brt__picks li { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
-.brt__picks img { width: 44px; height: 44px; flex-shrink: 0; border-radius: 6px; object-fit: cover; background: #fff; }
-.brt__pick-name { flex: 1 1 140px; min-width: 0; }
-.brt__pick-facts { flex: 2 1 220px; min-width: 0; }
-.brt__templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
+.brt__picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.brt__picks:empty { display: none; }
+.brt__picks li { display: flex; gap: 10px; min-width: 0; padding: 8px; border: 1px solid var(--km-line); border-radius: var(--km-radius-md); }
+.brt__picks img { width: 70px; height: 70px; flex-shrink: 0; border-radius: var(--km-radius-sm); object-fit: cover; background: var(--km-raised); }
+.brt__pick { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.brt__pick > span { display: flex; gap: 4px; }
+.brt__pick .vg-input { flex: 1; width: 100%; min-width: 0; }
+.brt__drop { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 16px; border: 1px dashed var(--km-control); border-radius: var(--km-radius-md); background: none; color: var(--km-text); font: inherit; font-size: 13px; cursor: pointer; }
+.brt__drop.is-wide { min-height: 88px; }
+.brt__drop:hover { background: var(--km-hover); }
+.brt__drop b { font-weight: 600; }
+.brt__drop small { color: var(--km-muted); font-size: 12px; }
+.brt__templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 12px; }
 .brt__template { position: relative; min-width: 0; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel-soft); overflow: hidden; }
-.brt__template.is-on { border-color: var(--theme-accent); box-shadow: 0 0 0 1px var(--theme-accent); }
+.brt__template.is-on { border-color: var(--theme-accent); }
 .brt__template-pick { display: flex; flex-direction: column; align-items: stretch; gap: 3px; width: 100%; padding: 0 0 10px; border: 0; background: none; color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
 .brt__template-pick b { padding: 7px 12px 0; font-size: 14px; font-weight: 600; }
 .brt__template-pick small { padding: 0 12px; font-size: 12px; color: var(--theme-text-muted); }
-.brt__cover { position: relative; display: block; aspect-ratio: 1; background: var(--theme-input); }
+.brt__cover { position: relative; display: block; aspect-ratio: 6 / 5; background: var(--theme-input); }
 .brt__cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.brt__cover i { position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 6px; background: var(--theme-accent); color: var(--theme-on-accent); font-size: 12px; font-style: normal; font-weight: 600; }
+.brt__cover i { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 6px; background: var(--km-panel); color: var(--km-brand-text); font-size: 12px; font-style: normal; font-weight: 600; }
 .brt__template-del { position: absolute; top: 8px; right: 8px; background: var(--theme-panel); }
 .brt__template--new { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 200px; padding: 14px; border-style: dashed; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: center; cursor: pointer; }
 .brt__template--new small { font-size: 12px; color: var(--theme-text-muted); }
-.brt__shots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.brt__shots { flex-flow: row wrap; align-items: center; gap: 8px 10px; }
 .brt__shot { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border: 1px solid var(--theme-border-control); cursor: pointer; }
 .brt__shot.is-on { border-color: color-mix(in srgb, var(--theme-accent) 55%, transparent); background: var(--theme-accent-soft); color: var(--theme-control-selected-text); }
 .brt__shot:disabled { cursor: default; }
 .brt__gift { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--theme-text-secondary); }
 .brt__gift small { font-size: 12px; color: var(--theme-text-muted); }
-.brt__side { position: sticky; top: 0; gap: 4px; }
-.brt__row { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); }
-.brt__row b { font-size: 16px; color: var(--theme-text); font-variant-numeric: tabular-nums; }
-.brt__cost { display: flex; flex-direction: column; gap: 3px; margin: 10px 0 4px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--theme-accent) 35%, transparent); border-radius: 8px; font-size: 12px; color: var(--theme-text-muted); }
-.brt__cost b { font-size: 20px; color: var(--theme-control-selected-text); font-variant-numeric: tabular-nums; }
-.brt__side .vg-btn--block { margin-top: 10px; }
-.brt__foot { margin-top: 6px; text-align: center; font-size: 12px; color: var(--theme-text-muted); }
+.brt__sum { color: var(--km-muted); font-size: 13px; }
 .brt__done { display: flex; flex-direction: column; gap: 12px; }
 .brt__bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; font-size: 13px; color: var(--theme-text-secondary); }
 .brt__bar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-@media (max-width: 1000px) { .brt__new { grid-template-columns: 1fr; } .brt__side { position: static; } }
+@media (max-width: 1360px) { .brt__picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

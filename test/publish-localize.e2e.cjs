@@ -86,7 +86,7 @@ async function main() {
     await dialog.waitFor({ state: 'detached' })
     await page.locator('[data-testid="matrix-notice"]').waitFor()
     assert.match(await page.locator('[data-testid="matrix-notice"]').innerText(), /2 条外语版（越南语、泰语）/)
-    await page.locator('.pub-tab', { hasText: '全部' }).click()
+    await page.locator('.pub-bar .vg-tabs__btn', { hasText: '全部' }).click()
     await page.locator('.pub-localize').first().waitFor()
     await page.screenshot({ path: join(shots, '02-generating.png') })
 
@@ -116,7 +116,7 @@ async function main() {
     }
     await page.evaluate(() => { window.location.hash = '#/' })
     await page.evaluate(() => { window.location.hash = '#/publish' })
-    await page.locator('.pub-tab', { hasText: '全部' }).click()
+    await page.locator('.pub-bar .vg-tabs__btn', { hasText: '全部' }).click()
     await page.locator('.pub-localize.is-ready').nth(1).waitFor()
     await page.screenshot({ path: join(shots, '03-ready.png') })
 

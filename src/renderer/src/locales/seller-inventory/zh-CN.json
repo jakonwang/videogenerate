@@ -71,7 +71,8 @@
   },
   "filter": {
     "all": "全部",
-    "attention": "需补货",
+    "restock": "需补货",
+    "out": "已售罄",
     "hot": "爆款 / 上升",
     "slow": "滞销",
     "unmapped": "未对应",

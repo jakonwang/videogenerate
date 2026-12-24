@@ -2,7 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, Boxes, Building2, ChevronRight, Cookie, ExternalLink, Loader2, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-vue-next'
+import { AlertTriangle, Boxes, Building2, ChevronRight, Cookie, ExternalLink, Info, Loader2, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-vue-next'
+import { ut } from '@/lib/uiText'
+import KmFold from '@/ui/components/km/KmFold.vue'
+import KmMenu from '@/ui/components/km/KmMenu.vue'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import type { SiShop } from '../../../../../shared/sellerInventory'
 import ChCookieDialog from '../creator-hub/ChCookieDialog.vue'
@@ -33,7 +36,7 @@ function fmtTime(ms?: number) {
 }
 
 function loginTone(state: CreatorHubShop['loginState']) {
-  return state === 'valid' ? 'vg-pill--green' : state === 'expired' ? 'vg-pill--red' : ''
+  return state === 'valid' ? 'success' : state === 'expired' ? 'danger' : 'neutral'
 }
 
 function flash(text: string) {
@@ -115,8 +118,8 @@ onMounted(load)
 <template>
   <section class="shops-page" data-testid="shops-accounts">
     <div class="shops-acc-head">
-      <p class="vg-muted shops-foot">{{ t('shops.subtitle') }}</p>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" data-testid="shops-add" @click="cookieDialog = { open: true, shop: null }"><Plus :size="14" />{{ t('shops.add') }}</button>
+      <h2 class="vg-card__title">{{ ut('k_lay_shops_shop_logins') }}</h2>
+      <button type="button" class="vg-btn vg-btn--primary" data-testid="shops-add" @click="cookieDialog = { open: true, shop: null }"><Plus :size="14" />{{ t('shops.add') }}</button>
     </div>
 
     <div v-if="expiredCount" class="vg-notice vg-notice--warning"><AlertTriangle :size="16" /><span>{{ t('shops.expiredNotice', { n: expiredCount }) }}</span></div>
@@ -128,7 +131,6 @@ onMounted(load)
       <span class="vg-empty__icon"><Building2 :size="26" /></span>
       <h3>{{ t('shops.emptyTitle') }}</h3>
       <p>{{ t('shops.emptyDesc') }}</p>
-      <button type="button" class="vg-btn vg-btn--primary" @click="cookieDialog = { open: true, shop: null }"><Plus :size="15" />{{ t('shops.add') }}</button>
     </section>
 
     <section v-else class="shops-grid">
@@ -137,9 +139,9 @@ onMounted(load)
           <span class="shops-card__avatar">{{ (shop.name || '?').slice(0, 1).toUpperCase() }}</span>
           <div class="shops-card__title">
             <strong class="vg-ellipsis" :title="shop.name">{{ shop.name }}</strong>
-            <small class="shops-card__meta"><span class="shops-card__region">{{ shop.region }}</span><template v-if="shop.shopCode">{{ shop.shopCode }}</template></small>
+            <small class="shops-card__meta">{{ shop.region }}<template v-if="shop.shopCode"> · {{ shop.shopCode }}</template></small>
           </div>
-          <span class="vg-pill vg-pill--dot" :class="loginTone(shop.loginState)">{{ t(`creatorHub.login.${shop.loginState}`) }}</span>
+          <span class="km-tag" :class="loginTone(shop.loginState)">{{ t(`creatorHub.login.${shop.loginState}`) }}</span>
         </header>
 
         <dl class="shops-card__facts">
@@ -160,18 +162,20 @@ onMounted(load)
         </div>
 
         <footer class="shops-card__actions">
-          <button type="button" class="vg-btn vg-btn--sm" :class="shop.loginState === 'expired' ? 'vg-btn--primary' : ''" :data-testid="`shop-cookie-${shop.id}`" @click="cookieDialog = { open: true, shop }"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="busyId === shop.id" @click="verify(shop)"><Loader2 v-if="busyId === shop.id" :size="13" class="vg-spin" /><ShieldCheck v-else :size="13" />{{ t('shops.verify') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="openSeller(shop)"><ExternalLink :size="13" />{{ t('shops.openSeller') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="openAffiliate(shop)"><ExternalLink :size="13" />{{ t('shops.openAffiliate') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :data-testid="`shop-cookie-${shop.id}`" @click="cookieDialog = { open: true, shop }"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :disabled="busyId === shop.id" @click="verify(shop)"><Loader2 v-if="busyId === shop.id" :size="13" class="vg-spin" /><ShieldCheck v-else :size="13" />{{ t('shops.verify') }}</button>
           <span class="vg-toolbar__spacer"></span>
-          <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('shops.rename')" @click="action = { kind: 'rename', shop }"><Pencil :size="13" /></button>
-          <button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="t('shops.remove')" @click="action = { kind: 'remove', shop }"><Trash2 :size="13" /></button>
+          <KmMenu sm up>
+            <button type="button" @click="openSeller(shop)"><ExternalLink :size="14" />{{ t('shops.openSeller') }}</button>
+            <button type="button" @click="openAffiliate(shop)"><ExternalLink :size="14" />{{ t('shops.openAffiliate') }}</button>
+            <button type="button" @click="action = { kind: 'rename', shop }"><Pencil :size="14" />{{ t('shops.rename') }}</button>
+            <button type="button" class="danger" @click="action = { kind: 'remove', shop }"><Trash2 :size="14" />{{ t('shops.remove') }}</button>
+          </KmMenu>
         </footer>
       </article>
     </section>
 
-    <p class="vg-muted shops-foot">{{ t('shops.sharedHint') }}</p>
+    <KmFold :title="ut('k_lay_shops_login_how')" :icon="Info"><p class="shops-foot">{{ t('shops.subtitle') }}</p><p class="shops-foot">{{ t('shops.sharedHint') }}</p></KmFold>
 
     <ChCookieDialog :open="cookieDialog.open" :shop="cookieDialog.shop" @close="cookieDialog = { open: false, shop: null }" @imported="onImported" />
     <ChActionDialog
@@ -191,27 +195,26 @@ onMounted(load)
 <style scoped>
 .shops-page { display: flex; flex-direction: column; gap: 16px; }
 .shops-acc-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.shops-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }
-.shops-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 0; overflow: hidden; }
+.shops-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 16px; }
+.shops-card { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 0; }
 .shops-card__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.shops-card__avatar { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; font-weight: 700; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); color: var(--theme-text-secondary); }
+.shops-card__avatar { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; font-weight: 700; background: var(--km-raised); border: 1px solid var(--km-border); color: var(--km-body); }
 .shops-card__title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .shops-card__title strong { font-size: 14px; font-weight: 600; }
-.shops-card__meta { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-muted); }
-.shops-card__region { padding: 0 5px; border-radius: 4px; border: 1px solid var(--theme-border); font-size: 12px; font-weight: 600; line-height: 15px; color: var(--theme-text-secondary); }
-.shops-card__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 12px 0; border-top: 1px solid var(--theme-divider); border-bottom: 1px solid var(--theme-divider); }
-.shops-card__facts div { min-width: 0; padding: 0 12px; border-left: 1px solid var(--theme-divider); }
+.shops-card__meta { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--km-muted); }
+.shops-card__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 12px 0; border-top: 1px solid var(--km-line); border-bottom: 1px solid var(--km-line); }
+.shops-card__facts div { min-width: 0; padding: 0 12px; border-left: 1px solid var(--km-line); }
 .shops-card__facts div:first-child { padding-left: 0; border-left: 0; }
-.shops-card__facts dt { font-size: 12px; color: var(--theme-text-muted); }
+.shops-card__facts dt { font-size: 12px; color: var(--km-muted); }
 .shops-card__facts dd { margin: 3px 0 0; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shops-card__uses { display: flex; flex-direction: column; gap: 2px; margin: -4px -8px 0; }
 .shops-use { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; column-gap: 8px; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: background .15s; }
-.shops-use > svg:first-child { color: var(--theme-text-muted); }
-.shops-use small { grid-column: 3; grid-row: 1; justify-self: end; font-size: 12px; color: var(--theme-text-muted); }
-.shops-use__go { grid-column: 4; color: var(--theme-text-muted); opacity: .5; transition: opacity .15s, transform .15s; }
-.shops-use:hover { background: var(--theme-panel-soft); }
+.shops-use > svg:first-child { color: var(--km-muted); }
+.shops-use small { grid-column: 3; grid-row: 1; justify-self: end; font-size: 12px; color: var(--km-muted); }
+.shops-use__go { grid-column: 4; color: var(--km-muted); opacity: .5; transition: opacity .15s, transform .15s; }
+.shops-use:hover { background: var(--km-raised); }
 .shops-use:hover .shops-use__go { opacity: 1; color: var(--km-brand-text); transform: translateX(2px); }
-.shops-card__actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 -18px; padding: 10px 14px 10px 18px; border-top: 1px solid var(--theme-divider); background: color-mix(in srgb, var(--theme-panel-soft) 60%, transparent); }
+.shops-card__actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 -18px; padding: 10px 18px; border-top: 1px solid var(--km-line); }
 .shops-empty { padding: 40px 20px; }
-.shops-foot { font-size: 12px; line-height: 1.6; margin: 0; color: var(--theme-text-muted); }
+.shops-foot { margin: 0; color: var(--km-body); font-size: 13px; line-height: 1.6; }
 </style>

@@ -3,7 +3,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import ProductPickField from '../components/ProductPickField.vue'
-import { ArrowLeft, ClipboardList, FolderOpen, Loader, Rocket, Settings2 } from 'lucide-vue-next'
+import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import { ClipboardList, FolderOpen, Loader, Rocket, Settings2 } from 'lucide-vue-next'
 
 type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 type Template = { id: string; name: string }
@@ -84,15 +85,7 @@ onMounted(refresh)
 
 <template>
   <div class="vg-scope vg-page prod-create">
-    <header class="vg-page-head">
-      <button class="vg-icon-btn" type="button" :title="t('production.create.viewTasks')" @click="router.push('/production/tasks')">
-        <ArrowLeft :size="18" />
-      </button>
-      <div class="vg-page-head__text">
-        <h1>{{ t('production.create.title') }}</h1>
-        <p>{{ t('production.create.desc') }}</p>
-      </div>
-    </header>
+    <KmPageHead :title="t('production.create.title')" :desc="t('production.create.desc')" back @back="router.push('/production/tasks')" />
 
     <div class="vg-split prod-create__layout">
       <section class="vg-card">
@@ -154,9 +147,9 @@ onMounted(refresh)
 </template>
 
 <style scoped>
-.prod-create { width: min(1180px, 100%); margin: 0 auto; }
+.prod-create { width: min(1180px, 100%); }
 .prod-create__outdir { flex-wrap: nowrap; }
 .prod-create__outdir .vg-input { flex: 1; }
-.prod-create__feedback { font-size: 12px; color: var(--theme-text-secondary); }
+.prod-create__feedback { font-size: 12px; color: var(--km-body); }
 .prod-create__actions { margin-left: auto; }
 </style>

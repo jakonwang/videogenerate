@@ -107,6 +107,8 @@ async function main() {
     }, { image: testImage, dir: exportDir })
 
     // 选商品 → 选参考图
+    // 打开先看任务与成片，点「新建」才是表单
+    await page.click('[data-testid="live-photo-tab-reference"]')
     await page.click('[data-testid="live-photo-product-select"]')
     await page.locator('.product-dialog__card').filter({ hasText: PRODUCT_NAME }).first().click()
     await page.locator('[data-testid="live-photo-pick-reference"]').first().click()

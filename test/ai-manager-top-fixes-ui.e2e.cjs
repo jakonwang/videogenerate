@@ -54,12 +54,16 @@ async function main() {
       await page.reload()
       await page.waitForFunction((want) => document.documentElement.dataset.appTheme === want, theme, { timeout: 60_000 })
     }
-    const open = async () => {
+    const open = async (hasFixes = true) => {
       await page.evaluate(() => { window.location.hash = '#/settings' })
       await page.waitForTimeout(400)
       await page.evaluate(() => { window.location.hash = '#/ai-manager' })
       await page.locator('[data-testid="ai-manager-brief"]').waitFor({ timeout: 60_000 })
       await page.waitForTimeout(500)
+      const toggle = page.locator('[data-testid="ai-manager-fixes-toggle"]')
+      // 默认收起；没有问题时整块（连收起条）都不出现
+      if (hasFixes) await toggle.click()
+      else assert.equal(await toggle.count(), 0)
     }
     const block = page.locator('[data-testid="ai-manager-top-fixes"]')
     const check = async (name) => {
@@ -108,7 +112,7 @@ async function main() {
     await page.waitForFunction(() => window.location.hash.includes('/plugins/seller-inventory?q=A-264'), null, { timeout: 10_000 })
     // 没有问题、或老版本电脑没有这个字段：整块不显示
     await feed(undefined)
-    await open()
+    await open(false)
     assert.equal(await block.count(), 0)
     assert.deepEqual(errors, [])
     console.log('top fixes ui e2e passed', shots)

@@ -3,14 +3,16 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
-  AlertTriangle, ArrowRight, ArrowUp, BarChart3, CalendarDays, CalendarRange, ChevronDown, ChevronRight, ClipboardList, Clapperboard, Factory,
-  Filter, Layers, Lightbulb, PieChart, RefreshCcw, Send, ShieldCheck, ShoppingBag, Sparkles, TrendingUp, Trophy, Wand2, ChartNoAxesCombined, ClipboardCheck,
+  AlertTriangle, BarChart3, CalendarDays, CalendarRange, ChevronDown, ChevronRight, ClipboardList, Clapperboard, Factory,
+  Filter, Layers, Lightbulb, ListTree, PieChart, RefreshCcw, Send, ShieldCheck, ShoppingBag, Sparkles, TrendingUp, Trophy, Wand2, ChartNoAxesCombined, ClipboardCheck,
 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import { cleanSignalText, compactChange, formatKpi as formatKpiValue, kpiDeltaTone } from '@/lib/overviewFormat'
 import { usePageLoader } from '@/lib/pageCache'
 import { thumbnailUrl } from '@/lib/localMedia'
 import TrendChart from '../components/home/TrendChart.vue'
+import KmFold from '../components/km/KmFold.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
 import UiSkeleton from '../components/UiSkeleton.vue'
 import ConversionFunnel, { type FunnelRow } from '../components/insights/ConversionFunnel.vue'
 import OutputDonut, { type DonutSegment } from '../components/insights/OutputDonut.vue'
@@ -113,7 +115,6 @@ const dateSpan = computed(() => {
   const end = overview.value?.generatedAt || data.value?.generatedAt || Date.now()
   return `${localDate(end - (range.value - 1) * DAY)} – ${localDate(end)}`
 })
-const isCustom = computed(() => !(PRESETS as readonly number[]).includes(range.value))
 
 // ── KPI tiles ────────────────────────────────────────────────────────────────
 const kpiOf = (key: OverviewKpi['key']) => overview.value?.kpis.find((kpi) => kpi.key === key) || null
@@ -130,20 +131,24 @@ const totalGmv = computed<OverviewKpi | null>(() => {
   return { ...parts[0]!, value, previous, change: percentChange(value, previous), currency: ads.currency || parts[0]!.currency }
 })
 
-type Tile = { key: string; label: string; tone: string; icon: unknown; kpi: OverviewKpi; hero?: boolean; title?: string }
+type Tile = { key: string; label: string; tone: string; icon: unknown; kpi: OverviewKpi; title?: string }
 const tiles = computed<Tile[]>(() => {
   const list: Array<Tile | null> = [
-    kpiOf('gmv') && { key: 'gmv', label: t('ai.insights.overview.kpi.gmv'), tone: 'violet', icon: ShoppingBag, kpi: kpiOf('gmv')!, hero: true },
+    kpiOf('gmv') && { key: 'gmv', label: t('ai.insights.overview.kpi.gmv'), tone: 'teal', icon: ShoppingBag, kpi: kpiOf('gmv')! },
     totalGmv.value && { key: 'total', label: t('ai.insights.dash.totalGmv'), tone: 'teal', icon: Layers, kpi: totalGmv.value, title: t('ai.insights.dash.totalGmvHint') },
     kpiOf('roi') && { key: 'roi', label: t('ai.insights.overview.kpi.roi'), tone: 'blue', icon: ChartNoAxesCombined, kpi: kpiOf('roi')! },
-    kpiOf('orders') && { key: 'orders', label: t('ai.insights.dash.orders'), tone: 'orange', icon: ClipboardCheck, kpi: kpiOf('orders')! },
-    kpiOf('produced') && { key: 'produced', label: t('ai.insights.overview.kpi.produced'), tone: 'pink', icon: Clapperboard, kpi: kpiOf('produced')! },
+    kpiOf('orders') && { key: 'orders', label: t('ai.insights.dash.orders'), tone: 'amber', icon: ClipboardCheck, kpi: kpiOf('orders')! },
+    kpiOf('produced') && { key: 'produced', label: t('ai.insights.overview.kpi.produced'), tone: 'violet', icon: Clapperboard, kpi: kpiOf('produced')! },
   ]
   return list.filter((tile): tile is Tile => !!tile)
 })
 
-function amount(kpi: OverviewKpi, value = kpi.value) {
-  return formatKpiValue({ ...kpi, value, currency: undefined }, locale.value)
+const amount = (kpi: OverviewKpi) => formatKpiValue({ ...kpi, currency: undefined }, locale.value)
+/** 上期只是对照，金额缩写成 266.1M，窄窗口也放得下 */
+function previousAmount(kpi: OverviewKpi) {
+  const value = kpi.previous ?? 0
+  if (value < 10_000) return formatKpiValue({ ...kpi, value, currency: undefined }, locale.value)
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
 /** "54%" / "3.6%" / "75 倍"; empty when there is nothing to compare. Rates (percent KPIs) change in points. */
 function deltaText(kpi: OverviewKpi) {
@@ -212,22 +217,21 @@ const funnelRows = computed<FunnelRow[]>(() => {
 })
 
 // ── Output by line ───────────────────────────────────────────────────────────
-const LINE_COLORS: Record<string, string> = { livephoto: '#14d3a8', clone: '#3b82f6', muse: '#8b5cf6', creative: '#38bdf8', production: '#ec4899' }
+const LINE_COLORS: Record<string, string> = { livephoto: 'var(--km-chart-1)', clone: 'var(--km-chart-2)', production: 'var(--km-chart-3)', creative: 'var(--km-chart-4)', muse: 'var(--km-chart-5)' }
 const LINE_ORDER = ['livephoto', 'clone', 'muse', 'creative', 'production']
 const segments = computed<DonutSegment[]>(() => (data.value?.lines || [])
   .slice()
   .sort((a, b) => b.produced - a.produced || LINE_ORDER.indexOf(a.line) - LINE_ORDER.indexOf(b.line))
-  .map((row) => ({ key: row.line, label: t(`ai.line.${row.line}`), value: row.produced, color: LINE_COLORS[row.line] || '#64748b' })))
-const maxProduced = computed(() => Math.max(1, ...(data.value?.lines || []).map((row) => row.produced)))
+  .map((row) => ({ key: row.line, label: t(`ai.line.${row.line}`), value: row.produced, color: LINE_COLORS[row.line] || 'var(--km-muted)' })))
 
 // ── Diagnosis ────────────────────────────────────────────────────────────────
-type Diagnosis = { id: string; tone: 'red' | 'green' | 'amber' | 'blue'; icon: unknown; title: string; detail: string; action: 'plan' | 'run' | 'detail'; signal?: OverviewSignal; prompt?: string }
+type Diagnosis = { id: string; tone: 'danger' | 'success' | 'warning' | 'info'; icon: unknown; title: string; detail: string; action: 'plan' | 'run' | 'detail'; signal?: OverviewSignal; prompt?: string }
 const diagnosis = computed<Diagnosis[]>(() => {
   const report = overview.value
   const rows: Diagnosis[] = []
   const toRow = (signal: OverviewSignal): Diagnosis => {
-    const tone = signal.kind === 'growth' ? 'green' : signal.kind === 'todo' ? 'blue' : signal.level === 'error' ? 'red' : 'amber'
-    const icon = signal.kind === 'growth' ? ArrowUp : signal.kind === 'todo' ? ClipboardList : AlertTriangle
+    const tone = signal.kind === 'growth' ? 'success' : signal.kind === 'todo' ? 'info' : signal.level === 'error' ? 'danger' : 'warning'
+    const icon = signal.kind === 'growth' ? TrendingUp : signal.kind === 'todo' ? ClipboardList : AlertTriangle
     const action = signal.aiPrompt ? 'run' : signal.kind === 'problem' ? 'plan' : 'detail'
     return { id: signal.id, tone, icon, title: cleanSignalText(signal.title), detail: cleanSignalText(signal.detail), action, signal, prompt: signal.aiPrompt }
   }
@@ -242,7 +246,7 @@ const diagnosis = computed<Diagnosis[]>(() => {
   }
   for (const text of data.value?.recommendations || []) {
     if (rows.length >= 3) break
-    rows.push({ id: `rec.${text}`, tone: 'amber', icon: Lightbulb, title: text, detail: '', action: 'detail', prompt: text })
+    rows.push({ id: `rec.${text}`, tone: 'warning', icon: Lightbulb, title: text, detail: '', action: 'detail', prompt: text })
   }
   return rows
 })
@@ -252,18 +256,20 @@ function runDiagnosis(row: Diagnosis) {
   else if (row.prompt) askAi(row.prompt)
 }
 
-// ── Risk radar ───────────────────────────────────────────────────────────────
-const radar = computed(() => {
+// ── 风险数量 + 全部提醒 ────────────────────────────────────────────────────────
+const risks = computed(() => {
   const problems = overview.value?.problems || []
   const high = problems.filter((signal) => signal.level === 'error').length
-  const mid = problems.length - high
-  const tip = overview.value?.todos.length || 0
-  return { high, mid, tip, total: high + mid + tip }
+  return [
+    { key: 'high', tone: 'danger', count: high },
+    { key: 'mid', tone: 'warning', count: problems.length - high },
+    { key: 'tip', tone: 'info', count: overview.value?.todos.length || 0 },
+  ].filter((item) => item.count)
 })
 const signalColumns = computed(() => [
-  { key: 'problems', icon: AlertTriangle, tone: 'red', items: overview.value?.problems || [], empty: t('ai.insights.overview.noProblems') },
-  { key: 'growth', icon: TrendingUp, tone: 'green', items: overview.value?.growth || [], empty: t('ai.insights.overview.noGrowth') },
-  { key: 'todos', icon: ClipboardList, tone: 'blue', items: overview.value?.todos || [], empty: t('ai.insights.overview.noTodos') },
+  { key: 'problems', icon: AlertTriangle, items: overview.value?.problems || [], empty: t('ai.insights.overview.noProblems') },
+  { key: 'growth', icon: TrendingUp, items: overview.value?.growth || [], empty: t('ai.insights.overview.noGrowth') },
+  { key: 'todos', icon: ClipboardList, items: overview.value?.todos || [], empty: t('ai.insights.overview.noTodos') },
 ])
 
 // ── Top products ─────────────────────────────────────────────────────────────
@@ -284,40 +290,27 @@ onMounted(() => {
 
 <template>
   <main class="vg-scope vg-page vg-dash dash" data-testid="insights-view">
-    <!-- Header -->
-    <header class="dash-head">
-      <span class="dash-head__icon"><BarChart3 :size="24" :stroke-width="1.8" /></span>
-      <div class="dash-head__text">
-        <h1>{{ t('ai.insights.title') }}</h1>
-        <p>{{ t('ai.insights.dash.desc') }}</p>
+    <KmPageHead :icon="BarChart3" :title="t('ai.insights.title')" :desc="t('ai.insights.dash.desc')">
+      <div class="vg-seg">
+        <button v-for="days in PRESETS" :key="days" type="button" class="vg-seg__btn" :class="{ 'is-active': range === days }" @click="pickRange(days)">
+          {{ days === 1 ? t('ai.insights.dash.today') : days === 7 ? t('ai.insights.dash.last7') : t('ai.insights.dash.last30') }}
+        </button>
       </div>
-      <div class="dash-head__actions">
-        <div class="dash-seg">
-          <button v-for="days in PRESETS" :key="days" type="button" :class="{ 'is-active': range === days }" @click="pickRange(days)">
-            {{ days === 1 ? t('ai.insights.dash.today') : days === 7 ? t('ai.insights.dash.last7') : t('ai.insights.dash.last30') }}
-          </button>
-          <button type="button" :class="{ 'is-active': isCustom }" @click="rangeMenu = !rangeMenu">
-            {{ isCustom ? t('ai.insights.dash.lastDays', { count: range }) : t('ai.insights.dash.custom') }}
-          </button>
-        </div>
-        <div class="dash-date">
-          <button type="button" class="dash-date__btn" @click="rangeMenu = !rangeMenu">
-            <CalendarDays :size="16" />
-            <span class="vg-num">{{ dateSpan }}</span>
-            <ChevronDown :size="15" />
-          </button>
-          <template v-if="rangeMenu">
-            <div class="dash-date__backdrop" @click="rangeMenu = false"></div>
-            <div class="dash-date__menu">
-              <button v-for="days in [...PRESETS, ...CUSTOM].sort((a, b) => a - b)" :key="days" type="button" :class="{ 'is-active': range === days }" @click="pickRange(days)">
-                {{ days === 1 ? t('ai.insights.dash.today') : t('ai.insights.dash.lastDays', { count: days }) }}
-              </button>
-            </div>
-          </template>
-        </div>
-        <button type="button" class="dash-icon-btn" :title="t('ai.insights.dash.refresh')" :disabled="loading" @click="load"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
+      <div class="dash-date">
+        <button type="button" class="vg-btn" :title="t('ai.insights.dash.custom')" :aria-expanded="rangeMenu" @click="rangeMenu = !rangeMenu">
+          <CalendarDays :size="15" /><span class="vg-num">{{ dateSpan }}</span><ChevronDown :size="14" />
+        </button>
+        <template v-if="rangeMenu">
+          <div class="dash-date__backdrop" @click="rangeMenu = false"></div>
+          <div class="vg-menu dash-date__menu">
+            <button v-for="days in [...PRESETS, ...CUSTOM].sort((a, b) => a - b)" :key="days" type="button" class="vg-menu__item" :class="{ 'is-active': range === days }" @click="pickRange(days)">
+              {{ days === 1 ? t('ai.insights.dash.today') : t('ai.insights.dash.lastDays', { count: days }) }}
+            </button>
+          </div>
+        </template>
       </div>
-    </header>
+      <button type="button" class="vg-btn km-icon-btn" :title="t('ai.insights.dash.refresh')" :aria-label="t('ai.insights.dash.refresh')" :disabled="loading" @click="load"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
+    </KmPageHead>
 
     <!-- KPI tiles -->
     <UiSkeleton v-if="!ready" variant="kpis" :count="5" />
@@ -327,7 +320,7 @@ onMounted(() => {
         :key="tile.key"
         type="button"
         class="dash-kpi"
-        :class="[`dash-kpi--${tile.tone}`, { 'dash-kpi--hero': tile.hero }]"
+        :class="`dash-kpi--${tile.tone}`"
         :title="tile.title"
         @click="go(tile.kpi.route)"
       >
@@ -335,11 +328,11 @@ onMounted(() => {
         <span class="dash-kpi__copy">
           <span class="dash-kpi__label">{{ tile.label }}<template v-if="tile.kpi.currency && tile.kpi.available"> ({{ tile.kpi.currency }})</template></span>
           <template v-if="tile.kpi.available">
-            <strong class="dash-kpi__value vg-num" :style="{ '--chars': amount(tile.kpi).length }" :title="formatKpiValue(tile.kpi, locale)">{{ amount(tile.kpi) }}</strong>
+            <strong class="dash-kpi__value vg-num" :title="formatKpiValue(tile.kpi, locale)">{{ amount(tile.kpi) }}</strong>
             <span class="dash-kpi__foot">
               <span v-if="deltaText(tile.kpi)" class="dash-kpi__delta vg-num" :class="kpiDeltaTone(tile.kpi) && `dash-kpi__delta--${kpiDeltaTone(tile.kpi)}`">{{ deltaArrow(tile.kpi) }} {{ deltaText(tile.kpi) }}</span>
               <span v-if="tile.kpi.warn" class="dash-kpi__warn" :title="tile.kpi.warn">⚠ {{ tile.kpi.warn }}</span>
-              <span v-else-if="tile.hero && tile.kpi.previous !== null" class="dash-kpi__prev vg-num" :title="formatKpiValue({ ...tile.kpi, value: tile.kpi.previous }, locale)">{{ t('ai.insights.dash.previous', { value: amount(tile.kpi, tile.kpi.previous) }) }}</span>
+              <span v-else-if="tile.kpi.previous !== null" class="dash-kpi__prev vg-num" :title="formatKpiValue({ ...tile.kpi, value: tile.kpi.previous }, locale)">{{ t('ai.insights.dash.previous', { value: previousAmount(tile.kpi) }) }}</span>
             </span>
           </template>
           <template v-else>
@@ -351,14 +344,58 @@ onMounted(() => {
     </section>
     <p v-if="overview?.adsOtherCurrencies.length" class="vg-field__hint dash-note">{{ t('ai.insights.overview.otherCurrencies', { list: overview.adsOtherCurrencies.join(' / ') }) }}</p>
 
+    <!-- 先说要做什么，再看图表 -->
+    <section class="dash-panel" data-testid="overview-headline">
+      <div class="dash-panel__head">
+        <span class="dash-panel__title"><Sparkles :size="18" /> {{ t('ai.insights.dash.diagnosis') }}</span>
+        <div class="dash-panel__right">
+          <span v-for="item in risks" :key="item.key" class="km-tag" :class="item.tone">{{ t(`ai.insights.dash.${item.key}`) }} {{ item.count }}</span>
+          <button v-if="overview" type="button" class="vg-link dash-link" :aria-expanded="showAllSignals" data-testid="overview-signals-toggle" @click="showAllSignals = !showAllSignals">
+            {{ showAllSignals ? t('ai.insights.dash.collapse') : t('ai.insights.dash.viewAll') }} <ChevronDown :size="14" :class="{ 'is-open': showAllSignals }" />
+          </button>
+          <button type="button" class="vg-btn vg-btn--sm vg-btn--soft" @click="askAi(t('ai.insights.overview.askAiPrompt'))"><Wand2 :size="14" /> {{ t('ai.insights.overview.askAi') }}</button>
+        </div>
+      </div>
+      <UiSkeleton v-if="!ready" variant="list" :count="3" />
+      <ul v-else-if="diagnosis.length && !showAllSignals" class="dash-diag">
+        <li v-for="row in diagnosis" :key="row.id">
+          <component :is="row.icon" :size="17" :class="`is-${row.tone}`" />
+          <span class="dash-diag__copy"><strong>{{ row.title }}</strong><span v-if="row.detail">{{ row.detail }}</span></span>
+          <button type="button" class="vg-btn vg-btn--sm" @click="runDiagnosis(row)">{{ t(`ai.insights.dash.${row.action === 'plan' ? 'viewPlan' : row.action === 'run' ? 'runNow' : 'viewDetail'}`) }}</button>
+        </li>
+      </ul>
+      <div v-else-if="!showAllSignals" class="dash-empty"><ShieldCheck :size="18" /> {{ t('ai.insights.dash.noDiagnosis') }}</div>
+      <div v-if="showAllSignals && overview" class="dash-signals" data-testid="overview-signals">
+        <div v-for="column in signalColumns" :key="column.key">
+          <h3><component :is="column.icon" :size="15" /> {{ t(`ai.insights.overview.${column.key}`) }} <span class="vg-count">{{ column.items.length }}</span></h3>
+          <div class="dash-signals__list">
+            <div v-for="signal in column.items" :key="signal.id" class="dash-signal" :class="`dash-signal--${signal.level}`">
+              <span class="dash-signal__dot"></span>
+              <button type="button" class="dash-signal__main" :disabled="!signal.route" @click="go(signal.route)">
+                <strong>{{ cleanSignalText(signal.title) }}</strong>
+                <span>{{ cleanSignalText(signal.detail) }}</span>
+              </button>
+              <button v-if="signal.aiPrompt" type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :title="t('ai.insights.overview.askAiItem')" :aria-label="t('ai.insights.overview.askAiItem')" @click="askAi(signal.aiPrompt)"><Wand2 :size="13" /></button>
+            </div>
+            <p v-if="!column.items.length" class="dash-muted">{{ column.empty }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Trend · funnel · distribution -->
     <section class="dash-row dash-row--three">
       <div class="dash-panel dash-trend">
         <div class="dash-panel__head">
-          <span class="dash-panel__title"><BarChart3 :size="18" /> {{ t('ai.insights.dash.trend') }}</span>
-          <div class="dash-seg dash-seg--sm dash-seg--end">
-            <button v-for="key in METRICS" :key="key" type="button" :class="{ 'is-active': metric === key }" @click="metric = key">{{ metricLabel(key) }}</button>
+          <span class="dash-panel__title"><TrendingUp :size="18" /> {{ t('ai.insights.dash.trend') }}</span>
+          <div class="vg-seg vg-seg--sm dash-panel__right">
+            <button v-for="key in METRICS" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': metric === key }" @click="metric = key">{{ metricLabel(key) }}</button>
           </div>
+        </div>
+        <div v-if="trendHasData" class="dash-trend__legend">
+          <span><i class="dash-line"></i>{{ t('ai.insights.dash.current', { metric: metricLabel(metric) }) }}</span>
+          <span><i class="dash-line dash-line--prev"></i>{{ t('ai.insights.dash.prev', { metric: metricLabel(metric) }) }}</span>
+          <span v-if="trendSyncedTo" class="dash-trend__synced">{{ t('ai.home.trend.syncedTo', { date: trendSyncedTo }) }}</span>
         </div>
         <div class="dash-trend__chart">
           <UiSkeleton v-if="!ready" variant="chart" class="dash-skel-fill" />
@@ -373,16 +410,12 @@ onMounted(() => {
           />
           <div v-else class="dash-empty"><TrendingUp :size="18" /> {{ t('ai.insights.dash.trendEmpty') }}</div>
         </div>
-        <div v-if="trendHasData" class="dash-trend__legend">
-          <span><i class="dash-dot"></i>{{ t('ai.insights.dash.current', { metric: metricLabel(metric) }) }}</span>
-          <span><i class="dash-dot dash-dot--prev"></i>{{ t('ai.insights.dash.prev', { metric: metricLabel(metric) }) }}</span>
-          <span v-if="trendSyncedTo" class="dash-trend__synced">{{ t('ai.home.trend.syncedTo', { date: trendSyncedTo }) }}</span>
-        </div>
       </div>
 
       <div class="dash-panel">
         <div class="dash-panel__head">
           <span class="dash-panel__title"><Filter :size="18" /> {{ t('ai.insights.dash.funnel') }}</span>
+          <span class="dash-panel__note dash-panel__right">{{ t('ai.home.pulse.colShare') }}</span>
         </div>
         <UiSkeleton v-if="!ready" variant="funnel" :count="4" />
         <ConversionFunnel v-else :rows="funnelRows" :locale="locale" @open="go" />
@@ -397,78 +430,38 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- Diagnosis · lines -->
+    <!-- 生产线 · 商品 -->
     <section class="dash-row dash-row--two">
-      <div class="dash-panel" data-testid="overview-headline">
-        <div class="dash-panel__head">
-          <span class="dash-panel__title"><span class="dash-ai-badge">AI</span> {{ t('ai.insights.dash.diagnosis') }}</span>
-          <button type="button" class="dash-link dash-link--end" @click="askAi(t('ai.insights.overview.askAiPrompt'))"><Wand2 :size="14" /> {{ t('ai.insights.overview.askAi') }}</button>
-        </div>
-        <UiSkeleton v-if="!ready" variant="list" :count="3" />
-        <ul v-else-if="diagnosis.length" class="dash-diag">
-          <li v-for="row in diagnosis" :key="row.id" class="dash-diag__item" :class="`dash-diag__item--${row.tone}`">
-            <span class="dash-diag__icon"><component :is="row.icon" :size="17" /></span>
-            <span class="dash-diag__copy">
-              <strong>{{ row.title }}</strong>
-              <span v-if="row.detail">{{ row.detail }}</span>
-            </span>
-            <button type="button" class="dash-diag__btn" @click="runDiagnosis(row)">{{ t(`ai.insights.dash.${row.action === 'plan' ? 'viewPlan' : row.action === 'run' ? 'runNow' : 'viewDetail'}`) }}</button>
-          </li>
-        </ul>
-        <div v-else class="dash-empty"><ShieldCheck :size="18" /> {{ t('ai.insights.dash.noDiagnosis') }}</div>
-      </div>
-
       <div class="dash-panel">
         <div class="dash-panel__head">
           <span class="dash-panel__title"><Factory :size="18" /> {{ t('ai.insights.dash.lines') }}</span>
         </div>
         <UiSkeleton v-if="!ready" variant="list" :count="4" />
-        <div v-else class="dash-table-wrap">
-          <table class="dash-table">
+        <div v-else class="vg-table-wrap dash-table">
+          <table class="vg-table vg-table--compact">
             <thead>
               <tr>
                 <th>{{ t('ai.insights.line') }}</th>
-                <th>{{ t('ai.insights.produced') }}</th>
-                <th>{{ t('ai.insights.approved') }}</th>
-                <th>{{ t('ai.insights.redo') }}</th>
-                <th>{{ t('ai.insights.approvalRate') }}</th>
-                <th>{{ t('ai.insights.published') }}</th>
-                <th>{{ t('ai.insights.dash.trendCol') }}</th>
+                <th class="num">{{ t('ai.insights.produced') }}</th>
+                <th class="num">{{ t('ai.insights.approved') }}</th>
+                <th class="num">{{ t('ai.insights.redo') }}</th>
+                <th class="num">{{ t('ai.insights.approvalRate') }}</th>
+                <th class="num">{{ t('ai.insights.published') }}</th>
+                <th class="num">{{ t('ai.insights.dash.trendCol') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in data?.lines || []" :key="row.line">
-                <td>
-                  <span class="dash-table__line">{{ t(`ai.line.${row.line}`) }}</span>
-                  <span class="dash-table__bar"><span :style="{ width: `${(row.produced / maxProduced) * 100}%` }"></span></span>
-                </td>
-                <td class="vg-num">{{ row.produced }}</td>
-                <td class="vg-num">{{ row.approved }}</td>
-                <td class="vg-num">{{ row.redo }}</td>
-                <td class="vg-num">{{ row.approved + row.redo + row.discarded ? `${row.approvalRate}%` : '-' }}</td>
-                <td class="vg-num">{{ row.published }}</td>
-                <td><Sparkline :values="row.daily || []" /></td>
+                <td><strong>{{ t(`ai.line.${row.line}`) }}</strong></td>
+                <td class="num">{{ row.produced }}</td>
+                <td class="num">{{ row.approved }}</td>
+                <td class="num">{{ row.redo }}</td>
+                <td class="num">{{ row.approved + row.redo + row.discarded ? `${row.approvalRate}%` : '-' }}</td>
+                <td class="num">{{ row.published }}</td>
+                <td class="num"><Sparkline :values="row.daily || []" /></td>
               </tr>
             </tbody>
           </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Risk radar · top products -->
-    <section class="dash-row dash-row--bottom">
-      <div class="dash-panel">
-        <div class="dash-panel__head">
-          <span class="dash-panel__title"><ShieldCheck :size="18" /> {{ t('ai.insights.dash.radar', { count: radar.total }) }}</span>
-        </div>
-        <UiSkeleton v-if="!ready" variant="list" :count="1" />
-        <div v-else class="dash-radar">
-          <span class="dash-radar__chip dash-radar__chip--red"><strong class="vg-num">{{ radar.high }}</strong>{{ t('ai.insights.dash.high') }}</span>
-          <span class="dash-radar__chip dash-radar__chip--amber"><strong class="vg-num">{{ radar.mid }}</strong>{{ t('ai.insights.dash.mid') }}</span>
-          <span class="dash-radar__chip dash-radar__chip--blue"><strong class="vg-num">{{ radar.tip }}</strong>{{ t('ai.insights.dash.tip') }}</span>
-          <button type="button" class="dash-diag__btn dash-radar__all" @click="showAllSignals = !showAllSignals">
-            {{ showAllSignals ? t('ai.insights.dash.collapse') : t('ai.insights.dash.viewAll') }} <ArrowRight :size="14" />
-          </button>
         </div>
       </div>
 
@@ -481,58 +474,31 @@ onMounted(() => {
           <button v-for="product in topProducts" :key="product.productId" type="button" class="dash-top__item" @click="go(`/products/${product.productId}`)">
             <span class="dash-top__cover">
               <img v-if="product.cover" :src="product.cover" alt="" loading="lazy" />
-              <ShoppingBag v-else :size="22" />
+              <ShoppingBag v-else :size="18" />
             </span>
             <span class="dash-top__copy">
               <strong :title="product.productName">{{ product.productName }}</strong>
-              <span>{{ t('ai.insights.dash.topLine', product) }}</span>
-              <span v-if="typeof product.roi === 'number'" class="dash-top__roi">ROI <b class="vg-num">{{ product.roi.toFixed(2) }}</b></span>
-              <span v-else>{{ t('ai.insights.published') }} {{ product.published }}</span>
+              <span>{{ t('ai.insights.dash.topLine', product) }} · {{ t('ai.insights.approved') }} {{ product.approved }}</span>
             </span>
+            <span class="dash-top__num vg-num">{{ typeof product.roi === 'number' ? `ROI ${product.roi.toFixed(2)}` : `${t('ai.insights.published')} ${product.published}` }}</span>
           </button>
         </div>
         <div v-else class="dash-empty">{{ t('ai.insights.noData') }}</div>
       </div>
     </section>
 
-    <!-- All signals (risk radar → view all) -->
-    <section v-if="showAllSignals && overview" class="dash-signals" data-testid="overview-signals">
-      <div v-for="column in signalColumns" :key="column.key" class="dash-panel dash-signals__col" :class="`dash-signals__col--${column.tone}`">
-        <div class="dash-panel__head">
-          <span class="dash-panel__title"><component :is="column.icon" :size="16" /> {{ t(`ai.insights.overview.${column.key}`) }}</span>
-          <span class="vg-count">{{ column.items.length }}</span>
-        </div>
-        <div class="dash-signals__list">
-          <div v-for="signal in column.items" :key="signal.id" class="dash-signal" :class="`dash-signal--${signal.level}`">
-            <span class="dash-signal__dot"></span>
-            <button type="button" class="dash-signal__main" :disabled="!signal.route" @click="go(signal.route)">
-              <strong>{{ cleanSignalText(signal.title) }}</strong>
-              <span>{{ cleanSignalText(signal.detail) }}</span>
-            </button>
-            <button v-if="signal.aiPrompt" type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :title="t('ai.insights.overview.askAiItem')" @click="askAi(signal.aiPrompt)"><Wand2 :size="13" /></button>
-          </div>
-          <p v-if="!column.items.length" class="dash-muted">{{ column.empty }}</p>
-        </div>
-      </div>
-    </section>
-
     <!-- Less used details, folded away -->
-    <details class="dash-more">
-      <summary>
-        <ChevronRight :size="16" class="dash-more__chevron" />
-        <strong>{{ t('ai.insights.dash.more') }}</strong>
-        <span>{{ t('ai.insights.dash.moreHint') }}</span>
-      </summary>
+    <KmFold :icon="ListTree" :title="t('ai.insights.dash.more')" :desc="t('ai.insights.dash.moreHint')" testid="insights-more">
       <div class="dash-more__grid">
-        <section class="dash-panel">
+        <section class="dash-more__item">
           <div class="dash-panel__head"><span class="dash-panel__title"><Lightbulb :size="16" /> {{ t('ai.insights.recommendations') }}</span></div>
           <ul class="dash-recs">
             <li v-for="item in data?.recommendations || []" :key="item">{{ item }}</li>
           </ul>
-          <button type="button" class="vg-btn vg-btn--soft vg-btn--block" @click="askAi(t('ai.insights.askPlan'))"><Wand2 :size="14" /> {{ t('ai.insights.askPlanButton') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" @click="askAi(t('ai.insights.askPlan'))"><Wand2 :size="14" /> {{ t('ai.insights.askPlanButton') }}</button>
         </section>
 
-        <section class="dash-panel">
+        <section class="dash-more__item">
           <div class="dash-panel__head"><span class="dash-panel__title">{{ t('ai.insights.redoReasons') }}</span></div>
           <div class="vg-list">
             <div v-for="item in data?.topRedoReasons || []" :key="item.reason" class="vg-list__item">
@@ -541,10 +507,10 @@ onMounted(() => {
             </div>
             <p v-if="!data?.topRedoReasons.length" class="dash-muted">{{ t('ai.insights.noRedo') }}</p>
           </div>
-          <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="go('/settings?section=brand')"><Sparkles :size="14" /> {{ t('ai.insights.editMemory') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" @click="go('/settings?section=brand')"><Sparkles :size="14" /> {{ t('ai.insights.editMemory') }}</button>
         </section>
 
-        <section class="dash-panel">
+        <section class="dash-more__item">
           <div class="dash-panel__head"><span class="dash-panel__title"><Send :size="16" /> {{ t('ai.insights.publish') }}</span></div>
           <dl class="vg-kv">
             <dt>{{ t('ai.insights.publishTotal') }}</dt><dd>{{ data?.publish.total || 0 }}</dd>
@@ -552,13 +518,13 @@ onMounted(() => {
             <dt>{{ t('ai.insights.publishDraft') }}</dt><dd>{{ data?.publish.draft || 0 }}</dd>
             <dt>{{ t('ai.insights.publishFailed') }}</dt><dd>{{ data?.publish.failed || 0 }}</dd>
           </dl>
-          <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="go('/publish')">{{ t('ai.insights.openPublish') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" @click="go('/publish')">{{ t('ai.insights.openPublish') }}</button>
         </section>
 
-        <section class="dash-panel">
+        <section class="dash-more__item">
           <div class="dash-panel__head">
             <span class="dash-panel__title"><CalendarRange :size="16" /> {{ t('ai.insights.weeklyHistory') }}</span>
-            <button type="button" class="vg-btn vg-btn--sm vg-btn--primary dash-link--end" :disabled="generating" @click="generateWeekly"><CalendarRange :size="14" /> {{ t('ai.insights.generateWeekly') }}</button>
+            <button type="button" class="vg-btn vg-btn--sm dash-panel__right" :disabled="generating" @click="generateWeekly"><CalendarRange :size="14" /> {{ t('ai.insights.generateWeekly') }}</button>
           </div>
           <div class="vg-list">
             <div v-for="brief in weeklyBriefs" :key="brief.id" class="vg-list__item dash-brief">
@@ -571,234 +537,122 @@ onMounted(() => {
           </div>
         </section>
       </div>
-      <p class="vg-field__hint">{{ t('ai.insights.dataNote') }}</p>
-    </details>
+      <p class="vg-field__hint dash-more__note">{{ t('ai.insights.dataNote') }}</p>
+    </KmFold>
   </main>
 </template>
 
 <style scoped>
-.dash {
-  /* Same tones as the home page's KPI strip and the shop totals. */
-  --dash-violet: var(--km-chart-3);
-  --dash-teal: var(--km-chart-1);
-  --dash-blue: var(--km-chart-2);
-  --dash-orange: var(--km-chart-4);
-  --dash-pink: var(--km-ai);
-  --dash-line: var(--km-border);
-  width: min(1480px, 100%);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* ── Header ── */
-.dash-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.dash-head__icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; color: var(--km-brand-text); }
-.dash-head__text { flex: 1; min-width: 220px; }
-.dash-head__text h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: .01em; color: var(--theme-text); }
-.dash-head__text p { margin: 4px 0 0; font-size: 13px; color: var(--theme-text-secondary); }
-.dash-head__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-.dash-seg { display: inline-flex; padding: 4px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-text) 4%, transparent); }
-.dash-seg button { height: 32px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text-secondary); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
-.dash-seg button:hover { color: var(--theme-text); }
-.dash-seg button.is-active { background: var(--km-selected); color: var(--km-brand-text); box-shadow: none; }
-.dash-seg--sm button { height: 28px; padding: 0 16px; font-size: 14px; }
-.dash-seg--sm button.is-active { background: var(--km-selected); color: var(--km-brand-text); box-shadow: none; }
-.dash-seg--end { margin-left: auto; }
-
+.dash { width: min(1480px, 100%); margin: 0 auto; }
 .dash-date { position: relative; }
-.dash-date__btn { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 14px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-text) 4%, transparent); color: var(--theme-text); font: inherit; font-size: 14px; cursor: pointer; }
-.dash-date__btn:hover { border-color: var(--vg-accent-line, var(--vg-accent)); }
 .dash-date__backdrop { position: fixed; inset: 0; z-index: 20; }
-.dash-date__menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 21; display: flex; flex-direction: column; min-width: 150px; padding: 6px; border: 1px solid var(--dash-line); border-radius: 12px; background: var(--theme-panel); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
-.dash-date__menu button { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.dash-date__menu button:hover { background: color-mix(in srgb, var(--theme-text) 6%, transparent); }
-.dash-date__menu button.is-active { color: var(--km-brand-text); font-weight: 700; }
-.dash-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-text) 4%, transparent); color: var(--theme-text-secondary); cursor: pointer; }
-.dash-icon-btn:hover:not(:disabled) { color: var(--km-brand-text); border-color: var(--vg-accent); }
+.dash-date__menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 21; min-width: 150px; }
+.dash-date__menu .is-active { color: var(--km-brand-text); font-weight: 600; }
 
-/* ── KPI tiles ── */
-.dash-kpi__warn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--km-warning); }
-.dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-.dash-kpi {
-  /* 指标卡：统一纯色卡，图标和标题同一行，数字白色（规范 07） */
-  --tone: var(--dash-teal);
-  position: relative;
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-content: start;
-  column-gap: 8px;
-  row-gap: 6px;
-  min-width: 0;
-  min-height: 116px;
-  padding: 16px 20px;
-  overflow: hidden;
-  border: 1px solid var(--km-border);
-  border-radius: var(--km-radius-lg);
-  background: var(--km-panel);
-  color: var(--km-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  container-type: inline-size;
-  transition: border-color var(--km-fast) var(--km-ease);
-}
+.dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.dash-kpi { --tone: var(--km-chart-1); display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; column-gap: 10px; min-width: 0; padding: 10px 14px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); color: var(--km-text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--km-fast) var(--km-ease); }
 .dash-kpi:hover { border-color: var(--km-control); }
-.dash-kpi--violet { --tone: var(--dash-violet); }
-.dash-kpi--teal { --tone: var(--dash-teal); }
-.dash-kpi--blue { --tone: var(--dash-blue); }
-.dash-kpi--orange { --tone: var(--dash-orange); }
-.dash-kpi--pink { --tone: var(--dash-pink); }
-.dash-kpi__icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--tone); }
+.dash-kpi--violet { --tone: var(--km-chart-3); }
+.dash-kpi--blue { --tone: var(--km-chart-2); }
+.dash-kpi--amber { --tone: var(--km-chart-4); }
+.dash-kpi__icon { display: inline-flex; align-items: center; color: var(--tone); }
 .dash-kpi__copy { display: contents; }
-.dash-kpi__label { align-self: center; font-size: 14px; font-weight: 500; color: var(--km-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Shrinks with the card so the whole number always shows (digits are about 0.6em wide). */
-.dash-kpi__value { grid-column: 1 / -1; --max: 30px; font-size: min(var(--max), calc(100cqi / (var(--chars, 8) * 0.62))); font-weight: var(--km-weight-metric); line-height: 1.2; color: var(--km-text); white-space: nowrap; }
-.dash-kpi__value--off { font-size: 18px !important; color: var(--km-muted); }
-.dash-kpi__foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; white-space: nowrap; color: var(--km-muted); }
-.dash-kpi__delta { flex-shrink: 0; font-weight: 600; color: var(--km-body); }
+.dash-kpi__label, .dash-kpi__value, .dash-kpi__foot { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-kpi__label { color: var(--km-muted); font-size: 13px; line-height: 20px; }
+.dash-kpi__value { font-size: 22px; font-weight: var(--km-weight-metric); line-height: 30px; }
+.dash-kpi__value--off { color: var(--km-muted); font-size: 16px; }
+.dash-kpi__foot { display: flex; align-items: center; gap: 8px; color: var(--km-muted); font-size: 12px; line-height: 18px; }
+.dash-kpi__delta { flex-shrink: 0; font-weight: 500; }
 .dash-kpi__delta--green { color: var(--km-success); }
 .dash-kpi__delta--red { color: var(--km-danger); }
-.dash-kpi__prev { overflow: hidden; text-overflow: ellipsis; color: var(--km-muted); }
-.dash-note { margin: -4px 0 0; }
+.dash-kpi__prev, .dash-kpi__warn { overflow: hidden; text-overflow: ellipsis; }
+.dash-kpi__warn { color: var(--km-warning); }
+.dash-note { margin: 0; }
 
-/* ── Panels ── */
 .dash-row { display: grid; gap: 14px; }
-.dash-row--three { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.05fr); }
-.dash-row--two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
-.dash-row--bottom { grid-template-columns: minmax(0, .78fr) minmax(0, 1.7fr); }
-.dash-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px 18px;
-  border: 1px solid var(--km-border);
-  border-radius: var(--km-radius-lg);
-  background: var(--km-panel);
-}
-.dash-panel__head { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
-.dash-panel__title { display: inline-flex; align-items: center; gap: 8px; font-size: var(--km-size-title); font-weight: var(--km-weight-title); white-space: nowrap; color: var(--km-text); }
+.dash-row--three { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr); }
+.dash-row--two { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.dash-panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); }
+.dash-panel > :deep(.vg-skel), .dash-panel > .dash-empty { padding: 0 16px 14px; }
+.dash-panel__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 46px; padding: 6px 16px; }
+.dash-panel__title { display: inline-flex; align-items: center; gap: 8px; color: var(--km-text); font-size: 15px; font-weight: var(--km-weight-title); white-space: nowrap; }
 .dash-panel__title > svg { color: var(--km-brand-text); }
-.dash-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.dash-link:hover { text-decoration: underline; }
-.dash-link--end { margin-left: auto; }
-.dash-empty { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 110px; color: var(--theme-text-muted); font-size: 13px; text-align: center; }
-.dash-muted { margin: 0; padding: 10px 4px; font-size: 13px; color: var(--theme-text-muted); }
+.dash-panel__right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+.dash-panel__note { color: var(--km-muted); font-size: 12px; }
+.dash-link { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; }
+.dash-link .is-open { transform: rotate(180deg); }
+.dash-empty { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 88px; color: var(--km-muted); font-size: 13px; text-align: center; }
+.dash-muted { margin: 0; padding: 8px 0; color: var(--km-muted); font-size: 13px; }
 
-/* ── Trend ── */
-.dash-trend { min-height: 260px; }
-.dash-trend__chart { position: relative; flex: 1; min-height: 190px; }
-.dash-skel-fill { position: absolute; inset: 0; }
-.dash-trend__chart .dash-empty { position: absolute; inset: 0; }
-.dash-trend__legend { display: flex; justify-content: center; gap: 22px; font-size: 13px; color: var(--theme-text-secondary); }
-.dash-trend__synced { color: var(--vg-amber); }
-.dash-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--vg-accent); }
-.dash-dot--prev { background: var(--vg-violet); }
+.dash-trend__legend { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 0 16px; color: var(--km-muted); font-size: 12px; }
+.dash-trend__legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.dash-line { width: 14px; border-top: 2px solid var(--km-chart-1); }
+.dash-line--prev { border-top: 2px dashed var(--km-chart-3); }
+.dash-trend__synced { color: var(--km-warning); }
+.dash-trend__chart { position: relative; flex: 1; min-height: 176px; padding: 4px 14px 10px; }
+.dash-trend__chart :deep(.trend) { min-height: 0; }
+.dash-skel-fill, .dash-trend__chart .dash-empty { position: absolute; inset: 0; }
 
-/* ── Diagnosis ── */
-.dash-ai-badge { display: inline-flex; align-items: center; justify-content: center; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--vg-accent); color: var(--theme-on-accent-bright); font-size: 12px; font-weight: 900; }
 .dash-diag { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.dash-diag__item { --tone: var(--vg-accent); display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--theme-text) 7%, transparent); }
-.dash-diag__item:first-child { border-top: 0; padding-top: 2px; }
-.dash-diag__item--red { --tone: var(--km-danger); }
-.dash-diag__item--green { --tone: var(--vg-accent); }
-.dash-diag__item--amber { --tone: var(--km-chart-4); }
-.dash-diag__item--blue { --tone: var(--km-chart-2); }
-.dash-diag__icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex-shrink: 0; color: var(--tone); }
-.dash-diag__copy { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
-.dash-diag__copy strong { font-size: 14px; font-weight: 600; color: var(--km-text); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.dash-diag__copy span { font-size: 13px; color: var(--theme-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-diag__btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; flex-shrink: 0; height: var(--km-control-sm); padding: 0 12px; border: 1px solid var(--km-control); border-radius: var(--km-radius-md); background: transparent; color: var(--km-text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-.dash-diag__btn:hover { background: var(--km-hover); }
+.dash-diag li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 5px 16px; border-top: 1px solid var(--km-line); }
+.dash-diag li > svg { flex: none; }
+.dash-diag .is-danger { color: var(--km-danger); }
+.dash-diag .is-success { color: var(--km-success); }
+.dash-diag .is-warning { color: var(--km-warning); }
+.dash-diag .is-info { color: var(--km-info); }
+.dash-diag__copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.dash-diag__copy strong { color: var(--km-text); font-size: 13px; font-weight: 600; line-height: 20px; }
+.dash-diag__copy span { overflow: hidden; color: var(--km-muted); font-size: 12px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ── Lines table ── */
-.dash-table-wrap { overflow-x: auto; }
-.dash-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.dash-table th { height: var(--km-head); padding: 0 8px; text-align: center; font-size: 13px; font-weight: 500; color: var(--km-muted); background: var(--km-raised); white-space: nowrap; }
-.dash-table th:first-child { text-align: left; }
-.dash-table td { height: 52px; padding: 0 8px; text-align: center; color: var(--km-text); border-bottom: 1px solid var(--km-line); font-variant-numeric: tabular-nums; }
-.dash-table td:first-child { text-align: left; min-width: 150px; }
-.dash-table td:last-child { width: 96px; }
-.dash-table td:last-child svg { margin: 0 auto; }
-.dash-table tr:last-child td { border-bottom: 0; }
-.dash-table__line { display: block; font-weight: 600; white-space: nowrap; }
-.dash-table__bar { display: block; width: 140px; height: 4px; margin-top: 4px; border-radius: 4px; background: color-mix(in srgb, var(--theme-text) 8%, transparent); overflow: hidden; }
-.dash-table__bar span { display: block; height: 100%; border-radius: 4px; background: var(--km-chart-1); }
-
-/* ── Risk radar ── */
-.dash-radar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: center; flex: 1; }
-/* 风险统计：中性底 + 彩色数字，不用整圈彩边 */
-.dash-radar__chip { --tone: var(--km-danger); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 72px; cursor: default; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-muted); font-size: 13px; }
-.dash-radar__chip strong { font-size: 22px; font-weight: var(--km-weight-metric); line-height: 1.1; color: var(--tone); }
-.dash-radar__chip--amber { --tone: var(--km-warning); }
-.dash-radar__chip--blue { --tone: var(--km-info); }
-.dash-radar__all { grid-column: 1 / -1; justify-self: end; }
-
-/* ── Top products ── */
-.dash-top { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; flex: 1; align-items: center; }
-.dash-top__item { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.dash-top__item:hover strong { color: var(--km-brand-text); }
-.dash-top__cover { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border: 1px solid color-mix(in srgb, var(--theme-text) 8%, transparent); flex-shrink: 0; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, var(--theme-text) 6%, transparent); color: var(--theme-text-muted); }
-.dash-top__cover img { width: 100%; height: 100%; object-fit: cover; }
-.dash-top__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: var(--theme-text-secondary); }
-.dash-top__copy strong { font-size: 14px; font-weight: 600; color: var(--km-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dash-top__copy span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dash-top__roi b { color: var(--km-text); font-weight: 600; }
-
-/* ── All signals ── */
-.dash-signals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.dash-signals__col { border-top: 3px solid var(--theme-border); }
-.dash-signals__col--red { border-top-color: var(--km-danger); }
-.dash-signals__col--green { border-top-color: var(--vg-accent); }
-.dash-signals__col--blue { border-top-color: var(--km-chart-2); }
-.dash-signals__col .vg-count { margin-left: auto; }
+.dash-signals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 12px 16px; border-top: 1px solid var(--km-line); }
+.dash-signals h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; color: var(--km-body); font-size: 13px; font-weight: 600; }
 .dash-signals__list { display: flex; flex-direction: column; max-height: 360px; overflow-y: auto; }
-.dash-signal { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--theme-text) 6%, transparent); }
+.dash-signal { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid var(--km-line); }
 .dash-signal:first-child { border-top: 0; }
-.dash-signal__dot { width: 8px; height: 8px; margin-top: 6px; flex-shrink: 0; border-radius: 50%; background: var(--theme-text-muted); }
+.dash-signal__dot { flex: none; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--km-muted); }
 .dash-signal--error .dash-signal__dot { background: var(--km-danger); }
-.dash-signal--warning .dash-signal__dot { background: var(--km-chart-4); }
-.dash-signal--success .dash-signal__dot { background: var(--vg-accent); }
-.dash-signal--info .dash-signal__dot { background: var(--km-chart-2); }
-.dash-signal__main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dash-signal--warning .dash-signal__dot { background: var(--km-warning); }
+.dash-signal--success .dash-signal__dot { background: var(--km-success); }
+.dash-signal--info .dash-signal__dot { background: var(--km-info); }
+.dash-signal__main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .dash-signal__main:disabled { cursor: default; }
-.dash-signal__main strong { font-size: 14px; color: var(--theme-text); }
-.dash-signal__main span { font-size: 13px; line-height: 1.5; color: var(--theme-text-secondary); }
+.dash-signal__main strong { color: var(--km-text); font-size: 13px; font-weight: 600; }
+.dash-signal__main span { color: var(--km-muted); font-size: 12px; line-height: 1.5; }
 .dash-signal__main:not(:disabled):hover strong { color: var(--km-brand-text); }
 
-/* ── More details ── */
-.dash-more { border: 1px solid var(--dash-line); border-radius: 16px; background: color-mix(in srgb, var(--theme-panel) 70%, transparent); }
-.dash-more > summary { display: flex; align-items: center; gap: 10px; padding: 14px 18px; cursor: pointer; list-style: none; color: var(--theme-text); }
-.dash-more > summary::-webkit-details-marker { display: none; }
-.dash-more > summary span { font-size: 13px; color: var(--theme-text-muted); }
-.dash-more__chevron { color: var(--km-brand-text); transition: transform .15s; }
-.dash-more[open] .dash-more__chevron { transform: rotate(90deg); }
-.dash-more__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 0 18px 12px; }
-.dash-more > .vg-field__hint { padding: 0 18px 16px; margin: 0; }
-.dash-recs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.6; color: var(--theme-text); }
+.dash-table { border: 0; border-radius: 0; }
+.dash-table strong { font-weight: 600; white-space: nowrap; }
+
+.dash-table svg { margin-left: auto; }
+
+.dash-top { display: flex; flex-direction: column; }
+.dash-top__item { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; padding: 6px 16px; border: 0; border-top: 1px solid var(--km-line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dash-top__item:hover { background: var(--km-hover); }
+.dash-top__cover { display: grid; flex: none; place-items: center; width: 36px; height: 36px; overflow: hidden; border-radius: var(--km-radius-sm); background: var(--km-raised); color: var(--km-muted); }
+.dash-top__cover img { width: 100%; height: 100%; object-fit: cover; }
+.dash-top__copy { display: flex; flex: 1; flex-direction: column; min-width: 0; color: var(--km-muted); font-size: 12px; line-height: 18px; }
+.dash-top__copy strong { color: var(--km-text); font-size: 13px; font-weight: 600; line-height: 20px; }
+.dash-top__copy > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-top__num { flex: none; color: var(--km-body); font-size: 13px; }
+
+.dash-more__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; }
+.dash-more__item { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; }
+.dash-more__item > .vg-btn { align-self: flex-start; }
+.dash-more__item .dash-panel__head { min-height: 32px; padding: 0; }
+.dash-more__item .dash-panel__title { font-size: 14px; }
+.dash-more__note { margin: 16px 0 0; }
+.dash-recs { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 18px; color: var(--km-body); font-size: 13px; line-height: 1.6; }
 .dash-brief .vg-list__sub { white-space: normal; }
 
-@media (max-width: 1280px) {
-  .dash-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .dash-kpi--hero { grid-column: 1 / -1; }
+@media (max-width: 1360px) {
   .dash-row--three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-row--three > .dash-trend { grid-column: 1 / -1; }
-  .dash-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1000px) {
-  .dash-row--two, .dash-row--bottom, .dash-signals, .dash-more__grid { grid-template-columns: minmax(0, 1fr); }
+  .dash-row--two, .dash-signals, .dash-more__grid { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dash-kpi--hero { grid-column: 1 / -1; }
   .dash-row--three { grid-template-columns: minmax(0, 1fr); }
-  .dash-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dash-head__actions { width: 100%; }
-  .dash-date__btn span { font-size: 13px; }
-  :deep(.donut) { flex-direction: column; }
 }
 </style>

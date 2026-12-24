@@ -182,7 +182,7 @@ function onSaved(enabled: boolean) {
               <td class="vg-num ch-nowrap">{{ row.nudges ? t('creatorHub.samples.ship.nudged', { n: row.nudges, date: formatDate(row.lastNudgeAt).slice(5) }) : '–' }}</td>
               <td class="ch-nowrap" :class="{ 'vg-muted': !nudge?.enabled }">{{ nextText(row) }}</td>
               <td class="ch-nowrap">
-                <button v-if="canNudge(row)" class="vg-btn vg-btn--xs vg-btn--soft" @click="dialog = [row]"><MessageSquare :size="12" />{{ t('creatorHub.samples.ship.nudgeOne') }}</button>
+                <button v-if="canNudge(row)" class="vg-btn vg-btn--sm" @click="dialog = [row]"><MessageSquare :size="12" />{{ t('creatorHub.samples.ship.nudgeOne') }}</button>
                 <button class="vg-icon-btn" :title="t('creatorHub.shops.openBackend')" @click="emit('open', row.sample.shopId)"><ExternalLink :size="14" /></button>
               </td>
             </tr>

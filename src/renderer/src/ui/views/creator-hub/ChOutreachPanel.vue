@@ -231,20 +231,19 @@ function onGroupTask(task: OutreachTaskRow) {
   openId.value = ''
   void loadTasks().then(() => openTask(task.id)).catch(() => undefined)
 }
+const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers }, { key: 'inbox', icon: Inbox }, { key: 'effect', icon: BarChart3 }] as const
 </script>
 
 <template>
   <div class="vg-stack" data-testid="creator-outreach-panel">
-    <div class="co-head">
-      <div class="co-sub" role="tablist">
-        <button type="button" :class="{ 'is-on': sub === 'tasks' }" @click="sub = 'tasks'"><ListChecks :size="14" />{{ t('creatorHub.outreach.sub.tasks') }}<em v-if="attention">{{ attention }}</em></button>
-        <button type="button" :class="{ 'is-on': sub === 'groups' }" data-testid="creator-outreach-sub-groups" @click="sub = 'groups'"><Layers :size="14" />{{ t('creatorHub.outreach.sub.groups') }}</button>
-        <button type="button" :class="{ 'is-on': sub === 'inbox' }" @click="sub = 'inbox'"><Inbox :size="14" />{{ t('creatorHub.outreach.sub.inbox') }}</button>
-        <button type="button" :class="{ 'is-on': sub === 'effect' }" @click="sub = 'effect'"><BarChart3 :size="14" />{{ t('creatorHub.outreach.sub.effect') }}</button>
+    <div class="km-filterrow">
+      <div class="vg-seg vg-seg--sm" role="tablist">
+        <button v-for="item in SUBS" :key="item.key" type="button" class="vg-seg__btn" :class="{ 'is-active': sub === item.key }" role="tab" :aria-selected="sub === item.key" :data-testid="`creator-outreach-sub-${item.key}`" @click="sub = item.key"><component :is="item.icon" :size="14" />{{ t(`creatorHub.outreach.sub.${item.key}`) }}<span v-if="item.key === 'tasks' && attention" class="km-tag danger">{{ attention }}</span></button>
       </div>
-      <span class="vg-toolbar__spacer" style="flex: 1" />
-      <button v-if="sub === 'tasks'" class="vg-btn vg-btn--sm vg-btn--outline" @click="toggleSettings"><Settings2 :size="13" />{{ t('creatorHub.outreach.settings.title') }}</button>
-      <button class="vg-btn vg-btn--sm vg-btn--primary" @click="emit('goDiscover')"><Send :size="13" />{{ t('creatorHub.outreach.bar.invite') }}</button>
+      <div class="km-filterrow__right">
+        <button v-if="sub === 'tasks'" class="vg-btn" :aria-expanded="showSettings" @click="toggleSettings"><Settings2 :size="14" />{{ t('creatorHub.outreach.settings.title') }}</button>
+        <button class="vg-btn" :class="{ 'vg-btn--primary': sub === 'tasks' && !verifyShops.length }" @click="emit('goDiscover')"><Send :size="14" />{{ t('creatorHub.outreach.bar.invite') }}</button>
+      </div>
     </div>
 
     <!-- 任务 -->
@@ -295,7 +294,7 @@ function onGroupTask(task: OutreachTaskRow) {
                       {{ t('creatorHub.outreach.tasks.progress', { done: sent(task), total: task.total }) }}
                     </div>
                     <div v-if="task.counts.failed || task.counts.skipped" class="vg-muted" style="font-size: 11.5px; margin-top: 3px">
-                      <template v-for="(part, index) in progressParts(task)" :key="part.key"><template v-if="index"> · </template><span :style="part.key === 'failed' ? 'color: var(--vg-red)' : ''">{{ t(`creatorHub.outreach.itemStatus.${part.key}`) }} {{ part.count }}</span></template>
+                      <template v-for="(part, index) in progressParts(task)" :key="part.key"><template v-if="index"> · </template><span :style="part.key === 'failed' ? 'color: var(--km-danger)' : ''">{{ t(`creatorHub.outreach.itemStatus.${part.key}`) }} {{ part.count }}</span></template>
                     </div>
                   </td>
                   <td>
@@ -323,11 +322,11 @@ function onGroupTask(task: OutreachTaskRow) {
               <div><small>{{ t('creatorHub.outreach.itemStatus.done') }}</small><b>{{ detail.task.counts.done }}</b></div>
               <div><small>{{ t('creatorHub.outreach.itemStatus.queued') }}</small><b>{{ detail.task.counts.queued + detail.task.counts.running }}</b></div>
               <div><small>{{ t('creatorHub.outreach.itemStatus.skipped') }}</small><b>{{ detail.task.counts.skipped }}</b></div>
-              <div><small>{{ t('creatorHub.outreach.itemStatus.failed') }}</small><b :style="detail.task.counts.failed ? 'color: var(--vg-red)' : ''">{{ detail.task.counts.failed }}</b></div>
+              <div><small>{{ t('creatorHub.outreach.itemStatus.failed') }}</small><b :style="detail.task.counts.failed ? 'color: var(--km-danger)' : ''">{{ detail.task.counts.failed }}</b></div>
             </div>
             <div v-if="detail.task.platformSkipped" class="co-tip"><AlertTriangle :size="13" />{{ t('creatorHub.outreach.tasks.platformSkipped', { count: detail.task.platformSkipped }) }}</div>
             <div v-if="detail.task.groups?.length" class="co-groups"><span v-for="group in detail.task.groups" :key="group.id">{{ group.name }} · {{ group.count }}</span></div>
-            <div v-if="detail.task.message" class="co-bubble" style="background: var(--theme-panel-soft); color: var(--theme-text-secondary); box-shadow: none; font-size: 13px">{{ detail.task.message }}</div>
+            <div v-if="detail.task.message" class="co-bubble" style="background: var(--km-raised); color: var(--km-body); box-shadow: none; font-size: 13px">{{ detail.task.message }}</div>
           </div>
           <div class="co-filter">
             <button v-for="key in (['all', 'done', 'queued', 'skipped', 'failed'] as const)" :key="key" type="button" :class="{ 'is-on': itemFilter === key }" @click="itemFilter = key; shown = 200">{{ key === 'all' ? t('creatorHub.outreach.tasks.all') : t(`creatorHub.outreach.itemStatus.${key}`) }}</button>

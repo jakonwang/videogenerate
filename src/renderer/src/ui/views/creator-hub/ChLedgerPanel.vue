@@ -272,26 +272,27 @@ const { dialogEl, requestClose } = useChDialog({ close: () => { filterDlg.value.
 
 <template>
   <div class="vg-stack cl-page" data-testid="creator-hub-ledger">
-    <div class="cl-bar">
-      <div class="co-sub">
-        <button type="button" :class="{ 'is-on': view === 'lists' }" data-testid="creator-hub-ledger-lists" @click="view = 'lists'"><ListChecks :size="14" />{{ t('creatorHub.ledger.view.lists') }}</button>
-        <button type="button" :class="{ 'is-on': view === 'board' }" data-testid="creator-hub-ledger-board" @click="view = 'board'"><Kanban :size="14" />{{ t('creatorHub.ledger.view.board') }}</button>
-        <button type="button" data-testid="creator-hub-ledger-rules" @click="rulesOpen = true"><Crown :size="14" />{{ t('creatorHub.ledger.view.rules') }}</button>
+    <div class="km-filterrow">
+      <div class="vg-seg vg-seg--sm">
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': view === 'lists' }" data-testid="creator-hub-ledger-lists" @click="view = 'lists'"><ListChecks :size="14" />{{ t('creatorHub.ledger.view.lists') }}</button>
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': view === 'board' }" data-testid="creator-hub-ledger-board" @click="view = 'board'"><Kanban :size="14" />{{ t('creatorHub.ledger.view.board') }}</button>
       </div>
-      <span class="cl-bar__gap" />
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="q" class="vg-input" :placeholder="t('creatorHub.ledger.search')" />
-      </div>
-      <select v-if="view === 'board'" v-model="boardList" class="vg-select" :aria-label="t('creatorHub.ledger.listPick')">
-        <option value="all">{{ t('creatorHub.ledger.allCreators') }}</option>
-        <option v-for="item in data?.smart || []" :key="item.id" :value="item.id">{{ t(`creatorHub.ledger.smart.${item.id}`) }}</option>
-        <option v-for="item in data?.lists || []" :key="item.id" :value="item.id">{{ item.name }}</option>
-      </select>
       <div class="vg-seg vg-seg--sm">
         <button v-for="item in MONEY_DAYS" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': days === item }" :data-testid="`creator-hub-ledger-days-${item}`" @click="days = item">{{ t('creatorHub.money.days', { n: item }) }}</button>
       </div>
-      <button class="vg-btn vg-btn--sm" :disabled="loading" @click="load"><RefreshCw :size="14" :class="{ 'is-spin': loading }" />{{ t('creatorHub.ledger.refresh') }}</button>
+      <div class="km-filterrow__right">
+        <select v-if="view === 'board'" v-model="boardList" class="vg-select" :aria-label="t('creatorHub.ledger.listPick')">
+          <option value="all">{{ t('creatorHub.ledger.allCreators') }}</option>
+          <option v-for="item in data?.smart || []" :key="item.id" :value="item.id">{{ t(`creatorHub.ledger.smart.${item.id}`) }}</option>
+          <option v-for="item in data?.lists || []" :key="item.id" :value="item.id">{{ item.name }}</option>
+        </select>
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="q" class="vg-input" :placeholder="t('creatorHub.ledger.search')" />
+        </div>
+        <button type="button" class="vg-btn" data-testid="creator-hub-ledger-rules" @click="rulesOpen = true"><Crown :size="14" />{{ t('creatorHub.ledger.view.rules') }}</button>
+        <button class="vg-btn" :disabled="loading" @click="load"><RefreshCw :size="14" :class="{ 'is-spin': loading }" />{{ t('creatorHub.ledger.refresh') }}</button>
+      </div>
     </div>
 
     <ChIndexHint :waiting="!data && loading" />
@@ -349,7 +350,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => { filterDlg.value.
             <p>{{ t('creatorHub.ledger.emptyDesc') }}</p>
           </div>
           <div v-else class="ch-table-scroll">
-            <table class="vg-table vg-table--compact cl-table">
+            <table class="vg-table vg-table--compact cl-table cs-sticky">
               <thead>
                 <tr>
                   <th class="cl-check"><input type="checkbox" :checked="allOnPage" @change="togglePage" /></th>

@@ -188,8 +188,8 @@ function onStarted(count: number) {
               <td class="num vg-num ch-nowrap">{{ row.cost != null ? money(row, row.cost) : t('creatorHub.samples.noCost') }}</td>
               <td class="ch-nowrap">
                 <template v-if="!row.queued">
-                  <button class="vg-btn vg-btn--xs vg-btn--primary" :data-testid="`creator-hub-sample-approve-${row.sample.applyId}`" @click="open([row], [], 0)"><Check :size="12" />{{ t('creatorHub.samples.review.approve') }}</button>
-                  <button class="vg-btn vg-btn--xs vg-btn--outline cs-reject" @click="open([], [row], 0)"><X :size="12" />{{ t('creatorHub.samples.review.reject') }}</button>
+                  <button class="vg-btn vg-btn--sm" :data-testid="`creator-hub-sample-approve-${row.sample.applyId}`" @click="open([row], [], 0)"><Check :size="12" />{{ t('creatorHub.samples.review.approve') }}</button>
+                  <button class="vg-btn vg-btn--sm cs-reject" @click="open([], [row], 0)"><X :size="12" />{{ t('creatorHub.samples.review.reject') }}</button>
                 </template>
                 <button class="vg-icon-btn" :title="t('creatorHub.shops.openBackend')" @click="emit('open', row.sample.shopId)"><ExternalLink :size="14" /></button>
               </td>

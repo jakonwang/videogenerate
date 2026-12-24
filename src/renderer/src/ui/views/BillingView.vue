@@ -3,8 +3,9 @@ import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { CalendarClock, Crown, LaptopMinimal, LoaderCircle, LogOut, ReceiptText, RefreshCw, ShieldCheck, UserRound, WifiOff } from 'lucide-vue-next'
+import { CalendarClock, Crown, LaptopMinimal, LoaderCircle, LogOut, ReceiptText, Smartphone, RefreshCw, ShieldCheck, UserRound, WifiOff } from 'lucide-vue-next'
 import type { CloudDevice, CloudOrder } from '../../../../shared/cloud/types'
+import KmPageHead from '../components/km/KmPageHead.vue'
 import CloudPurchasePanel from '../components/cloud/CloudPurchasePanel.vue'
 import CloudCreditsPanel from '../components/cloud/CloudCreditsPanel.vue'
 import { useCloudAuthStore } from '@/stores/cloudAuth'
@@ -102,24 +103,17 @@ onMounted(() => void load())
 
 <template>
   <div class="vg-scope vg-page membership" data-testid="membership-page">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><ShieldCheck :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('cloud.membership.title') }}</h1>
-        <p>{{ t('cloud.membership.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button class="vg-btn" type="button" :disabled="loading" @click="load">
-          <LoaderCircle v-if="loading" :size="15" class="vg-spin" />
-          <RefreshCw v-else :size="15" />
-          {{ t('cloud.membership.refresh') }}
-        </button>
-        <button v-if="status?.loggedIn" class="vg-btn vg-btn--ghost" type="button" data-testid="membership-logout" @click="logout">
-          <LogOut :size="15" /> {{ t('cloud.membership.logout') }}
-        </button>
-        <RouterLink v-else class="vg-btn vg-btn--primary" to="/login">{{ t('cloud.login.submitLogin') }}</RouterLink>
-      </div>
-    </header>
+    <KmPageHead :icon="ShieldCheck" :title="t('cloud.membership.title')" :desc="t('cloud.membership.desc')">
+      <button class="vg-btn" type="button" :disabled="loading" @click="load">
+        <LoaderCircle v-if="loading" :size="15" class="vg-spin" />
+        <RefreshCw v-else :size="15" />
+        {{ t('cloud.membership.refresh') }}
+      </button>
+      <button v-if="status?.loggedIn" class="vg-btn vg-btn--ghost" type="button" data-testid="membership-logout" @click="logout">
+        <LogOut :size="15" /> {{ t('cloud.membership.logout') }}
+      </button>
+      <RouterLink v-else class="vg-btn vg-btn--primary" to="/login">{{ t('cloud.login.submitLogin') }}</RouterLink>
+    </KmPageHead>
 
     <div v-if="lockedFeature" class="vg-notice vg-notice--warning"><span>{{ t('cloud.membership.featureLocked') }}</span></div>
     <div v-if="status?.offline && status.tokenExpiresAt" class="vg-notice vg-notice--warning">
@@ -143,22 +137,40 @@ onMounted(() => void load())
       </div>
     </section>
 
-    <div class="vg-split membership__layout">
+    <div v-if="status?.loggedIn" class="membership__layout">
       <div class="vg-stack">
-        <CloudPurchasePanel v-if="status?.loggedIn && !status.unlimited" @activated="load" />
-        <CloudCreditsPanel v-if="status?.loggedIn && creditsKey > 0" :refresh-key="creditsKey" :membership-active="membershipActive" />
+        <CloudPurchasePanel v-if="!status.unlimited" @activated="load" />
+        <CloudCreditsPanel v-if="creditsKey > 0" :refresh-key="creditsKey" :membership-active="membershipActive" />
+      </div>
 
-        <section v-if="status?.loggedIn" class="vg-card vg-card--flush">
+      <aside class="vg-stack">
+        <section class="vg-card vg-card--flush">
+          <div class="vg-card__head">
+            <span class="vg-card__title"><LaptopMinimal :size="16" /> {{ t('cloud.membership.devices') }}</span>
+            <small class="vg-muted membership__limit">{{ maxDevices === 0 ? t('cloud.membership.devicesUnlimited') : t('cloud.membership.devicesDesc', { max: maxDevices, mobile: maxMobileDevices }) }}</small>
+          </div>
+          <div v-for="device in devices" :key="device.id" class="membership__device">
+            <component :is="/android|ios/i.test(device.platform) ? Smartphone : LaptopMinimal" :size="17" />
+            <span class="vg-list__main">
+              <span class="vg-list__title">{{ device.name || device.id }} <span v-if="device.machineId === status?.machineId" class="km-tag success">{{ t('cloud.membership.thisDevice') }}</span></span>
+              <span class="vg-list__sub">{{ device.platform }} · {{ t('cloud.membership.lastSeen', { time: formatTime(device.lastSeenAt) }) }}</span>
+            </span>
+            <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="unbinding === device.id" @click="unbind(device)">{{ t('cloud.membership.unbind') }}</button>
+          </div>
+          <div v-if="!devices.length" class="vg-empty"><p>—</p></div>
+        </section>
+
+        <section class="vg-card vg-card--flush">
           <div class="vg-card__head">
             <span class="vg-card__title"><ReceiptText :size="16" /> {{ t('cloud.membership.ordersTitle') }}</span>
           </div>
-          <table v-if="orders.length" class="vg-table">
+          <table v-if="orders.length" class="vg-table vg-table--compact">
             <tbody>
               <tr v-for="order in orders.slice(0, 12)" :key="order.orderNo">
                 <td>{{ order.planName }}</td>
                 <td class="num">¥{{ (order.amountFen / 100).toFixed(2) }}</td>
                 <td>
-                  <span class="vg-pill vg-pill--dot" :class="order.status === 'paid' ? 'vg-pill--green' : order.status === 'refunded' ? 'vg-pill--red' : 'vg-pill--amber'">
+                  <span class="km-tag" :class="order.status === 'paid' ? 'success' : order.status === 'refunded' ? 'danger' : order.status === 'closed' ? 'neutral' : 'warning'">
                     {{ t(`cloud.orderStatus.${order.status}`) }}
                   </span>
                 </td>
@@ -168,38 +180,20 @@ onMounted(() => void load())
           </table>
           <div v-else class="vg-empty"><p>{{ t('cloud.membership.noOrders') }}</p></div>
         </section>
-      </div>
-
-      <aside class="vg-stack">
-        <section v-if="status?.loggedIn" class="vg-card">
-          <div class="vg-card__head">
-            <span class="vg-card__title">
-              <LaptopMinimal :size="16" /> {{ t('cloud.membership.devices') }}
-              <small>{{ maxDevices === 0 ? t('cloud.membership.devicesUnlimited') : t('cloud.membership.devicesDesc', { max: maxDevices, mobile: maxMobileDevices }) }}</small>
-            </span>
-          </div>
-          <div class="vg-list">
-            <div v-for="device in devices" :key="device.id" class="vg-list__item">
-              <span class="vg-list__main">
-                <span class="vg-list__title">
-                  {{ device.name || device.id }}
-                  <span v-if="device.machineId === status?.machineId" class="vg-pill vg-pill--accent">{{ t('cloud.membership.thisDevice') }}</span>
-                </span>
-                <span class="vg-list__sub">{{ device.platform }} · {{ t('cloud.membership.lastSeen', { time: formatTime(device.lastSeenAt) }) }}</span>
-              </span>
-              <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="unbinding === device.id" @click="unbind(device)">{{ t('cloud.membership.unbind') }}</button>
-            </div>
-            <div v-if="!devices.length" class="vg-empty"><p>—</p></div>
-          </div>
-        </section>
-        <p v-if="supportContact" class="vg-muted membership__support">{{ t('cloud.membership.support', { contact: supportContact }) }}</p>
       </aside>
     </div>
+
+    <p v-if="supportContact" class="vg-muted membership__support">{{ t('cloud.membership.support', { contact: supportContact }) }}</p>
   </div>
 </template>
 
 <style scoped>
 .membership { width: min(1408px, 100%); margin: 0 auto; }
-.membership__stat-text { font-size: 16px; overflow: hidden; text-overflow: ellipsis; }
+.membership__stat-text { overflow: hidden; font-size: 18px; text-overflow: ellipsis; }
+.membership__layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); gap: 14px; align-items: start; }
+.membership__limit { margin-left: auto; font-size: 12px; }
+.membership__device { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--km-line); }
+.membership__device > svg { flex: none; color: var(--km-muted); }
+@media (max-width: 1060px) { .membership__layout { grid-template-columns: minmax(0, 1fr); } }
 .membership__support { font-size: 12px; }
 </style>

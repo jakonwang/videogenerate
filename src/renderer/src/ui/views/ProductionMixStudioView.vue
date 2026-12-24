@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { askConfirm, notify } from '@/lib/askUser'
 import { ut } from '@/lib/uiText'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   AlertTriangle,
   BarChart3,
-  Bot,
   Check,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  CircleCheck,
   Clapperboard,
   FileVideo,
+  Film,
   FolderOpen,
   Layers,
   Loader,
@@ -23,6 +27,8 @@ import {
   X,
 } from 'lucide-vue-next'
 import ProductPickField from '../components/ProductPickField.vue'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
 import type { MixPoolOverview } from '../../../../shared/mixPool'
 import type { MixLedgerEntry } from '../../../../shared/mixInsights'
 import {
@@ -146,6 +152,14 @@ const anyVoiced = computed(() => !selectedFormulas.value.length || selectedFormu
 const isSilentDraft = (d: MixDraft) => Boolean(formulas.value.find((f) => f.id === d.formulaId)?.silent)
 const batchProducts = computed(() => batchProductIds.value.map((id) => products.value.find((p) => p.id === id)).filter((p): p is Product => Boolean(p)))
 const musicNames = computed(() => form.musicPaths.map((p) => p.split(/[\\/]/).pop() || p))
+/** 平时只摆前 6 个公式；选中过的一直留着，取消勾选时不会突然消失 */
+const showAllFormulas = ref(false)
+const everPicked = ref<string[]>([])
+watch(() => form.formulaIds.slice(), (ids) => (everPicked.value = [...new Set([...everPicked.value, ...ids])]))
+const shownFormulas = computed(() => formulas.value.filter((f, i) => showAllFormulas.value || i < 6 || everPicked.value.includes(f.id)))
+const productName = computed(() => products.value.find((p) => p.id === form.productId)?.name ?? '')
+const formulaReady = computed(() => Boolean(form.formulaIds.length || winner.value))
+const draftsEl = ref<HTMLElement | null>(null)
 const totalShots = computed(() => drafts.value.reduce((a, d) => a + d.shots.length, 0))
 
 function fileUrl(filePath: string) {
@@ -255,6 +269,8 @@ async function generate() {
     previewWarnings.value = res.warnings
     scriptModel.value = res.scriptModel ?? ''
     learned.value = res.learned ?? null
+    await nextTick()
+    draftsEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   } catch (e: any) {
     flash(String(e?.message ?? e), 'danger')
   } finally {
@@ -401,22 +417,11 @@ onMounted(async () => {
 
 <template>
   <div class="vg-scope vg-page mix">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Wand2 :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('production.mix.title') }}</h1>
-        <p>{{ t('production.mix.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button class="vg-btn vg-btn--ghost" type="button" @click="router.push('/production/create')">{{ t('production.mix.legacy') }}</button>
-        <button class="vg-btn" type="button" @click="router.push({ path: '/production/mix/insights', query: { productId: form.productId } })">
-          <BarChart3 :size="15" /> {{ t('production.mixInsights.title') }}
-        </button>
-        <button class="vg-btn" type="button" @click="router.push({ path: '/production/pool', query: { productId: form.productId } })">
-          <Layers :size="15" /> {{ t('production.home.entries.pool.title') }}
-        </button>
-      </div>
-    </header>
+    <KmPageHead :title="t('ai.nav.tabs.mix')" :desc="ut('k_lay_mix_studio_desc')" :icon="Wand2">
+      <button class="vg-btn" type="button" @click="router.push({ path: '/production/mix/insights', query: { productId: form.productId } })"><BarChart3 :size="15" /> {{ ut('k_ca25efe6857d') }}</button>
+      <button class="vg-btn" type="button" @click="router.push({ path: '/production/pool', query: { productId: form.productId } })"><Film :size="15" /> {{ t('ai.nav.tabs.pool') }}</button>
+      <KmMenu testid="mix-more"><button type="button" @click="router.push('/production/create')"><Layers :size="15" /> {{ t('production.mix.legacy') }}</button></KmMenu>
+    </KmPageHead>
 
     <div v-if="winner" class="vg-notice vg-notice--accent mix__notice">
       <Repeat :size="16" />
@@ -427,152 +432,147 @@ onMounted(async () => {
       <button class="vg-btn vg-btn--sm" type="button" @click="clearWinner">{{ t('production.mix.winner.cancel') }}</button>
     </div>
 
-    <!-- 1. Mode + product -->
-    <section class="vg-card">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><Clapperboard :size="16" /> {{ t('production.mix.step1') }}</span>
-      </div>
-      <div v-if="batchProducts.length > 1" class="vg-notice vg-notice--info mix__notice" data-testid="mix-batch-products">
-        <Layers :size="16" />
-        <span>{{ ut('k_86d212f8cb2a') }}</span>
-        <button v-for="p in batchProducts" :key="p.id" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--soft': p.id === form.productId }" type="button" @click="form.productId = p.id">{{ p.name }}</button>
-      </div>
-      <div v-if="anyVoiced" class="mix__modes">
-        <button class="mix-mode" :class="{ 'is-active': form.mode === 'ai' }" type="button" @click="form.mode = 'ai'">
-          <span class="mix-mode__icon"><Bot :size="18" /></span>
-          <span><strong>{{ t('production.mix.mode.ai') }}</strong><small>{{ t('production.mix.mode.aiDesc') }}</small></span>
-          <Check v-if="form.mode === 'ai'" :size="16" class="mix-mode__check" />
-        </button>
-        <button class="mix-mode" :class="{ 'is-active': form.mode === 'auto' }" type="button" @click="form.mode = 'auto'">
-          <span class="mix-mode__icon"><Wand2 :size="18" /></span>
-          <span><strong>{{ t('production.mix.mode.auto') }}</strong><small>{{ t('production.mix.mode.autoDesc') }}</small></span>
-          <Check v-if="form.mode === 'auto'" :size="16" class="mix-mode__check" />
-        </button>
-      </div>
-      <div class="vg-form-grid mix__grid">
-        <div class="vg-field">
-          <label for="mx-product">{{ t('production.create.product') }}<span class="vg-req">*</span></label>
-          <ProductPickField v-model="form.productId" input-id="mx-product" data-testid="mix-product-pick" :products="sortedProducts" :note="productNote" :placeholder="t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts')" :disabled="!products.length" />
-          <span v-if="poolStats" class="vg-field__hint">
-            {{ t('production.mix.poolLine', { clips: poolStats.clipCount, tagged: poolStats.taggedCount, real: poolStats.realCount, ai: poolStats.aiCount }) }}
-            <template v-if="poolStats.livePhoto"> · {{ poolStats.livePhoto.mismatched ? ut('k_cc71acea0c4a', [poolStats.livePhoto.sources - poolStats.livePhoto.mismatched, poolStats.livePhoto.mismatched]) : ut('k_dcbd670b2a0a', [poolStats.livePhoto.sources]) }}</template>
-          </span>
-        </div>
-        <div class="vg-field">
-          <label for="mx-count">{{ t('production.create.quantity') }}</label>
-          <input id="mx-count" v-model.number="form.count" class="vg-input" type="number" min="1" max="50" />
-        </div>
-        <template v-if="anySilent">
-          <div class="vg-field" data-testid="mix-music">
-            <label>{{ ut('k_afb3c40c3929') }}</label>
-            <div class="vg-row mix__music">
-              <button class="vg-btn" type="button" @click="pickMusic"><Music :size="15" />{{ form.musicPaths.length ? ut('k_0fad25479e7b', [form.musicPaths.length]) : ut('k_eac38f8783a5') }}</button>
-              <button v-if="form.musicPaths.length" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_c5d35a2c463b')" :aria-label="ut('k_c5d35a2c463b')" @click="form.musicPaths = []"><X :size="14" /></button>
+    <div class="km-form">
+      <div class="mix__col">
+        <section class="vg-card">
+          <div class="vg-card__head">
+            <span class="vg-card__title">1 {{ t('production.create.product') }}</span>
+            <div v-if="anyVoiced" class="mix__mode">
+              <span class="vg-muted">{{ t(form.mode === 'ai' ? 'production.mix.mode.aiDesc' : 'production.mix.mode.autoDesc') }}</span>
+              <div class="vg-seg vg-seg--sm">
+                <button v-for="m in (['ai', 'auto'] as const)" :key="m" class="vg-seg__btn" :class="{ 'is-active': form.mode === m }" type="button" @click="form.mode = m">{{ t(`production.mix.mode.${m}`) }}</button>
+              </div>
             </div>
-            <span class="vg-field__hint vg-ellipsis" :title="musicNames.join('\n')">{{ form.musicPaths.length ? musicNames.join('、') : templateHasMusic ? ut('k_84fe40225956') : ut('k_8ab8ed635684') }}</span>
           </div>
-          <div class="vg-field" data-testid="mix-caption">
-            <label for="mx-caption">{{ ut('k_aaa5f2e9f006') }}</label>
-            <textarea id="mx-caption" v-model="form.caption" class="vg-textarea" rows="2" :placeholder="ut('k_mix_caption_placeholder')" />
-            <span class="vg-field__hint">{{ ut('k_mix_caption_hint') }}</span>
+          <div v-if="batchProducts.length > 1" class="vg-notice vg-notice--info mix__notice" data-testid="mix-batch-products">
+            <Layers :size="16" />
+            <span>{{ ut('k_86d212f8cb2a') }}</span>
+            <button v-for="p in batchProducts" :key="p.id" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--soft': p.id === form.productId }" type="button" @click="form.productId = p.id">{{ p.name }}</button>
           </div>
-        </template>
-        <div v-if="anyVoiced" class="vg-field">
-          <label for="mx-lang">{{ t('production.mix.language') }}</label>
-          <select id="mx-lang" v-model="form.language" class="vg-select">
-            <option v-for="l in LANGUAGES" :key="l" :value="l">{{ t(`production.mix.languages.${l}`) }}</option>
-          </select>
-        </div>
-        <div v-if="anyVoiced" class="vg-field">
-          <label for="mx-voice">{{ t('production.mix.voice') }}</label>
-          <select id="mx-voice" v-model="form.voice" class="vg-select">
-            <option v-for="v in voices" :key="v.id" :value="v.id">{{ v.label }}</option>
-          </select>
-        </div>
-      </div>
-      <div v-if="onlyPicked" class="vg-notice vg-notice--info mix__notice" data-testid="mix-only-picked">
-        <Clapperboard :size="16" />
-        <span>{{ ut('k_mix_only_picked', [sourceRefs.length]) }}</span>
-        <button class="vg-btn vg-btn--sm" type="button" @click="sourceRefs = []">{{ ut('k_mix_use_all') }}</button>
-      </div>
-      <div v-if="pool?.running" class="vg-notice vg-notice--info mix__notice" data-testid="mix-pool-running">
-        <Loader :size="16" class="vg-spin" />
-        <span>{{ ut('k_ca82c95afabf') }}</span>
-      </div>
-      <div v-else-if="!poolReady" class="vg-notice vg-notice--warning mix__notice">
-        <AlertTriangle :size="16" />
-        <span>{{ t('production.mix.poolEmpty') }}</span>
-        <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/production/pool', query: { productId: form.productId } })">
-          {{ t('production.mix.goPool') }}
-        </button>
-      </div>
-      <div v-else-if="anyVoiced && poolStats?.missingRoles?.length" class="vg-notice vg-notice--warning mix__notice">
-        <AlertTriangle :size="16" />
-        <span>{{ t('production.pool.missing.title') }} {{ poolStats.missingRoles.map(roleLabel).join('、') }}</span>
-      </div>
-    </section>
-
-    <!-- 2. Formulas -->
-    <section class="vg-card" :class="{ 'mix__locked': winner }">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><Sparkles :size="16" /> {{ t('production.mix.step2') }} <small>{{ t('production.mix.formula.hint') }}</small></span>
-        <div class="vg-row">
-          <input v-model="referenceName" class="vg-input vg-input--sm mix__refname" :placeholder="t('production.mix.formula.namePlaceholder')" />
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="busy !== ''" @click="extractFromReference">
-            <Loader v-if="busy === 'reference'" :size="14" class="vg-spin" /><FileVideo v-else :size="14" />
-            {{ busy === 'reference' ? t('production.mix.formula.extracting') : t('production.mix.formula.fromReference') }}
-          </button>
-        </div>
-      </div>
-      <div class="mix__formulas">
-        <article
-          v-for="f in formulas"
-          :key="f.id"
-          class="mix-formula"
-          :class="{ 'is-active': form.formulaIds.includes(f.id) }"
-          role="checkbox"
-          :aria-checked="form.formulaIds.includes(f.id)"
-          tabindex="0"
-          @click="toggleFormula(f.id)"
-          @keydown.enter.prevent="toggleFormula(f.id)"
-          @keydown.space.prevent="toggleFormula(f.id)"
-        >
-          <div class="vg-row mix-formula__head">
-            <strong>{{ formulaText(f).name }}</strong>
-            <span class="vg-pill" :class="f.source === 'reference' ? 'vg-pill--violet' : f.source === 'custom' ? 'vg-pill--blue' : ''">
-              {{ t(`production.mix.formula.source.${f.source}`) }}
-            </span>
-            <span class="vg-toolbar__spacer" />
-            <button
-              v-if="f.source !== 'builtin'"
-              class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger"
-              type="button"
-              :title="t('production.mix.formula.remove')"
-              @click.stop="removeFormula(f)"
-            >
-              <Trash2 :size="13" />
+          <div class="mix__grid">
+            <div class="vg-field mix__wide">
+              <label for="mx-product">{{ t('production.create.product') }}<span class="vg-req">*</span></label>
+              <ProductPickField v-model="form.productId" input-id="mx-product" data-testid="mix-product-pick" :products="sortedProducts" :note="productNote" :placeholder="t(products.length ? 'production.mix.validation.product' : 'production.pool.noProducts')" :disabled="!products.length" />
+            </div>
+            <div class="vg-field">
+              <label for="mx-count">{{ t('production.create.quantity') }}</label>
+              <input id="mx-count" v-model.number="form.count" class="vg-input" type="number" min="1" max="50" />
+            </div>
+            <div v-if="anyVoiced" class="vg-field">
+              <label for="mx-lang">{{ t('production.mix.language') }}</label>
+              <select id="mx-lang" v-model="form.language" class="vg-select">
+                <option v-for="l in LANGUAGES" :key="l" :value="l">{{ t(`production.mix.languages.${l}`) }}</option>
+              </select>
+            </div>
+            <div v-if="anyVoiced" class="vg-field">
+              <label for="mx-voice">{{ t('production.mix.voice') }}</label>
+              <select id="mx-voice" v-model="form.voice" class="vg-select">
+                <option v-for="v in voices" :key="v.id" :value="v.id">{{ v.label }}</option>
+              </select>
+            </div>
+            <template v-if="anySilent">
+              <div class="vg-field" data-testid="mix-music">
+                <label>{{ ut('k_afb3c40c3929') }}</label>
+                <div class="vg-row mix__music">
+                  <button class="vg-btn" type="button" @click="pickMusic"><Music :size="15" />{{ form.musicPaths.length ? ut('k_0fad25479e7b', [form.musicPaths.length]) : ut('k_eac38f8783a5') }}</button>
+                  <button v-if="form.musicPaths.length" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_c5d35a2c463b')" :aria-label="ut('k_c5d35a2c463b')" @click="form.musicPaths = []"><X :size="14" /></button>
+                </div>
+                <span class="vg-field__hint" :class="{ 'vg-ellipsis': form.musicPaths.length }" :title="musicNames.join('\n')">{{ form.musicPaths.length ? musicNames.join('、') : templateHasMusic ? ut('k_84fe40225956') : ut('k_8ab8ed635684') }}</span>
+              </div>
+              <div class="vg-field mix__wide" data-testid="mix-caption">
+                <label for="mx-caption">{{ ut('k_aaa5f2e9f006') }}</label>
+                <textarea id="mx-caption" v-model="form.caption" class="vg-textarea" rows="2" :placeholder="ut('k_mix_caption_placeholder')" />
+                <span class="vg-field__hint">{{ ut('k_mix_caption_hint') }}</span>
+              </div>
+            </template>
+          </div>
+          <p v-if="poolStats" class="mix__pool">
+            <Film :size="15" /> {{ t('production.mix.poolLine', { clips: poolStats.clipCount, tagged: poolStats.taggedCount, real: poolStats.realCount, ai: poolStats.aiCount }) }}
+            <template v-if="poolStats.livePhoto"> · {{ poolStats.livePhoto.mismatched ? ut('k_cc71acea0c4a', [poolStats.livePhoto.sources - poolStats.livePhoto.mismatched, poolStats.livePhoto.mismatched]) : ut('k_dcbd670b2a0a', [poolStats.livePhoto.sources]) }}</template>
+          </p>
+          <div v-if="onlyPicked" class="vg-notice vg-notice--info mix__notice" data-testid="mix-only-picked">
+            <Clapperboard :size="16" />
+            <span>{{ ut('k_mix_only_picked', [sourceRefs.length]) }}</span>
+            <button class="vg-btn vg-btn--sm" type="button" @click="sourceRefs = []">{{ ut('k_mix_use_all') }}</button>
+          </div>
+          <div v-if="pool?.running" class="vg-notice vg-notice--info mix__notice" data-testid="mix-pool-running">
+            <Loader :size="16" class="vg-spin" />
+            <span>{{ ut('k_ca82c95afabf') }}</span>
+          </div>
+          <div v-else-if="!poolReady" class="vg-notice vg-notice--warning mix__notice">
+            <AlertTriangle :size="16" />
+            <span>{{ t('production.mix.poolEmpty') }}</span>
+            <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/production/pool', query: { productId: form.productId } })">
+              {{ t('production.mix.goPool') }}
             </button>
-            <Check v-if="form.formulaIds.includes(f.id)" :size="16" class="mix-formula__check" />
           </div>
-          <p class="mix-formula__desc">{{ formulaText(f).desc }}</p>
-          <div class="mix-formula__beats">
-            <span v-for="(b, i) in f.beats" :key="i" class="vg-chip" :class="{ 'is-optional': b.optional }">{{ roleLabel(b.role) }}</span>
+          <div v-else-if="anyVoiced && poolStats?.missingRoles?.length" class="vg-notice vg-notice--warning mix__notice">
+            <AlertTriangle :size="16" />
+            <span>{{ t('production.pool.missing.title') }} {{ poolStats.missingRoles.map(roleLabel).join('、') }}</span>
           </div>
-        </article>
-      </div>
-    </section>
+        </section>
 
-    <!-- 3. Script + output -->
-    <section class="vg-card">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><Wand2 :size="16" /> {{ t('production.mix.step3') }}</span>
+        <section class="vg-card" :class="{ 'mix__locked': winner }">
+          <div class="vg-card__head">
+            <span class="vg-card__title">2 {{ ut('k_lay_mix_formula') }} <small>{{ form.formulaIds.length ? ut('k_lay_mix_formula_n', [form.formulaIds.length]) : t('production.mix.formula.hint') }}</small></span>
+            <div class="vg-row mix__ref">
+              <input v-model="referenceName" class="vg-input vg-input--sm mix__refname" :placeholder="t('production.mix.formula.namePlaceholder')" :aria-label="t('production.mix.formula.namePlaceholder')" />
+              <button class="vg-btn vg-btn--sm" type="button" :disabled="busy !== ''" @click="extractFromReference">
+                <Loader v-if="busy === 'reference'" :size="14" class="vg-spin" /><FileVideo v-else :size="14" />
+                {{ busy === 'reference' ? t('production.mix.formula.extracting') : t('production.mix.formula.fromReference') }}
+              </button>
+            </div>
+          </div>
+          <div class="mix__formulas">
+            <article
+              v-for="f in shownFormulas"
+              :key="f.id"
+              class="mix-formula"
+              :class="{ 'is-active': form.formulaIds.includes(f.id) }"
+              role="checkbox"
+              :aria-checked="form.formulaIds.includes(f.id)"
+              tabindex="0"
+              @click="toggleFormula(f.id)"
+              @keydown.enter.prevent="toggleFormula(f.id)"
+              @keydown.space.prevent="toggleFormula(f.id)"
+            >
+              <div class="vg-row mix-formula__head">
+                <strong>{{ formulaText(f).name }}</strong>
+                <span class="vg-pill" :class="f.source === 'reference' ? 'vg-pill--blue' : f.source === 'custom' ? 'vg-pill--blue' : ''">
+                  {{ t(`production.mix.formula.source.${f.source}`) }}
+                </span>
+                <span class="vg-toolbar__spacer" />
+                <button
+                  v-if="f.source !== 'builtin'"
+                  class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger"
+                  type="button"
+                  :title="t('production.mix.formula.remove')"
+                  @click.stop="removeFormula(f)"
+                >
+                  <Trash2 :size="13" />
+                </button>
+                <Check v-if="form.formulaIds.includes(f.id)" :size="16" class="mix-formula__check" />
+              </div>
+              <p class="mix-formula__desc">{{ formulaText(f).desc }}</p>
+              <div class="mix-formula__beats">
+                <span v-for="(b, i) in f.beats" :key="i" class="vg-chip" :class="{ 'is-optional': b.optional }">{{ roleLabel(b.role) }}</span>
+              </div>
+            </article>
+          </div>
+          <button v-if="showAllFormulas || shownFormulas.length < formulas.length" class="mix__all" type="button" data-testid="mix-all-formulas" @click="showAllFormulas = !showAllFormulas">
+            {{ showAllFormulas ? ut('k_lay_mix_formula_less') : ut('k_lay_mix_formula_all', [formulas.length]) }} <ChevronUp v-if="showAllFormulas" :size="14" /><ChevronDown v-else :size="14" />
+          </button>
+        </section>
       </div>
-      <div v-if="anyVoiced && form.mode === 'ai'" class="vg-field">
-        <label for="mx-sp">{{ t('production.mix.sellingPoints') }}</label>
-        <textarea id="mx-sp" v-model="form.sellingPoints" class="vg-textarea" rows="3" :placeholder="t('production.mix.sellingPointsPlaceholder')" />
-        <span class="vg-field__hint">{{ t('production.mix.sellingPointsHint') }}</span>
-      </div>
-      <div v-else-if="anyVoiced" class="vg-form-grid vg-form-grid--3">
+
+      <section class="vg-card mix__side">
+        <span class="vg-card__title">3 {{ t('production.mix.step3').replace(/^\s*3[.、\s]*/, '') }}</span>
+        <div v-if="anyVoiced && form.mode === 'ai'" class="vg-field">
+          <label for="mx-sp">{{ t('production.mix.sellingPoints') }}</label>
+          <textarea id="mx-sp" v-model="form.sellingPoints" class="vg-textarea" rows="7" :placeholder="t('production.mix.sellingPointsPlaceholder')" />
+          <span class="vg-field__hint">{{ t('production.mix.sellingPointsHint') }}</span>
+        </div>
+        <template v-else-if="anyVoiced">
         <div class="vg-field">
           <label for="mx-hooks">{{ t('production.mix.lines.hook') }}</label>
           <textarea id="mx-hooks" v-model="form.hookText" class="vg-textarea" rows="5" />
@@ -585,9 +585,8 @@ onMounted(async () => {
           <label for="mx-ctas">{{ t('production.mix.lines.cta') }}</label>
           <textarea id="mx-ctas" v-model="form.ctaText" class="vg-textarea" rows="5" />
         </div>
-        <span class="vg-field__hint span-all">{{ t('production.mix.lines.hint') }}</span>
-      </div>
-      <div class="vg-form-grid mix__grid mix__grid--output">
+        <span class="vg-field__hint">{{ t('production.mix.lines.hint') }}</span>
+        </template>
         <div class="vg-field">
           <label for="mx-tpl">{{ t('production.mix.template') }}</label>
           <select id="mx-tpl" v-model="form.templateId" class="vg-select">
@@ -602,44 +601,20 @@ onMounted(async () => {
             <button :title="t('uiHint.folder')" :aria-label="t('uiHint.folder')" class="vg-btn" type="button" @click="pickOutDir"><FolderOpen :size="15" /></button>
           </div>
         </div>
-        <label class="vg-row mix__check"><input v-model="form.keepOriginalAudio" type="checkbox" /> {{ t('production.mix.keepOriginalAudio') }}</label>
-        <label class="vg-row mix__check"><input v-model="form.allowAiClips" type="checkbox" /> {{ t('production.mix.allowAiClips') }}</label>
-        <label class="vg-row mix__check"><input v-model="form.useInsights" type="checkbox" /> {{ t('production.mix.useInsights') }}</label>
-      </div>
-      <div class="vg-row mix__go">
-        <span class="vg-muted">{{ batchProgress || t('production.mix.summary', { count: form.count, formulas: selectedFormulas.length }) }}</span>
-        <span class="vg-toolbar__spacer" />
-        <button
-          v-if="batchProducts.length > 1"
-          class="vg-btn vg-btn--lg"
-          type="button"
-          data-testid="mix-batch-render"
-          :disabled="busy !== ''"
-          :title="ut('k_f5d0610ec1ee')"
-          @click="renderAllProducts"
-        >
-          <Loader v-if="busy === 'batch'" :size="16" class="vg-spin" /><Rocket v-else :size="16" />
-          {{ ut('k_2d1fddc69c4f', [batchProducts.length, form.count]) }}
-        </button>
-        <button class="vg-btn vg-btn--primary vg-btn--lg" type="button" :disabled="busy !== '' || !poolReady" @click="generate">
-          <Loader v-if="busy === 'preview'" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />
-          {{ busy === 'preview' ? t('production.mix.generating') : t('production.mix.generate') }}
-        </button>
-      </div>
-      <div v-if="notice" class="vg-notice" :class="`vg-notice--${notice.tone}`">{{ notice.text }}</div>
-    </section>
+        <div class="mix__checks">
+          <label class="vg-row mix__check"><input v-model="form.keepOriginalAudio" type="checkbox" /> {{ t('production.mix.keepOriginalAudio') }}</label>
+          <label class="vg-row mix__check"><input v-model="form.allowAiClips" type="checkbox" /> {{ t('production.mix.allowAiClips') }}</label>
+          <label class="vg-row mix__check"><input v-model="form.useInsights" type="checkbox" /> {{ t('production.mix.useInsights') }}</label>
+        </div>
+      </section>
+    </div>
 
-    <!-- 4. Drafts -->
-    <section v-if="drafts.length" class="vg-card">
+    <section v-if="drafts.length" ref="draftsEl" class="vg-card mix__draftcard">
       <div class="vg-card__head">
         <span class="vg-card__title">
-          <Rocket :size="16" /> {{ t('production.mix.draftsTitle', { count: drafts.length }) }}
+          {{ t('production.mix.draftsTitle', { count: drafts.length }) }}
           <small>{{ t('production.mix.draftsDesc', { shots: totalShots }) }}<template v-if="scriptModel"> · {{ scriptModel }}</template></small>
         </span>
-        <button class="vg-btn vg-btn--primary" type="button" :disabled="busy !== ''" @click="renderAll">
-          <Loader v-if="busy === 'enqueue'" :size="15" class="vg-spin" /><Rocket v-else :size="15" />
-          {{ t('production.mix.renderAll', { count: drafts.length }) }}
-        </button>
       </div>
       <div v-if="learned" class="vg-notice vg-notice--accent mix__notice">
         <BarChart3 :size="16" />
@@ -687,55 +662,87 @@ onMounted(async () => {
         </article>
       </div>
     </section>
+
+    <div class="km-actionbar">
+      <span :class="form.productId ? 'km-ok' : 'km-lack'"><CircleCheck v-if="form.productId" :size="15" /><CircleAlert v-else :size="15" /> {{ productName || t('production.mix.validation.product') }}</span>
+      <span :class="formulaReady ? 'km-ok' : 'km-lack'"><CircleCheck v-if="formulaReady" :size="15" /><CircleAlert v-else :size="15" /> {{ formulaReady ? ut('k_lay_mix_formula_count', [form.formulaIds.length || 1]) : t('production.mix.validation.formula') }}</span>
+      <span :class="poolReady ? 'km-ok' : 'km-lack'"><CircleCheck v-if="poolReady" :size="15" /><CircleAlert v-else :size="15" /> {{ ut(poolReady ? 'k_lay_mix_clips_ok' : 'k_lay_mix_clips_lack') }}</span>
+      <div class="km-actionbar__right">
+        <span v-if="notice" class="mix__say" :class="`is-${notice.tone}`" role="status" :title="notice.text">{{ notice.text }}</span>
+        <span v-else class="vg-muted mix__say">{{ batchProgress || (drafts.length ? '' : ut('k_lay_mix_will_make', [form.count])) }}</span>
+        <button
+          v-if="batchProducts.length > 1"
+          class="vg-btn"
+          type="button"
+          data-testid="mix-batch-render"
+          :disabled="busy !== ''"
+          :title="ut('k_f5d0610ec1ee')"
+          @click="renderAllProducts"
+        >
+          <Loader v-if="busy === 'batch'" :size="16" class="vg-spin" /><Rocket v-else :size="16" />
+          {{ ut('k_2d1fddc69c4f', [batchProducts.length, form.count]) }}
+        </button>
+        <button class="vg-btn" :class="{ 'vg-btn--primary': !drafts.length }" type="button" :disabled="busy !== '' || !poolReady" @click="generate">
+          <Loader v-if="busy === 'preview'" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />
+          {{ busy === 'preview' ? t('production.mix.generating') : drafts.length ? ut('k_lay_mix_regen') : t('production.mix.generate') }}
+        </button>
+        <button v-if="drafts.length" class="vg-btn vg-btn--primary" type="button" :disabled="busy !== ''" @click="renderAll">
+          <Loader v-if="busy === 'enqueue'" :size="16" class="vg-spin" /><Rocket v-else :size="16" />
+          {{ t('production.mix.renderAll', { count: drafts.length }) }}
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.mix { width: min(1408px, 100%); margin: 0 auto; }
-.mix__modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
-.mix-mode { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); color: var(--theme-text); cursor: pointer; }
-.mix-mode span:last-of-type { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.mix-mode small { font-size: 12px; color: var(--theme-text-muted); }
-.mix-mode.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
-.mix-mode__icon { width: 38px; height: 38px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); border: 1px solid var(--vg-accent-line); color: var(--km-brand-text); }
-.mix-mode__check { position: absolute; top: 10px; right: 10px; color: var(--km-brand-text); }
-.mix__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mix__grid--output { margin-top: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; }
+.mix__col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mix__side { display: flex; flex-direction: column; gap: 14px; }
+.mix__mode { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 13px; }
+.mix__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.mix__wide { grid-column: span 2; }
+.mix__pool { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--km-border); color: var(--km-body); font-size: 13px; }
 .mix__outdir .vg-row { flex-wrap: nowrap; }
-.mix__outdir .vg-input { flex: 1; }
-.mix__check { font-size: 13px; color: var(--theme-text-secondary); gap: 6px; cursor: pointer; }
-.mix__notice { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.mix__outdir .vg-input { flex: 1; min-width: 0; }
+.mix__checks { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--km-border); }
+.mix__check { gap: 8px; color: var(--km-body); font-size: 13px; cursor: pointer; }
+.mix__notice { display: flex; align-items: center; gap: 8px; }
+.vg-card .mix__notice { margin-top: 12px; }
 .mix__notice span { flex: 1; }
-.mix__refname { width: 180px; }
+.mix__ref { flex-wrap: nowrap; }
+.mix__refname { width: 150px; }
 .mix__music { flex-wrap: nowrap; }
 .mix__music .vg-btn { flex: 1; }
+.mix__all { display: flex; align-items: center; gap: 4px; margin: 12px auto 0; padding: 4px 10px; border: 0; background: none; color: var(--km-muted); font-size: 13px; cursor: pointer; }
+.mix__all:hover { color: var(--km-text); }
+.mix__say { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.mix__say.is-danger { color: var(--km-danger); }
+.mix__say.is-accent { color: var(--km-brand-text); }
+.mix__draftcard { scroll-margin-top: 16px; }
 .mix__locked { opacity: 0.5; pointer-events: none; }
-.mix__formulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.mix-formula { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); cursor: pointer; outline: none; }
-.mix-formula:focus-visible { box-shadow: 0 0 0 2px var(--vg-accent-line); }
-.mix-formula.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); }
+.mix__formulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.mix-formula { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); cursor: pointer; outline: none; }
+.mix-formula:focus-visible { box-shadow: 0 0 0 2px var(--km-brand); }
+.mix-formula.is-active { border-color: var(--km-brand); background: var(--km-selected); }
 .mix-formula__head { gap: 6px; flex-wrap: nowrap; }
 .mix-formula__head strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mix-formula__check { color: var(--km-brand-text); flex-shrink: 0; }
-.mix-formula__desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mix-formula__desc { margin: 0; font-size: 12px; line-height: 1.5; color: var(--km-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mix-formula__beats { display: flex; flex-wrap: wrap; gap: 4px; }
 .mix-formula__beats .vg-chip { font-size: 12px; }
 .mix-formula__beats .is-optional { opacity: 0.6; border-style: dashed; }
-.mix__go { margin-top: 14px; }
-.mix__drafts { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
-.mix-draft { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); min-width: 0; }
+.mix__drafts { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; margin-top: 12px; }
+.mix-draft { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); min-width: 0; }
 .mix-draft__head { gap: 6px; flex-wrap: nowrap; }
 .mix-draft__style { font-size: 12px; min-width: 0; }
 .mix-draft__strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
 .mix-shot { position: relative; margin: 0; flex: 0 0 64px; }
-.mix-shot img { width: 64px; height: 114px; object-fit: cover; border-radius: 6px; border: 1px solid var(--theme-border); display: block; background: var(--theme-panel-soft); }
-.mix-shot figcaption { display: flex; flex-direction: column; font-size: 12px; line-height: 1.3; color: var(--theme-text-muted); margin-top: 3px; }
-.mix-shot figcaption span:first-child { color: var(--theme-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mix-shot__ai { position: absolute; top: 4px; left: 4px; padding: 0 4px; border-radius: 4px; font-size: 12px; font-weight: 700; background: var(--theme-solid-blue); color: #fff; }
-.mix-draft__warn { margin: 0; font-size: 12px; color: var(--vg-amber); }
+.mix-shot img { width: 64px; height: 114px; object-fit: cover; border-radius: 6px; border: 1px solid var(--km-border); display: block; background: var(--km-raised); }
+.mix-shot figcaption { display: flex; flex-direction: column; font-size: 12px; line-height: 1.3; color: var(--km-muted); margin-top: 3px; }
+.mix-shot figcaption span:first-child { color: var(--km-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mix-shot__ai { position: absolute; top: 4px; left: 4px; padding: 0 4px; border-radius: 4px; font-size: 12px; background: var(--km-canvas); color: var(--km-text); }
+.mix-draft__warn { margin: 0; font-size: 12px; color: var(--km-warning); }
 @media (max-width: 1100px) {
-  .mix__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mix__grid--output { grid-template-columns: 1fr; }
   .mix__drafts { grid-template-columns: 1fr; }
 }
 </style>

@@ -7,6 +7,7 @@ import { thumbnailUrl } from '@/lib/localMedia'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import ProductChainPanel, { type ProductSpine } from './ProductChainPanel.vue'
 import ProductPerformancePanel, { type ContentPerformance, type ProductPerformance } from './ProductPerformancePanel.vue'
+import KmFold from '../km/KmFold.vue'
 import CreativeGenesPanel from './CreativeGenesPanel.vue'
 
 type Line = 'clone' | 'creative' | 'muse' | 'livephoto' | 'production' | 'publish'
@@ -194,7 +195,7 @@ defineExpose({ makeContent })
         <div class="vg-card__head"><span class="vg-card__title"><Wand2 :size="16" /> {{ t('ai.space.makeTitle') }}</span></div>
         <p class="vg-muted ps__lead">{{ t('ai.space.makeDesc') }}</p>
         <div class="ps__make">
-          <button type="button" class="vg-btn vg-btn--primary" data-testid="product-space-make" @click="makeContent"><Clapperboard :size="15" /> {{ t('ai.recipes.pack.title') }}</button>
+          <button type="button" class="vg-btn" data-testid="product-space-make" @click="makeContent"><Clapperboard :size="15" /> {{ t('ai.recipes.pack.title') }}</button>
           <button type="button" class="vg-btn" @click="sceneImages"><Images :size="15" /> {{ t('ai.recipes.scene.title') }}</button>
           <button type="button" class="vg-btn vg-btn--ghost" @click="ai.open({ fresh: true, prompt: t('ai.space.askPrompt', { name: productName }), context: { productId } })"><Wand2 :size="15" /> {{ t('ai.space.askAi') }}</button>
         </div>
@@ -275,7 +276,6 @@ defineExpose({ makeContent })
       @make-with-recipe="ai.open({ fresh: true, prompt: $event, context: { productId } })"
     />
 
-    <div class="ps__bottom">
       <section class="vg-card">
         <div class="vg-card__head">
           <span class="vg-card__title"><Brain :size="16" /> {{ t('ai.space.memory') }}</span>
@@ -288,13 +288,12 @@ defineExpose({ makeContent })
           <label class="vg-field"><span class="vg-field__label">{{ t('ai.space.notes') }}</span><textarea v-model="memory.notes" class="vg-textarea" rows="3"></textarea></label>
         </div>
         <div class="vg-row ps__memory-actions">
-          <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="savingMemory" @click="saveMemory"><Save :size="14" /> {{ t('common.save') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" data-testid="product-memory-save" :disabled="savingMemory" @click="saveMemory"><Save :size="14" /> {{ t('common.save') }}</button>
           <span v-if="memorySaved" class="vg-pill vg-pill--green">{{ t('ai.space.saved') }}</span>
         </div>
       </section>
 
-      <section class="vg-card">
-        <div class="vg-card__head"><span class="vg-card__title"><GitBranch :size="16" /> {{ t('ai.space.lineage') }}</span></div>
+      <KmFold :title="t('ai.space.lineage')" :desc="overview?.lineage.length ? '' : t('ai.space.noLineage')" :icon="GitBranch">
         <ol v-if="overview?.lineage.length" class="ps__lineage">
           <li v-for="edge in overview.lineage.slice().reverse().slice(0, 12)" :key="edge.id">
             <span class="ps__lineage-dot"></span>
@@ -303,8 +302,7 @@ defineExpose({ makeContent })
           </li>
         </ol>
         <p v-else class="vg-muted ps__empty">{{ t('ai.space.noLineage') }}</p>
-      </section>
-    </div>
+      </KmFold>
   </div>
 </template>
 
@@ -314,28 +312,27 @@ defineExpose({ makeContent })
 .ps__lead { margin: 0 0 12px; font-size: 13px; }
 .ps__make { display: flex; flex-wrap: wrap; gap: 8px; }
 .ps__suggest { display: flex; flex-direction: column; gap: 6px; }
-.ps__suggestion { padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); color: var(--theme-text); font-size: 13px; text-align: left; cursor: pointer; }
-.ps__suggestion:hover { border-color: var(--vg-accent-line); }
+.ps__suggestion { padding: 8px 10px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-text); font-size: 13px; text-align: left; cursor: pointer; }
+.ps__suggestion:hover { border-color: var(--km-control); }
 .ps__stat { cursor: pointer; text-align: left; border: 1px solid transparent; }
-.ps__stat.is-active { border-color: var(--vg-accent-line); }
+.ps__stat.is-active { border-color: var(--km-control); }
 .ps__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.ps__item { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--theme-text); text-align: left; cursor: pointer; min-width: 0; }
+.ps__item { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--km-text); text-align: left; cursor: pointer; min-width: 0; }
 .ps__media { --vg-media-ratio: 3 / 4; }
-.ps__item:hover .ps__media { border-color: var(--vg-accent-line); }
+.ps__item:hover .ps__media { border-color: var(--km-control); }
 .ps__item-title { font-size: 13px; font-weight: 600; }
-.ps__item-sub { font-size: 12px; color: var(--theme-text-muted); }
-.ps__item-perf { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--vg-blue); }
-.ps__item-perf.is-winner { color: var(--vg-green); }
-.ps__item-perf.is-weak { color: var(--vg-red); }
-.ps__bottom { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.ps__item-sub { font-size: 12px; color: var(--km-muted); }
+.ps__item-perf { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--km-info); }
+.ps__item-perf.is-winner { color: var(--km-success); }
+.ps__item-perf.is-weak { color: var(--km-danger); }
 .ps__memory-hint { font-size: 12px; }
 .ps__memory-actions { margin-top: 10px; }
 .ps__lineage { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
-.ps__lineage li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--theme-text-secondary); }
-.ps__lineage time { color: var(--theme-text-muted); font-size: 12px; }
-.ps__lineage-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--vg-accent); }
+.ps__lineage li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--km-muted); }
+.ps__lineage time { color: var(--km-muted); font-size: 12px; }
+.ps__lineage-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--km-brand); }
 .ps__empty { font-size: 13px; }
 @media (max-width: 1100px) {
-  .ps__top, .ps__bottom { grid-template-columns: minmax(0, 1fr); }
+  .ps__top { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

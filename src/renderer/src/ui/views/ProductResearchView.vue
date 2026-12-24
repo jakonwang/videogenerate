@@ -429,13 +429,13 @@ onBeforeUnmount(() => {
     <header class="vg-page-head">
       <span class="vg-page-head__icon"><ShoppingCart :size="20" /></span>
       <div class="vg-page-head__text">
-        <h1>{{ $t('ai.pages.productResearch') }}</h1>
+        <h1>{{ ut('k_lay_goods_research') }}</h1>
         <p>{{ ut('k_9bb5475e7b6c') }}</p>
       </div>
     </header>
 
     <!-- 菜单：按选品流程分三组（看对手 → 找货 → 定品） -->
-    <nav class="pr-flow" role="tablist" :aria-label="ut('k_130f427e447c')">
+    <nav class="pr-flow" role="tablist" :aria-label="ut('k_lay_goods_research')">
       <div class="pr-flow__grp">
         <span class="pr-flow__lb"><b>01</b>{{ ut('k_32f3ba25e172') }}</span>
         <button v-if="hasBattle" class="pr-flow__tab" :class="{ 'is-active': tab === 'battle' }" role="tab" :aria-selected="tab === 'battle'" data-testid="pr-tab-battle" @click="tab = 'battle'"><Swords :size="16" />{{ ut('k_a3ea9fde49b2') }}<span class="pr-flow__new">{{ ut('k_7b8a6bebd307') }}</span></button>
@@ -733,11 +733,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .pr-yield-tip { margin: 0; padding: 10px 16px 14px; font-size: 12px; color: var(--theme-text-muted); }
 
-.pr-tabs { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--theme-border); background: var(--theme-panel); }
-.pr-tab { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 176px; height: 40px; padding: 0 18px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--theme-text-secondary); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; }
-.pr-tab:hover { color: var(--theme-text); }
-.pr-tab.is-active { background: color-mix(in srgb, var(--theme-accent) 18%, transparent); border-color: color-mix(in srgb, var(--theme-accent) 45%, transparent); color: var(--theme-text); }
-.pr-tab__badge { background: var(--theme-accent) !important; color: var(--theme-on-accent, #04120d) !important; }
 
 
 
@@ -773,13 +768,12 @@ onBeforeUnmount(() => {
 
 .pr-sop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .pr-sop li { display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
-.pr-sop li > b { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-accent); color: var(--theme-on-accent, #04120d); flex-shrink: 0; }
+.pr-sop li > b { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-accent); color: var(--theme-on-accent); flex-shrink: 0; }
 .pr-sop li div { display: flex; flex-direction: column; gap: 2px; }
 .pr-sop li span { font-size: 12px; color: var(--theme-text-muted); }
 
 @media (max-width: 1100px) {
       .pr-analytics-grid { grid-template-columns: 1fr; }
   .pr-sop { grid-template-columns: 1fr; }
-  .pr-tab { min-width: 0; }
 }
 </style>

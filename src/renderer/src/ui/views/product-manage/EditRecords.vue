@@ -130,7 +130,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
     <div v-for="shop in verifyShops" :key="shop.shopKey" class="vg-notice vg-notice--warning rec__verify" role="alert" data-testid="rec-verify">
       <ShieldAlert :size="16" />
       <span>{{ k('verify', { shop: shop.name }) }}</span>
-      <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify(shop.shopKey)"><ExternalLink :size="13" />{{ k('verifyOpen') }}</button>
+      <button type="button" class="vg-btn vg-btn--sm" @click="openVerify(shop.shopKey)"><ExternalLink :size="13" />{{ k('verifyOpen') }}</button>
       <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="check">{{ k('verifyDone') }}</button>
     </div>
 
@@ -175,7 +175,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
       <span class="vg-empty__icon"><History :size="22" /></span>
       <h3>{{ k('emptyTitle') }}</h3>
       <p>{{ k('empty') }}</p>
-      <button type="button" class="vg-btn vg-btn--primary" @click="router.push({ query: {} })">{{ t('listing.goods.paneStore') }}</button>
+      <button type="button" class="vg-btn" @click="router.push({ query: {} })">{{ t('listing.goods.paneStore') }}</button>
     </div>
     <p v-else-if="!batches && !error" class="rec__loading"><LoaderCircle :size="16" class="vg-spin" /></p>
   </div>
@@ -198,7 +198,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
 .rec__progress { display: block; height: 4px; overflow: hidden; border-radius: 8px; background: var(--theme-control-hover); }
 .rec__progress i { display: block; height: 100%; border-radius: inherit; background: var(--theme-accent); transition: width .4s; }
 .rec__reason { margin: 0; color: var(--theme-text-secondary); font-size: 13px; line-height: 1.6; }
-.rec__reason::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: #e0a83a; vertical-align: 2px; }
+.rec__reason::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--km-warning); vertical-align: 2px; }
 .rec__main { display: flex; align-items: center; gap: 24px; }
 .rec__pair { display: flex; flex: none; align-items: center; gap: 10px; color: var(--theme-text-muted); }
 .rec__pair img { width: 92px; height: 92px; border-radius: 8px; background: var(--theme-panel-soft); object-fit: cover; }

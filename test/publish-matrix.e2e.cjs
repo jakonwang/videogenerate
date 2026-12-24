@@ -55,6 +55,7 @@ async function main() {
     assert.equal(await page.locator('.pub-row:not(.pub-row--head)').count(), 2)
 
     // Account rules: pause account 3, group the others.
+    await page.locator('[data-testid="publish-connections"]').click()
     await page.locator('[data-testid="publish-matrix-accounts-open"]').click()
     const rules = page.locator('[data-testid="publish-matrix-accounts"]')
     await rules.waitFor({ state: 'visible' })

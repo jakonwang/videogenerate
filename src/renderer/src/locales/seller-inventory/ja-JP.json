@@ -71,7 +71,8 @@
   },
   "filter": {
     "all": "すべて",
-    "attention": "要補充",
+    "restock": "要補充",
+    "out": "売り切れ",
     "hot": "売れ筋 / 上昇",
     "slow": "低回転",
     "unmapped": "未紐付け",

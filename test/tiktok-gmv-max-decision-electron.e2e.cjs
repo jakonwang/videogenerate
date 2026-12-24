@@ -69,7 +69,7 @@ async function main() {
     await page.locator('[data-testid="gmv-mode-pro"]').click()
     await openGmvTab(page, 'sop')
     await page.locator('[data-testid="gmv-decision-center"]').waitFor({ state: 'visible' })
-    assert.equal(await page.locator('.gmv-task-header h1').innerText(), '增长计划')
+    assert.equal(await page.locator('[data-testid="gmv-page-head"] h1').innerText(), '增长计划')
     // v5.0.77 replaced the cockpit scope bar with the decision scope selector.
     assert.ok(await page.locator('[data-testid="gmv-decision-scope"]').isVisible())
     assert.ok(await page.locator('[data-testid="gmv-today-plan"]').isVisible())

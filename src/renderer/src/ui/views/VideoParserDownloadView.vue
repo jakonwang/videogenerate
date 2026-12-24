@@ -5,10 +5,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useFullRowPaging } from '@/lib/fullRowPage'
 import { useRouter } from 'vue-router'
 import {
-  AlertTriangle,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
-  CheckCircle2,
+  CircleCheck,
   ClipboardPaste,
   Copy,
   Download,
@@ -16,9 +15,6 @@ import {
   FolderOpen,
   Images,
   KeyRound,
-  LayoutGrid,
-  Link2,
-  List,
   Loader2,
   Play,
   RefreshCcw,
@@ -29,7 +25,11 @@ import {
   X,
 } from 'lucide-vue-next'
 import VideoPreviewModal from '../components/VideoPreviewModal.vue'
-import MaterialPager from '../components/product-materials/MaterialPager.vue'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
+import KmViewSwitch from '../components/km/KmViewSwitch.vue'
 import { useCloudAuthStore } from '@/stores/cloudAuth'
 import { PARSE_PLATFORM_IDS, detectPlatform, extractFirstUrl, parsePlatformLabel, type ParsePlatform } from '../../../../shared/videoParserPlatforms'
 // Page layout lives with the page so the web version (which reuses this page) gets it too.
@@ -189,6 +189,18 @@ const counts = computed(() => ({
   completed: items.value.filter((item) => item.status === 'completed').length,
   failed: items.value.filter((item) => item.status === 'failed').length,
 }))
+const statusItems = computed(() => [
+  { key: 'all', label: ut('k_778fc8f99453'), count: counts.value.all },
+  { key: 'processing', label: ut('k_327d59b5bd11'), count: counts.value.processing, tone: 'running' as const },
+  { key: 'completed', label: ut('k_e99b48a29bdf'), count: counts.value.completed, tone: 'done' as const },
+  { key: 'failed', label: ut('k_3e3c8068bb0e'), count: counts.value.failed, tone: 'error' as const },
+])
+/** 卡片和列表共用：一条视频只标一个状态 */
+function stateOf(item: ParserVideoItem) {
+  if (item.status === 'processing') return { tone: 'info', text: ut('k_327d59b5bd11') }
+  if (item.status === 'failed') return { tone: 'danger', text: ut('k_3e3c8068bb0e') }
+  return item.usedStatus === 'used' ? { tone: 'neutral', text: ut('k_004f7ff59bfb') } : { tone: 'success', text: ut('k_e99b48a29bdf') }
+}
 const platformsInLibrary = computed(() => PARSE_PLATFORM_IDS.filter((id) => items.value.some((item) => platformOf(item) === id)))
 
 const filtered = computed(() => {
@@ -256,9 +268,9 @@ function markPosterBroken(id: string) {
 function formatTime(value: number) {
   if (!value) return ''
   const diff = Date.now() - value
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`
+  if (diff < 60_000) return ut('k_9e636642d6d4')
+  if (diff < 3_600_000) return ut('k_lay_tools_minutes_ago', [Math.floor(diff / 60_000)])
+  if (diff < 86_400_000) return ut('k_lay_tools_hours_ago', [Math.floor(diff / 3_600_000)])
   const d = new Date(value)
   return `${d.getMonth() + 1}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
@@ -382,18 +394,9 @@ onUnmounted(() => {
 
 <template>
   <div class="vg-scope vg-page vpd">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Download :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ ut('k_19710478d31a') }}</h1>
-        <p>{{ ut('k_0178938f94bb') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button class="vg-btn vg-btn--sm" type="button" :disabled="loading" @click="loadAll">
-          <RefreshCcw :size="14" :class="{ 'vg-spin': loading }" />{{ ut('k_38108eaa1d32') }}
-        </button>
-      </div>
-    </header>
+    <KmPageHead back :icon="Download" :title="ut('k_19710478d31a')" :desc="ut('k_lay_tools_vpd_desc')" @back="router.push('/plugins')">
+      <button class="vg-btn km-icon-btn" type="button" :disabled="loading" :title="ut('k_38108eaa1d32')" :aria-label="ut('k_38108eaa1d32')" @click="loadAll"><RefreshCcw :size="16" :class="{ 'vg-spin': loading }" /></button>
+    </KmPageHead>
 
     <div v-if="notice" class="vg-notice" :class="`vg-notice--${notice.tone}`">
       <span>{{ notice.text }}</span>
@@ -412,40 +415,31 @@ onUnmounted(() => {
     <template v-else>
       <!-- 粘贴框：一直在顶部 -->
       <section class="vg-card vpd-paste">
-        <div class="vpd-paste__head">
-          <span class="vpd-paste__title"><Link2 :size="16" />{{ ut('k_27e8ec7af122') }}</span>
-          <div class="vpd-platforms">
-            <span
-              v-for="id in PARSE_PLATFORM_IDS"
-              :key="id"
-              class="vpd-platform"
-              :class="[`vpd-platform--${id}`, { 'is-on': detectedPlatforms.has(id) }]"
-            >
-              {{ parsePlatformLabel(id) }}<b v-if="detectedPlatforms.get(id)">{{ detectedPlatforms.get(id) }}</b>
-            </span>
+        <div class="vg-card__head">
+          <span class="vg-card__title">{{ ut('k_27e8ec7af122') }} <small>{{ ut('k_lay_tools_vpd_line') }}</small></span>
+          <div v-if="detectedPlatforms.size" class="vpd-platforms">
+            <span v-for="[id, count] in detectedPlatforms" :key="id" class="km-tag neutral">{{ parsePlatformLabel(id) }} {{ count }}</span>
           </div>
         </div>
         <textarea
           v-model="shareInput"
           class="vg-textarea vpd-paste__input"
-          rows="4"
+          rows="3"
           spellcheck="false"
           :placeholder="ut('k_70d2b60c19d5')"
           @keydown.ctrl.enter.prevent="submitLinks"
           @keydown.meta.enter.prevent="submitLinks"
         ></textarea>
         <div class="vpd-paste__foot">
-          <div class="vpd-paste__summary">
-            <template v-if="parsedLines.length">
-              <span class="vg-pill vg-pill--green vg-pill--dot">{{ ut('k_c42498ff688f', [readyLines.length]) }}</span>
-              <span v-if="duplicateCount" class="vg-pill vg-pill--amber">{{ ut('k_39e783a39398', [duplicateCount]) }}</span>
-              <span v-if="unknownCount" class="vg-pill vg-pill--red">{{ ut('k_e5d6d6e6c151', [unknownCount]) }}</span>
-            </template>
-            <span v-else class="vg-muted">{{ ut('k_18b79c592f31') }}</span>
-          </div>
-          <div class="vg-row">
-            <button v-if="shareInput" class="vg-btn vg-btn--ghost vg-btn--sm" type="button" @click="shareInput = ''">{{ ut('k_84fcd70d4280') }}</button>
-            <button class="vg-btn vg-btn--sm" type="button" @click="pasteFromClipboard"><ClipboardPaste :size="14" />{{ ut('k_3ee2dfda6102') }}</button>
+          <template v-if="parsedLines.length">
+            <span v-if="readyLines.length" class="km-ok"><CircleCheck />{{ ut('k_c42498ff688f', [readyLines.length]) }}</span>
+            <span v-if="duplicateCount">{{ ut('k_39e783a39398', [duplicateCount]) }}</span>
+            <span v-if="unknownCount" class="km-lack">{{ ut('k_e5d6d6e6c151', [unknownCount]) }}</span>
+          </template>
+          <div class="vpd-paste__actions">
+            <span>{{ ut('k_lay_tools_shortcut_go') }}</span>
+            <button v-if="shareInput" class="vg-btn vg-btn--ghost" type="button" @click="shareInput = ''">{{ ut('k_84fcd70d4280') }}</button>
+            <button class="vg-btn" type="button" @click="pasteFromClipboard"><ClipboardPaste :size="14" />{{ ut('k_3ee2dfda6102') }}</button>
             <button class="vg-btn vg-btn--primary" type="button" :disabled="!readyLines.length || submitting" @click="submitLinks">
               <Loader2 v-if="submitting" :size="15" class="vg-spin" /><Download v-else :size="15" />
               {{ readyLines.length ? ut('k_62c5ac763792', [readyLines.length]) : ut('k_92f35590d597') }}
@@ -455,173 +449,130 @@ onUnmounted(() => {
       </section>
 
       <!-- 视频库 -->
-      <section class="vg-card vg-card--flush vpd-library">
-        <div class="vpd-toolbar">
-          <div class="vg-seg vg-seg--sm" role="tablist">
-            <button
-              v-for="tab in ([['all', ut('k_778fc8f99453')], ['processing', ut('k_327d59b5bd11')], ['completed', ut('k_e99b48a29bdf')], ['failed', ut('k_3e3c8068bb0e')]] as const)"
-              :key="tab[0]"
-              type="button"
-              class="vg-seg__btn"
-              :class="{ 'is-active': statusFilter === tab[0] }"
-              @click="statusFilter = tab[0]"
-            >
-              {{ tab[1] }}<span class="vpd-count" :class="{ 'is-red': tab[0] === 'failed' && counts.failed }">{{ counts[tab[0]] }}</span>
-            </button>
-          </div>
-          <div class="vg-toolbar__spacer"></div>
-          <label class="vg-search vpd-search">
-            <Search :size="15" />
-            <input v-model="query" class="vg-input vg-input--sm" :placeholder="ut('k_2107b7306f15')" />
-          </label>
-          <select v-model="platformFilter" class="vg-select vg-select--sm vpd-platform-select" :aria-label="ut('k_e4b9d694867e')">
-            <option value="all">{{ ut('k_52e2ac824851') }}</option>
-            <option v-for="id in platformsInLibrary" :key="id" :value="id">{{ parsePlatformLabel(id) }}</option>
-          </select>
-          <button class="vg-btn vg-btn--sm" type="button" @click="sortNewest = !sortNewest">
-            <ArrowDownWideNarrow v-if="sortNewest" :size="14" /><ArrowUpNarrowWide v-else :size="14" />{{ sortNewest ? ut('k_7e805a1230c0') : ut('k_d3844a02b413') }}
+      <KmStatusFilter v-model="statusFilter" :items="statusItems">
+        <label class="vg-search vpd-search">
+          <Search :size="15" />
+          <input v-model="query" class="vg-input" :placeholder="ut('k_2107b7306f15')" />
+        </label>
+        <select v-model="platformFilter" class="vg-select vpd-platform-select" :aria-label="ut('k_e4b9d694867e')">
+          <option value="all">{{ ut('k_52e2ac824851') }}</option>
+          <option v-for="id in platformsInLibrary" :key="id" :value="id">{{ parsePlatformLabel(id) }}</option>
+        </select>
+        <button class="vg-btn" type="button" @click="sortNewest = !sortNewest">
+          <ArrowDownWideNarrow v-if="sortNewest" :size="14" /><ArrowUpNarrowWide v-else :size="14" />{{ sortNewest ? ut('k_7e805a1230c0') : ut('k_d3844a02b413') }}
+        </button>
+        <KmViewSwitch v-model="viewMode" />
+      </KmStatusFilter>
+
+      <div v-if="filtered.length" class="vpd-selectbar">
+        <label class="vpd-check">
+          <input type="checkbox" :checked="allVisibleSelected" @change="toggleSelectAll" />
+          <span>{{ selected.size ? ut('k_898bc9581d84', [selected.size]) : totalPages > 1 ? ut('k_442a316a859e', [filtered.length]) : ut('k_bcb8b7c57e0b', [filtered.length]) }}</span>
+        </label>
+        <template v-if="selected.size">
+          <button class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="downloadSelected(selectedItems)">
+            <component :is="onWeb ? Download : FolderOpen" :size="14" />{{ onWeb ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986') }}
           </button>
-          <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_75589922ea22')">
-            <button type="button" class="vg-seg__btn" :class="{ 'is-active': viewMode === 'grid' }" :title="ut('k_46b64b21f010')" @click="viewMode = 'grid'"><LayoutGrid :size="14" /></button>
-            <button type="button" class="vg-seg__btn" :class="{ 'is-active': viewMode === 'list' }" :title="ut('k_d46f82fdf073')" @click="viewMode = 'list'"><List :size="14" /></button>
+          <button class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="saveToLibrary(selectedItems)"><FolderInput :size="14" />{{ ut('k_943dc73f820a') }}</button>
+          <button class="vg-btn vg-btn--sm" type="button" @click="copyLinks(selectedItems)"><Copy :size="14" />{{ ut('k_abb22bd95c4a') }}</button>
+          <button v-if="selectedItems.some((item) => item.status === 'failed')" class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="retry(selectedItems)"><RefreshCcw :size="14" />{{ ut('k_8af761b2b4bf') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="busy" @click="remove(selectedItems)"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="clearSelection">{{ ut('k_4d0b4688c787') }}</button>
+        </template>
+        <template v-else>
+          <span class="vg-toolbar__spacer"></span>
+          <button v-if="counts.failed" class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="retry(items)"><RefreshCcw :size="14" />{{ ut('k_450c04d8ec58', [counts.failed]) }}</button>
+          <button v-if="counts.completed" class="vg-btn vg-btn--sm" type="button" @click="goMakeImages"><Images :size="14" />{{ ut('k_4d7895905b63') }}</button>
+        </template>
+      </div>
+
+      <div v-if="!filtered.length" class="vg-card vg-empty vpd-empty">
+        <span class="vg-empty__icon"><Video :size="22" /></span>
+        <p v-if="items.length">{{ ut('k_e62a0784b198') }}</p>
+        <p v-else>{{ ut('k_c5dc266971b2') }}</p>
+      </div>
+
+      <!-- 卡片 -->
+      <div v-else-if="viewMode === 'grid'" ref="cardGrid" class="vpd-grid">
+        <article v-for="item in visible" :key="item.id" class="vpd-card" :class="{ 'is-selected': selected.has(item.id) }">
+          <div class="vpd-card__media" :class="{ 'is-ready': hasVideo(item) }" @click="openPreview(item)">
+            <img v-if="posterUrl(item)" :src="posterUrl(item)" alt="" loading="lazy" decoding="async" @error="markPosterBroken(item.id)" />
+            <span v-else class="vpd-card__noposter"><Video :size="26" /></span>
+            <label class="vpd-card__check" @click.stop>
+              <input type="checkbox" :checked="selected.has(item.id)" :aria-label="titleOf(item)" @change="toggleSelect(item.id)" />
+            </label>
+            <span v-if="item.status === 'processing'" class="vpd-card__play"><Loader2 :size="15" class="vg-spin" /></span>
+            <button v-else-if="hasVideo(item)" class="vpd-card__play" type="button" :title="ut('k_de61aa8e1cbc')" :aria-label="ut('k_de61aa8e1cbc')" @click.stop="openPreview(item)"><Play :size="15" /></button>
           </div>
-        </div>
-
-        <div v-if="filtered.length" class="vpd-selectbar" :class="{ 'is-active': selected.size }">
-          <label class="vpd-check">
-            <input type="checkbox" :checked="allVisibleSelected" @change="toggleSelectAll" />
-            <span>{{ selected.size ? ut('k_898bc9581d84', [selected.size]) : totalPages > 1 ? ut('k_442a316a859e', [filtered.length]) : ut('k_bcb8b7c57e0b', [filtered.length]) }}</span>
-          </label>
-          <template v-if="selected.size">
-            <button class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="downloadSelected(selectedItems)">
-              <component :is="onWeb ? Download : FolderOpen" :size="13" />{{ onWeb ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986') }}
-            </button>
-            <button class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="saveToLibrary(selectedItems)"><FolderInput :size="13" />{{ ut('k_943dc73f820a') }}</button>
-            <button class="vg-btn vg-btn--xs" type="button" @click="copyLinks(selectedItems)"><Copy :size="13" />{{ ut('k_abb22bd95c4a') }}</button>
-            <button v-if="selectedItems.some((item) => item.status === 'failed')" class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="retry(selectedItems)"><RefreshCcw :size="13" />{{ ut('k_8af761b2b4bf') }}</button>
-            <button class="vg-btn vg-btn--xs vg-btn--danger" type="button" :disabled="busy" @click="remove(selectedItems)"><Trash2 :size="13" />{{ ut('k_3755f56f2f83') }}</button>
-            <button class="vg-btn vg-btn--xs vg-btn--ghost" type="button" @click="clearSelection">{{ ut('k_4d0b4688c787') }}</button>
-          </template>
-          <template v-else>
-            <div class="vg-toolbar__spacer"></div>
-            <button v-if="counts.failed" class="vg-btn vg-btn--xs" type="button" :disabled="busy" @click="retry(items)"><RefreshCcw :size="13" />{{ ut('k_450c04d8ec58', [counts.failed]) }}</button>
-            <button v-if="counts.completed" class="vg-btn vg-btn--xs vg-btn--soft" type="button" @click="goMakeImages"><Images :size="13" />{{ ut('k_4d7895905b63') }}</button>
-          </template>
-        </div>
-
-        <div v-if="!filtered.length" class="vg-empty vpd-empty">
-          <span class="vg-empty__icon"><Video :size="22" /></span>
-          <p v-if="items.length">{{ ut('k_e62a0784b198') }}</p>
-          <p v-else>{{ ut('k_c5dc266971b2') }}</p>
-        </div>
-
-        <!-- 卡片 -->
-        <div v-else-if="viewMode === 'grid'" ref="cardGrid" class="vpd-grid">
-          <article
-            v-for="item in visible"
-            :key="item.id"
-            class="vpd-card"
-            :class="{ 'is-selected': selected.has(item.id), [`is-${item.status}`]: true }"
-          >
-            <div class="vpd-card__media" @click="hasVideo(item) ? openPreview(item) : undefined">
-              <img v-if="posterUrl(item)" :src="posterUrl(item)" alt="" loading="lazy" decoding="async" @error="markPosterBroken(item.id)" />
-              <span v-else class="vpd-card__noposter"><Video :size="26" /></span>
-              <label class="vpd-card__check" @click.stop>
-                <input type="checkbox" :checked="selected.has(item.id)" @change="toggleSelect(item.id)" />
-              </label>
-              <span class="vpd-badge" :class="`vpd-platform--${platformOf(item)}`">{{ parsePlatformLabel(platformOf(item)) }}</span>
-              <span v-if="item.usedStatus === 'used'" class="vpd-card__used">{{ ut('k_004f7ff59bfb') }}</span>
-              <div v-if="item.status === 'processing'" class="vpd-card__state">
-                <Loader2 :size="22" class="vg-spin" /><span>{{ ut('k_65188d08a262') }}</span>
-              </div>
-              <div v-else-if="item.status === 'failed'" class="vpd-card__state is-failed" @click.stop>
-                <AlertTriangle :size="20" />
-                <span class="vpd-card__error" :title="item.error">{{ item.error || ut('k_e0dab22b1a28') }}</span>
-                <button class="vg-btn vg-btn--xs vg-btn--primary" type="button" :disabled="busy" @click="retry([item])"><RefreshCcw :size="12" />{{ ut('k_e2d53a6d3a6a') }}</button>
-              </div>
-              <span v-else class="vpd-card__play"><Play :size="20" /></span>
+          <div class="vpd-card__body">
+            <strong class="vg-ellipsis" :title="[titleOf(item), item.author].filter(Boolean).join(' · ')">{{ titleOf(item) }}</strong>
+            <small v-if="item.status === 'failed'" class="vpd-card__error vg-ellipsis" :title="item.error">{{ item.error || ut('k_e0dab22b1a28') }}</small>
+            <small v-else class="vg-ellipsis" :title="item.author || item.shareUrl">{{ parsePlatformLabel(platformOf(item)) }} · {{ formatTime(item.updatedAt) }}</small>
+            <div class="vpd-card__foot">
+              <span class="km-tag" :class="stateOf(item).tone">{{ stateOf(item).text }}</span>
+              <span class="vpd-card__actions">
+                <button v-if="item.status === 'failed'" class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="retry([item])">{{ ut('k_e2d53a6d3a6a') }}</button>
+                <button v-else class="vg-btn vg-btn--sm km-icon-btn" type="button" :disabled="!hasVideo(item)" :title="ut('k_943dc73f820a')" :aria-label="ut('k_943dc73f820a')" @click="saveToLibrary([item])"><FolderInput :size="15" /></button>
+                <KmMenu sm up>
+                  <button type="button" :disabled="!hasVideo(item)" @click="openFile(item)"><component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />{{ isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986') }}</button>
+                  <button type="button" @click="copyLinks([item])"><Copy :size="14" />{{ ut('k_abb22bd95c4a') }}</button>
+                  <button type="button" class="danger" @click="remove([item])"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
+                </KmMenu>
+              </span>
             </div>
-            <div class="vpd-card__body">
-              <strong class="vpd-card__title" :title="titleOf(item)">{{ titleOf(item) }}</strong>
-              <div class="vpd-card__meta">
-                <span class="vg-ellipsis">{{ item.author || item.shareUrl }}</span>
-                <span>{{ formatTime(item.updatedAt) }}</span>
-              </div>
-            </div>
-            <div class="vpd-card__actions">
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986')" @click="openFile(item)">
-                <component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />
-              </button>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="ut('k_943dc73f820a')" @click="saveToLibrary([item])"><FolderInput :size="14" /></button>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_abb22bd95c4a')" @click="copyLinks([item])"><Copy :size="14" /></button>
-              <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="ut('k_3755f56f2f83')" @click="remove([item])"><Trash2 :size="14" /></button>
-            </div>
-          </article>
-        </div>
+          </div>
+        </article>
+      </div>
 
-        <!-- 列表 -->
-        <div v-else class="vg-table-wrap vpd-table-wrap">
-          <table class="vg-table vg-table--compact">
-            <thead>
-              <tr>
-                <th class="vpd-col-check"></th>
-                <th>{{ ut('k_fa4e33b69853') }}</th>
-                <th>{{ ut('k_e4b9d694867e') }}</th>
-                <th>{{ ut('k_62e951a692ff') }}</th>
-                <th>{{ ut('k_89b4aa6364ce') }}</th>
-                <th class="vpd-col-actions"></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in visible" :key="item.id" :class="{ 'is-selected': selected.has(item.id) }">
-                <td class="vpd-col-check"><input type="checkbox" :checked="selected.has(item.id)" @change="toggleSelect(item.id)" /></td>
-                <td>
-                  <div class="vpd-row-video">
-                    <button class="vg-thumb vpd-row-thumb" type="button" :disabled="!hasVideo(item)" @click="openPreview(item)">
-                      <img v-if="posterUrl(item)" :src="posterUrl(item)" alt="" loading="lazy" @error="markPosterBroken(item.id)" />
-                      <Video v-else :size="16" />
-                    </button>
-                    <div class="vpd-row-text">
-                      <strong class="vg-ellipsis" :title="titleOf(item)">{{ titleOf(item) }}</strong>
-                      <span class="vg-ellipsis">{{ item.author || item.shareUrl }}</span>
-                    </div>
+      <!-- 列表 -->
+      <div v-else class="vg-table-wrap">
+        <table class="vg-table vg-table--compact">
+          <thead>
+            <tr>
+              <th class="vpd-col-check"></th>
+              <th>{{ ut('k_fa4e33b69853') }}</th>
+              <th>{{ ut('k_e4b9d694867e') }}</th>
+              <th>{{ ut('k_62e951a692ff') }}</th>
+              <th>{{ ut('k_89b4aa6364ce') }}</th>
+              <th class="vpd-col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in visible" :key="item.id" :class="{ 'is-selected': selected.has(item.id) }">
+              <td class="vpd-col-check"><input type="checkbox" :checked="selected.has(item.id)" :aria-label="titleOf(item)" @change="toggleSelect(item.id)" /></td>
+              <td>
+                <div class="vpd-row-video">
+                  <button class="vg-thumb vpd-row-thumb" type="button" :disabled="!hasVideo(item)" @click="openPreview(item)">
+                    <img v-if="posterUrl(item)" :src="posterUrl(item)" alt="" loading="lazy" @error="markPosterBroken(item.id)" />
+                    <Video v-else :size="16" />
+                  </button>
+                  <div class="vpd-row-text">
+                    <strong class="vg-ellipsis" :title="titleOf(item)">{{ titleOf(item) }}</strong>
+                    <span class="vg-ellipsis" :class="{ 'vpd-card__error': item.status === 'failed' }" :title="item.error">{{ item.status === 'failed' && item.error ? item.error : item.author || item.shareUrl }}</span>
                   </div>
-                </td>
-                <td><span class="vpd-badge is-inline" :class="`vpd-platform--${platformOf(item)}`">{{ parsePlatformLabel(platformOf(item)) }}</span></td>
-                <td>
-                  <span v-if="item.status === 'processing'" class="vg-pill vg-pill--blue"><Loader2 :size="12" class="vg-spin" />{{ ut('k_327d59b5bd11') }}</span>
-                  <span v-else-if="item.status === 'failed'" class="vg-pill vg-pill--red" :title="item.error">{{ ut('k_3e3c8068bb0e') }}</span>
-                  <span v-else-if="item.usedStatus === 'used'" class="vg-pill vg-pill--amber">{{ ut('k_004f7ff59bfb') }}</span>
-                  <span v-else class="vg-pill vg-pill--green"><CheckCircle2 :size="12" />{{ ut('k_e99b48a29bdf') }}</span>
-                </td>
-                <td class="vg-muted">{{ formatTime(item.updatedAt) }}</td>
-                <td class="vpd-col-actions">
-                  <div class="vg-row">
-                    <button v-if="item.status === 'failed'" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_e2d53a6d3a6a')" @click="retry([item])"><RefreshCcw :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="ut('k_de61aa8e1cbc')" @click="openPreview(item)"><Play :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!hasVideo(item)" :title="isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986')" @click="openFile(item)">
-                      <component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />
-                    </button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_abb22bd95c4a')" @click="copyLinks([item])"><Copy :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="ut('k_3755f56f2f83')" @click="remove([item])"><Trash2 :size="14" /></button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+                </div>
+              </td>
+              <td>{{ parsePlatformLabel(platformOf(item)) }}</td>
+              <td><span class="km-tag" :class="stateOf(item).tone">{{ stateOf(item).text }}</span></td>
+              <td class="vg-muted">{{ formatTime(item.updatedAt) }}</td>
+              <td class="vpd-col-actions">
+                <span class="vpd-card__actions">
+                  <button v-if="item.status === 'failed'" class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="retry([item])">{{ ut('k_e2d53a6d3a6a') }}</button>
+                  <button v-else class="vg-btn vg-btn--sm km-icon-btn" type="button" :disabled="!hasVideo(item)" :title="ut('k_943dc73f820a')" :aria-label="ut('k_943dc73f820a')" @click="saveToLibrary([item])"><FolderInput :size="15" /></button>
+                  <KmMenu sm>
+                    <button type="button" :disabled="!hasVideo(item)" @click="openPreview(item)"><Play :size="14" />{{ ut('k_de61aa8e1cbc') }}</button>
+                    <button type="button" :disabled="!hasVideo(item)" @click="openFile(item)"><component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />{{ isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986') }}</button>
+                    <button type="button" @click="copyLinks([item])"><Copy :size="14" />{{ ut('k_abb22bd95c4a') }}</button>
+                    <button type="button" class="danger" @click="remove([item])"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
+                  </KmMenu>
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-        <MaterialPager
-          v-if="filtered.length > PAGE_SIZES[0]"
-          v-model:page="page"
-          v-model:page-size="pageSize"
-          class="vpd-pager"
-          :total-pages="totalPages"
-          :total="filtered.length"
-          :sizes="pageSizes"
-          :labels="{ prev: ut('k_b41561d80765'), next: ut('k_67a246a344ae'), perPage: ut('k_309c98d313b7'), items: ut('k_bce2ef61514a') }"
-        />
-      </section>
+      <KmPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" :sizes="pageSizes" />
     </template>
 
     <VideoPreviewModal

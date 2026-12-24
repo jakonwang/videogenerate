@@ -104,7 +104,7 @@ onMounted(load)
         </label>
       </div>
       <div class="vg-row academy__save">
-        <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="save"><Save :size="14" /> {{ t('common.save') }}</button>
+        <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" @click="save"><Save :size="14" /> {{ t('common.save') }}</button>
         <span v-if="saved" class="vg-pill vg-pill--green">{{ t('gmvV2.academy.saved') }}</span>
       </div>
     </section>

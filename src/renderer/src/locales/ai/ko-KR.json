@@ -93,7 +93,7 @@
       },
       "video-batch-subtitle": {
         "name": "일괄 자막",
-        "desc": "음성을 인식해 자막을 일괄 생성·삽입합니다"
+        "desc": "여러 영상에 제목 자막을 한 번에 넣고 바로 확인합니다"
       },
       "video-batch-watermark": {
         "name": "영상 일괄 워터마크",

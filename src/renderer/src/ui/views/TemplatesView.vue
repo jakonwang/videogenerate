@@ -3,26 +3,27 @@ import { oldClonePath } from '@/ui/navigation/sectionTabs'
 import { askConfirm, askText, notify } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, toRaw, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ut } from '@/lib/uiText'
 import { useRoute, useRouter } from 'vue-router'
 import RangeInput from '../components/RangeInput.vue'
+import KmFold from '../components/km/KmFold.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmTabs from '../components/km/KmTabs.vue'
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Film,
   FolderOpen,
   GripVertical,
-  Layers,
   LayoutTemplate,
   Loader2,
+  Pencil,
   Play,
   Plus,
-  Scissors,
   Search,
-  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -1120,9 +1121,6 @@ function segLabel(seg: string) {
   return KNOWN_SEGMENTS.includes(seg) ? tr(`tplx.seg.${seg}`) : seg.toUpperCase()
 }
 
-function segToneClass(seg: string) {
-  return `tone-${KNOWN_SEGMENTS.includes(seg) ? seg : 'other'}`
-}
 
 function motionLabel(m?: string) {
   const key = String(m || 'static')
@@ -1173,6 +1171,13 @@ const activeSeg = computed(() => {
 })
 
 const refShots = computed(() => selectedTemplate.value?.meta?.referenceShots ?? [])
+/** 有参考视频时，时间线每段配一张同类镜头的图 */
+const segThumbs = computed(() => {
+  const map: Record<string, string> = {}
+  for (const shot of refShots.value) if (shot.thumbnailPath && !map[shot.segment]) map[shot.segment] = shot.thumbnailPath
+  return map
+})
+const activeSegNo = computed(() => (selectedTemplate.value ? ensureStructure(selectedTemplate.value).indexOf(activeSeg.value) + 1 : 0))
 const hasAiRead = computed(() => {
   const m = selectedTemplate.value?.meta
   return Boolean(m?.summary || m?.sellingLogic || m?.hookLine || m?.ctaLine)
@@ -1352,39 +1357,25 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
 
 <template>
   <div class="vg-scope vg-page tpl">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><LayoutTemplate :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ tr('ai.nav.templates') }}</h1>
-        <p>{{ tr('tplx.pageSub') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button v-if="selectedTemplate" class="vg-btn" type="button" @click="openPresetPicker(selectedTemplate)">
-          <SlidersHorizontal :size="15" /> {{ tr('tplx.presets') }}
-        </button>
-        <button class="vg-btn" type="button" @click="creatingOpen = !creatingOpen">
-          <Plus :size="15" /> {{ tr('tplx.newBlank') }}
-        </button>
-        <button class="vg-btn vg-btn--primary" type="button" @click="openImport">
-          <Sparkles :size="15" /> {{ tr('tplx.aiImport') }}
-        </button>
-      </div>
-    </header>
+    <KmPageHead :title="tr('ai.nav.templates')" :desc="ut('k_lay_mix_tpl_desc')" :icon="LayoutTemplate">
+      <button class="vg-btn" type="button" @click="creatingOpen = !creatingOpen"><Plus :size="15" /> {{ tr('tplx.newBlank') }}</button>
+      <button class="vg-btn" type="button" @click="openImport"><Sparkles :size="15" /> {{ tr('tplx.aiImport') }}</button>
+    </KmPageHead>
 
     <div class="tpl-layout">
       <!-- 模板列表 -->
       <aside class="tpl-card tpl-side">
         <div class="tpl-side__head">
           <h2 class="tpl-h2">{{ tr('autoUi.k_14c9bcea5e35') }}</h2>
-          <span class="tpl-count">{{ list.length }}</span>
+          <span class="vg-count">{{ list.length }}</span>
         </div>
         <label class="tpl-search">
-          <Search :size="14" />
-          <input v-model="listQuery" :placeholder="tr('tplx.search')" />
+          <Search :size="15" />
+          <input v-model="listQuery" class="vg-input" :placeholder="tr('tplx.search')" />
         </label>
         <form v-if="creatingOpen" class="tpl-create" @submit.prevent="createTemplate">
           <input v-model="form.name" class="vg-input min-w-0 flex-1" :placeholder="tr('tplx.newNamePh')" autofocus />
-          <button type="submit" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="!form.name.trim()">{{ tr('tplx.create') }}</button>
+          <button type="submit" class="vg-btn vg-btn--sm" :disabled="!form.name.trim()">{{ tr('tplx.create') }}</button>
         </form>
 
         <div class="tpl-side__list">
@@ -1398,17 +1389,15 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
           >
             <div class="tpl-item__top">
               <strong class="tpl-item__name">{{ templateDisplayName(tpl) }}</strong>
-              <span class="tpl-src" :class="`tpl-src--${templateSource(tpl)}`">{{ sourceLabel(tpl) }}</span>
             </div>
             <div class="tpl-item__meta">
-              {{ tr('tplx.segCount', { n: tpl.structure.length }) }} · {{ tpl.totalDurationSec.min }}–{{ tpl.totalDurationSec.max }}s
+              {{ tr('tplx.segCount', { n: tpl.structure.length }) }} · {{ tpl.totalDurationSec.min }}–{{ tpl.totalDurationSec.max }}s · {{ sourceLabel(tpl) }}
             </div>
             <div class="tpl-strip">
               <span
                 v-for="item in timelineItems(tpl)"
                 :key="item.seg"
                 class="tpl-strip__bar"
-                :class="segToneClass(item.seg)"
                 :style="{ flexGrow: item.avg }"
               ></span>
             </div>
@@ -1443,77 +1432,45 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
           <!-- 模板头 -->
           <section class="tpl-card tpl-head">
             <div class="tpl-head__title">
-              <input
-                class="tpl-name"
-                :value="templateDisplayName(selectedTemplate)"
-                @change="renameTemplate(selectedTemplate, ($event.target as HTMLInputElement).value)"
-                @keydown.enter="($event.target as HTMLInputElement).blur()"
-              />
-              <div class="tpl-head__sub">
-                <span class="tpl-src" :class="`tpl-src--${templateSource(selectedTemplate)}`">{{ sourceLabel(selectedTemplate) }}</span>
-                <span v-if="selectedTemplate.meta?.sourceVideoName" class="tpl-muted truncate">{{ selectedTemplate.meta.sourceVideoName }}</span>
-                <span class="tpl-save" :class="{ 'is-busy': saving[selectedTemplate.id] }">
-                  <Loader2 v-if="saving[selectedTemplate.id]" :size="12" class="animate-spin" />
-                  <CheckCircle2 v-else :size="12" />
-                  {{ saving[selectedTemplate.id] ? tr('tplx.saving') : tr('tplx.saved') }}
-                </span>
-              </div>
+              <label class="tpl-name-row">
+                <input
+                  class="tpl-name"
+                  :value="templateDisplayName(selectedTemplate)"
+                  :size="Math.max(6, templateDisplayName(selectedTemplate).length * 2)"
+                  @change="renameTemplate(selectedTemplate, ($event.target as HTMLInputElement).value)"
+                  @keydown.enter="($event.target as HTMLInputElement).blur()"
+                />
+                <Pencil :size="14" />
+              </label>
+              <p class="tpl-head__sub">
+                {{ ut('k_lay_mix_tpl_sub', [selectedTemplate.totalDurationSec.min, selectedTemplate.totalDurationSec.max, selectedTemplate.structure.length, avgSegSec(selectedTemplate), `${tr('tplx.kpiTransition')} ${transitionSummary(selectedTemplate)}`]) }} ·
+                <Loader2 v-if="saving[selectedTemplate.id]" :size="12" class="animate-spin" />
+                {{ saving[selectedTemplate.id] ? tr('tplx.saving') : tr('tplx.saved') }}
+              </p>
             </div>
             <div class="tpl-head__actions">
-              <button class="vg-btn vg-btn--sm" type="button" @click="duplicateTemplate(selectedTemplate)">
+              <button class="vg-btn" type="button" @click="openPresetPicker(selectedTemplate)">
+                <SlidersHorizontal :size="14" /> {{ ut('k_lay_mix_tpl_preset') }}
+              </button>
+              <button class="vg-btn" type="button" @click="duplicateTemplate(selectedTemplate)">
                 <Copy :size="14" /> {{ tr('tplx.duplicate') }}
               </button>
               <button
                 v-if="selectedTemplate.meta?.source === 'clone_blueprint'"
-                class="vg-btn vg-btn--sm"
+                class="vg-btn"
                 type="button"
                 @click="openCloneWithTemplate(selectedTemplate)"
               >{{ tr('autoUi.k_228cbba7e92f') }}</button>
-              <button class="vg-btn vg-btn--primary vg-btn--sm" type="button" @click="useForMix(selectedTemplate)">
+              <button class="vg-btn vg-btn--primary" type="button" @click="useForMix(selectedTemplate)">
                 <Play :size="14" /> {{ tr('tplx.useForMix') }}
               </button>
             </div>
           </section>
 
-          <!-- 关键指标 -->
-          <div class="vg-stats">
-            <div class="vg-stat">
-              <span class="vg-stat__icon"><Clock :size="17" /></span>
-              <div class="vg-stat__body">
-                <span class="vg-stat__label">{{ tr('tplx.kpiDuration') }}</span>
-                <span class="vg-stat__value">{{ selectedTemplate.totalDurationSec.min }}–{{ selectedTemplate.totalDurationSec.max }}s</span>
-              </div>
-            </div>
-            <div class="vg-stat">
-              <span class="vg-stat__icon vg-stat__icon--blue"><Layers :size="17" /></span>
-              <div class="vg-stat__body">
-                <span class="vg-stat__label">{{ tr('tplx.kpiSegments') }}</span>
-                <span class="vg-stat__value">{{ selectedTemplate.structure.length }}</span>
-              </div>
-            </div>
-            <div class="vg-stat">
-              <span class="vg-stat__icon vg-stat__icon--amber"><Scissors :size="17" /></span>
-              <div class="vg-stat__body">
-                <span class="vg-stat__label">{{ tr('tplx.kpiAvgShot') }}</span>
-                <span class="vg-stat__value">{{ avgSegSec(selectedTemplate) }}s</span>
-              </div>
-            </div>
-            <div class="vg-stat">
-              <span class="vg-stat__icon vg-stat__icon--violet"><Shuffle :size="17" /></span>
-              <div class="vg-stat__body">
-                <span class="vg-stat__label">{{ tr('tplx.kpiTransition') }}</span>
-                <span class="vg-stat__value">{{ transitionSummary(selectedTemplate) }}</span>
-              </div>
-            </div>
-          </div>
-
           <!-- 分镜时间线 -->
           <section class="tpl-card tpl-section">
             <div class="tpl-section__head">
-              <div>
-                <h2 class="tpl-h2">{{ tr('tplx.timeline') }}</h2>
-                <p class="tpl-muted">{{ tr('tplx.timelineHint') }}</p>
-              </div>
+              <h2 class="tpl-h2">{{ tr('tplx.timeline') }} <small class="tpl-muted">{{ ut('k_lay_mix_tpl_hint') }}</small></h2>
               <form class="tpl-addseg" @submit.prevent="addSegment(selectedTemplate)">
                 <input v-model="templateNewSegName" class="vg-input" :placeholder="tr('tplx.addSegPh')" />
                 <button type="submit" class="vg-btn vg-btn--sm" :disabled="!templateNewSegName.trim()"><Plus :size="14" /> {{ tr('tplx.addSeg') }}</button>
@@ -1525,7 +1482,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
                 :key="`${selectedTemplate.id}-${item.seg}`"
                 type="button"
                 class="tpl-block"
-                :class="[segToneClass(item.seg), { 'is-active': activeSeg === item.seg }]"
+                :class="{ 'is-active': activeSeg === item.seg }"
                 :style="{ flexGrow: item.avg }"
                 draggable="true"
                 @click="selectedSeg = item.seg"
@@ -1533,9 +1490,8 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
                 @dragover.prevent
                 @drop.prevent="onDropSegment(selectedTemplate, item.seg)"
               >
-                <span class="tpl-block__idx"><GripVertical :size="12" /> {{ String(idx + 1).padStart(2, '0') }}</span>
-                <strong class="tpl-block__name">{{ segLabel(item.seg) }}</strong>
-                <span class="tpl-block__key">{{ item.seg }}</span>
+                <img v-if="segThumbs[item.seg]" class="tpl-block__img" :src="thumbnailUrl(segThumbs[item.seg], 240)" alt="" loading="lazy" draggable="false" />
+                <strong class="tpl-block__name"><GripVertical :size="12" /> {{ idx + 1 }}. {{ segLabel(item.seg) }}</strong>
                 <span class="tpl-block__dur">{{ segDur(selectedTemplate, item.seg).min }}–{{ segDur(selectedTemplate, item.seg).max }}s</span>
                 <span class="tpl-block__fx">{{ motionSummary(selectedTemplate, item.seg) }}</span>
               </button>
@@ -1547,17 +1503,19 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
           </section>
 
           <!-- 参考视频拆解（AI 识别模板） -->
-          <section v-if="refShots.length" class="tpl-card tpl-section">
-            <div class="tpl-section__head">
-              <div>
-                <h2 class="tpl-h2">{{ tr('tplx.refTitle') }}</h2>
-                <p class="tpl-muted">{{ tr('tplx.refMeta', { name: selectedTemplate.meta?.sourceVideoName || '-', dur: selectedTemplate.meta?.sourceDurationSec ?? '-', n: refShots.length }) }}</p>
-              </div>
-              <div class="flex flex-wrap gap-1">
-                <span v-if="selectedTemplate.meta?.hookType" class="vg-chip">{{ templateHookTypeLabel(selectedTemplate.meta?.hookType) }}</span>
-                <span v-if="selectedTemplate.meta?.productCategory" class="vg-chip">{{ templateProductTypeLabel(selectedTemplate.meta?.productCategory) }}</span>
-                <span v-if="selectedTemplate.meta?.aspectRatio" class="vg-chip">{{ selectedTemplate.meta.aspectRatio }}</span>
-              </div>
+          <KmFold
+            v-if="refShots.length"
+            :key="selectedTemplate.id"
+            :title="tr('tplx.refTitle')"
+            :desc="ut('k_lay_mix_tpl_ref', [refShots.length]) + (hasAiRead ? ` · ${tr('tplx.aiSummary')}` : '')"
+            :icon="Film"
+            testid="tpl-reference"
+          >
+            <div class="tpl-ref-head">
+              <p class="tpl-muted">{{ tr('tplx.refMeta', { name: selectedTemplate.meta?.sourceVideoName || '-', dur: selectedTemplate.meta?.sourceDurationSec ?? '-', n: refShots.length }) }}</p>
+              <span v-if="selectedTemplate.meta?.hookType" class="vg-chip">{{ templateHookTypeLabel(selectedTemplate.meta?.hookType) }}</span>
+              <span v-if="selectedTemplate.meta?.productCategory" class="vg-chip">{{ templateProductTypeLabel(selectedTemplate.meta?.productCategory) }}</span>
+              <span v-if="selectedTemplate.meta?.aspectRatio" class="vg-chip">{{ selectedTemplate.meta.aspectRatio }}</span>
             </div>
             <div v-if="hasAiRead" class="tpl-insight">
               <div class="tpl-insight__title"><Sparkles :size="14" /> {{ tr('tplx.aiSummary') }}</div>
@@ -1583,7 +1541,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
                 </div>
                 <div class="tpl-shot__body">
                   <div class="tpl-shot__tags">
-                    <span class="tpl-tag" :class="segToneClass(shot.segment)">{{ segLabel(shot.segment) }}</span>
+                    <span class="km-tag neutral">{{ segLabel(shot.segment) }}</span>
                     <span class="tpl-muted">{{ shot.durationSec }}s · {{ motionLabel(shot.motion) }}</span>
                   </div>
                   <p v-if="shot.scriptText" class="tpl-shot__text"><b>{{ tr('tplx.shotVoice') }}</b>{{ shot.scriptText }}</p>
@@ -1592,13 +1550,13 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
                 </div>
               </article>
             </div>
-          </section>
+          </KmFold>
 
           <!-- 复刻蓝图来源 -->
           <section v-if="selectedTemplate.meta?.source === 'clone_blueprint'" class="tpl-card tpl-section">
             <div class="grid gap-3 md:grid-cols-2">
               <div class="tpl-soft p-4">
-                <div class="text-sm font-black text-white">{{ tr('autoUi.k_8222dbd32528') }}</div>
+                <div class="text-sm font-bold text-white">{{ tr('autoUi.k_8222dbd32528') }}</div>
                 <div class="mt-3 space-y-2 text-sm text-slate-300">
                   <div>{{ tr('autoUi.k_af0970740161') }}{{ templateHookTypeLabel(selectedTemplate.meta?.hookType) }}</div>
                   <div>{{ tr('autoUi.k_f4595798fb69') }}{{ templateProductTypeLabel(selectedTemplate.meta?.productCategory) }}</div>
@@ -1607,7 +1565,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
                 </div>
               </div>
               <div class="tpl-soft p-4">
-                <div class="text-sm font-black text-white">{{ tr('autoUi.k_97779e2726fc') }}</div>
+                <div class="text-sm font-bold text-white">{{ tr('autoUi.k_97779e2726fc') }}</div>
                 <div class="mt-3 space-y-2 text-sm text-slate-300">
                   <div>{{ tr('autoUi.k_f14e1e658c86') }}{{ selectedTemplate.meta?.visualStyle?.scene || tr('autoUi.k_86f9195e25e4') }}</div>
                   <div>{{ tr('autoUi.k_79241900d773') }}{{ selectedTemplate.meta?.visualStyle?.lighting || tr('autoUi.k_86f9195e25e4') }}</div>
@@ -1620,26 +1578,10 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
 
           <!-- 模板规则 -->
           <section class="tpl-card tpl-section">
-            <div class="tpl-section__head">
-              <div>
-                <h2 class="tpl-h2">{{ tr('tplx.editorTitle') }}</h2>
-                <p class="tpl-muted">{{ tr('tplx.editorDesc') }}</p>
-              </div>
-            </div>
-            <div class="vg-tabs mb-4">
-              <button
-                v-for="item in workspaceItems"
-                :key="item.key"
-                type="button"
-                class="vg-tabs__btn"
-                :class="{ 'is-active': workspace === item.key }"
-                @click="activateWorkspace(String(item.key))"
-              >{{ item.label }}</button>
-            </div>
-            <div class="grid gap-4 xl:grid-cols-[1fr_1fr]">
-            <section v-if="workspace === 'structure'" class="tpl-soft p-4">
-              <div class="mb-3 text-sm font-black text-white">{{ tr('autoUi.k_39e0624819a0') }}</div>
-              <div class="grid gap-3 md:grid-cols-2">
+            <KmTabs class="mb-4" :model-value="workspace" :items="workspaceItems" @update:model-value="activateWorkspace" />
+            <div class="tpl-rulegrid" :class="{ 'is-single': workspace === 'structure' }">
+            <section v-if="workspace === 'structure'">
+              <div class="grid gap-3 grid-cols-2 xl:grid-cols-4">
                 <label class="block text-xs font-bold text-slate-500"> {{ tr('autoUi.k_6f11716bec3f') }} <input
                     :value="selectedTemplate.totalDurationSec.min"
                     type="number"
@@ -1678,7 +1620,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
                   />
                 </label>
               </div>
-              <div class="mt-4 flex flex-wrap gap-4">
+              <div class="tpl-checks">
                 <label class="flex items-center gap-2 text-xs text-slate-300">
                   <input
                     type="checkbox"
@@ -1691,33 +1633,33 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
                     :checked="selectedTemplate.randomizeOrder?.mode === 'partial'"
                     @change="updateTemplate(selectedTemplate, { randomizeOrder: { mode: ($event.target as HTMLInputElement).checked ? 'partial' : 'none', keepFirstCount: selectedTemplate.randomizeOrder?.keepFirstCount ?? 1 } })"
                   /> {{ tr('autoUi.k_aeae2daf2864') }} </label>
-              </div>
-              <div class="mt-4 grid gap-3 md:grid-cols-2">
-                <label class="block text-xs font-bold text-slate-500"> {{ tr('autoUi.k_797b53b6badf') }} <input
+                <div class="tpl-checks__right">
+                <label class="tpl-inline"> {{ tr('autoUi.k_797b53b6badf') }} <input
                     :value="selectedTemplate.transition?.durationSec?.min ?? 0.2"
                     type="number"
                     min="0"
                     max="3"
                     step="0.05"
-                    class="vg-input mt-2 w-full"
+                    class="vg-input"
                     @input="updateTemplate(selectedTemplate, { transition: { enabled: selectedTemplate.transition?.enabled ?? true, type: 'fade', durationSec: { min: Number(($event.target as HTMLInputElement).value) || 0, max: selectedTemplate.transition?.durationSec?.max ?? 0.45 } } })"
                   />
                 </label>
-                <label class="block text-xs font-bold text-slate-500"> {{ tr('autoUi.k_66bca9b92773') }} <input
+                <label class="tpl-inline"> {{ tr('autoUi.k_66bca9b92773') }} <input
                     :value="selectedTemplate.transition?.durationSec?.max ?? 0.45"
                     type="number"
                     min="0"
                     max="3"
                     step="0.05"
-                    class="vg-input mt-2 w-full"
+                    class="vg-input"
                     @input="updateTemplate(selectedTemplate, { transition: { enabled: selectedTemplate.transition?.enabled ?? true, type: 'fade', durationSec: { min: selectedTemplate.transition?.durationSec?.min ?? 0.2, max: Number(($event.target as HTMLInputElement).value) || 0.45 } } })"
                   />
                 </label>
+                </div>
               </div>
             </section>
 
             <section v-if="workspace === 'audio'" class="tpl-soft p-4">
-              <div class="mb-3 text-sm font-black text-white">{{ tr('autoUi.k_7f87addec71e') }}</div>
+              <div class="mb-3 text-sm font-bold text-white">{{ tr('autoUi.k_7f87addec71e') }}</div>
               <div class="grid gap-3 md:grid-cols-2">
                 <label class="block text-xs font-bold text-slate-500"> {{ tr('autoUi.k_ed6eca3bfb96') }} <select
                     class="vg-select mt-2 w-full"
@@ -1757,7 +1699,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
               </div>
             </section>
             <section v-if="workspace === 'visual'" class="tpl-soft p-4">
-              <div class="mb-3 text-sm font-black text-white">{{ tr('autoUi.k_f8f2e332da09') }}</div>
+              <div class="mb-3 text-sm font-bold text-white">{{ tr('autoUi.k_f8f2e332da09') }}</div>
               <label class="flex items-center gap-2 text-xs text-slate-300">
                 <input
                   type="checkbox"
@@ -1855,7 +1797,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             </section>
 
             <section v-if="workspace === 'visual'" class="tpl-soft p-4">
-              <div class="mb-3 text-sm font-black text-white">{{ tr('autoUi.k_d9a200c7212f') }}</div>
+              <div class="mb-3 text-sm font-bold text-white">{{ tr('autoUi.k_d9a200c7212f') }}</div>
               <label class="flex items-center gap-2 text-xs text-slate-300">
                 <input
                   type="checkbox"
@@ -1892,7 +1834,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
 
             <section v-if="workspace === 'subtitle_voice'" class="tpl-soft p-4">
               <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <div class="text-sm font-black text-white">{{ tr('autoUi.k_3655f2d5b4ae') }}</div>
+                <div class="text-sm font-bold text-white">{{ tr('autoUi.k_3655f2d5b4ae') }}</div>
                 <label class="flex items-center gap-2 text-xs text-slate-300">
                   <input
                     type="checkbox"
@@ -1928,7 +1870,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             </section>
 
             <section v-if="workspace === 'subtitle_voice'" class="tpl-soft p-4">
-              <div class="mb-3 text-sm font-black text-white">{{ tr('autoUi.k_892c93095f5c') }}</div>
+              <div class="mb-3 text-sm font-bold text-white">{{ tr('autoUi.k_892c93095f5c') }}</div>
               <label class="mb-3 flex items-center gap-2 text-xs text-slate-300">
                 <input
                   type="checkbox"
@@ -1981,12 +1923,12 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             </section>
 
             <section v-if="workspace === 'subtitle_voice'" class="tpl-soft p-4 xl:col-span-2">
-              <div class="mb-3 text-sm font-black text-white">{{ tr('autoUi.k_cc09cb34dcb9') }}</div>
+              <div class="mb-3 text-sm font-bold text-white">{{ tr('autoUi.k_cc09cb34dcb9') }}</div>
               <div class="grid gap-2 md:grid-cols-[1fr_auto]">
                 <select v-model="voiceDraft" class="vg-select">
                   <option v-for="voice in voiceQuickOptions" :key="voice" :value="voice">{{ voice }}</option>
                 </select>
-                <button class="vg-btn vg-btn--primary vg-btn--sm" @click="applyVoiceToSelected">{{ tr('autoUi.k_db062db6b3e9') }}</button>
+                <button class="vg-btn vg-btn--sm" @click="applyVoiceToSelected">{{ tr('autoUi.k_db062db6b3e9') }}</button>
               </div>
               <label class="mt-3 flex items-center gap-2 text-xs text-slate-300">
                 <input
@@ -2042,7 +1984,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             </section>
 
             <section v-if="workspace === 'audio'" class="tpl-soft p-4">
-              <div class="mb-3 text-sm font-black text-white">BGM</div>
+              <div class="mb-3 text-sm font-bold text-white">BGM</div>
               <div class="flex gap-2">
                 <button class="vg-btn vg-btn--sm flex-1" @click="pickBgm(selectedTemplate)">{{ tr('autoUi.k_77185fecef31') }}</button>
                 <button class="vg-btn vg-btn--sm" @click="clearBgm(selectedTemplate)">{{ tr('autoUi.k_84fcd70d4280') }}</button>
@@ -2067,7 +2009,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             </section>
 
             <section v-if="workspace === 'visual'" class="tpl-soft p-4">
-              <div class="mb-3 text-sm font-black text-white">{{ tr('autoUi.k_47838bf03ebc') }}</div>
+              <div class="mb-3 text-sm font-bold text-white">{{ tr('autoUi.k_47838bf03ebc') }}</div>
               <div class="grid gap-3 md:grid-cols-2">
                 <select
                   class="vg-select w-full"
@@ -2104,28 +2046,9 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
 
       <!-- 当前段设置 -->
       <aside v-if="selectedTemplate" class="tpl-card tpl-side tpl-inspector">
-        <div>
-          <h2 class="tpl-h2">{{ tr('tplx.segPanel') }}</h2>
-          <p class="tpl-muted">{{ tr('tplx.segPanelHint') }}</p>
-        </div>
         <template v-if="activeSeg">
-          <div class="tpl-seg-pick">
-            <button
-              v-for="seg in selectedTemplate.structure"
-              :key="`pick-${seg}`"
-              type="button"
-              class="tpl-tag"
-              :class="[segToneClass(seg), { 'is-active': activeSeg === seg }]"
-              @click="selectedSeg = seg"
-            >{{ segLabel(seg) }}</button>
-          </div>
-
+          <h2 class="tpl-h2">{{ ut('k_lay_mix_tpl_seg', [activeSegNo, segLabel(activeSeg)]) }}</h2>
           <div class="tpl-insp-block">
-            <div class="tpl-insp-title">
-              <span class="tpl-dot" :class="segToneClass(activeSeg)"></span>
-              <strong>{{ segLabel(activeSeg) }}</strong>
-              <code>{{ activeSeg }}</code>
-            </div>
             <div class="vg-field">
               <span class="vg-field__label">{{ tr('tplx.segDur') }}</span>
               <RangeInput
@@ -2169,15 +2092,15 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
               />
             </div>
             <div class="tpl-insp-actions">
-              <button class="vg-btn vg-btn--sm" type="button" @click="moveSegment(selectedTemplate, activeSeg, -1)"><ChevronUp :size="14" /> {{ tr('tplx.moveUp') }}</button>
-              <button class="vg-btn vg-btn--sm" type="button" @click="moveSegment(selectedTemplate, activeSeg, 1)"><ChevronDown :size="14" /> {{ tr('tplx.moveDown') }}</button>
-              <button class="vg-btn vg-btn--danger vg-btn--sm" type="button" @click="removeSegment(selectedTemplate, activeSeg)"><Trash2 :size="14" /> {{ tr('tplx.removeSeg') }}</button>
+              <button class="vg-btn vg-btn--sm" type="button" @click="moveSegment(selectedTemplate, activeSeg, -1)"><ChevronLeft :size="14" /> {{ tr('tplx.moveUp') }}</button>
+              <button class="vg-btn vg-btn--sm" type="button" @click="moveSegment(selectedTemplate, activeSeg, 1)"><ChevronRight :size="14" /> {{ tr('tplx.moveDown') }}</button>
+              <button class="vg-btn vg-btn--danger vg-btn--sm" type="button" :title="tr('tplx.removeSeg')" @click="removeSegment(selectedTemplate, activeSeg)"><Trash2 :size="14" /> {{ tr('tplx.delete') }}</button>
             </div>
           </div>
         </template>
 
-        <div class="tpl-insp-block">
-          <div class="tpl-insp-title"><strong>{{ tr('tplx.rulesTitle') }}</strong></div>
+        <div class="tpl-insp-block tpl-insp-block--rules">
+          <h2 class="tpl-h2">{{ tr('tplx.rulesTitle') }}</h2>
           <dl class="tpl-rules">
             <template v-for="row in rulesOverview" :key="row.label">
               <dt>{{ row.label }}</dt>
@@ -2269,7 +2192,6 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             v-for="seg in importDraft.template.structure"
             :key="`draft-${seg}`"
             class="tpl-block"
-            :class="segToneClass(seg)"
             :style="{ flexGrow: draftSegAvg(seg) }"
           >
             <strong class="tpl-block__name">{{ segLabel(seg) }}</strong>
@@ -2290,7 +2212,7 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
             </div>
             <div class="tpl-shot__body">
               <div class="tpl-shot__tags">
-                <span class="tpl-tag" :class="segToneClass(shot.segment)">{{ segLabel(shot.segment) }}</span>
+                <span class="km-tag neutral">{{ segLabel(shot.segment) }}</span>
                 <span class="tpl-muted">{{ shot.durationSec }}s · {{ motionLabel(shot.motion) }}</span>
               </div>
               <p v-if="shot.scriptText" class="tpl-shot__text">{{ shot.scriptText }}</p>
@@ -2396,83 +2318,64 @@ onBeforeUnmount(() => window.clearInterval(importTimer))
  * The markup still uses Tailwind colour utilities written for the old dark-only
  * look; inside this page they are re-pointed at theme tokens so every theme
  * renders consistently. Scoped (unlayered) rules win over Tailwind's layer. */
-.tpl { width: min(1480px, 100%); margin: 0 auto; }
-
 /* Page surfaces */
-.tpl-card { background: var(--theme-panel); border: 1px solid var(--theme-border); border-radius: var(--vg-radius); min-width: 0; }
-.tpl-soft { background: var(--theme-panel-soft); border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); color: var(--theme-text); }
-.tpl-h2 { font-size: 16px; font-weight: 700; color: var(--theme-text); line-height: 1.3; }
-.tpl-muted { font-size: 12px; color: var(--theme-text-muted); line-height: 1.5; }
-.tpl-count { min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; font-weight: 600; color: var(--theme-text-secondary); display: inline-flex; align-items: center; justify-content: center; }
+.tpl-card { background: var(--km-panel); border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); min-width: 0; }
+.tpl-soft { background: var(--km-raised); border: 1px solid var(--km-border); border-radius: var(--km-radius-md); color: var(--km-text); }
+.tpl-h2 { font-size: 16px; font-weight: 700; color: var(--km-text); line-height: 1.3; }
+.tpl-muted { font-weight: 400; font-size: 12px; color: var(--km-muted); line-height: 1.5; }
 
 /* Layout */
 .tpl-layout { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1280px) { .tpl-layout { grid-template-columns: 272px minmax(0, 1fr) 300px; } }
+.tpl-layout { grid-template-columns: 240px minmax(0, 1fr); }
+.tpl-inspector { grid-column: 2; }
+@media (min-width: 1501px) { .tpl-layout { grid-template-columns: 240px minmax(0, 1fr) 270px; } .tpl-inspector { grid-column: auto; } }
+@media (max-width: 760px) { .tpl-layout { grid-template-columns: minmax(0, 1fr); } .tpl-inspector { grid-column: 1; } }
 .tpl-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .tpl-side { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
-@media (min-width: 1280px) { .tpl-side { position: sticky; top: 12px; max-height: calc(100vh - 120px); overflow-y: auto; } }
-.tpl-side__head { display: flex; align-items: center; justify-content: space-between; }
+.tpl-side__head { display: flex; align-items: center; gap: 8px; }
+.tpl-search { position: relative; display: block; color: var(--km-muted); }
+.tpl-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.tpl-search .vg-input { width: 100%; padding-left: 34px; }
 .tpl-side__list { display: flex; flex-direction: column; gap: 6px; }
-.tpl-side__empty { padding: 16px 8px; text-align: center; font-size: 12px; color: var(--theme-text-muted); }
-.tpl-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--theme-border-control); border-radius: var(--vg-radius-sm); background: var(--theme-input); color: var(--theme-text-muted); }
-.tpl-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--theme-text); font-size: 13px; }
-.tpl-search:focus-within { border-color: var(--vg-accent); }
+.tpl-side__empty { padding: 16px 8px; text-align: center; font-size: 12px; color: var(--km-muted); }
 .tpl-create { display: flex; gap: 6px; }
 
 /* Template list items */
-.tpl-item { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
-.tpl-item:hover { border-color: var(--vg-accent-line); }
-.tpl-item.is-active { border-color: var(--vg-accent); background: var(--vg-accent-soft); }
-.tpl-item__top { display: flex; align-items: center; gap: 6px; padding-right: 20px; }
-.tpl-item__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--theme-text); }
-.tpl-item__meta { font-size: 12px; color: var(--theme-text-muted); }
-.tpl-item__del { position: absolute; top: 9px; right: 8px; display: inline-flex; padding: 2px; border-radius: 6px; color: var(--theme-text-muted); opacity: 0; transition: opacity .15s, color .15s; }
+.tpl-item { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; padding: 10px 12px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.tpl-item:hover { border-color: var(--km-control); }
+.tpl-item.is-active { border-color: var(--km-brand); background: var(--km-selected); }
+.tpl-item__name { display: block; padding-right: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--km-text); }
+.tpl-item__meta { font-size: 12px; color: var(--km-muted); }
+.tpl-item__del { position: absolute; top: 9px; right: 8px; display: inline-flex; padding: 2px; border-radius: 6px; color: var(--km-muted); opacity: 0; transition: opacity .15s, color .15s; }
 .tpl-item:hover .tpl-item__del, .tpl-item.is-active .tpl-item__del { opacity: 1; }
-.tpl-item__del:hover { color: var(--vg-red); }
-.tpl-strip { display: flex; gap: 2px; height: 5px; }
-.tpl-strip__bar { flex-basis: 0; border-radius: 3px; background: var(--seg); opacity: .85; }
+.tpl-item__del:hover { color: var(--km-danger); }
+.tpl-strip { display: flex; gap: 3px; height: 4px; }
+.tpl-strip__bar { flex-basis: 0; border-radius: 3px; background: var(--km-control); }
+.tpl-item.is-active .tpl-strip__bar { background: var(--km-brand); }
 
-/* Source badges */
-.tpl-src { flex-shrink: 0; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 16px; border: 1px solid transparent; }
-.tpl-src--ai { color: var(--km-brand-text); background: var(--vg-accent-soft); border-color: var(--vg-accent-line); }
-.tpl-src--clone { color: var(--vg-violet); background: color-mix(in srgb, var(--vg-violet) 12%, transparent); }
-.tpl-src--manual { color: var(--theme-text-muted); background: var(--theme-panel); border-color: var(--theme-border); }
 
-/* Segment tones */
-.tone-hook { --seg: var(--vg-amber); }
-.tone-pain { --seg: var(--vg-red); }
-.tone-show { --seg: var(--vg-accent); }
-.tone-detail { --seg: var(--vg-blue); }
-.tone-scene { --seg: var(--vg-violet); }
-.tone-proof { --seg: var(--vg-green); }
-.tone-offer { --seg: color-mix(in srgb, var(--vg-red) 55%, var(--vg-amber)); }
-.tone-cta { --seg: color-mix(in srgb, var(--vg-blue) 50%, var(--vg-violet)); }
-.tone-other { --seg: var(--theme-text-muted); }
-.tpl-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--seg) 65%, var(--theme-text)); background: color-mix(in srgb, var(--seg) 13%, transparent); border: 1px solid color-mix(in srgb, var(--seg) 30%, transparent); white-space: nowrap; }
-button.tpl-tag { cursor: pointer; }
-button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
-.tpl-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--seg); flex-shrink: 0; }
 
 /* Empty hero */
 .tpl-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 56px 24px; text-align: center; }
-.tpl-hero h2 { font-size: 20px; font-weight: 700; color: var(--theme-text); }
-.tpl-hero p { max-width: 520px; font-size: 13px; line-height: 1.7; color: var(--theme-text-secondary); }
-.tpl-hero__icon { display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 16px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
+.tpl-hero h2 { font-size: 20px; font-weight: 700; color: var(--km-text); }
+.tpl-hero p { max-width: 520px; font-size: 13px; line-height: 1.7; color: var(--km-body); }
+.tpl-hero__icon { display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; border-radius: 16px; background: var(--km-selected); color: var(--km-brand-text); }
 .tpl-hero__icon--sm { width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0; }
-.tpl-hero__steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin: 6px 0 8px; font-size: 13px; color: var(--theme-text-secondary); }
+.tpl-hero__steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin: 6px 0 8px; font-size: 13px; color: var(--km-body); }
 .tpl-hero__steps li { display: inline-flex; align-items: center; gap: 8px; }
-.tpl-hero__steps b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); font-size: 12px; color: var(--km-brand-text); }
+.tpl-hero__steps b { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--km-raised); border: 1px solid var(--km-border); font-size: 12px; color: var(--km-brand-text); }
 
 /* Template head */
 .tpl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
 .tpl-head__title { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.tpl-head__sub { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tpl-head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.tpl-name { width: 100%; padding: 2px 6px; margin-left: -6px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 18px; font-weight: 700; color: var(--theme-text); outline: none; }
-.tpl-name:hover { border-color: var(--theme-border); }
-.tpl-name:focus { border-color: var(--vg-accent); background: var(--theme-input); }
-.tpl-save { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
-.tpl-save:not(.is-busy) svg { color: var(--vg-green); }
+
+.tpl-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--km-muted); }
+.tpl-name { min-width: 0; max-width: 100%; field-sizing: content; padding: 2px 6px; margin-left: -6px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 18px; font-weight: 700; color: var(--km-text); outline: none; }
+.tpl-name:hover { border-color: var(--km-border); }
+.tpl-name:focus { border-color: var(--km-brand); background: var(--km-canvas); }
+.tpl-head__sub { font-size: 12px; line-height: 1.5; color: var(--km-muted); }
+.tpl-head__sub svg { display: inline; vertical-align: -2px; }
 
 /* Sections */
 .tpl-section { padding: 16px; }
@@ -2481,81 +2384,84 @@ button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
 .tpl-addseg .vg-input { width: 190px; height: 32px; }
 
 /* Timeline */
-.tpl-timeline { display: flex; gap: 6px; min-height: 108px; overflow-x: auto; padding-bottom: 2px; }
-.tpl-timeline--compact { min-height: 58px; }
-.tpl-block { position: relative; flex-basis: 0; min-width: 112px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px 10px 14px; border: 1px solid color-mix(in srgb, var(--seg) 28%, var(--theme-border)); border-radius: var(--vg-radius-sm); background: color-mix(in srgb, var(--seg) 9%, var(--theme-panel-soft)); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; overflow: hidden; }
-.tpl-block::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--seg); }
-.tpl-block:hover { border-color: var(--seg); }
-.tpl-block.is-active { border-color: var(--seg); box-shadow: 0 0 0 1px var(--seg) inset, 0 6px 18px -10px var(--seg); }
-.tpl-timeline--compact .tpl-block { min-width: 84px; padding: 8px 10px 8px 12px; cursor: default; }
-.tpl-block__idx { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--theme-text-muted); cursor: grab; }
-.tpl-block__name { font-size: 14px; font-weight: 700; color: var(--theme-text); white-space: nowrap; }
-.tpl-block__key { font-family: ui-monospace, monospace; font-size: 12px; color: var(--theme-text-muted); }
-.tpl-block__dur { margin-top: auto; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--seg) 65%, var(--theme-text)); }
-.tpl-block__fx { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
-.tpl-ruler { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--theme-border); font-size: 12px; color: var(--theme-text-muted); }
+.tpl-timeline { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.tpl-block { flex-basis: 0; min-width: 116px; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 8px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); text-align: left; cursor: pointer; transition: border-color .15s, background .15s; overflow: hidden; }
+.tpl-block:hover { border-color: var(--km-control); }
+.tpl-block.is-active { border-color: var(--km-brand); background: var(--km-selected); }
+.tpl-block__img { width: 100%; height: 92px; margin-bottom: 4px; border-radius: 6px; object-fit: cover; }
+.tpl-block__name { display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 600; color: var(--km-text); white-space: nowrap; }
+.tpl-block__name svg { flex-shrink: 0; color: var(--km-muted); cursor: grab; }
+.tpl-block__dur, .tpl-block__fx { overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--km-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tpl-timeline--compact .tpl-block { min-width: 84px; cursor: default; }
+.tpl-ruler { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--km-border); font-size: 12px; color: var(--km-muted); }
+
+/* Rules */
+.tpl-rulegrid { display: grid; gap: 16px; }
+@media (min-width: 1200px) { .tpl-rulegrid:not(.is-single) { grid-template-columns: 1fr 1fr; } }
+.tpl-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 16px; }
+.tpl-checks__right { display: flex; flex-wrap: wrap; gap: 12px; margin-left: auto; }
+.tpl-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--km-muted); }
+.tpl-inline .vg-input { width: 76px; }
 
 /* Reference breakdown */
-.tpl-insight { margin-bottom: 14px; padding: 12px 14px; border-radius: var(--vg-radius-sm); border: 1px solid var(--vg-accent-line); background: var(--vg-accent-soft); font-size: 13px; line-height: 1.6; color: var(--theme-text-secondary); }
+.tpl-ref-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.tpl-ref-head p { margin-right: auto; }
+.tpl-insight { margin-bottom: 14px; padding: 12px 14px; border-radius: var(--km-radius-md); border: 1px solid var(--km-control); background: var(--km-selected); font-size: 13px; line-height: 1.6; color: var(--km-body); }
 .tpl-insight__title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-weight: 700; color: var(--km-brand-text); }
 .tpl-insight dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 6px; }
-.tpl-insight dt { color: var(--theme-text-muted); white-space: nowrap; }
-.tpl-insight dd { color: var(--theme-text); }
+.tpl-insight dt { color: var(--km-muted); white-space: nowrap; }
+.tpl-insight dd { color: var(--km-text); }
 .tpl-shots { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .tpl-shots--compact { max-height: 240px; overflow-y: auto; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.tpl-shot { display: flex; gap: 10px; padding: 8px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); cursor: pointer; transition: border-color .15s; min-width: 0; }
-.tpl-shot:hover, .tpl-shot.is-active { border-color: var(--vg-accent-line); }
-.tpl-shot__thumb { position: relative; flex-shrink: 0; width: 54px; height: 72px; border-radius: 6px; overflow: hidden; background: var(--theme-input); display: flex; align-items: center; justify-content: center; color: var(--theme-text-muted); }
+.tpl-shot { display: flex; gap: 10px; padding: 8px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); cursor: pointer; transition: border-color .15s; min-width: 0; }
+.tpl-shot:hover, .tpl-shot.is-active { border-color: var(--km-control); }
+.tpl-shot__thumb { position: relative; flex-shrink: 0; width: 54px; height: 72px; border-radius: 6px; overflow: hidden; background: var(--km-canvas); display: flex; align-items: center; justify-content: center; color: var(--km-muted); }
 .tpl-shot__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.tpl-shot__time { position: absolute; left: 3px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, .65); font-size: 12px; line-height: 15px; color: #fff; font-variant-numeric: tabular-nums; }
+.tpl-shot__time { position: absolute; left: 3px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: var(--km-overlay); font-size: 12px; line-height: 15px; color: var(--km-text); font-variant-numeric: tabular-nums; }
 .tpl-shot__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .tpl-shot__tags { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tpl-shot__text { font-size: 12px; line-height: 1.5; color: var(--theme-text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tpl-shot__text b { margin-right: 6px; font-weight: 600; color: var(--theme-text-muted); }
+.tpl-shot__text { font-size: 12px; line-height: 1.5; color: var(--km-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tpl-shot__text b { margin-right: 6px; font-weight: 600; color: var(--km-muted); }
 
 /* Inspector */
-.tpl-seg-pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.tpl-insp-block { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
-.tpl-insp-title { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--theme-text); }
-.tpl-insp-title code { margin-left: auto; font-size: 12px; color: var(--theme-text-muted); }
+.tpl-insp-block { display: flex; flex-direction: column; gap: 12px; }
+.tpl-insp-block--rules { padding-top: 14px; border-top: 1px solid var(--km-line); }
 .tpl-insp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .tpl-rules { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; font-size: 13px; }
-.tpl-rules dt { color: var(--theme-text-muted); }
-.tpl-rules dd { text-align: right; color: var(--theme-text-secondary); }
-.tpl-rules dd.is-on { color: var(--theme-text); font-weight: 600; }
+.tpl-rules dt { color: var(--km-muted); }
+.tpl-rules dd { text-align: right; color: var(--km-body); }
+.tpl-rules dd.is-on { color: var(--km-text); font-weight: 600; }
 
 /* Import dialog */
 .tpl-import { display: flex; flex-direction: column; gap: 16px; max-height: min(760px, 90vh); }
 .tpl-import__head { display: flex; align-items: flex-start; gap: 12px; }
 .tpl-import__body { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
 .tpl-import__opts { display: flex; flex-direction: column; gap: 10px; }
-.tpl-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 16px; border: 1.5px dashed var(--vg-accent-line); border-radius: var(--vg-radius); background: var(--vg-accent-soft); color: var(--km-brand-text); cursor: pointer; transition: border-color .15s, transform .15s; }
-.tpl-drop:hover { border-color: var(--vg-accent); }
-.tpl-drop strong { font-size: 16px; color: var(--theme-text); }
-.tpl-drop span { font-size: 12px; color: var(--theme-text-muted); }
+.tpl-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 16px; border: 1.5px dashed var(--km-control); border-radius: var(--km-radius-lg); background: var(--km-selected); color: var(--km-brand-text); cursor: pointer; transition: border-color .15s, transform .15s; }
+.tpl-drop:hover { border-color: var(--km-brand); }
+.tpl-drop strong { font-size: 16px; color: var(--km-text); }
+.tpl-drop span { font-size: 12px; color: var(--km-muted); }
 .tpl-folder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
 .tpl-folder__input { width: 200px; height: 32px; }
-.tpl-analyzing { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--vg-radius-sm); background: var(--vg-accent-soft); color: var(--km-brand-text); }
-.tpl-analyzing strong { color: var(--theme-text); font-size: 14px; }
-.tpl-stages { display: flex; flex-direction: column; gap: 10px; padding: 0 4px; font-size: 13px; color: var(--theme-text-muted); }
+.tpl-analyzing { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--km-radius-md); background: var(--km-selected); color: var(--km-brand-text); }
+.tpl-analyzing strong { color: var(--km-text); font-size: 14px; }
+.tpl-stages { display: flex; flex-direction: column; gap: 10px; padding: 0 4px; font-size: 13px; color: var(--km-muted); }
 .tpl-stages li { display: flex; align-items: center; gap: 10px; }
-.tpl-stages li.is-active { color: var(--theme-text); font-weight: 600; }
+.tpl-stages li.is-active { color: var(--km-text); font-weight: 600; }
 .tpl-stages li.is-active svg { color: var(--km-brand-text); }
-.tpl-stages li.is-done { color: var(--theme-text-secondary); }
-.tpl-stages li.is-done svg { color: var(--vg-green); }
-.tpl-stages__dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--theme-border-control); }
-.tpl-alert { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--vg-radius-sm); border: 1px solid color-mix(in srgb, var(--vg-red) 35%, transparent); background: color-mix(in srgb, var(--vg-red) 10%, transparent); color: var(--vg-red); font-size: 13px; line-height: 1.6; word-break: break-word; }
-.tpl-alert strong { display: block; color: var(--theme-text); }
-.tpl-alert > div { color: var(--theme-text-secondary); }
-.tpl-alert--warn { border-color: color-mix(in srgb, var(--vg-amber) 35%, transparent); background: color-mix(in srgb, var(--vg-amber) 10%, transparent); color: var(--vg-amber); }
+.tpl-stages li.is-done { color: var(--km-body); }
+.tpl-stages li.is-done svg { color: var(--km-success); }
+.tpl-stages__dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid var(--km-control); }
+.tpl-alert { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--km-radius-md); border: 1px solid color-mix(in srgb, var(--km-danger) 35%, transparent); background: color-mix(in srgb, var(--km-danger) 10%, transparent); color: var(--km-danger); font-size: 13px; line-height: 1.6; word-break: break-word; }
+.tpl-alert strong { display: block; color: var(--km-text); }
+.tpl-alert > div { color: var(--km-body); }
+.tpl-alert--warn { border-color: color-mix(in srgb, var(--km-warning) 35%, transparent); background: color-mix(in srgb, var(--km-warning) 10%, transparent); color: var(--km-warning); }
 .tpl-review-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.tpl-review-kpis > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
-.tpl-review-kpis span { font-size: 12px; color: var(--theme-text-muted); }
-.tpl-review-kpis b { font-size: 16px; color: var(--theme-text); }
+.tpl-review-kpis > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); }
+.tpl-review-kpis span { font-size: 12px; color: var(--km-muted); }
+.tpl-review-kpis b { font-size: 16px; color: var(--km-text); }
 @media (max-width: 640px) { .tpl-review-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* Tables keep kit look even with Tailwind padding utilities */
-.tpl .vg-table thead { background: var(--theme-panel-soft); }
 
 /* Dialogs */
 .tpl-modal { padding: 18px 20px; gap: 0; }
@@ -2563,15 +2469,12 @@ button.tpl-tag.is-active { background: var(--seg); color: var(--theme-panel); }
 .tpl-preset { text-align: left; }
 
 /* Colour utilities -> tokens */
-.text-white, .text-white\/90 { color: var(--theme-text); }
-.text-slate-300, .text-slate-400 { color: var(--theme-text-secondary); }
-.text-slate-500, .text-white\/45, .text-white\/50 { color: var(--theme-text-muted); }
-.text-white\/25 { color: var(--theme-border-control); }
-.text-violet-200, .text-violet-300 { color: var(--km-brand-text); }
-.text-red-300 { color: var(--vg-red); }
-.bg-black\/20 { background-color: var(--theme-input); }
-.bg-white\/10 { background-color: var(--theme-divider); }
-.bg-white\/\[0\.04\], .bg-white\/\[0\.035\] { background-color: var(--theme-panel-soft); }
-.border-white\/10 { border-color: var(--theme-border); }
-.ring-white\/10 { --tw-ring-color: var(--theme-border); }
+.text-white, .text-white\/90 { color: var(--km-text); }
+.text-slate-300, .text-slate-400 { color: var(--km-body); }
+.text-slate-500, .text-white\/45, .text-white\/50 { color: var(--km-muted); }
+.text-white\/25 { color: var(--km-control); }
+.text-violet-200 { color: var(--km-brand-text); }
+.text-red-300 { color: var(--km-danger); }
+.bg-black\/20 { background-color: var(--km-canvas); }
+.border-white\/10 { border-color: var(--km-border); }
 </style>

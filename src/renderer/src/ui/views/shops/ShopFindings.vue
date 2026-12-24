@@ -62,27 +62,19 @@ function visible(group: { key: string; items: Finding[] }) {
 <style scoped>
 .findings { display: flex; flex-direction: column; gap: 16px; }
 .findings__group { display: flex; flex-direction: column; gap: 6px; }
-.findings__head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--theme-text-muted); letter-spacing: 0.02em; }
-.findings__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.findings__head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--km-muted); letter-spacing: 0.02em; }
+.findings__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: var(--km-raised); color: var(--km-body); font-size: 12px; font-variant-numeric: tabular-nums; }
 .findings__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.finding { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px 9px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; }
-.finding::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--theme-border); }
-.finding:hover { background: color-mix(in srgb, var(--theme-panel-soft) 70%, transparent); }
+.finding { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-radius: 8px; font-size: 13px; line-height: 1.5; }
 .finding__icon { flex-shrink: 0; margin-top: 2px; display: inline-flex; }
 .finding__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.finding__title { color: var(--theme-text); }
-.finding__action { font-size: 12px; color: var(--theme-text-muted); }
-.finding--error::before { background: var(--vg-red); }
-.finding--error .finding__icon { color: var(--vg-red); }
-.finding--warning::before { background: var(--vg-amber); }
-.finding--warning .finding__icon { color: var(--vg-amber); }
-.finding--growth::before { background: var(--vg-green, #16a34a); }
-.finding--growth .finding__icon, .finding--ok .finding__icon { color: var(--vg-green, #16a34a); }
-.finding--ok::before { background: var(--vg-green, #16a34a); }
-.findings__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; padding: 2px 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 12px; cursor: pointer; }
+.finding__title { color: var(--km-text); }
+.finding__action { font-size: 12px; color: var(--km-muted); }
+.finding--error .finding__icon { color: var(--km-danger); }
+.finding--warning .finding__icon { color: var(--km-warning); }
+.finding--growth .finding__icon, .finding--ok .finding__icon { color: var(--km-success); }
+.findings__more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 12px; cursor: pointer; }
 .findings__more svg { transition: transform .15s; }
 .findings__more svg.is-open { transform: rotate(180deg); }
-.findings--compact .finding { padding: 6px 8px 6px 10px; font-size: 13px; }
-.findings--compact .finding::before { top: 7px; bottom: 7px; }
-.findings--compact .finding:hover { background: none; }
+.findings--compact .finding { padding: 6px 0; }
 </style>

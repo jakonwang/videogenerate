@@ -103,7 +103,7 @@ html[data-app-theme][data-section] body #app :is(.app-shell, .web-shell) :is(.ds
   flex-shrink: 0;
 }
 /* Brand column = sidebar width, so the tabs start where the page content starts. */
-@media (min-width: 1181px) { html[data-section] .vg-titlebar > .vg-titlebar__brand { min-width: 232px; } }
+@media (min-width: 1181px) { html[data-section] .vg-titlebar > .vg-titlebar__brand { min-width: calc(200px + var(--km-gutter) - 16px); } }
 @media (max-width: 1180px) { html[data-section] .vg-titlebar > .vg-titlebar__brand { flex-shrink: 0; margin-right: 20px; } }
 /* 有标签的页面：窗口不够宽时右侧按钮先收起文字，再收起品牌字，把位置让给标签 */
 @media (max-width: 1400px) { html[data-section] .vg-titlebar :is(.ai-tb__btn > span:not(.ai-tb__badge), .ai-tb__search > span) { display: none; } html[data-section] .vg-titlebar .ai-tb__search { flex: 0 0 auto; min-width: 0; } }

@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Copy, FolderOpen, Minus, Square, X } from 'lucide-vue-next'
+import { Copy, Minus, Square, X } from 'lucide-vue-next'
 import AiTitlebarActions from './ai/AiTitlebarActions.vue'
 import SectionTabs from '../navigation/SectionTabs.vue'
 import { featureForPath, useCloudAuthStore } from '@/stores/cloudAuth'
@@ -21,11 +21,6 @@ async function sync() {
 onMounted(() => {
   void sync()
 })
-
-async function openDataDirectory() {
-  const paths = (await window.api.getPaths()) as { dataDir?: string }
-  if (paths.dataDir) await window.api.shell.openPath(paths.dataDir)
-}
 
 async function minimize() {
   await window.api.window.minimize()
@@ -56,9 +51,6 @@ async function close() {
 
     <div class="vg-titlebar__actions">
       <AiTitlebarActions v-if="!route.meta.public" />
-      <button class="vg-btn vg-btn--ghost vg-btn--sm" type="button" :title="t('titleBar.openDataDirectory')" @click="openDataDirectory">
-        <FolderOpen class="vg-titlebar__icon" />
-      </button>
     </div>
 
     <div class="vg-titlebar__window">
@@ -81,9 +73,9 @@ async function close() {
   height: 44px;
   flex-shrink: 0;
   padding-left: 16px;
-  background: var(--theme-sidebar);
-  border-bottom: 1px solid var(--theme-border);
-  color: var(--theme-text);
+  background: var(--km-nav);
+  border-bottom: 1px solid var(--km-border);
+  color: var(--km-text);
   -webkit-app-region: drag;
   user-select: none;
 }
@@ -109,11 +101,11 @@ async function close() {
 .vg-titlebar__divider {
   width: 1px;
   height: 14px;
-  background: var(--theme-border-control);
+  background: var(--km-control);
 }
 .vg-titlebar__subtitle {
   font-size: 12px;
-  color: var(--theme-text-muted);
+  color: var(--km-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,16 +125,13 @@ async function close() {
   padding-right: 10px;
   -webkit-app-region: no-drag;
 }
-.vg-titlebar__status { margin-right: 6px; }
-.vg-titlebar__icon { width: 15px; height: 15px; }
-
 .vg-titlebar__actions > .vg-btn { flex-shrink: 0; }
 
 .vg-titlebar__window {
   display: flex;
   flex-shrink: 0;
   align-self: stretch;
-  border-left: 1px solid var(--theme-divider);
+  border-left: 1px solid var(--km-line);
   -webkit-app-region: no-drag;
 }
 .vg-titlebar__window button {
@@ -152,13 +141,13 @@ async function close() {
   width: 46px;
   border: 0;
   background: transparent;
-  color: var(--theme-text-secondary);
+  color: var(--km-body);
   cursor: pointer;
   transition: background .12s, color .12s;
 }
 .vg-titlebar__window button :deep(svg) { width: 15px; height: 15px; }
 .vg-titlebar__window button .vg-titlebar__restore { width: 13px; height: 13px; transform: scaleX(-1); }
-.vg-titlebar__window button:hover { background: var(--theme-control-hover); color: var(--theme-text); }
+.vg-titlebar__window button:hover { background: var(--km-hover); color: var(--km-text); }
 .vg-titlebar__window button.is-close:hover { background: #e81123; color: #fff; }
 
 @media (max-width: 1180px) {

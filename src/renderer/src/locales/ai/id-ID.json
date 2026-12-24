@@ -93,7 +93,7 @@
       },
       "video-batch-subtitle": {
         "name": "Subtitle massal",
-        "desc": "Transkripsi suara dan tanam subtitle secara massal"
+        "desc": "Tambahkan judul ke banyak video dengan pratinjau langsung"
       },
       "video-batch-watermark": {
         "name": "Watermark video massal",

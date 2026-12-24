@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardCheck, Ellipsis, ExternalLink, FileDown, FileUp, GitCompareArrows, ImagePlus, LayoutGrid, List, LoaderCircle, Plus, RefreshCcw, Rows3, Search, Store, Trash2, X } from 'lucide-vue-next'
 import { SHOP_PLATFORMS } from '../../../../../shared/shopPlatform'
-import { STORE_FILTERS, STORE_SORTS, type StoreCounts, type StoreFilter, type StoreProductRow, type StoreQuery, type StoreShop, type StoreSort, type StyleCell, type StyleListRow } from '../../../../../shared/storeProducts'
+import { NOSALE_VIEWS, STORE_FILTERS, STORE_SORTS, type StoreCounts, type StoreFilter, type StoreProductRow, type StoreQuery, type StoreShop, type StoreSort, type StyleCell, type StyleListRow } from '../../../../../shared/storeProducts'
 import { syncStageText } from '../shops/shopFormat'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../../shared/sellerSyncText'
 import { useSyncWatcher } from '../shops/useSyncWatcher'
@@ -21,6 +21,8 @@ import SelectionPanel from './SelectionPanel.vue'
 import SheetDialog from './SheetDialog.vue'
 import StoreDetail from './StoreDetail.vue'
 import StoreIdentity from './StoreIdentity.vue'
+import { ut } from '@/lib/uiText'
+import KmStatusFilter, { type KmStatus } from '../../components/km/KmStatusFilter.vue'
 import { backdrop, countText, currencyOfRegion, GOODS_VIEWS, messageOf, picturesOf, priceText, shortCount, type GoodsView } from './goods'
 import { useVirtualPages } from './useVirtualPages'
 
@@ -78,7 +80,7 @@ type Row = StoreProductRow | StyleListRow
 type Slot<T> = { index: number; slot: number; line: number; column: number; item: T | undefined }
 const boxWidth = ref(0)
 const perRow = computed(() => (view.value === 'grid' ? Math.max(2, Math.floor((boxWidth.value - 24) / 190)) : 1))
-const rowHeight = computed(() => (view.value === 'grid' ? Math.round((boxWidth.value - 36) / perRow.value) + 56 : view.value === 'style' ? 84 : 88))
+const rowHeight = computed(() => (view.value === 'grid' ? Math.round((boxWidth.value - 36) / perRow.value) + 56 : 64))
 const list = useVirtualPages<Row>({
   scroller,
   perRow,
@@ -145,9 +147,11 @@ function say(message: string) {
 
 /* ---- 筛选、排序、看法 ---- */
 const STATUS_TABS = ['all', 'live', 'review', 'off', 'draft', 'other', 'unknown'] as const
-const TODO_TABS = ['nosale', 'info', 'stock'] as const
-const statusTabs = computed(() => STATUS_TABS.filter((key) => key === 'all' || counts.value?.[key] || filter.value === key))
-const todoTabs = computed(() => [...TODO_TABS, 'nocode' as const].filter((key) => (key === 'nocode' ? filter.value === key : counts.value?.[key] || filter.value === key)))
+const TODO_TABS = [{ key: 'nosale', tone: 'pending' }, { key: 'info', tone: 'pending' }, { key: 'stock', tone: 'error' }, { key: 'nocode', tone: 'paused' }] as const
+const VIEWS = [{ key: 'list', icon: List }, { key: 'grid', icon: LayoutGrid }, { key: 'style', icon: Rows3 }] as const
+const STATUS_TONES: Record<string, KmStatus['tone']> = { live: 'done', review: 'running', off: 'paused', draft: 'paused', other: 'paused', unknown: 'pending' }
+const statusItems = computed<KmStatus[]>(() => STATUS_TABS.filter((key) => key === 'all' || counts.value?.[key] || filter.value === key).map((key) => ({ key, label: k(`filter.${key}`), count: countText(counts.value?.[key] ?? 0, locale.value), tone: STATUS_TONES[key], testid: `goods-filter-${key}` })))
+const todoItems = computed(() => TODO_TABS.filter(({ key }) => counts.value?.[key] || filter.value === key))
 /** 有商品还没读到上下架状态：数字不全，要说清楚是哪个店、为什么 */
 const unread = computed(() => (syncing.value || keyword.value ? 0 : counts.value?.unknown || 0))
 const unreadWhy = computed(() => shops.value.filter((shop) => shop.counts.unknown && shop.problem && (!shopKey.value || shop.shopKey === shopKey.value)).map((shop) => `${shop.name}：${/LOGIN/.test(shop.problem!) ? friendlySyncError(shop.problem, locale.value) : friendlyStageError('products', shop.problem, locale.value, true)}`).join('；'))
@@ -361,6 +365,16 @@ watch([opened, confirming], ([item, todo]) => {
   })
 }, { flush: 'post' })
 
+/* ---- 状态：标签写上下架，下面一行写最该先处理的一件事 ---- */
+const STATUS_TAGS: Record<string, string> = { live: 'success', review: 'info', unknown: 'warning' }
+function stateNote(row: StoreProductRow) {
+  if (row.revision) return k(`revision.${row.revision}`)
+  if (row.status !== 'live') return ''
+  if (!row.stock) return k('filter.stock')
+  if (row.missing?.length) return k('filter.info')
+  return row.sold === 0 && (row.views || 0) >= NOSALE_VIEWS ? k('filter.nosale') : ''
+}
+
 /* ---- 按款式 ---- */
 const styleShops = computed(() => shops.value.filter((shop) => (shopKey.value ? shop.shopKey === shopKey.value : shop.products > 0)))
 const styleGrid = computed(() => ({ gridTemplateColumns: `20px minmax(230px, 1.6fr) 72px 92px repeat(${Math.max(1, styleShops.value.length)}, minmax(124px, 1fr))` }))
@@ -437,7 +451,7 @@ onBeforeUnmount(() => {
     <StoreDetail v-if="opened" :id="opened" :position="position" :shops="shops" @close="closeDetail" @step="step" @swap="emit('swap', $event)" @fill="filling = $event" @change="(kind, ids) => (changing = { kind, ids })" @copy="copying = $event" @changed="codesChanged" @open="open" />
 
     <div v-show="!opened && !confirming" class="gd__main">
-      <div class="gd__tools">
+      <KmStatusFilter :model-value="filter" :items="statusItems" @update:model-value="filter = $event as StoreFilter">
         <label class="gd__find">
           <Search :size="16" />
           <input ref="searchBox" v-model="keyword" type="text" :placeholder="k('search')" :aria-label="k('search')" data-testid="goods-search" />
@@ -455,12 +469,10 @@ onBeforeUnmount(() => {
             <button type="button" role="menuitem" class="gd__manage" @click="router.push('/shops?tab=accounts')"><Plus :size="14" />{{ k('manageShops') }}</button>
           </div>
         </div>
-        <div class="gd__view" role="group" :aria-label="k('viewLabel')">
-          <button type="button" :class="{ 'is-on': view === 'list' }" :aria-pressed="view === 'list'" data-testid="goods-view-list" @click="view = 'list'"><List :size="15" />{{ k('view.list') }}</button>
-          <button type="button" :class="{ 'is-on': view === 'grid' }" :aria-pressed="view === 'grid'" data-testid="goods-view-grid" @click="view = 'grid'"><LayoutGrid :size="15" />{{ k('view.grid') }}</button>
-          <button type="button" :class="{ 'is-on': view === 'style' }" :aria-pressed="view === 'style'" data-testid="goods-view-style" @click="view = 'style'"><Rows3 :size="15" />{{ k('view.style') }}</button>
-        </div>
-        <button type="button" class="vg-btn gd__sync" :disabled="syncing || !shops.length" :title="freshness" data-testid="goods-sync" @click="syncNow"><RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? k('syncing') : k('sync') }}</button>
+        <span class="km-view" role="group" :aria-label="k('viewLabel')">
+          <button v-for="item in VIEWS" :key="item.key" type="button" :class="{ 'is-on': view === item.key }" :aria-pressed="view === item.key" :title="k(`view.${item.key}`)" :aria-label="k(`view.${item.key}`)" :data-testid="`goods-view-${item.key}`" @click="view = item.key"><component :is="item.icon" :size="15" /></button>
+        </span>
+        <button type="button" class="vg-btn" :disabled="syncing || !shops.length" :title="freshness" data-testid="goods-sync" @click="syncNow"><RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? k('syncing') : k('sync') }}</button>
         <div v-if="shops.length" class="gd__pick is-more">
           <button type="button" aria-haspopup="menu" :aria-expanded="moreMenu" :title="k('more')" :aria-label="k('more')" data-testid="goods-more" @click="moreMenu = !moreMenu"><LoaderCircle v-if="sheeting" :size="16" class="vg-spin" /><Ellipsis v-else :size="16" /></button>
           <div v-if="moreMenu" class="gd__menu" role="menu">
@@ -470,23 +482,22 @@ onBeforeUnmount(() => {
             <button type="button" role="menuitem" class="gd__manage" data-testid="goods-removed" @click="openRemoved"><Trash2 :size="15" /><span>{{ k('removed.title') }}</span></button>
           </div>
         </div>
-      </div>
+      </KmStatusFilter>
 
       <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span><button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" @click="error = ''">{{ t('shops.dismiss') }}</button></div>
       <div v-else-if="unread" class="vg-notice vg-notice--accent" data-testid="goods-first-sync"><span>{{ k('firstSync', { count: countText(unread, locale) }) }}<template v-if="unreadWhy"> {{ unreadWhy }}</template></span></div>
 
       <div class="gd__body">
         <section class="gd__sheet">
-          <div class="gd__filters">
-            <div class="gd__status">
-              <button v-for="key in statusTabs" :key="key" type="button" :class="{ 'is-on': filter === key }" :aria-pressed="filter === key" :data-testid="`goods-filter-${key}`" @click="filter = key">{{ k(`filter.${key}`) }}<b>{{ countText(counts?.[key] ?? 0, locale) }}</b></button>
-            </div>
-            <span class="gd__gap" />
+          <div v-if="syncing || todoItems.length || pendingCount" class="gd__todos">
             <small v-if="syncing" class="gd__progress"><LoaderCircle :size="13" class="vg-spin" /><span>{{ syncText }}</span></small>
-            <small v-else-if="todoTabs.length || pendingCount" class="gd__label">{{ k('todo') }}</small>
-            <button v-for="key in todoTabs" :key="key" type="button" class="gd__todo" :class="{ 'is-on': filter === key }" :title="k(`filterHint.${key}`)" :aria-pressed="filter === key" :data-testid="`goods-filter-${key}`" @click="toggleFilter(key)">{{ k(`filter.${key}`) }}<b>{{ countText(counts?.[key] ?? 0, locale) }}</b><X v-if="filter === key" :size="13" /></button>
-            <button v-if="filter === 'info' && total && !picked.size" type="button" class="gd__go" data-testid="goods-fill-all" @click="fillAll"><ClipboardCheck :size="14" />{{ k('fill.entry', { count: countText(counts?.info ?? 0, locale) }) }}</button>
-            <button v-else-if="pendingCount" type="button" class="gd__todo" :title="k('identity.hint')" data-testid="goods-identity" @click="openIdentity"><GitCompareArrows :size="14" />{{ k('identity.entry') }}<b>{{ countText(pendingCount, locale) }}</b></button>
+            <template v-else>
+              <small class="gd__label">{{ k('todo') }}</small>
+              <span class="km-filter"><button v-for="item in todoItems" :key="item.key" type="button" class="km-filter__item" :class="[item.tone, { 'is-on': filter === item.key }]" :title="k(`filterHint.${item.key}`)" :aria-pressed="filter === item.key" :data-testid="`goods-filter-${item.key}`" @click="toggleFilter(item.key)">{{ k(`filter.${item.key}`) }} <b>{{ countText(counts?.[item.key] ?? 0, locale) }}</b><X v-if="filter === item.key" :size="13" /></button></span>
+            </template>
+            <span class="gd__gap" />
+            <button v-if="filter === 'info' && total && !picked.size" type="button" class="vg-btn vg-btn--sm" data-testid="goods-fill-all" @click="fillAll"><ClipboardCheck :size="14" />{{ k('fill.entry', { count: countText(counts?.info ?? 0, locale) }) }}</button>
+            <button v-else-if="pendingCount" type="button" class="vg-btn vg-btn--sm" :title="k('identity.hint')" data-testid="goods-identity" @click="openIdentity"><GitCompareArrows :size="14" />{{ k('identity.entry') }}<b class="vg-count">{{ countText(pendingCount, locale) }}</b></button>
           </div>
 
           <div v-if="view === 'list'" class="gd__head gd__line">
@@ -495,9 +506,11 @@ onBeforeUnmount(() => {
             <span>{{ k('col.product') }}</span>
             <span class="gd__c-shop">{{ k('col.shop') }}</span>
             <button type="button" class="is-right" @click="sortBy('price')">{{ k('col.price') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'price'" :size="12" /></button>
-            <button type="button" class="is-right" @click="sortBy('stock')">{{ k('col.stock') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'stock'" :size="12" /></button>
+            <button type="button" class="is-right gd__c-stock" @click="sortBy('stock')">{{ k('col.stock') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'stock'" :size="12" /></button>
             <button type="button" class="is-right gd__c-views" :title="k('col.viewsHint')" @click="sortBy('views')">{{ k('col.views') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'views'" :size="12" /></button>
-            <span class="is-right gd__c-status">{{ k('col.status') }}</span>
+            <button type="button" class="is-right gd__c-sold" :title="k('col.soldHint')" @click="sortBy('sold')">{{ ut('k_lay_goods_orders28') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'sold'" :size="12" /></button>
+            <span class="gd__c-status">{{ k('col.status') }}</span>
+            <span />
           </div>
 
           <div ref="scroller" class="gd__scroll" data-testid="goods-scroll" @scroll.passive="list.onScroll">
@@ -513,13 +526,14 @@ onBeforeUnmount(() => {
               <div v-for="row in productRows" :key="row.slot" class="gd__row gd__line" :class="{ 'is-on': row.item && picked.has(row.item.id), 'is-cursor': cursor === row.index }" :style="{ transform: `translateY(${row.line * rowHeight}px)` }" data-testid="goods-row" @click="row.item && open(row.item.id)">
                 <template v-if="row.item">
                   <button type="button" class="gd__tick" :class="{ 'is-on': picked.has(row.item.id) }" role="checkbox" :aria-checked="picked.has(row.item.id)" :aria-label="k('pickOne', { name: row.item.codes[0] || row.item.title })" @click.stop="toggle(row.item, row.index, $event)"><Check :size="13" /></button>
-                  <span class="gd__film"><i v-for="at in 6" :key="at" :class="{ 'is-off': !picturesOf(row.item)[at - 1] }" :style="backdrop(picturesOf(row.item)[at - 1])" /><em>{{ picturesOf(row.item).length > 6 ? `+${picturesOf(row.item).length - 6}` : '' }}</em></span>
+                  <span class="gd__film"><i v-for="at in 4" :key="at" :class="{ 'is-off': !picturesOf(row.item)[at - 1] }" :style="backdrop(picturesOf(row.item)[at - 1])" /><em>{{ picturesOf(row.item).length > 4 ? `+${picturesOf(row.item).length - 4}` : '' }}</em></span>
                   <span class="gd__name"><b :class="{ 'is-none': !row.item.codes.length }">{{ row.item.codes[0] || k('noCode') }}<i v-if="row.item.codes.length > 1">{{ k('moreCodes', { count: row.item.codes.length }) }}</i></b><span :title="row.item.title">{{ row.item.title }}</span></span>
                   <span class="gd__c-shop gd__shop"><PlatformMark :platform="row.item.platform" /><span>{{ row.item.shopName }}</span></span>
                   <span class="gd__num">{{ priceText(row.item.priceMin, row.item.currency) }}<small v-if="row.item.priceMax && row.item.priceMax > (row.item.priceMin || 0)">{{ k('upTo', { price: priceText(row.item.priceMax, row.item.currency) }) }}</small></span>
-                  <span class="gd__num" :class="{ 'is-empty': !row.item.stock && row.item.status === 'live' }">{{ countText(row.item.stock, locale) }}</span>
-                  <span class="gd__num gd__c-views">{{ shortCount(row.item.views, locale) }}<small v-if="row.item.sold !== null">{{ k('soldShort', { count: countText(row.item.sold, locale) }) }}</small></span>
-                  <span class="gd__num gd__c-status gd__state">{{ k(`status.${row.item.status}`) }}<small v-if="row.item.revision">{{ k(`revision.${row.item.revision}`) }}</small><small v-else-if="row.item.missing?.length && row.item.status === 'live'">{{ k('filter.info') }}</small></span>
+                  <span class="gd__num gd__c-stock" :class="{ 'is-empty': !row.item.stock && row.item.status === 'live' }">{{ countText(row.item.stock, locale) }}</span>
+                  <span class="gd__num gd__c-views">{{ shortCount(row.item.views, locale) }}</span>
+                  <span class="gd__num gd__c-sold">{{ row.item.sold === null ? '—' : k('soldShort', { count: countText(row.item.sold, locale) }) }}</span>
+                  <span class="gd__c-status gd__state"><em class="km-tag" :class="STATUS_TAGS[row.item.status]">{{ k(`status.${row.item.status}`) }}</em><small v-if="stateNote(row.item)">{{ stateNote(row.item) }}</small></span>
                   <span class="gd__acts">
                     <button v-if="SHOP_PLATFORMS[row.item.platform]?.capabilities.editImages && row.item.status === 'live'" type="button" :title="k('swap')" :aria-label="k('swap')" @click.stop="emit('swap', [row.item.id])"><ImagePlus :size="15" /></button>
                     <button type="button" :title="k('openSeller')" :aria-label="k('openSeller')" @click.stop="openEditor(row.item.id)"><ExternalLink :size="15" /></button>
@@ -561,8 +575,8 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-else-if="loaded" class="vg-empty gd__empty" data-testid="goods-empty">
-              <template v-if="!shops.length"><h3>{{ k('emptyShopTitle') }}</h3><p>{{ k('emptyShop') }}</p><button type="button" class="vg-btn vg-btn--primary" @click="router.push('/shops?tab=accounts')">{{ k('manageShops') }}</button></template>
-              <template v-else-if="counts && !counts.all && !keyword"><h3>{{ k('emptyTitle') }}</h3><p>{{ k('empty') }}</p><button type="button" class="vg-btn vg-btn--primary" :disabled="syncing" @click="syncNow"><RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? k('syncing') : k('sync') }}</button></template>
+              <template v-if="!shops.length"><h3>{{ k('emptyShopTitle') }}</h3><p>{{ k('emptyShop') }}</p><button type="button" class="vg-btn" @click="router.push('/shops?tab=accounts')">{{ k('manageShops') }}</button></template>
+              <template v-else-if="counts && !counts.all && !keyword"><h3>{{ k('emptyTitle') }}</h3><p>{{ k('empty') }}</p><button type="button" class="vg-btn" :disabled="syncing" @click="syncNow"><RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? k('syncing') : k('sync') }}</button></template>
               <template v-else-if="view === 'style' && counts?.all && !keyword && filter === 'all'"><p>{{ k('emptyStyle') }}</p></template>
               <template v-else><p>{{ k('noMatch') }}</p><button type="button" class="vg-btn vg-btn--sm" @click="resetFilters">{{ k('reset') }}</button></template>
             </div>

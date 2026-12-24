@@ -197,7 +197,7 @@ const compareBest = computed(() => {
         </div>
         <div v-if="checked.length" class="sa-checked">
           {{ ut('k_ee555b62046f') }} <b>{{ checked.length }}</b> {{ ut('k_64728a772742') }}
-          <button class="prd-btn prd-btn--sm prd-btn--primary" @click="addChecked"><Plus :size="13" />{{ ut('k_631d17a9add4') }}</button>
+          <button class="prd-btn prd-btn--sm" @click="addChecked"><Plus :size="13" />{{ ut('k_631d17a9add4') }}</button>
           <button class="prd-btn prd-btn--sm" @click="removeChecked"><BookmarkMinus :size="13" />{{ ut('k_37f893ec01b4') }}</button>
           <button class="prd-link prd-link--muted" @click="checked = []">{{ ut('k_84fcd70d4280') }}</button>
         </div>
@@ -288,7 +288,7 @@ const compareBest = computed(() => {
               <div v-for="item in compareItems" :key="`shop-${item.id}`">{{ item.shopName || '-' }}</div>
               <div class="sa-compare__label" />
               <div v-for="item in compareItems" :key="`a-${item.id}`">
-                <button class="prd-btn prd-btn--sm prd-btn--block" :class="candidateSet.has(item.id) ? 'prd-btn--success' : 'prd-btn--primary'" @click="ws.toggleCandidate(item.id)">
+                <button class="prd-btn prd-btn--sm prd-btn--block" :class="candidateSet.has(item.id) ? 'prd-btn--success' : 'prd-btn--soft'" @click="ws.toggleCandidate(item.id)">
                   <Check v-if="candidateSet.has(item.id)" :size="13" /><Plus v-else :size="13" />{{ candidateSet.has(item.id) ? ut('k_5f3c8e487165') : ut('k_631d17a9add4') }}
                 </button>
               </div>
@@ -314,7 +314,7 @@ const compareBest = computed(() => {
             <button class="prd-btn prd-btn--sm" :disabled="!hasFilters" @click="resetFilters">{{ ut('k_b63e282981b5') }}</button>
           </div>
           <div class="prd-card sa-side__card sa-next">
-            <button class="prd-btn prd-btn--block" :class="candidateIds.length ? 'prd-btn--primary' : ''" :disabled="!candidateIds.length" @click="ws.goStep(3)">{{ ut('k_47f14ff719e2') }}<ArrowRight :size="15" /></button>
+            <button class="prd-btn prd-btn--block" :class="candidateIds.length ? 'prd-btn--soft' : ''" :disabled="!candidateIds.length" @click="ws.goStep(3)">{{ ut('k_47f14ff719e2') }}<ArrowRight :size="15" /></button>
             <small>{{ candidateIds.length ? ut('k_8f52b390c585', [candidateIds.length]) : ut('k_eff1e4f9797e') }}</small>
           </div>
         </aside>

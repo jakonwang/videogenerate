@@ -93,7 +93,7 @@
       },
       "video-batch-subtitle": {
         "name": "一括字幕",
-        "desc": "音声を自動認識し、字幕を一括生成・焼き込み"
+        "desc": "動画にまとめてタイトル字幕を付け、その場で確認"
       },
       "video-batch-watermark": {
         "name": "動画一括透かし",

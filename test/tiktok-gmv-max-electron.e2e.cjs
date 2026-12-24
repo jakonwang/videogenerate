@@ -256,8 +256,11 @@ async function main() {
     await page.locator('[data-testid="gmv-tab-growth"]').click()
     assert.equal(await page.locator('[data-testid="gmv-growth-workspace"]').isVisible(), true)
     // GMV v2 folds the product filters into a collapsed <details> panel.
-    await page.locator('[data-testid="gmv-product-lab"] .gmv-advanced-details > summary').click()
+    await page.locator('[data-testid="gmv-product-filters"] > summary').click()
     await page.locator('.gmv-filter-panel--product').waitFor({ state: 'visible' })
+    await page.locator('[data-testid="gmv-product-filters"] > summary').click()
+    // 校准、资金池、结果学习收在页面最下面的折叠里
+    await page.locator('[data-testid="gmv-product-advanced"]').click()
     // The growth tab no longer has its own "analyze" button; recompute through the API (local only).
     await page.evaluate(() => window.api.tiktokGmvMax.analyzeGrowth())
     await page.locator('[data-testid="gmv-refresh-workspace"]').click()
@@ -271,19 +274,19 @@ async function main() {
     assert.equal(await productLab.isVisible(), true)
     assert.ok(await productLab.locator('tbody tr').count() > 0)
     assert.equal(await productLab.locator('.gmv-filter-panel--product select').count(), 3)
-    assert.equal(await productLab.locator('.gmv-table--products .gmv-sort-button').count() >= 9, true)
-    assert.equal(await productLab.locator('.gmv-table--products tbody tr').count() <= 25, true)
+    assert.equal(await productLab.locator('.gmv-dtable .gmv-sort-button').count() >= 9, true)
+    assert.equal(await productLab.locator('.gmv-dtable tbody tr').count() <= 25, true)
     assert.ok(await productLab.locator('.gmv-product-identity').count() > 0)
     assert.ok(await productLab.locator('.gmv-product-thumb').count() > 0)
-    assert.equal(await productLab.locator('.gmv-pagination').isVisible(), true)
+    assert.equal(await productLab.locator('.km-pager').isVisible(), true)
     const productLabFit = await productLab.evaluate((element) => ({
       width: element.getBoundingClientRect().width,
-      tableScrollable: Boolean(element.querySelector('.gmv-table-wrap')),
-      productColumnWidth: element.querySelector('.gmv-table--products tbody td:first-child')?.getBoundingClientRect().width || 0,
-      campaignColumnWidth: element.querySelector('.gmv-table--products tbody td:nth-child(2)')?.getBoundingClientRect().width || 0,
-      nextActionColumnWidth: element.querySelector('.gmv-table--products tbody td:nth-child(11)')?.getBoundingClientRect().width || 0,
-      actionColumnWidth: element.querySelector('.gmv-table--products tbody td:nth-child(12)')?.getBoundingClientRect().width || 0,
-      productRowHeight: element.querySelector('.gmv-table--products tbody tr')?.getBoundingClientRect().height || 0,
+      tableScrollable: Boolean(element.querySelector('.gmv-listcard__scroll')),
+      productColumnWidth: element.querySelector('.gmv-dtable tbody td:first-child')?.getBoundingClientRect().width || 0,
+      campaignColumnWidth: element.querySelector('.gmv-dtable tbody td:nth-child(2)')?.getBoundingClientRect().width || 0,
+      nextActionColumnWidth: element.querySelector('.gmv-dtable tbody td:nth-child(11)')?.getBoundingClientRect().width || 0,
+      actionColumnWidth: element.querySelector('.gmv-dtable tbody td:nth-child(12)')?.getBoundingClientRect().width || 0,
+      productRowHeight: element.querySelector('.gmv-dtable tbody tr')?.getBoundingClientRect().height || 0,
     }))
     assert.equal(productLabFit.tableScrollable, true)
     assert.ok(productLabFit.productColumnWidth >= 290 && productLabFit.productColumnWidth <= 310)
@@ -292,7 +295,7 @@ async function main() {
     assert.ok(productLabFit.actionColumnWidth >= 90 && productLabFit.actionColumnWidth <= 110)
     assert.ok(productLabFit.productRowHeight <= 160)
     await captureWindow(electronApp, path.join(artifacts, 'product-lab.png'))
-    const productTableWrap = productLab.locator('.gmv-table-wrap').first()
+    const productTableWrap = productLab.locator('.gmv-listcard__scroll').first()
     await productTableWrap.evaluate((element) => { element.scrollLeft = element.scrollWidth })
     await page.waitForTimeout(200)
     await captureWindow(electronApp, path.join(artifacts, 'product-lab-right.png'))
@@ -362,36 +365,36 @@ async function main() {
     assert.equal(await page.locator('[data-testid="gmv-pacing-overview"] article').count(), 4)
     assert.equal(await page.locator('.gmv-date-field input[type="date"]').count(), 2)
     // GMV v2 collapses the campaign metric filters into a <details> toggle.
-    await page.locator('.gmv-campaign-filter-toggle > summary').click()
+    await page.locator('[data-testid="gmv-campaign-filters"] > summary').click()
     assert.equal(await page.locator('.gmv-filter-panel select').count() >= 2, true)
     assert.equal(await page.locator('.gmv-filter-panel input[type="number"]').count() >= 4, true)
     assert.match(await page.locator('.gmv-filter-panel').innerText(), /\u4eba\u6c11\u5e01/)
     assert.equal(await page.locator('.gmv-filter-panel input[type="number"]').first().isDisabled(), true)
-    assert.equal(await page.locator('.gmv-table--campaigns .gmv-sort-button').count() >= 6, true)
-    assert.equal(await page.locator('.gmv-pagination').isVisible(), true)
+    assert.equal(await page.locator('.gmv-am__table .gmv-sort-button').count() >= 6, true)
+    assert.equal(await page.locator('.km-pager').isVisible(), true)
     const globalSearch = page.locator('.gmv-commandbar .gmv-search input')
     await globalSearch.fill('__gmv_e2e_no_match__')
     await page.locator('[data-testid="gmv-apply-filters"]').click()
-    await page.waitForFunction(() => document.querySelectorAll('.gmv-table--campaigns tbody tr').length === 0)
+    await page.waitForFunction(() => document.querySelectorAll('.gmv-am__table tbody tr').length === 0)
     await page.locator('[data-testid="gmv-clear-filters"]').click()
-    await page.waitForFunction(() => document.querySelectorAll('.gmv-table--campaigns tbody tr').length > 0)
+    await page.waitForFunction(() => document.querySelectorAll('.gmv-am__table tbody tr').length > 0)
     assert.equal(await globalSearch.inputValue(), '')
     const campaignStatusOptions = await page.locator('.gmv-filter-panel select').first().locator('option').evaluateAll((options) => options.map((option) => ({ value: option.value, label: option.textContent?.trim() || '' })))
     assert.equal(campaignStatusOptions.filter((option) => ['ENABLE', 'DISABLE'].includes(option.value)).every((option) => option.label !== option.value), true)
-    assert.doesNotMatch(await page.locator('.gmv-table--campaigns').innerText(), /\b(?:ENABLE|DISABLE)\b/)
+    assert.doesNotMatch(await page.locator('.gmv-am__table').innerText(), /\b(?:ENABLE|DISABLE)\b/)
     await page.locator('[data-testid="gmv-refresh-workspace"]').click()
     await page.waitForFunction(() => !document.querySelector('[data-testid="gmv-refresh-workspace"]')?.disabled)
     await captureWindow(electronApp, path.join(artifacts, 'campaigns.png'))
-    const campaignFirstColumn = page.locator('.gmv-table--campaigns tbody tr').first().locator('td').first()
+    const campaignFirstColumn = page.locator('.gmv-am__table tbody tr').first().locator('td').first()
     const campaignFirstColumnBox = await campaignFirstColumn.boundingBox()
     assert.ok(campaignFirstColumnBox && campaignFirstColumnBox.width <= 282)
     assert.equal(await campaignFirstColumn.locator('.gmv-campaign-link strong').evaluate((element) => getComputedStyle(element).webkitLineClamp), '2')
-    const activeCampaignSort = page.locator('.gmv-table--campaigns .gmv-sort-button small:not(:empty)').first()
+    const activeCampaignSort = page.locator('.gmv-am__table .gmv-sort-button small:not(:empty)').first()
     await activeCampaignSort.scrollIntoViewIfNeeded()
     const activeCampaignSortBox = await activeCampaignSort.boundingBox()
     assert.ok(activeCampaignSortBox && activeCampaignSortBox.width >= 24 && activeCampaignSortBox.height >= 16)
     await captureWindow(electronApp, path.join(artifacts, 'campaign-table.png'))
-    const firstCampaignId = (await page.locator('.gmv-table--campaigns tbody tr').first().locator('td').first().locator('small').textContent())?.trim()
+    const firstCampaignId = (await page.locator('.gmv-am__table tbody tr').first().locator('td').first().locator('small').textContent())?.trim()
     const campaignWorkspaceButtons = page.locator('[data-testid="gmv-open-campaign-workspace"]')
     if (firstCampaignId && await campaignWorkspaceButtons.count()) {
       await campaignWorkspaceButtons.first().click()
@@ -491,7 +494,7 @@ async function main() {
       assert.equal(seededCreativeOutcomeIds.includes(seededOutcomeId), true)
 
       await page.locator('[data-testid="gmv-tab-campaigns"]').click()
-      const seededCampaignRow = page.locator('.gmv-table--campaigns tbody tr').filter({ hasText: firstCampaignId }).first()
+      const seededCampaignRow = page.locator('.gmv-am__table tbody tr').filter({ hasText: firstCampaignId }).first()
       await seededCampaignRow.locator('[data-testid="gmv-open-campaign-creatives"]').click()
       const populatedExperimentBoard = page.locator('[data-testid="gmv-creative-experiment-board"]')
       await populatedExperimentBoard.locator('.gmv-outcome-rail article').first().waitFor({ state: 'visible' })
@@ -545,7 +548,7 @@ async function main() {
     for (const segment of ['earning', 'no_orders', 'new', 'all']) {
       const started = Date.now()
       await page.locator(`[data-testid="gmv-creative-tab-${segment}"]`).click()
-      await page.waitForFunction((key) => document.querySelector(`[data-testid="gmv-creative-tab-${key}"]`)?.classList.contains('is-active') && !document.querySelector('.gmv-table-wrap.is-loading'), segment)
+      await page.waitForFunction((key) => document.querySelector(`[data-testid="gmv-creative-tab-${key}"]`)?.classList.contains('is-on') && !document.querySelector('.gmv-table-wrap.is-loading'), segment)
       assert.ok(Date.now() - started < 5000, `segment ${segment} should switch within 5s`)
     }
     await page.setViewportSize({ width: 900, height: 700 })
@@ -718,7 +721,7 @@ async function main() {
     assert.equal(await actionSortButtons.nth(1).getAttribute('aria-pressed'), 'true')
     await actionSortButtons.nth(1).click()
     assert.equal(await actionSortButtons.nth(1).getAttribute('aria-pressed'), 'true')
-    assert.equal(await page.locator('.gmv-section > .gmv-pagination').count() >= 1, true)
+    assert.equal(await page.locator('.gmv-section > .km-pager').count() >= 1, true)
     await captureWindow(electronApp, path.join(artifacts, 'actions.png'))
     const actionCards = page.locator('.gmv-recommendation')
     const pendingActionCheckboxes = page.locator('.gmv-recommendation input[type="checkbox"]')
@@ -738,7 +741,7 @@ async function main() {
 
     await page.locator('[data-testid="gmv-tab-audit"]').click()
     // GMV v2: audit has execution/results/exceptions views; filters and capabilities are collapsed.
-    await page.locator('.gmv-v2-view-tabs button').first().click()
+    await page.locator('[data-testid="gmv-audit-views"] button').first().click()
     await page.locator('.gmv-advanced-details:has(.gmv-filter-panel--audit) > summary').click()
     await page.locator('.gmv-advanced-details:has(.gmv-capabilities) > summary').click()
     await page.locator('.gmv-filter-panel--audit').waitFor({ state: 'visible' })
@@ -746,11 +749,11 @@ async function main() {
     assert.equal(await page.locator('.gmv-capabilities article').count(), 8)
     const capabilityLabels = await page.locator('.gmv-capabilities strong').allTextContents()
     assert.equal(capabilityLabels.every((label) => label && !label.includes('_')), true)
-    const auditSortLabel = page.locator('.gmv-sort-button--standalone small')
+    const auditSortLabel = page.locator('[data-testid="gmv-audit-views"] .vg-btn')
     const auditSortBefore = await auditSortLabel.textContent()
-    await page.locator('.gmv-sort-button--standalone').click()
+    await page.locator('[data-testid="gmv-audit-views"] .vg-btn').click()
     assert.notEqual(await auditSortLabel.textContent(), auditSortBefore)
-    assert.equal(await page.locator('.gmv-section .gmv-pagination').count() >= 1, true)
+    assert.equal(await page.locator('.gmv-section .km-pager').count() >= 1, true)
     await captureWindow(electronApp, path.join(artifacts, 'audit.png'))
 
     await page.locator('[data-testid="gmv-tab-overview"]').click()
@@ -793,7 +796,7 @@ async function main() {
     await captureWindow(electronApp, path.join(artifacts, 'compact.png'))
     const compactFit = await page.evaluate(() => ({
       horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      headerVisible: document.querySelector('.gmv-header')?.getBoundingClientRect().bottom > 0,
+      headerVisible: document.querySelector('[data-testid="gmv-page-head"]')?.getBoundingClientRect().bottom > 0,
       tabsVisible: document.querySelector('[data-testid="gmv-feature-nav"]')?.getBoundingClientRect().bottom > 0,
       featureNavWidth: document.querySelector('[data-testid="gmv-feature-nav"]')?.getBoundingClientRect().width || 0,
       appSidebarWidth: document.querySelector('[data-testid="app-sidebar"]')?.getBoundingClientRect().width || 0,

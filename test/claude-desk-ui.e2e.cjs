@@ -150,7 +150,7 @@ async function main() {
       assert.equal(await note.count(), 0, 'Claude 没看过的不显示')
       console.log('ok 审核收件箱', name)
     }
-    /** 总览右侧「等你批准」：意见在按钮上面，最多两行，悬停看全文 */
+    /** 总览「等你批准」：意见在按钮左边、不压住按钮，最多两行，悬停看全文 */
     const overview = async (name, why) => {
       const cards = page.locator('.aim__waiting .aim-prop')
       assert.equal(await cards.count(), 3)
@@ -162,9 +162,9 @@ async function main() {
           const pill = node.querySelector('.vg-pill').getBoundingClientRect()
           const text = document.createRange(); text.selectNodeContents(node.lastChild)
           const own = node.getBoundingClientRect()
-          return { lines: Math.round(own.height / parseFloat(getComputedStyle(node).lineHeight)), pillWidth: pill.width, sameLine: text.getClientRects()[0].top < pill.bottom, above: own.bottom <= node.parentElement.querySelector('.aim-prop__ft').getBoundingClientRect().top, wide: node.scrollWidth - node.clientWidth }
+          return { lines: Math.round(own.height / parseFloat(getComputedStyle(node).lineHeight)), pillWidth: pill.width, sameLine: text.getClientRects()[0].top < pill.bottom, beside: own.right <= node.closest('.aim-prop').querySelector('.aim-prop__ft').getBoundingClientRect().left, wide: node.scrollWidth - node.clientWidth }
         })
-        assert.ok(box.lines <= 2 && box.pillWidth < 200 && box.sameLine && box.above && box.wide <= 1, JSON.stringify(box))
+        assert.ok(box.lines <= 2 && box.pillWidth < 200 && box.sameLine && box.beside && box.wide <= 1, JSON.stringify(box))
         assert.ok(!/aiManager\./.test(await notes.nth(i).innerText()))
       }
       await tint(notes.locator('.vg-pill--violet'), 'ai')

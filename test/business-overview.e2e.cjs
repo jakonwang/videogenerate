@@ -42,6 +42,7 @@ async function main() {
     assert.match(await kpis.innerText(), /-35%/) // 1820 vs 2800
     assert.match(await kpis.innerText(), /达人带货 GMV/)
 
+    await page.locator('[data-testid="overview-signals-toggle"]').click()
     const signals = page.locator('[data-testid="overview-signals"]')
     const text = await signals.innerText()
     for (const pattern of [/投放 GMV 下滑/, /花费涨了/, /个计划在花钱但没出单/, /项链测款/, /在投放但没有新素材|主力素材(疲劳|约 \d+ 天后撑不住|已跌破)/, /跑出爆款素材|有达人视频在出单/, /寄样申请待审核/]) {
@@ -50,7 +51,7 @@ async function main() {
     await page.screenshot({ path: join(shots, '01-overview.png'), fullPage: true })
 
     // Clicking a problem opens the module that can fix it.
-    await signals.locator('.overview__signal', { hasText: '投放 GMV 下滑' }).locator('.overview__signal-main').click()
+    await signals.locator('.dash-signal', { hasText: '投放 GMV 下滑' }).locator('.dash-signal__main').click()
     await page.waitForFunction(() => window.location.hash.includes('tiktok-gmv-max-optimizer'))
 
     // Home shows the short version: four numbers, the top three problems, a link to the full page.

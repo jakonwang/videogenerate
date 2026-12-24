@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarClock, LoaderCircle, Pause, PenLine, Play, RefreshCw, Store, TriangleAlert } from 'lucide-vue-next'
+import { CalendarClock, CirclePause, LoaderCircle, Pause, PenLine, Play, RefreshCw, Store } from 'lucide-vue-next'
+import { ut } from '@/lib/uiText'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { launchPlanSummary, type LaunchPlanPost, type LaunchPublishPlan } from '../../../../../shared/productLaunchPublish'
 
@@ -35,6 +36,12 @@ const lastDay = computed(() => {
 const todayPosted = computed(() => plan.value?.posts.filter((post) => post.status === 'published' && post.scheduleAt && dayOf(post.scheduleAt) === 0).length || 0)
 const todayTotal = computed(() => plan.value?.posts.filter((post) => post.scheduleAt && ['scheduled', 'published'].includes(post.status) && dayOf(post.scheduleAt) === 0).length || 0)
 const pausedAccounts = computed(() => plan.value?.accounts.filter((account) => account.settings.paused) || [])
+/** 要处理的事：停了的号、缺资料或没发上去的商品 */
+const stuckListings = computed(() => plan.value?.listings.filter((entry) => entry.draftId && ['missing', 'failed', 'rejected'].includes(entry.status)) || [])
+const stoppedText = (uid: string) => k('accountStoppedText', { count: cell(uid, 0).length + (plan.value?.posts.filter((post) => post.uid === uid && post.status === 'scheduled').length || 0) })
+const LISTING_TAGS: Record<string, string> = { live: 'success', draft: 'success', creating: 'info', queued: 'info', review: 'info', missing: 'warning', rejected: 'danger', failed: 'danger' }
+/** 小方块里的字：店名都以相同的字开头时，取最后一个字才分得开 */
+const initialOf = (name: string) => { const chars = [...name.trim()]; return (new Set(plan.value?.accounts.map((account) => [...account.name.trim()][0])).size === plan.value?.accounts.length ? chars[0] : chars[chars.length - 1]) || '' }
 const warmupLeft = (until?: string) => Boolean(until && until >= new Date().toISOString().slice(0, 10))
 
 async function load() {
@@ -75,10 +82,15 @@ onUnmounted(() => clearInterval(timer))
 <template>
   <div class="lpl" data-testid="launch-plan">
     <div class="lpl__head">
-      <div><h2>{{ k('planTitle') }}</h2><p>{{ k('planSub') }}</p></div>
+      <template v-if="plan && summary">
+        <span class="lpl__stat">{{ k('kpiQueued') }}<b>{{ summary.scheduled + summary.waiting + summary.approval }}</b>{{ lastDay ? k('kpiQueuedSub', { date: lastDay }) : k('kpiQueuedNone', { count: summary.approval }) }}</span>
+        <span class="lpl__stat">{{ k('kpiToday') }}<b>{{ todayPosted }} / {{ todayTotal }}</b>{{ k('kpiTodaySub', { count: Math.max(0, todayTotal - todayPosted) }) }}</span>
+        <span class="lpl__stat">{{ k('kpiPaused') }}<b>{{ pausedAccounts.length }}</b></span>
+        <span class="lpl__stat">{{ k('kpiReview') }}<b>{{ summary.listingsReview }}</b></span>
+      </template>
       <div class="lpl__actions">
-        <button type="button" class="vg-btn" :disabled="busy" :aria-label="k('refresh')" @click="refresh"><LoaderCircle v-if="busy" :size="14" class="vg-spin" /><RefreshCw v-else :size="14" /></button>
-        <button type="button" class="vg-btn" :class="plan?.paused ? 'vg-btn--primary' : 'lpl__pause'" :disabled="busy || !plan" data-testid="plan-pause" @click="togglePause"><Play v-if="plan?.paused" :size="14" /><Pause v-else :size="14" />{{ plan?.paused ? k('planResumeAll') : k('planPauseAll') }}</button>
+        <button type="button" class="vg-btn km-icon-btn" :disabled="busy" :title="k('refresh')" :aria-label="k('refresh')" @click="refresh"><LoaderCircle v-if="busy" :size="15" class="vg-spin" /><RefreshCw v-else :size="15" /></button>
+        <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': plan?.paused }" :disabled="busy || !plan" data-testid="plan-pause" @click="togglePause"><Play v-if="plan?.paused" :size="14" /><Pause v-else :size="14" />{{ plan?.paused ? k('planResumeAll') : k('planPauseAll') }}</button>
       </div>
     </div>
 
@@ -86,24 +98,33 @@ onUnmounted(() => clearInterval(timer))
     <p v-if="plan?.paused" class="vg-notice vg-notice--warning">{{ k('planPausedBanner') }}</p>
 
     <template v-if="plan && summary">
-      <div class="vg-stats">
-        <div class="vg-stat"><span class="vg-stat__body"><span class="vg-stat__label">{{ k('kpiQueued') }}</span><span class="vg-stat__value">{{ summary.scheduled + summary.waiting + summary.approval }}</span><small class="lpl__kpi-sub">{{ lastDay ? k('kpiQueuedSub', { date: lastDay }) : k('kpiQueuedNone', { count: summary.approval }) }}</small></span></div>
-        <div class="vg-stat"><span class="vg-stat__body"><span class="vg-stat__label">{{ k('kpiToday') }}</span><span class="vg-stat__value">{{ todayPosted }}<small> / {{ todayTotal }}</small></span><small class="lpl__kpi-sub">{{ k('kpiTodaySub', { count: Math.max(0, todayTotal - todayPosted) }) }}</small></span></div>
-        <div class="vg-stat"><span class="vg-stat__body"><span class="vg-stat__label">{{ k('kpiPaused') }}</span><span class="vg-stat__value" :class="{ 'lpl__warn': pausedAccounts.length }">{{ pausedAccounts.length }}</span><small class="lpl__kpi-sub">{{ pausedAccounts.map((account) => account.name).join('、') || '—' }}</small></span></div>
-        <div class="vg-stat"><span class="vg-stat__body"><span class="vg-stat__label">{{ k('kpiReview') }}</span><span class="vg-stat__value lpl__blue">{{ summary.listingsReview }}</span><small class="lpl__kpi-sub">{{ summary.listingsMissing ? k('kpiMissing', { count: summary.listingsMissing }) : k('kpiReviewSub') }}</small></span></div>
-      </div>
+      <section v-if="pausedAccounts.length || stuckListings.length" class="vg-card vg-card--flush" data-testid="plan-todo">
+        <h2 class="lpl__title">{{ ut('k_lay_goods_todo') }}<span class="vg-count">{{ pausedAccounts.length + stuckListings.length }}</span></h2>
+        <div v-for="account in pausedAccounts" :key="account.uid" class="km-todo">
+          <CirclePause class="lpl__warn" :size="20" />
+          <span class="vg-list__main"><b>{{ ut('k_lay_goods_stopped', [account.name]) }}</b><small><template v-if="account.failures">{{ k('failuresN', { count: account.failures }) }} · </template>{{ stoppedText(account.uid) }}</small></span>
+          <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" :data-testid="`plan-resume-${account.uid}`" @click="resume(account.uid)"><Play :size="14" />{{ k('resume') }}</button>
+        </div>
+        <div v-for="entry in stuckListings" :key="`${entry.jobId}-${entry.itemId}-${entry.shopKey}`" class="km-todo">
+          <img v-if="entry.thumb" :src="thumbnailUrl(entry.thumb, 64)" alt="" /><Store v-else class="lpl__muted" :size="20" />
+          <span class="vg-list__main"><b>{{ entry.productName }}</b><small>{{ entry.shopName }}<template v-if="entry.error"> · {{ entry.error }}</template></small></span>
+          <span class="km-tag" :class="entry.status === 'missing' ? 'warning' : 'danger'">{{ k(`listingStatus.${entry.status}`) }}</span>
+          <button type="button" class="vg-btn vg-btn--sm" @click="emit('listing', entry.draftId!)"><PenLine :size="14" />{{ entry.status === 'missing' ? k('goFix') : k('openDraft') }}</button>
+        </div>
+      </section>
 
-      <div v-if="!plan.accounts.length && !plan.listings.length" class="lpl__empty"><CalendarClock :size="22" /><span>{{ k('planEmpty') }}</span></div>
+      <div v-if="!plan.accounts.length && !plan.listings.length" class="vg-card lpl__empty"><CalendarClock :size="22" /><span>{{ k('planEmpty') }}</span></div>
 
-      <div v-if="plan.accounts.length" class="lpl__grid" role="table" :aria-label="k('planTitle')">
+      <section v-if="plan.accounts.length" class="vg-card vg-card--flush">
+      <h2 class="lpl__title">{{ ut('k_lay_goods_week') }}</h2>
+      <div class="lpl__grid" role="table" :aria-label="k('planTitle')">
         <div class="lpl__row lpl__row--head" role="row"><span role="columnheader">{{ k('colAccount') }}</span><span v-for="(at, index) in days" :key="at" role="columnheader">{{ dayLabel(at, index) }}</span></div>
-        <div v-for="account in plan.accounts" :key="account.uid" class="lpl__row" :class="{ 'is-paused': account.settings.paused }" role="row">
-          <span class="lpl__acct" role="cell"><i />
+        <div v-for="account in plan.accounts" :key="account.uid" class="lpl__row" role="row">
+          <span class="lpl__acct" role="cell"><i>{{ initialOf(account.name) }}</i>
             <span><b>{{ account.name }}</b><small v-if="account.settings.paused" class="lpl__warn">{{ k('accountPaused') }}<template v-if="account.failures"> · {{ k('failuresN', { count: account.failures }) }}</template></small><small v-else>{{ account.markets.join(' / ') || '—' }} · {{ warmupLeft(account.settings.warmupUntil) ? k('warmupUntil', { date: account.settings.warmupUntil!.slice(5) }) : k('perDay', { count: account.settings.dailyLimit }) }}</small></span>
           </span>
           <div v-if="account.settings.paused" class="lpl__stopped" role="cell">
-            <TriangleAlert :size="15" /><span>{{ k('accountStoppedText', { count: cell(account.uid, 0).length + plan.posts.filter((post) => post.uid === account.uid && post.status === 'scheduled').length }) }}</span>
-            <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy" :data-testid="`plan-resume-${account.uid}`" @click="resume(account.uid)">{{ k('resume') }}</button>
+            <CirclePause :size="15" /><span>{{ stoppedText(account.uid) }}</span>
           </div>
           <template v-else>
             <span v-for="(at, index) in days" :key="at" class="lpl__cell" role="cell">
@@ -114,59 +135,50 @@ onUnmounted(() => clearInterval(timer))
           </template>
         </div>
       </div>
+      </section>
 
-      <div v-if="plan.listings.length" class="lpl__list">
-        <div class="lpl__li lpl__li--head"><span />{{ k('listingsTitle') }}<span>{{ k('colStatus') }}</span></div>
-        <div v-for="entry in plan.listings" :key="`${entry.jobId}-${entry.itemId}-${entry.shopKey}`" class="lpl__li">
-          <span class="lpl__thumb"><img v-if="entry.thumb" :src="thumbnailUrl(entry.thumb, 64)" alt="" /><Store v-else :size="16" /></span>
-          <span class="lpl__text"><b>{{ entry.productName }} · {{ entry.shopName }}</b><small>{{ new Date(entry.at).toLocaleString(String(locale), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }}<template v-if="entry.error"> · {{ entry.error }}</template></small></span>
-          <span class="vg-pill" :class="{ 'vg-pill--green': ['live', 'draft'].includes(entry.status), 'vg-pill--blue': ['creating', 'queued', 'review'].includes(entry.status), 'vg-pill--amber': entry.status === 'missing', 'vg-pill--red': ['rejected', 'failed'].includes(entry.status) }">{{ k(`listingStatus.${entry.status}`) }}</span>
-          <button v-if="entry.draftId && ['missing', 'failed', 'rejected'].includes(entry.status)" type="button" class="vg-btn vg-btn--sm" @click="emit('listing', entry.draftId!)"><PenLine :size="14" />{{ entry.status === 'missing' ? k('goFix') : k('openDraft') }}</button>
-          <small v-else-if="entry.status === 'review'" class="lpl__muted">{{ k('checkEvery') }}</small>
-          <span v-else />
+      <section v-if="plan.listings.length" class="vg-card vg-card--flush">
+        <h2 class="lpl__title">{{ k('listingsTitle') }}<small v-if="summary.listingsReview">{{ k('checkEvery') }}</small></h2>
+        <div v-for="entry in plan.listings" :key="`${entry.jobId}-${entry.itemId}-${entry.shopKey}`" class="km-todo">
+          <img v-if="entry.thumb" :src="thumbnailUrl(entry.thumb, 64)" alt="" /><Store v-else class="lpl__muted" :size="20" />
+          <span class="vg-list__main"><b>{{ entry.productName }}</b><small>{{ entry.shopName }}<template v-if="entry.error"> · {{ entry.error }}</template></small></span>
+          <small class="lpl__muted">{{ new Date(entry.at).toLocaleString(String(locale), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }}</small>
+          <span class="km-tag" :class="LISTING_TAGS[entry.status]">{{ k(`listingStatus.${entry.status}`) }}</span>
         </div>
-      </div>
+      </section>
     </template>
   </div>
 </template>
 
 <style scoped>
 .lpl { display: flex; flex-direction: column; gap: 14px; }
-.lpl__head { display: flex; align-items: flex-start; gap: 12px; }
-.lpl__head h2 { margin: 0; font-size: 18px; color: var(--theme-text); }
-.lpl__head p { margin: 4px 0 0; font-size: 13px; color: var(--theme-text-muted); }
-.lpl__actions { display: flex; gap: 8px; margin-left: auto; }
-.lpl__pause { border-color: color-mix(in srgb, var(--theme-warning-text) 55%, transparent); color: var(--theme-warning-text); }
-.lpl__kpi-sub { display: block; margin-top: 2px; overflow: hidden; font-size: 12px; color: var(--theme-text-muted); text-overflow: ellipsis; white-space: nowrap; }
-.vg-stat__value small { font-size: 13px; color: var(--theme-text-muted); }
-.lpl__warn { color: var(--theme-warning-text) !important; }
-.lpl__blue { color: var(--theme-info-text, #5b9cf5); }
-.lpl__empty { display: flex; align-items: center; gap: 10px; padding: 22px; border: 1px dashed var(--theme-border-control); border-radius: 12px; color: var(--theme-text-muted); font-size: 13px; }
-.lpl__grid { border: 1px solid var(--theme-border); border-radius: 12px; overflow: auto; }
-.lpl__row { display: grid; grid-template-columns: 190px repeat(7, minmax(110px, 1fr)); min-width: 960px; border-top: 1px solid var(--theme-divider); }
-.lpl__row--head { border-top: 0; background: var(--theme-panel-soft); font-size: 12px; color: var(--theme-text-muted); }
+.lpl__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; min-height: var(--km-control-md); }
+.lpl__stat { color: var(--km-muted); font-size: 13px; }
+.lpl__stat b { margin: 0 5px; color: var(--km-text); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lpl__actions { display: flex; gap: 10px; margin-left: auto; }
+.lpl__title { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 0 16px; color: var(--km-text); font-size: 14px; font-weight: 600; }
+.lpl__title small { color: var(--km-muted); font-size: 13px; font-weight: 400; }
+.lpl__warn { color: var(--km-warning); }
+.lpl__empty { display: flex; align-items: center; gap: 10px; padding: 22px; color: var(--km-muted); font-size: 13px; }
+.lpl__grid { overflow: auto; border-top: 1px solid var(--km-line); }
+.lpl__row { display: grid; grid-template-columns: 190px repeat(7, minmax(110px, 1fr)); min-width: 960px; }
+.lpl__row + .lpl__row { border-top: 1px solid var(--km-line); }
+.lpl__row--head { background: var(--km-raised); font-size: 13px; color: var(--km-muted); }
 .lpl__row--head > span { padding: 9px 10px; }
-.lpl__row > * + * { border-left: 1px solid var(--theme-divider); }
-.lpl__acct { display: flex; align-items: center; gap: 10px; padding: 10px; }
-.lpl__acct > i { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: var(--km-brand); }
+.lpl__row--head > span:first-child { padding-left: 16px; }
+.lpl__row > * + * { border-left: 1px solid var(--km-line); }
+.lpl__acct { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 10px 10px 16px; }
+.lpl__acct > i { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--km-radius-sm); background: var(--km-selected); color: var(--km-brand-text); font-size: 12px; font-style: normal; font-weight: 600; }
 .lpl__acct > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lpl__acct b { overflow: hidden; font-size: 13px; color: var(--theme-text); text-overflow: ellipsis; white-space: nowrap; }
-.lpl__acct small { font-size: 12px; color: var(--theme-text-muted); }
-.lpl__row.is-paused { background: transparent; }
-.lpl__stopped { grid-column: 2 / -1; display: flex; align-items: center; gap: 10px; padding: 10px 14px; font-size: 13px; color: var(--theme-warning-text); }
-.lpl__stopped button { margin-left: auto; }
-.lpl__cell { display: flex; flex-direction: column; gap: 4px; padding: 6px; }
-.lpl__slot { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--theme-accent) 35%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--theme-accent) 8%, var(--theme-panel)); color: var(--theme-control-selected-text); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.lpl__slot img { width: 16px; height: 16px; border-radius: 3px; object-fit: cover; }
-.lpl__slot.is-published { border-color: var(--theme-border); background: var(--theme-panel-soft); color: var(--theme-text-muted); }
-.lpl__slot.is-product, .lpl__slot.is-ready { border-color: color-mix(in srgb, #5b9cf5 40%, transparent); background: color-mix(in srgb, #5b9cf5 10%, var(--theme-panel)); color: var(--theme-info-text, #5b9cf5); }
-.lpl__list { border: 1px solid var(--theme-border); border-radius: 12px; overflow: hidden; }
-.lpl__li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 130px 150px; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--theme-divider); }
-.lpl__li--head { border-top: 0; background: var(--theme-panel-soft); font-size: 12px; color: var(--theme-text-muted); }
-.lpl__thumb { display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
-.lpl__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.lpl__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lpl__text b { overflow: hidden; font-size: 13px; color: var(--theme-text); text-overflow: ellipsis; white-space: nowrap; }
-.lpl__text small { overflow: hidden; font-size: 12px; color: var(--theme-text-muted); text-overflow: ellipsis; white-space: nowrap; }
-.lpl__muted { font-size: 12px; color: var(--theme-text-muted); }
+.lpl__acct b { overflow: hidden; font-size: 13px; color: var(--km-text); text-overflow: ellipsis; white-space: nowrap; }
+.lpl__acct small { font-size: 12px; color: var(--km-muted); }
+.lpl__acct small.lpl__warn { color: var(--km-warning); }
+.lpl__stopped { grid-column: 2 / -1; display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 13px; color: var(--km-muted); }
+.lpl__cell { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+.lpl__slot { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px; border: 0; border-radius: var(--km-radius-sm); background: var(--km-success-bg); color: var(--km-text); font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }
+.lpl__slot:hover { background: var(--km-hover); }
+.lpl__slot img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+.lpl__slot.is-published { background: var(--km-raised); color: var(--km-muted); }
+.lpl__slot.is-product, .lpl__slot.is-ready { background: var(--km-info-bg); color: var(--km-info); }
+.lpl__muted { font-size: 12px; color: var(--km-muted); }
 </style>

@@ -3,19 +3,10 @@ import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  ArrowLeft,
-  BarChart3,
-  Link2,
-  Loader,
-  RefreshCw,
-  Repeat,
-  Send,
-  Trash2,
-  Trophy,
-  Unlink,
-  X,
-} from 'lucide-vue-next'
+import { BarChart3, ChevronRight, Info, Link2, Loader, RefreshCw, Repeat, Send, Trash2, Unlink, X } from 'lucide-vue-next'
+import { ut } from '@/lib/uiText'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
 import ProductPickField from '../components/ProductPickField.vue'
 import { MAKING_MIN_MEASURED, makingVerdict, type MixCreativeOption, type MixInsights, type MixLedgerEntry, type MixMakingDim, type MixRefreshResult, type MixScoreRow } from '../../../../shared/mixInsights'
 import { findVideoModelSpec, videoModelDisplayName } from '../../../../shared/videoModels'
@@ -38,6 +29,11 @@ const creativeQuery = ref('')
 const syncing = ref(false)
 const dim = ref<MixMakingDim>('cut')
 const DIMS: MixMakingDim[] = ['cut', 'videoModel', 'move']
+const showHow = ref(false)
+const PAGE_SIZE = 20
+const page = ref(1)
+const pagedEntries = computed(() => entries.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+watch(() => entries.value.length, (total) => (page.value = Math.min(page.value, Math.max(1, Math.ceil(total / PAGE_SIZE)))))
 
 const totals = computed(() => insights.value?.totals)
 const productName = computed(() => new Map(products.value.map((p) => [p.id, p.name])))
@@ -87,10 +83,12 @@ function fixed(v?: number, d = 2) {
   return v === undefined ? '—' : v.toFixed(d)
 }
 function gradeClass(g?: string) {
-  return g === 'S' ? '' : g === 'A' ? 'vg-pill--solid-blue' : g === 'B' ? 'vg-pill--solid-amber' : 'vg-pill--solid-red'
+  return g === 'S' || g === 'A' ? 'success' : g === 'B' ? 'info' : 'neutral'
 }
 function shareLabel(row: MixScoreRow) {
-  return row.measured ? `×${row.weight.toFixed(2)}` : t('production.mixInsights.noData')
+  if (!row.measured) return t('production.mixInsights.noData')
+  const change = Math.round((row.weight - 1) * 100)
+  return change ? `${change > 0 ? '+' : ''}${change}%` : ut('k_lay_mix_ins_same')
 }
 function statusOf(e: MixLedgerEntry) {
   if (e.link) return e.link.method === 'manual' ? 'linkedManual' : e.link.byId ? 'linkedId' : 'linkedAuto'
@@ -212,75 +210,59 @@ onMounted(async () => {
 
 <template>
   <div class="vg-scope vg-page mi">
-    <header class="vg-page-head">
-      <button class="vg-icon-btn" type="button" :title="t('production.mixInsights.back')" @click="router.push({ path: '/production/mix', query: productId ? { productId } : {} })">
-        <ArrowLeft :size="18" />
+    <KmPageHead :title="t('production.mixInsights.title')" :desc="ut('k_lay_mix_ins_desc')" :icon="BarChart3" back @back="router.push({ path: '/production/mix', query: productId ? { productId } : {} })">
+      <ProductPickField v-model="productId" class="mi__product" :products="products" :all-label="t('production.mixInsights.allProducts')" :aria-label="t('production.pool.product')" />
+      <button class="vg-btn" type="button" :aria-expanded="showHow" @click="showHow = !showHow"><Info :size="15" /> {{ ut('k_lay_mix_ins_how') }}</button>
+      <button class="vg-btn vg-btn--primary" type="button" :disabled="busy !== ''" @click="refresh">
+        <Loader v-if="busy === 'refresh'" :size="15" class="vg-spin" /><RefreshCw v-else :size="15" />
+        {{ t('production.mixInsights.refresh') }}
       </button>
-      <div class="vg-page-head__text">
-        <h1>{{ t('production.mixInsights.title') }}</h1>
-        <p>{{ t('production.mixInsights.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <ProductPickField v-model="productId" class="mi__product" :products="products" :all-label="t('production.mixInsights.allProducts')" :aria-label="t('production.pool.product')" />
-        <button class="vg-btn vg-btn--primary" type="button" :disabled="busy !== ''" @click="refresh">
-          <Loader v-if="busy === 'refresh'" :size="15" class="vg-spin" /><RefreshCw v-else :size="15" />
-          {{ t('production.mixInsights.refresh') }}
-        </button>
-      </div>
-    </header>
+    </KmPageHead>
 
+    <div v-if="showHow" class="vg-notice"><Info :size="16" /><span>{{ t('production.mixInsights.how') }}</span></div>
     <div v-if="notice" class="vg-notice" :class="`vg-notice--${notice.tone}`">{{ notice.text }}</div>
 
-    <section class="vg-stats mi__stats">
-      <div v-for="k in (['rendered', 'published', 'linked', 'measured', 'winners'] as const)" :key="k" class="vg-stat">
-        <span class="vg-stat__icon" :class="{ 'vg-stat__icon--amber': k === 'winners', 'vg-stat__icon--blue': k === 'linked' }">
-          <Trophy v-if="k === 'winners'" :size="17" /><Link2 v-else-if="k === 'linked'" :size="17" /><Send v-else-if="k === 'published'" :size="17" /><BarChart3 v-else :size="17" />
-        </span>
-        <span class="vg-stat__body">
-          <span class="vg-stat__label">{{ t(`production.mixInsights.totals.${k}`) }}</span>
-          <span class="vg-stat__value">{{ totals?.[k] ?? 0 }}</span>
-        </span>
-      </div>
+    <section class="vg-card mi__flow">
+      <template v-for="(k, i) in (['rendered', 'published', 'linked', 'measured', 'winners'] as const)" :key="k">
+        <ChevronRight v-if="i" :size="15" />
+        <span>{{ t(`production.mixInsights.totals.${k}`) }} <b class="vg-num">{{ totals?.[k] ?? 0 }}</b></span>
+      </template>
+      <span class="mi__sync"><template v-if="syncing"><Loader :size="13" class="vg-spin" /> {{ t('production.mixInsights.making.syncing') }}</template><template v-else>{{ ut('k_lay_mix_ins_auto') }}</template></span>
     </section>
 
-    <p class="vg-muted mi__how">
-      <template v-if="syncing"><Loader :size="13" class="vg-spin" /> {{ t('production.mixInsights.making.syncing') }}</template>
-      <template v-else>{{ t('production.mixInsights.how') }}</template>
-    </p>
-
-    <section class="vg-card">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><Trophy :size="16" /> {{ t('production.mixInsights.making.title') }}</span>
+    <section class="vg-card vg-card--flush">
+      <div class="mi__head">
+        <b class="vg-card__title">{{ t('production.mixInsights.making.title') }}</b>
+        <span v-if="makingRows.length" class="vg-muted">{{ verdictText }}</span>
         <div class="vg-seg vg-seg--sm" role="tablist">
           <button v-for="d in DIMS" :key="d" type="button" role="tab" class="vg-seg__btn" :aria-selected="dim === d" :class="{ 'is-active': dim === d }" @click="dim = d">{{ t(`production.mixInsights.making.dim.${d}`) }}</button>
         </div>
       </div>
       <template v-if="makingRows.length">
-        <p class="mi__verdict" :class="{ 'vg-muted': !verdict }">{{ verdictText }}</p>
-        <div class="vg-table-wrap">
-          <table class="vg-table vg-table--compact mi__making">
+        <div class="mi__table">
+          <table class="vg-table vg-table--compact">
             <thead>
               <tr>
                 <th>{{ t('production.mixInsights.making.dim.' + dim) }}</th>
-                <th>{{ t('production.mixInsights.making.col.rendered') }}</th>
-                <th>{{ t('production.mixInsights.making.col.posted') }}</th>
-                <th>{{ t('production.mixInsights.making.col.views') }}</th>
-                <th>{{ t('production.mixInsights.making.col.orders') }}</th>
-                <th>{{ t('production.mixInsights.making.col.measured') }}</th>
-                <th>ROI</th>
-                <th>{{ t('production.mixInsights.col.score') }}</th>
+                <th class="num">{{ t('production.mixInsights.making.col.rendered') }}</th>
+                <th class="num">{{ t('production.mixInsights.making.col.posted') }}</th>
+                <th class="num">{{ t('production.mixInsights.making.col.views') }}</th>
+                <th class="num">{{ t('production.mixInsights.making.col.orders') }}</th>
+                <th class="num">{{ t('production.mixInsights.making.col.measured') }}</th>
+                <th class="num">ROI</th>
+                <th class="num">{{ t('production.mixInsights.col.score') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in makingRows" :key="row.key">
                 <td class="mi__name" :title="makingLabel(dim, row.key)">{{ makingLabel(dim, row.key) }}</td>
-                <td class="vg-num">{{ row.rendered }}</td>
-                <td class="vg-num">{{ row.posted }}</td>
-                <td class="vg-num">{{ views(row.avgViews) }}</td>
-                <td class="vg-num">{{ row.orders }}</td>
-                <td class="vg-num">{{ row.measured }}</td>
-                <td class="vg-num">{{ fixed(row.avgRoi) }}</td>
-                <td class="vg-num">
+                <td class="num">{{ row.rendered }}</td>
+                <td class="num">{{ row.posted }}</td>
+                <td class="num">{{ views(row.avgViews) }}</td>
+                <td class="num">{{ row.orders }}</td>
+                <td class="num">{{ row.measured }}</td>
+                <td class="num">{{ fixed(row.avgRoi) }}</td>
+                <td class="num">
                   <template v-if="row.measured >= MAKING_MIN_MEASURED">{{ Math.round(row.score * 100) }}</template>
                   <span v-else class="km-tag neutral">{{ t('production.mixInsights.making.few') }}</span>
                 </td>
@@ -293,32 +275,28 @@ onMounted(async () => {
     </section>
 
     <div class="mi__boards">
-      <section v-for="board in (['formulas', 'hookStyles'] as const)" :key="board" class="vg-card">
-        <div class="vg-card__head">
-          <span class="vg-card__title"><Trophy :size="16" /> {{ t(`production.mixInsights.board.${board}`) }}</span>
-        </div>
-        <div v-if="insights?.[board]?.length" class="vg-table-wrap">
+      <section v-for="board in (['formulas', 'hookStyles'] as const)" :key="board" class="vg-card vg-card--flush">
+        <div class="mi__head"><b class="vg-card__title">{{ t(`production.mixInsights.board.${board}`) }}</b></div>
+        <div v-if="insights?.[board]?.length" class="mi__table">
           <table class="vg-table vg-table--compact">
             <thead>
               <tr>
                 <th>{{ t('production.mixInsights.col.name') }}</th>
-                <th>{{ t('production.mixInsights.col.measured') }}</th>
-                <th>S / A</th>
-                <th>CTR</th>
-                <th>{{ t('production.mixInsights.col.score') }}</th>
-                <th>{{ t('production.mixInsights.col.share') }}</th>
+                <th class="num">{{ t('production.mixInsights.col.measured') }}</th>
+                <th class="num">S / A</th>
+                <th class="num">{{ ut('k_lay_mix_ins_ctr') }}</th>
+                <th class="num">{{ t('production.mixInsights.col.score') }}</th>
+                <th class="num">{{ t('production.mixInsights.col.share') }}</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="row in insights[board]" :key="row.key">
                 <td class="mi__name" :title="row.label">{{ board === 'hookStyles' ? shortStyle(row.label) : row.label }}</td>
-                <td class="vg-num">{{ row.measured }}/{{ row.rendered }}</td>
-                <td class="vg-num">{{ row.sCount }} / {{ row.aCount }}</td>
-                <td class="vg-num">{{ pct(row.avgCtr) }}</td>
-                <td>
-                  <span class="vg-progress mi__score"><span class="vg-progress__bar"><span class="vg-progress__fill" :style="{ width: `${Math.round(row.score * 100)}%` }" /></span></span>
-                </td>
-                <td class="vg-num" :class="{ 'mi__up': row.weight > 1.05, 'mi__down': row.weight < 0.95 && row.measured }">{{ shareLabel(row) }}</td>
+                <td class="num">{{ row.measured }} / {{ row.rendered }}</td>
+                <td class="num">{{ row.sCount }} / {{ row.aCount }}</td>
+                <td class="num">{{ pct(row.avgCtr) }}</td>
+                <td class="num">{{ row.measured ? Math.round(row.score * 100) : '—' }}</td>
+                <td class="num" :class="{ 'mi__up': row.weight > 1.05 && row.measured, 'mi__down': row.weight < 0.95 && row.measured }">{{ shareLabel(row) }}</td>
               </tr>
             </tbody>
           </table>
@@ -329,7 +307,7 @@ onMounted(async () => {
 
     <section v-if="insights?.hookClips?.length" class="vg-card">
       <div class="vg-card__head">
-        <span class="vg-card__title"><Trophy :size="16" /> {{ t('production.mixInsights.board.hookClips') }}</span>
+        <b class="vg-card__title">{{ t('production.mixInsights.board.hookClips') }}</b>
       </div>
       <div class="mi__hooks">
         <figure v-for="row in insights.hookClips.slice(0, 12)" :key="row.key" class="mi-hook">
@@ -342,28 +320,28 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section class="vg-card">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><BarChart3 :size="16" /> {{ t('production.mixInsights.videos', { count: entries.length }) }}</span>
-        <button v-if="unpublished.length" class="vg-btn vg-btn--sm" type="button" :disabled="busy !== ''" @click="publish(unpublished.map((e) => e.id))">
+    <section class="vg-card vg-card--flush">
+      <div class="mi__head">
+        <b class="vg-card__title">{{ t('production.mixInsights.videos', { count: entries.length }) }}</b>
+        <button v-if="unpublished.length" class="vg-btn vg-btn--sm mi__end" type="button" :disabled="busy !== ''" @click="publish(unpublished.map((e) => e.id))">
           <Send :size="14" /> {{ t('production.mixInsights.publishAll', { count: unpublished.length }) }}
         </button>
       </div>
-      <div v-if="entries.length" class="vg-table-wrap">
+      <div v-if="entries.length" class="mi__table">
         <table class="vg-table vg-table--compact">
           <thead>
             <tr>
               <th>{{ t('production.mixInsights.col.video') }}</th>
               <th>{{ t('production.mixInsights.col.status') }}</th>
               <th>{{ t('production.mixInsights.col.grade') }}</th>
-              <th>ROI</th>
-              <th>CTR</th>
-              <th>CVR</th>
+              <th class="num">ROI</th>
+              <th class="num">{{ ut('k_lay_mix_ins_ctr') }}</th>
+              <th class="num">{{ ut('k_lay_mix_ins_cvr') }}</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="e in entries" :key="e.id">
+            <tr v-for="e in pagedEntries" :key="e.id">
               <td>
                 <div class="mi-video">
                   <img v-if="e.hookThumbnailPath" class="mi-video__thumb" :src="fileUrl(e.hookThumbnailPath)" alt="" loading="lazy" />
@@ -379,23 +357,23 @@ onMounted(async () => {
                 </div>
               </td>
               <td>
-                <span class="vg-pill vg-pill--dot" :class="e.link ? 'vg-pill--green' : e.publishTaskIds?.length || e.posts?.length ? 'vg-pill--blue' : ''">
+                <span class="vg-pill" :class="e.link ? 'vg-pill--green' : e.publishTaskIds?.length || e.posts?.length ? 'vg-pill--blue' : ''">
                   {{ t(`production.mixInsights.status.${statusOf(e)}`) }}
                   <template v-if="e.link?.method === 'auto' && !e.link.byId && e.link.confidence">{{ Math.round(e.link.confidence * 100) }}%</template>
                 </span>
               </td>
               <td>
-                <span v-if="e.performance" class="vg-pill vg-pill--solid" :class="gradeClass(e.performance.grade)">{{ e.performance.grade }}</span>
+                <span v-if="e.performance" class="km-tag" :class="gradeClass(e.performance.grade)">{{ e.performance.grade }}</span>
                 <span v-else class="vg-muted">—</span>
               </td>
-              <td class="vg-num">{{ fixed(e.performance?.roi) }}</td>
-              <td class="vg-num">{{ pct(e.performance?.ctr) }}</td>
-              <td class="vg-num">{{ pct(e.performance?.cvr) }}</td>
+              <td class="num">{{ fixed(e.performance?.roi) }}</td>
+              <td class="num">{{ pct(e.performance?.ctr) }}</td>
+              <td class="num">{{ pct(e.performance?.cvr) }}</td>
               <td>
                 <div class="vg-row mi__actions">
                   <button
                     v-if="e.performance && (e.performance.grade === 'S' || e.performance.grade === 'A')"
-                    class="vg-btn vg-btn--xs vg-btn--primary"
+                    class="vg-btn vg-btn--xs"
                     type="button"
                     @click="remake(e)"
                   >
@@ -424,6 +402,7 @@ onMounted(async () => {
         <p>{{ t('production.mixInsights.empty') }}</p>
       </div>
     </section>
+    <KmPager v-model:page="page" :total="entries.length" :page-size="PAGE_SIZE" />
 
     <div v-if="linkFor" class="vg-backdrop" @click.self="linkFor = null">
       <div class="vg-dialog vg-dialog--wide" role="dialog" aria-modal="true">
@@ -444,7 +423,7 @@ onMounted(async () => {
               :disabled="busy !== ''"
               @click="link(c.creativeId)"
             >
-              <span class="vg-pill vg-pill--solid" :class="gradeClass(c.grade)">{{ c.grade }}</span>
+              <span class="km-tag" :class="gradeClass(c.grade)">{{ c.grade }}</span>
               <img v-if="c.coverPath" class="mi-video__thumb" :src="fileUrl(c.coverPath)" alt="" loading="lazy" />
               <span class="vg-list__main">
                 <span class="vg-list__title vg-ellipsis">{{ c.name }}</span>
@@ -463,33 +442,31 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.mi { width: min(1408px, 100%); margin: 0 auto; }
-.mi__product { width: min(280px, 100%); }
-.mi .vg-page-head__actions { flex-wrap: nowrap; }
-.mi__stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.mi__how { margin: 0; font-size: 12px; }
-.mi__how svg { vertical-align: -2px; }
-.mi__verdict { margin: 0 0 10px; font-size: 14px; }
-.mi__making th:not(:first-child), .mi__making td:not(:first-child) { text-align: right; }
+.mi__product { width: 200px; }
+.mi__flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding-block: 10px; color: var(--km-muted); font-size: 13px; }
+.mi__flow b { margin-left: 4px; color: var(--km-text); font-size: 16px; }
+.mi__sync { margin-left: auto; }
+.mi__sync svg { vertical-align: -2px; }
+.mi__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 52px; padding: 8px 16px; font-size: 13px; }
+.mi__head .vg-seg, .mi__end { margin-left: auto; }
+.mi__table { overflow: auto; }
 .mi__boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .mi__name { max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mi__score { min-width: 90px; }
-.mi__up { color: var(--vg-green); font-weight: 600; }
-.mi__down { color: var(--vg-red); }
+.mi__up, .vg-table td.mi__up { color: var(--km-success); }
+.mi__down, .vg-table td.mi__down { color: var(--km-warning); }
 .mi__hooks { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
 .mi-hook { margin: 0; }
-.mi-hook img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; border: 1px solid var(--theme-border); display: block; }
+.mi-hook img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; border: 1px solid var(--km-border); display: block; }
 .mi-hook figcaption { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; }
 .mi-video { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 440px; }
-.mi-video__thumb { width: 36px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--theme-border); flex-shrink: 0; }
+.mi-video__thumb { width: 36px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--km-border); flex-shrink: 0; }
 .mi-video__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mi-video__text strong { font-size: 13px; }
 .mi-video__text small { font-size: 12px; }
 .mi__actions { justify-content: flex-end; flex-wrap: nowrap; gap: 4px; }
 .mi__dialog { display: flex; flex-direction: column; gap: 10px; }
 .mi__creatives { max-height: 52vh; overflow: auto; }
-@media (max-width: 1100px) {
+@media (max-width: 1360px) {
   .mi__boards { grid-template-columns: 1fr; }
-  .mi__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

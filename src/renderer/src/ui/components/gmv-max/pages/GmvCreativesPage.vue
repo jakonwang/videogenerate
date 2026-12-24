@@ -582,19 +582,19 @@ export default defineComponent({
 
   <!-- 2. Segment chips + one-line summary; suggestions and setup as quiet links -->
   <div class="gmv-cx-list" data-testid="gmv-creative-list">
-    <div class="gmv-cx-bar">
-      <div class="gmv-cx-chips" role="group" :aria-label="t('gmvMaxCreativesSimple.tabs.label')" data-testid="gmv-creative-status-tabs">
+    <div class="vg-scope gmv-cx-bar">
+      <div class="km-filter" role="group" :aria-label="t('gmvMaxCreativesSimple.tabs.label')" data-testid="gmv-creative-status-tabs">
         <button
           v-for="key in SEGMENTS"
           :key="key"
           type="button"
-          :class="['gmv-cx-chip', key !== 'all' ? `gvt-${key === 'earning' ? 'good' : key === 'no_orders' ? 'critical' : key === 'new' ? 'info' : 'neutral'}` : '', { 'is-active': activeSegment === key }]"
+          :class="['km-filter__item', { earning: 'done', average: 'paused', no_orders: 'error', new: 'running', all: '' }[key], { 'is-on': activeSegment === key, 'is-zero': segmentCount(key) === 0 }]"
+          :aria-pressed="activeSegment === key"
           :data-testid="`gmv-creative-tab-${key}`"
           :title="t(`gmvMaxCreativesSimple.segments.${key}Hint`)"
           @click="selectSegment(key)"
         >
-          <i v-if="key !== 'all'" class="gmv-cx-chip__dot"></i>{{ t(`gmvMaxCreativesSimple.segments.${key}`) }}
-          <em v-if="segmentCount(key) !== null">{{ formatInteger(segmentCount(key)) }}</em>
+          {{ t(`gmvMaxCreativesSimple.segments.${key}`) }} <b v-if="segmentCount(key) !== null">{{ formatInteger(segmentCount(key)) }}</b>
         </button>
       </div>
       <div class="gmv-am__spacer"></div>
@@ -629,7 +629,7 @@ export default defineComponent({
       >
         <AlertTriangle class="gmv-icon" />{{ t("gmvMaxCreativesSimple.setupLink") }}
       </button>
-      <select v-model="creativeSource" class="gmv-cx-select" :aria-label="t('gmvMaxCreativesSimple.source')" @change="reload">
+      <select v-model="creativeSource" class="vg-select vg-select--sm gmv-cx-select" :aria-label="t('gmvMaxCreativesSimple.source')" @change="reload">
         <option v-for="source in ['all', 'owned', 'affiliate', 'product_card']" :key="source" :value="source">
           {{ t(`gmvMaxCreativesSimple.sources.${source}`) }}
         </option>
@@ -652,7 +652,7 @@ export default defineComponent({
         <div class="gmv-cx-suggestion__actions">
           <button class="gmv-button gmv-button--secondary" @click="openAction(item.id)">{{ t("gmvMaxCreativesSimple.actions.detail") }}</button>
           <button class="gmv-button gmv-button--secondary" :disabled="!!busyAction" @click="reject(item.id)">{{ t("gmvMaxCreativesSimple.actions.ignore") }}</button>
-          <button class="gmv-button gmv-button--primary" :disabled="!!busyAction" @click="approve(item.id)">
+          <button class="gmv-button gmv-button--secondary" :disabled="!!busyAction" @click="approve(item.id)">
             <Check class="gmv-icon" />{{ t("gmvMaxCreativesSimple.actions.accept") }}
           </button>
         </div>
@@ -932,7 +932,7 @@ export default defineComponent({
             ><span>{{ t("gmvMaxData.minCtr") }}</span
             ><input v-model.number="minCreativeCtr" type="number" min="0" step="0.01"
           /></label>
-          <button class="gmv-button gmv-button--primary" :disabled="creativeLoading" @click="loadCreativePage(1)">
+          <button class="gmv-button gmv-button--secondary" :disabled="creativeLoading" @click="loadCreativePage(1)">
             <Filter class="gmv-icon" />{{ t("gmvMaxData.applyMetrics") }}
           </button>
         </div>

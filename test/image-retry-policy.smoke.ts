@@ -74,7 +74,8 @@ assert.doesNotMatch(livePhotoView, /saveSettings\(livePhotoSettings\.value\)/)
 const livePhotoTaskCard = readFileSync(join(root, 'src/renderer/src/ui/views/live-photo/LivePhotoTaskCard.vue'), 'utf8')
 assert.match(livePhotoView, /canRetryImage: canRetryImageOnce\(item\)/)
 assert.match(livePhotoView, /canContinueVideo: canContinueWithVideo\(item\)/)
-assert.match(livePhotoTaskCard, /if \(props\.caps\.canContinueVideo \|\| props\.caps\.canRetryImage\)/)
+assert.match(livePhotoTaskCard, /if \(props\.caps\.canContinueVideo\)/)
+assert.match(livePhotoTaskCard, /if \(props\.caps\.canRetryImage\)/)
 assert.match(livePhotoTaskCard, /lpTask\.action\.continueVideo/)
 assert.match(livePhotoView, /Number\(b\.createdAt \|\| 0\) - Number\(a\.createdAt \|\| 0\)/)
 
@@ -106,7 +107,7 @@ assert.match(tiktokView, /function generatedImagePath\(shot\?: Shot\)/)
 assert.match(tiktokView, /function shotPreviewPath\(shot\?: Shot\)/)
 assert.match(tiktokView, /shot\.status === "requires_manual" && generatedPath/)
 assert.match(tiktokView, /generatedImagePath\(shot\)/)
-assert.match(tiktokView, /previewSrc\(shotPreviewPath\(shot\)(?:, \d+)?\)/) // thumbnail size added in 77ad9ac0
+assert.match(tiktokView, /const own = shotPreviewPath\(shot\);\r?\n\s*const path = own [^\n]*\r?\n\s*return path \? previewSrc\(path(?:, \d+)?\)/) // 列表封面：先用 shotPreviewPath，读不出来才退回款式图
 assert.match(tiktokView, /canRetryImageOnce\(shot\)/)
 assert.match(tiktokView, /retryMode: 'manual_once'/)
 assert.match(tiktokView, /class="image-retry-decision[" ]/)

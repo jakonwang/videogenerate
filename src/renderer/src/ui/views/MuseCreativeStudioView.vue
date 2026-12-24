@@ -1,14 +1,27 @@
 <script setup lang="ts">
-/** Muse 创意室. Layout and classes follow tk创意室 (TiktokCreativeStudioView.vue, design-system/creative-studio.css). */
+/** Muse 创意室：打开先看任务与成片，点「新建」才是表单。任务卡、参考图、商品行和图生视频共用。 */
 import { ut } from '@/lib/uiText'
 import { m } from '../components/muse/museText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
-  AlertTriangle, Captions, Check, Images, ChevronDown, ChevronLeft, ChevronRight, Clock3, Download, FileImage, LayoutGrid, Logs, ScanLine, SendHorizontal, FolderOpen, Grid2x2, ImagePlus, KeyRound, List,
-  LoaderCircle, Package, Pause, Play, Plus, RefreshCcw, RotateCcw, ShieldCheck, Sparkles, Square, Trash2, X,
+  Captions, Check, CheckCircle2, CircleAlert, Download, FileImage, FolderOpen, Images, Info, KeyRound, LoaderCircle, Logs,
+  Pause, Play, Plus, RefreshCcw, Search, SendHorizontal, ShieldCheck, Sparkles, Square, Trash2, X,
 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { openAssetLibraryPicker } from '@/lib/assetLibraryPicker'
+import { droppedPaths } from '@/lib/droppedFiles'
+import { useFullRowPaging } from '@/lib/fullRowPage'
+import ProductLine from '../components/ProductLine.vue'
+import RefImagePicker from '../components/RefImagePicker.vue'
+import StepCard from '../components/StepCard.vue'
+import VideoTaskCard from '../components/VideoTaskCard.vue'
+import VideoTaskGrid from '../components/VideoTaskGrid.vue'
+import KmFold from '../components/km/KmFold.vue'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
+import KmViewSwitch from '../components/km/KmViewSwitch.vue'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '../components/subtitle/SubtitleStudioDialog.vue'
 import StyleReferenceCard, { type StyleReference } from '../components/StyleReferenceCard.vue'
 import MuseImageReviewDialog from '../components/muse/MuseImageReviewDialog.vue'
@@ -25,17 +38,20 @@ import type { MuseAccount, MuseJob, MuseQueue } from '../../../../main/modules/m
 type Filter = 'all' | 'active' | 'image_review' | 'needs_review' | 'completed' | 'not_subtitled' | 'not_exported' | 'failed'
 type Ask = { title: string; text: string; label: string; danger?: boolean; work: () => Promise<unknown> }
 
-const FILTERS: Array<{ key: Filter; label: string }> = [
+const FILTERS: Array<{ key: Filter; label: string; tone?: 'pending' | 'running' | 'done' | 'error' }> = [
   { key: 'all', get label() { return ut('k_778fc8f99453') } },
-  { key: 'active', get label() { return ut('k_6f1972e48ec8') } },
-  { key: 'image_review', get label() { return ut('k_cb3afe9a7782') } },
-  { key: 'needs_review', get label() { return ut('k_76923ce76370') } },
-  { key: 'completed', get label() { return ut('k_33246f6a5e5b') } },
+  { key: 'image_review', get label() { return ut('k_cb3afe9a7782') }, tone: 'pending' },
+  { key: 'needs_review', get label() { return ut('k_76923ce76370') }, tone: 'pending' },
+  { key: 'active', get label() { return ut('k_6f1972e48ec8') }, tone: 'running' },
+  { key: 'completed', get label() { return ut('k_33246f6a5e5b') }, tone: 'done' },
+  { key: 'failed', get label() { return ut('k_38b562e33268') }, tone: 'error' },
+]
+/** 做好的再细分，放下拉里 */
+const DONE_FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'not_subtitled', get label() { return ut('k_46fd63ed6ea4') } },
   { key: 'not_exported', get label() { return ut('k_3875de324c45') } },
-  { key: 'failed', get label() { return ut('k_38b562e33268') } },
 ]
-const PAGE_SIZE = 20
+const PAGE_SIZES = [20, 40, 80]
 const MAX_IMAGES = 50
 const MAX_DETAILS = 4
 const RULES = [
@@ -49,7 +65,12 @@ const RULES = [
 const api = window.api.museCreative
 const route = useRoute()
 const router = useRouter()
-const activeTab = ref<'reference' | 'library'>('reference')
+/** 表单一直挂着（v-show），来回切换不丢没提交的内容 */
+const activeTab = ref<'reference' | 'library'>('library')
+function showTab(tab: 'reference' | 'library') {
+  activeTab.value = tab
+  document.querySelector('.ds-workspace, .web-workspace')?.scrollTo({ top: 0 })
+}
 const accounts = ref<MuseAccount[]>([])
 const encryptionAvailable = ref(true)
 const remote = ref(false)
@@ -70,6 +91,11 @@ const subtitleBusy = ref(false)
 const filter = ref<Filter>('all')
 const view = ref<'grid' | 'list'>('grid')
 const page = ref(1)
+const keyword = ref('')
+const grid = ref<HTMLElement | null>(null)
+const setGrid = (el: unknown) => { grid.value = (el as { $el?: HTMLElement } | null)?.$el ?? null }
+const pageBase = ref(PAGE_SIZES[0]!)
+const { pageSize, sizes: pageSizes } = useFullRowPaging({ grid, page, base: pageBase, choices: PAGE_SIZES, active: () => view.value === 'grid' })
 const styleReference = ref<StyleReference | null>(null)
 const styleProductIds = ref<string[]>([])
 const materialsOpen = ref(false)
@@ -85,10 +111,18 @@ const inFilter = (job: MuseJob, key: Filter) =>
   || (key === 'failed' && job.status === 'cancelled')
   || (key === 'not_subtitled' && job.status === 'completed' && !job.subtitleVideoPath)
   || (key === 'not_exported' && job.status === 'completed' && !job.exportedAt)
-const count = (key: Filter) => queue.value.jobs.filter((job) => inFilter(job, key)).length
-const filtered = computed(() => queue.value.jobs.filter((job) => inFilter(job, filter.value)))
-const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
-const paged = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+const jobTitle = (job: MuseJob) => job.productName || job.prompt
+/** 按商品名或款号找 */
+const found = computed(() => {
+  const word = keyword.value.trim().toLowerCase()
+  return word ? queue.value.jobs.filter((job) => jobTitle(job).toLowerCase().includes(word)) : queue.value.jobs
+})
+const count = (key: Filter) => found.value.filter((job) => inFilter(job, key)).length
+const statusItems = computed(() => FILTERS.map((item) => ({ key: item.key, label: item.label, tone: item.tone, count: count(item.key), testid: `muse-filter-${item.key}` })))
+const doneFilter = computed(() => (DONE_FILTERS.some((item) => item.key === filter.value) ? filter.value : 'all'))
+const filtered = computed(() => found.value.filter((job) => inFilter(job, filter.value)))
+const pages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize.value)))
+const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const runningCount = computed(() => queue.value.jobs.filter((job) => job.status === 'running' || job.status === 'swapping').length)
 const waitingSwap = (job: MuseJob) => job.status === 'swapping' && !job.image?.submitting && !job.image?.waiting
 const queuedToSend = computed(() => queue.value.jobs.filter((job) => (job.status === 'queued' && !job.collect) || waitingSwap(job)).length)
@@ -118,12 +152,10 @@ const waitingReason = computed(() => {
 })
 
 watch(pages, (total) => { if (page.value > total) page.value = total })
-watch(filter, () => { page.value = 1; selectedIds.value = [] })
+watch([filter, keyword], () => { page.value = 1; selectedIds.value = [] })
 
 const previewSrc = (path?: string, width?: number) => (path ? `vg://file?path=${encodeURIComponent(path)}${width ? `&w=${width}` : ''}` : '')
-const fileName = (path: string) => path.split(/[\\/]/).pop() || path
 const accountName = (id: string) => accounts.value.find((item) => item.id === id)?.name || ''
-const jobTitle = (job: MuseJob) => job.productName || job.prompt
 const time = (value: number) => new Date(value).toLocaleString()
 const seconds = (from?: number, to?: number) => (from && to ? m('{0} 秒', Math.round((to - from) / 1000)) : '')
 const timing = (job: MuseJob) => [
@@ -209,6 +241,13 @@ function addImages(paths: string[]) {
   form.imagePaths = Array.from(new Set([...form.imagePaths, ...paths])).slice(0, MAX_IMAGES)
 }
 
+async function dropImages(event: DragEvent) {
+  error.value = ''
+  const { paths, rejected } = await droppedPaths(event, ['jpg', 'jpeg', 'png', 'webp'])
+  addImages(paths)
+  if (rejected) error.value = ut('k_drop_only_image')
+}
+
 async function pickImages() {
   addImages(await window.api.pickFiles({ title: m('选择参考图'), filters: [{ name: m('图片'), extensions: ['jpg', 'jpeg', 'png', 'webp'] }], multiple: true }) || [])
 }
@@ -291,8 +330,9 @@ const redoImage = (region: { x: number; y: number; width: number; height: number
 })
 
 function showLibrary(key: Filter) {
+  keyword.value = ''
   filter.value = key
-  activeTab.value = 'library'
+  showTab('library')
 }
 
 function askCreate() {
@@ -396,6 +436,31 @@ const broken = ref(new Set<string>())
 const markBroken = (path: string) => { broken.value = new Set(broken.value).add(path) }
 const cover = (job: MuseJob) => [job.subtitleCoverPath, job.posterPath, job.preparedImagePath, job.imagePath, products.value.find((item) => item.id === job.productId)?.coverImagePath].find((path) => path && !broken.value.has(path)) || ''
 
+const TONES: Record<string, 'info' | 'warning' | 'success' | 'danger'> = { 'ts-state--run': 'info', 'ts-state--warn': 'warning', 'ts-state--ok': 'success', 'ts-state--err': 'danger' }
+/** 一条任务的完整说明：卡片上停在名字才看到，列表里写在名字下面 */
+const jobSub = (job: MuseJob) => [
+  accountName(job.accountId),
+  job.result ? `${job.result.width}×${job.result.height} · ${job.result.durationSec.toFixed(1)} ${m('秒')}` : `${job.durationSec} ${m('秒')} · ${job.aspect}`,
+  job.zoomPercent ? `${m('首尾帧')}${job.preparedLastFramePath ? '' : ` ${job.zoomPercent}%`}` : '',
+  job.detailImagePaths?.length ? m('细节图 {0} 张', job.detailImagePaths.length) : '',
+  job.clone ? (job.clone.status === 'done' ? m('已换入复刻') : job.clone.status === 'skipped' ? m('复刻未自动替换') : m('来自复刻')) : '',
+  timing(job) ? `${m('发出后：')}${timing(job)}` : '',
+].filter(Boolean).join(' · ')
+const jobNote = (job: MuseJob) => {
+  if (job.status !== 'completed') return new Date(job.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return isPublished(job) ? m('已发布') : job.exportedAt ? m('已导出') : job.subtitleVideoPath ? m('字幕版') : `${job.durationSec} ${m('秒')}`
+}
+/** 当下最该点的那一个 */
+function jobAction(job: MuseJob): { label: string; testid?: string; run: () => unknown } | undefined {
+  if (job.status === 'image_review') {
+    return job.image?.awaitingPick
+      ? { label: m('挑图'), testid: 'muse-open-still-pick', run: () => { stillPickId.value = job.id } }
+      : { label: job.preparedImagePath ? m('确认换图') : m('处理换图'), testid: 'muse-open-review', run: () => { reviewId.value = job.id } }
+  }
+  if (job.status === 'needs_review') return job.threadPath ? { label: m('找回'), run: () => act(() => api.collectJob(job.id)) } : { label: m('没有结果'), run: () => askDismiss(job) }
+  if (job.status === 'failed' || job.status === 'cancelled') return { label: m('重试'), run: () => askRetry(job) }
+  return undefined
+}
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   void refresh().then(showLinkedJob)
@@ -406,279 +471,218 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <div class="tiktok-page plugin-workspace-standard ts-page" data-testid="muse-page">
-    <section class="vg-scope ts-top">
-      <header class="ts-head">
-        <div class="ts-head__icon"><Sparkles :size="22" /></div>
-        <div class="ts-head__text">
-          <h1>{{ m('Muse创意室') }}</h1>
-          <p>{{ m('用参考图批量生成短视频，每个 Muse 账号走自己的美国代理。') }}</p>
-        </div>
-        <div class="ts-head__actions">
-          <button class="ts-util" type="button" data-testid="muse-open-accounts" @click="accountsOpen = true"><KeyRound :size="14" />{{ m('账号管理') }}<em>{{ accounts.length }}</em></button>
-          <button class="ts-util" type="button" data-testid="muse-settings" @click="openSettings"><ShieldCheck :size="14" />{{ m('换图设置') }}<em>{{ queue.settings.imageRetryLimit }}</em></button>
-          <button v-if="queue.paused" class="ts-util" type="button" data-testid="muse-resume" @click="askResume"><Play :size="14" />{{ m('继续队列') }}<em>{{ queuedToSend }}</em></button>
-          <button v-else class="ts-util" type="button" :title="m('不再发送新的，已在运行的会跑完')" data-testid="muse-pause" @click="act(() => api.setQueuePaused(true))"><Pause :size="14" />{{ m('暂停队列') }}<em>{{ queuedToSend }}</em></button>
-          <button class="ts-util ts-util--icon" type="button" :title="m('刷新')" :aria-label="m('刷新')" :disabled="loading" @click="refresh"><RefreshCcw :size="14" :class="{ 'vg-spin': loading }" /></button>
-        </div>
-      </header>
-      <nav class="ts-tabs" :aria-label="m('Muse创意室')">
-        <button class="ts-tab" :class="{ 'is-active': activeTab === 'reference' }" type="button" @click="activeTab = 'reference'"><ImagePlus :size="15" />{{ m('从参考图创建') }}</button>
-        <button class="ts-tab" :class="{ 'is-active': activeTab === 'library' }" type="button" data-testid="muse-tab-library" @click="activeTab = 'library'"><FolderOpen :size="15" />{{ m('任务与成片') }}<em>{{ count('completed') }}</em></button>
-      </nav>
-    </section>
+  <div class="vg-scope vg-page mu" data-testid="muse-page">
+    <KmPageHead v-if="activeTab === 'library'" :title="m('Muse创意室')" :desc="ut('k_lay_video_mu_desc')" :icon="Sparkles">
+      <button class="vg-btn km-icon-btn" type="button" :title="m('刷新')" :aria-label="m('刷新')" :disabled="loading" @click="refresh"><RefreshCcw :size="16" :class="{ 'vg-spin': loading }" /></button>
+      <button class="vg-btn" type="button" data-testid="muse-open-accounts" @click="accountsOpen = true"><KeyRound :size="16" />{{ m('账号管理') }} {{ accounts.length }}</button>
+      <button class="vg-btn" type="button" data-testid="muse-settings" @click="openSettings"><ShieldCheck :size="16" />{{ m('换图设置') }}</button>
+      <span class="mu-queue">
+        <button v-if="queue.paused" class="vg-btn" type="button" data-testid="muse-resume" @click="askResume"><Play :size="16" />{{ m('继续队列') }} {{ queuedToSend }}</button>
+        <button v-else class="vg-btn" type="button" :title="m('不再发送新的，已在运行的会跑完')" data-testid="muse-pause" @click="act(() => api.setQueuePaused(true))"><Pause :size="16" />{{ m('暂停队列') }} {{ queuedToSend }}</button>
+        <KmMenu v-if="queuedToSend" testid="muse-queue-more"><button type="button" role="menuitem" @click="act(() => api.cancelQueuedJobs())">{{ m('取消排队') }} {{ queuedToSend }}</button></KmMenu>
+      </span>
+      <button class="vg-btn vg-btn--primary" type="button" data-testid="muse-new" @click="showTab('reference')"><Plus :size="16" />{{ ut('k_lay_video_new') }}</button>
+    </KmPageHead>
+    <KmPageHead v-else back :title="ut('k_lay_video_mu_new')" :desc="ut('k_lay_video_mu_new_desc')" :icon="Sparkles" @back="showTab('library')" />
 
-    <div v-if="error || notice || waitingReason" class="vg-scope mu-notices">
-      <p v-if="error" class="vg-notice vg-notice--danger" role="alert">{{ m(error) }}</p>
-      <p v-if="notice" class="vg-notice vg-notice--accent" data-testid="muse-notice">{{ notice }}</p>
-      <p v-if="waitingReason" class="vg-notice vg-notice--warning" data-testid="muse-waiting">{{ waitingReason }}</p>
-    </div>
+    <p v-if="error" class="vg-notice vg-notice--danger" role="alert">{{ m(error) }}</p>
+    <p v-if="notice" class="vg-notice vg-notice--accent" data-testid="muse-notice">{{ notice }}</p>
+    <p v-if="waitingReason" class="vg-notice vg-notice--warning" data-testid="muse-waiting">{{ waitingReason }}</p>
 
-    <section v-if="activeTab === 'reference'" class="vg-scope ts-create">
-      <div class="ts-main">
-        <StyleReferenceCard v-model="styleReference" :uses-last-frame="form.mode === 'first_last'" />
+    <!-- ============ 新建 ============ -->
+    <section v-show="activeTab === 'reference'" class="mu-create">
+      <div class="km-form">
+        <div class="mu-col">
+          <StepCard :no="1" :title="ut('k_5149ae9c3017')" :note="styleReference ? '' : form.imagePaths.length ? ut('k_lay_video_picked', [form.imagePaths.length]) : `${m('支持 JPG、PNG、WEBP，可多选，最多')} ${MAX_IMAGES} ${m('张，每张生成 1 条视频')}`">
+            <template v-if="!styleReference && form.imagePaths.length" #actions><button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="form.imagePaths = []">{{ m('清空') }}</button></template>
+            <RefImagePicker
+              v-if="!styleReference"
+              :paths="form.imagePaths"
+              :remove-text="m('移除')"
+              pick-testid="muse-pick"
+              scene-testid="muse-open-materials"
+              @pick="pickImages"
+              @library="pickFromLibrary"
+              @scene="materialsOpen = true"
+              @remove="(path) => form.imagePaths = form.imagePaths.filter((item) => item !== path)"
+              @dropped="dropImages"
+            />
+            <div :class="{ 'mu-line': !styleReference }"><StyleReferenceCard v-model="styleReference" bare :uses-last-frame="form.mode === 'first_last'" /></div>
+          </StepCard>
 
-        <article v-if="!styleReference" class="ts-card ts-block">
-          <header class="ts-block__head">
-            <div class="ts-block__title">
-              <h2>{{ m('参考图片') }}<em v-if="form.imagePaths.length">{{ form.imagePaths.length }}</em></h2>
-              <p>{{ m('支持 JPG、PNG、WEBP，可多选，最多') }} {{ MAX_IMAGES }} {{ m('张，每张生成 1 条视频') }}</p>
-            </div>
-            <div class="ts-block__tools">
-              <button class="vg-btn vg-btn--sm" type="button" data-testid="muse-pick" @click="pickImages"><ImagePlus :size="14" />{{ m('上传参考图') }}</button>
-              <button class="vg-btn vg-btn--sm" type="button" @click="pickFromLibrary"><FolderOpen :size="14" />{{ m('从素材库选图') }}</button>
-              <button class="vg-btn vg-btn--sm" type="button" data-testid="muse-open-materials" @click="materialsOpen = true"><LayoutGrid :size="14" />{{ m('从换景图选图') }}</button>
-            </div>
-          </header>
-          <div v-if="form.imagePaths.length" class="ts-refs">
-            <figure v-for="path in form.imagePaths" :key="path" class="ts-ref" :title="path">
-              <img :src="previewSrc(path, 240)" :alt="m('参考图')" loading="lazy" />
-              <figcaption>{{ fileName(path) }}</figcaption>
-              <button type="button" class="ts-ref__remove" :title="m('移除')" :aria-label="m('移除')" @click="form.imagePaths = form.imagePaths.filter((item) => item !== path)"><X :size="12" /></button>
-            </figure>
-            <button type="button" class="ts-ref ts-ref--add" @click="pickImages"><span><Plus :size="20" /></span><small>{{ m('上传参考图') }}</small></button>
-          </div>
-          <button v-else class="ts-dropzone" type="button" @click="pickImages">
-            <span class="ts-dropzone__icon"><ImagePlus :size="22" /></span>
-            <span class="ts-dropzone__copy"><strong>{{ m('上传参考图') }}</strong><small>{{ m('支持 JPG、PNG、WEBP，可多选 · 也可以从素材库选择') }}</small></span>
-          </button>
-          <footer v-if="form.imagePaths.length" class="ts-block__foot">
-            <span>{{ form.imagePaths.length }} {{ m('张参考图') }}</span>
-            <button type="button" class="ts-link" @click="form.imagePaths = []"><Trash2 :size="12" />{{ m('清空') }}</button>
-          </footer>
-        </article>
-
-        <article class="ts-card ts-block">
-          <header class="ts-block__head"><div class="ts-block__title"><h2>{{ m('生成设置') }}</h2><p>{{ m('批量创建 Muse 图生视频任务') }}</p></div></header>
-          <div class="ts-form">
-            <div class="ts-form__row">
-              <span class="ts-form__label">{{ m('生成模式') }}</span>
-              <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="m('生成模式')"><button type="button" :class="{ 'is-on': form.mode === 'reference' }" @click="form.mode = 'reference'">{{ m('参考图生视频') }}</button><button type="button" :class="{ 'is-on': form.mode === 'first_last' }" data-testid="muse-first-last" @click="form.mode = 'first_last'">{{ m('首尾帧') }}</button></div>
-                <div v-if="form.mode === 'first_last' && !styleReference" class="ts-seg" role="group" :aria-label="m('推近比例')"><button v-for="n in [10, 20, 30, 40, 50]" :key="n" type="button" :class="{ 'is-on': form.zoomPercent === n }" @click="form.zoomPercent = n">{{ n }}%</button></div>
-                <small v-if="form.mode === 'first_last' && styleReference" class="ts-form__hint">{{ m('参考视频的首帧和尾帧都会换上商品，每条换图 2 次；尾帧失败时用首帧放大') }}</small>
-                <small v-else-if="form.mode === 'first_last'" class="ts-form__hint">{{ m('自动把首帧放大作为尾帧，一起发给 Muse；Muse 不一定严格遵守') }}</small>
+          <StepCard :no="2" :title="m('商品')">
+            <template v-if="!styleReference" #actions>
+              <div class="vg-seg vg-seg--sm" role="group" :aria-label="m('商品换图')" :title="m('参考图里已经是你的商品就不用换图；换图会调用图片模型并产生费用')">
+                <button type="button" class="vg-seg__btn" :class="{ 'is-active': !form.swapProduct }" :aria-pressed="!form.swapProduct" @click="form.swapProduct = false">{{ m('不换图') }}</button>
+                <button type="button" class="vg-seg__btn" :class="{ 'is-active': form.swapProduct }" :aria-pressed="form.swapProduct" data-testid="muse-swap" @click="form.swapProduct = true">{{ m('换成所选商品') }}</button>
               </div>
-            </div>
-            <div v-if="!styleReference" class="ts-form__row">
-              <span class="ts-form__label">{{ m('视频时长') }}</span>
-              <div class="ts-form__control"><div class="ts-seg" role="group" :aria-label="m('视频时长')"><button v-for="n in [5, 6, 8, 10]" :key="n" type="button" :class="{ 'is-on': form.durationSec === n }" @click="form.durationSec = n">{{ n }} {{ m('秒') }}</button></div></div>
-            </div>
-            <div v-if="!styleReference" class="ts-form__row">
-              <span class="ts-form__label">{{ m('画面比例') }}</span>
-              <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="m('画面比例')"><button v-for="a in ['9:16', '16:9', '1:1']" :key="a" type="button" :class="{ 'is-on': form.aspect === a }" @click="form.aspect = a">{{ a }}</button></div>
-                <small class="ts-form__hint">{{ m('时长和比例写在提示词里，以 Muse 实际输出为准') }}</small>
-              </div>
-            </div>
-            <div class="ts-form__row">
-              <span class="ts-form__label">{{ m('商品') }}</span>
-              <div class="ts-form__control">
-                <button class="ts-product" type="button" @click="openProducts">
-                  <span class="ts-product__thumb"><img v-if="selectedProduct?.coverImagePath" :src="previewSrc(selectedProduct.coverImagePath, 80)" alt="" /><Package v-else :size="16" /></span>
-                  <span v-if="styleReference" class="ts-product__name" :class="{ 'is-empty': !styleProductIds.length }">{{ styleProductIds.length ? m('已选 {0} 个商品', styleProductIds.length) : m('选择商品（可多选）') }}</span>
-                  <span v-else class="ts-product__name" :class="{ 'is-empty': !selectedProduct }">{{ selectedProduct?.name || (form.swapProduct ? m('选择要换上的商品') : m('选择商品（可选）')) }}</span>
-                  <ChevronDown :size="15" />
-                </button>
-                <small v-if="styleReference" class="ts-form__hint">{{ m('每个商品生成 1 条同款视频，参考画面里的商品会换成它') }}</small>
-                <small v-else class="ts-form__hint">{{ form.swapProduct ? m('参考图里的商品会换成它') : form.useProductImages ? m('用于归类成片和提供细节图') : m('只用于归类成片') }} <button v-if="form.productId" type="button" class="ts-link" @click="form.productId = ''">{{ m('清除') }}</button></small>
-              </div>
-            </div>
-            <div v-if="!styleReference" class="ts-form__row">
-              <span class="ts-form__label">{{ m('商品换图') }}</span>
-              <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="m('商品换图')"><button type="button" :class="{ 'is-on': !form.swapProduct }" @click="form.swapProduct = false">{{ m('不换图') }}</button><button type="button" :class="{ 'is-on': form.swapProduct }" data-testid="muse-swap" @click="form.swapProduct = true">{{ m('换成所选商品') }}</button></div>
-                <small class="ts-form__hint">{{ m('参考图里已经是你的商品就不用换图；换图会调用图片模型并产生费用') }}</small>
-              </div>
-            </div>
-            <div class="ts-form__row" data-testid="muse-details">
-              <span class="ts-form__label">{{ m('商品细节图') }}</span>
-              <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="m('商品细节图')"><button type="button" :class="{ 'is-on': !form.useProductImages }" :aria-pressed="!form.useProductImages" @click="form.useProductImages = false">{{ m('不用「我的款式」里的图片') }}</button><button type="button" :class="{ 'is-on': form.useProductImages }" :aria-pressed="form.useProductImages" data-testid="muse-use-product-images" @click="form.useProductImages = true">{{ m('用「我的款式」里的图片') }}</button></div>
-                <div v-if="!styleReference" class="ts-refs mu-details">
-                  <figure v-for="path in form.detailImagePaths" :key="path" class="ts-ref" :title="path">
-                    <img :src="previewSrc(path, 160)" :alt="m('商品细节图')" loading="lazy" />
-                    <button type="button" class="ts-ref__remove" :title="m('移除')" :aria-label="m('移除')" @click="form.detailImagePaths = form.detailImagePaths.filter((item) => item !== path)"><X :size="12" /></button>
-                  </figure>
-                  <button v-if="form.detailImagePaths.length < MAX_DETAILS" type="button" class="ts-ref ts-ref--add" data-testid="muse-pick-details" @click="pickDetails"><span><Plus :size="18" /></span><small>{{ m('上传细节图') }}</small></button>
-                </div>
-                <small v-if="form.useProductImages && !styleReference && !form.productId" class="ts-form__hint">{{ m('请先在上面选择商品') }}</small>
-                <small v-else class="ts-form__hint">{{ styleReference ? m('可选。每个商品的视频各带自己的商品图片，最多 4 张') : m('可选。仍是每张参考图生成 1 条；这批每条都会带上这些图（最多 4 张），请只放同一个商品') }}</small>
-              </div>
-            </div>
-            <div v-if="swaps" class="ts-form__row">
-              <span class="ts-form__label">{{ m('换图确认') }}</span>
-              <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="m('换图确认')"><button type="button" :class="{ 'is-on': form.reviewImage }" @click="form.reviewImage = true">{{ m('我确认后再生成') }}</button><button type="button" :class="{ 'is-on': !form.reviewImage }" @click="form.reviewImage = false">{{ m('直接生成') }}</button></div>
-                <small class="ts-form__hint">{{ m('建议先确认，避免商品不准时浪费 Muse 额度') }}</small>
-              </div>
-            </div>
-            <div class="ts-form__row">
-              <span class="ts-form__label">{{ m('账号') }}</span>
-              <div class="ts-form__control">
-                <select v-model="form.accountId" class="vg-input vg-select mu-select" :aria-label="m('账号')">
-                  <option value="">{{ m('自动分配') }}</option>
-                  <option v-for="item in accounts" :key="item.id" :value="item.id">{{ item.name }}</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <div class="ts-actionbar">
-          <div class="ts-actionbar__summary">
-            <template v-if="styleReference">
-              <span class="is-ok"><Check :size="13" />{{ m('同款参考视频') }}</span>
-              <span :class="{ 'is-ok': styleProductIds.length }"><Check v-if="styleProductIds.length" :size="13" /><i v-else />{{ m('商品') }} {{ styleProductIds.length }}</span>
             </template>
-            <template v-else>
-              <span :class="{ 'is-ok': form.imagePaths.length }"><Check v-if="form.imagePaths.length" :size="13" /><i v-else />{{ m('参考图片') }} {{ form.imagePaths.length }}</span>
-              <span v-if="form.swapProduct || form.useProductImages" :class="{ 'is-ok': form.productId }"><Check v-if="form.productId" :size="13" /><i v-else />{{ m('商品') }}</span>
-              <span :class="{ 'is-ok': form.prompt.trim() }"><Check v-if="form.prompt.trim()" :size="13" /><i v-else />{{ m('提示词') }}</span>
-            </template>
-            <span :class="{ 'is-ok': withQuota.length }"><Check v-if="withQuota.length" :size="13" /><i v-else />{{ m('可用账号') }} {{ withQuota.length }}</span>
-            <small><ShieldCheck :size="13" />{{ m('每条只发送一次，加入前会再确认') }}</small>
-          </div>
-          <button class="vg-btn vg-btn--primary vg-btn--lg ts-create-btn" type="button" :disabled="!canCreate" data-testid="muse-start" @click="askCreate">
-            <LoaderCircle v-if="working" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ m('创建任务 (') }}{{ createCount }})
-          </button>
+            <ProductLine
+              v-if="styleReference"
+              :title="styleProductIds.length ? m('已选 {0} 个商品', styleProductIds.length) : m('选择商品（可多选）')"
+              :sub="m('每个商品生成 1 条同款视频，参考画面里的商品会换成它')"
+              :button="styleProductIds.length ? ut('k_lay_video_change_product') : ut('k_photo_pick_product')"
+              @pick="openProducts"
+            />
+            <ProductLine
+              v-else
+              :title="selectedProduct?.name || (form.swapProduct ? m('选择要换上的商品') : m('选择商品（可选）'))"
+              :sub="form.swapProduct ? m('参考图里的商品会换成它') : form.useProductImages ? m('用于归类成片和提供细节图') : m('只用于归类成片')"
+              :image="previewSrc(selectedProduct?.coverImagePath, 120)"
+              :button="selectedProduct ? ut('k_lay_video_change_product') : ut('k_photo_pick_product')"
+              testid="muse-product"
+              @pick="openProducts"
+            >
+              <button v-if="form.productId" type="button" class="vg-btn vg-btn--ghost" @click="form.productId = ''">{{ m('清除') }}</button>
+            </ProductLine>
+            <div class="mu-line" data-testid="muse-details">
+              <div class="mu-detail">
+                <Images :size="16" />
+                <span class="mu-detail__text">{{ m('商品细节图') }}<small v-if="form.useProductImages && !styleReference && !form.productId" class="is-lack">{{ m('请先在上面选择商品') }}</small><small v-else>{{ ut('k_lay_video_detail_tip', [MAX_DETAILS]) }}</small></span>
+                <button type="button" class="vg-btn vg-btn--sm" :class="{ 'is-active': form.useProductImages }" :aria-pressed="form.useProductImages" data-testid="muse-use-product-images" @click="form.useProductImages = !form.useProductImages"><Check v-if="form.useProductImages" :size="14" />{{ ut('k_lay_video_use_mine') }}</button>
+                <button v-if="!styleReference && form.detailImagePaths.length < MAX_DETAILS" type="button" class="vg-btn vg-btn--sm" data-testid="muse-pick-details" @click="pickDetails">{{ m('上传细节图') }}</button>
+              </div>
+              <div v-if="!styleReference && form.detailImagePaths.length" class="mu-thumbs">
+                <figure v-for="path in form.detailImagePaths" :key="path" :title="path">
+                  <img :src="previewSrc(path, 160)" :alt="m('商品细节图')" loading="lazy" />
+                  <button type="button" :title="m('移除')" :aria-label="m('移除')" @click="form.detailImagePaths = form.detailImagePaths.filter((item) => item !== path)"><X :size="12" /></button>
+                </figure>
+              </div>
+            </div>
+          </StepCard>
+
+          <StepCard :no="3" :title="ut('k_7debf9cb0372')">
+            <div class="mu-set">
+              <label class="vg-field"><span class="vg-field__label">{{ m('生成模式') }}</span>
+                <select v-model="form.mode" class="vg-select" data-testid="muse-first-last"><option value="reference">{{ m('参考图生视频') }}</option><option value="first_last">{{ m('首尾帧') }}</option></select>
+              </label>
+              <label v-if="form.mode === 'first_last' && !styleReference" class="vg-field"><span class="vg-field__label">{{ m('推近比例') }}</span>
+                <select v-model="form.zoomPercent" class="vg-select"><option v-for="n in [10, 20, 30, 40, 50]" :key="n" :value="n">{{ n }}%</option></select>
+              </label>
+              <label v-if="!styleReference" class="vg-field"><span class="vg-field__label">{{ m('视频时长') }}</span>
+                <select v-model="form.durationSec" class="vg-select"><option v-for="n in [5, 6, 8, 10]" :key="n" :value="n">{{ n }} {{ m('秒') }}</option></select>
+              </label>
+              <label v-if="!styleReference" class="vg-field"><span class="vg-field__label">{{ m('画面比例') }}</span>
+                <select v-model="form.aspect" class="vg-select"><option v-for="a in ['9:16', '16:9', '1:1']" :key="a" :value="a">{{ a }}</option></select>
+              </label>
+              <label v-if="swaps" class="vg-field"><span class="vg-field__label">{{ m('换图确认') }}</span>
+                <select v-model="form.reviewImage" class="vg-select" data-testid="muse-review-mode"><option :value="true">{{ m('我确认后再生成') }}</option><option :value="false">{{ m('直接生成') }}</option></select>
+              </label>
+            </div>
+            <div class="mu-hints">
+              <span v-if="form.mode === 'first_last'">{{ styleReference ? m('参考视频的首帧和尾帧都会换上商品，每条换图 2 次；尾帧失败时用首帧放大') : m('自动把首帧放大作为尾帧，一起发给 Muse；Muse 不一定严格遵守') }}</span>
+              <span v-if="!styleReference">{{ m('时长和比例写在提示词里，以 Muse 实际输出为准') }}</span>
+              <span v-if="swaps && !form.reviewImage">{{ m('建议先确认，避免商品不准时浪费 Muse 额度') }}</span>
+            </div>
+          </StepCard>
         </div>
+
+        <aside class="mu-col">
+          <section class="vg-card mu-acc">
+            <header><KeyRound :size="18" /><span class="vg-list__main"><b>{{ m('账号') }}</b><small>{{ ut('k_lay_video_acc_ready', [withQuota.length, accounts.length]) }}</small></span><button class="vg-btn vg-btn--sm" type="button" @click="accountsOpen = true">{{ m('账号管理') }}</button></header>
+            <label><span>{{ ut('k_lay_video_acc_which') }}</span>
+              <select v-model="form.accountId" class="vg-select" :aria-label="m('账号')"><option value="">{{ m('自动分配') }}</option><option v-for="item in accounts" :key="item.id" :value="item.id">{{ item.name }}</option></select>
+            </label>
+            <div class="mu-acc__row"><span>{{ m('同时运行') }}</span>
+              <div class="vg-seg vg-seg--sm" role="group" :aria-label="m('同时运行')"><button v-for="n in [1, 2]" :key="n" type="button" class="vg-seg__btn" :class="{ 'is-active': queue.concurrency === n }" :aria-pressed="queue.concurrency === n" @click="act(() => api.setQueueConcurrency(n))">{{ n }} {{ m('条') }}</button></div>
+            </div>
+          </section>
+          <MusePromptCard v-model="form.prompt" :style-active="Boolean(styleReference)" />
+          <KmFold :title="m('执行规则')" :desc="m('每条只发送一次，加入前会再确认')" :icon="Info">
+            <ul class="mu-rules"><li v-for="rule in RULES" :key="rule">{{ m(rule) }}</li></ul>
+          </KmFold>
+        </aside>
       </div>
 
-      <aside class="ts-side">
-        <section class="ts-card ts-block ts-block--compact">
-          <header class="ts-block__head">
-            <div class="ts-block__title"><h2>{{ m('账号调度') }}</h2><p>{{ m('按可用账号自动分配') }}</p></div>
-            <button class="vg-btn vg-btn--sm" type="button" @click="accountsOpen = true"><KeyRound :size="13" />{{ m('账号管理') }}</button>
-          </header>
-          <div class="ts-stats">
-            <div><strong>{{ ready.length }}<small>/{{ accounts.length }}</small></strong><span>{{ m('可用账号') }}</span></div>
-            <button type="button" @click="showLibrary('active')"><strong :class="{ 'is-live': runningCount > 0 }">{{ runningCount }}</strong><span>{{ m('处理中') }}</span></button>
-            <button type="button" @click="showLibrary('needs_review')"><strong>{{ count('needs_review') }}</strong><span>{{ m('待人工确认') }}</span></button>
-          </div>
-          <div class="mu-concurrency">
-            <span>{{ m('同时运行') }}</span>
-            <div class="ts-seg" role="group" :aria-label="m('同时运行')"><button v-for="n in [1, 2]" :key="n" type="button" :class="{ 'is-on': queue.concurrency === n }" @click="act(() => api.setQueueConcurrency(n))">{{ n }} {{ m('条') }}</button></div>
-          </div>
-          <details class="ts-rules">
-            <summary>{{ m('执行规则') }}<ChevronDown :size="14" /></summary>
-            <ul><li v-for="rule in RULES" :key="rule"><Check :size="13" />{{ m(rule) }}</li></ul>
-          </details>
-        </section>
-
-        <MusePromptCard v-model="form.prompt" :style-active="Boolean(styleReference)" />
-      </aside>
+      <footer class="km-actionbar">
+        <span v-if="styleReference" :class="styleProductIds.length ? 'km-ok' : 'km-lack'"><component :is="styleProductIds.length ? CheckCircle2 : CircleAlert" />{{ styleProductIds.length ? m('已选 {0} 个商品', styleProductIds.length) : ut('k_lay_video_product_lack') }}</span>
+        <template v-else>
+          <span :class="form.imagePaths.length ? 'km-ok' : 'km-lack'"><component :is="form.imagePaths.length ? CheckCircle2 : CircleAlert" />{{ form.imagePaths.length ? ut('k_lay_video_ref_ok', [form.imagePaths.length]) : ut('k_lay_video_ref_lack') }}</span>
+          <span v-if="form.swapProduct || form.useProductImages" class="mu-bar__product" :class="form.productId ? 'km-ok' : 'km-lack'"><component :is="form.productId ? CheckCircle2 : CircleAlert" /><span class="vg-ellipsis">{{ selectedProduct?.name || ut('k_lay_video_product_lack') }}</span></span>
+          <span v-if="!form.prompt.trim()" class="km-lack"><CircleAlert />{{ m('提示词') }}</span>
+        </template>
+        <span :class="withQuota.length ? 'km-ok' : 'km-lack'"><component :is="withQuota.length ? CheckCircle2 : CircleAlert" />{{ m('可用账号') }} {{ withQuota.length }}</span>
+        <div class="km-actionbar__right">
+          <span v-if="createCount" class="vg-num">{{ ut('k_lay_video_will', [createCount]) }}</span>
+          <button class="vg-btn vg-btn--primary" type="button" :disabled="!canCreate" data-testid="muse-start" @click="askCreate"><LoaderCircle v-if="working" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ ut('k_lay_video_create', [createCount]) }}</button>
+        </div>
+      </footer>
     </section>
 
-    <section v-else class="vg-scope ts-library" data-testid="muse-library">
-      <div class="ts-card ts-card--flush">
-        <header class="ts-toolbar">
-          <label class="ts-check ts-toolbar__all"><input type="checkbox" :checked="allSelected" :disabled="!filtered.length" :aria-label="m('全选')" :title="m('全选')" data-testid="muse-select-all" @change="toggleAll" /></label>
-          <nav class="ts-filters" :aria-label="m('任务筛选')">
-            <button v-for="item in FILTERS" :key="item.key" type="button" class="ts-filter" :class="{ 'is-active': filter === item.key }" :aria-pressed="filter === item.key" @click="filter = item.key">{{ m(item.label) }}<em>{{ count(item.key) }}</em></button>
-          </nav>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="!queuedToSend" @click="act(() => api.cancelQueuedJobs())">{{ m('取消排队') }} {{ queuedToSend }}</button>
-          <div class="ts-viewtoggle" role="group">
-            <button type="button" :class="{ 'is-on': view === 'grid' }" :aria-label="m('网格')" :aria-pressed="view === 'grid'" @click="view = 'grid'"><Grid2x2 :size="14" /></button>
-            <button type="button" :class="{ 'is-on': view === 'list' }" :aria-label="m('列表')" :aria-pressed="view === 'list'" @click="view = 'list'"><List :size="14" /></button>
-          </div>
-        </header>
+    <!-- ============ 任务与成片 ============ -->
+    <section v-if="activeTab === 'library'" class="mu-library" data-testid="muse-library">
+      <KmStatusFilter :model-value="filter" :items="statusItems" @update:model-value="filter = $event as Filter">
+        <label class="vg-search"><Search :size="15" /><input v-model="keyword" class="vg-input" type="search" data-testid="muse-search" :placeholder="ut('k_lay_video_search')" :aria-label="ut('k_lay_video_search')" /></label>
+        <label v-if="filtered.length" class="mu-all"><input type="checkbox" :checked="allSelected" data-testid="muse-select-all" @change="toggleAll" />{{ m('全选') }}</label>
+        <select class="vg-select mu-done" :value="doneFilter" :aria-label="ut('k_vs_back')" @change="filter = ($event.target as HTMLSelectElement).value as Filter">
+          <option value="all">{{ ut('k_vs_back') }}</option>
+          <option v-for="item in DONE_FILTERS" :key="item.key" :value="item.key">{{ item.label }} {{ count(item.key) }}</option>
+        </select>
+        <KmViewSwitch v-model="view" />
+      </KmStatusFilter>
 
-        <div v-if="selectedJobs.length" class="ts-actionsbar" data-testid="muse-selection">
-          <span>{{ m('已选') }} <b class="vg-num">{{ selectedJobs.length }}</b> / {{ filtered.length }}</span>
-          <span class="ts-actionsbar__spacer" />
-          <button v-if="selectedApprovable.length" class="vg-btn vg-btn--sm" type="button" :disabled="working" @click="approve(selectedApprovable)"><Check :size="13" />{{ m('通过换图 (') }}{{ selectedApprovable.length }})</button>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedSubtitled.length" @click="revertSubtitles(selectedSubtitled)"><Captions :size="13" />{{ m('撤销字幕 (') }}{{ selectedSubtitled.length }})</button>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" data-testid="muse-batch-subtitle" @click="openSubtitles(selectedDone)"><Captions :size="13" />{{ m('批量添加字幕 (') }}{{ selectedDone.length }})</button>
-          <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="working || !selectedRemovable.length" @click="askRemove(selectedRemovable)"><Trash2 :size="13" />{{ m('批量删除 (') }}{{ selectedRemovable.length }})</button>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" data-testid="muse-publish" @click="publish(selectedDone)"><SendHorizontal :size="13" />{{ m('去发布 (') }}{{ selectedDone.length }})</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="working || !selectedDone.length" @click="exportVideos(selectedDone)"><Download :size="13" />{{ m('导出 (') }}{{ selectedDone.length }})</button>
-        </div>
+      <div v-if="selectedJobs.length" class="mu-selbar" data-testid="muse-selection">
+        <span>{{ m('已选') }} <b class="vg-num">{{ selectedJobs.length }}</b> / {{ filtered.length }}</span>
+        <button class="vg-link" type="button" @click="selectedIds = []">{{ m('清空') }}</button>
+        <span class="mu-selbar__gap" />
+        <button v-if="selectedApprovable.length" class="vg-btn vg-btn--sm" type="button" :disabled="working" @click="approve(selectedApprovable)"><Check :size="13" />{{ m('通过换图 (') }}{{ selectedApprovable.length }})</button>
+        <button v-if="selectedSubtitled.length" class="vg-btn vg-btn--sm" type="button" :disabled="working" @click="revertSubtitles(selectedSubtitled)"><Captions :size="13" />{{ m('撤销字幕 (') }}{{ selectedSubtitled.length }})</button>
+        <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" data-testid="muse-batch-subtitle" @click="openSubtitles(selectedDone)"><Captions :size="13" />{{ m('批量添加字幕 (') }}{{ selectedDone.length }})</button>
+        <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" data-testid="muse-publish" @click="publish(selectedDone)"><SendHorizontal :size="13" />{{ m('去发布 (') }}{{ selectedDone.length }})</button>
+        <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" @click="exportVideos(selectedDone)"><Download :size="13" />{{ m('导出 (') }}{{ selectedDone.length }})</button>
+        <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="working || !selectedRemovable.length" @click="askRemove(selectedRemovable)"><Trash2 :size="13" />{{ m('批量删除 (') }}{{ selectedRemovable.length }})</button>
+      </div>
 
-        <div v-if="!paged.length" class="ts-empty">
-          <span class="ts-empty__icon"><FileImage :size="26" /></span>
-          <strong>{{ m('还没有任务') }}</strong>
+      <div v-if="!paged.length" class="vg-card vg-empty mu-empty">
+        <span class="vg-empty__icon"><FileImage :size="22" /></span>
+        <h3 v-if="keyword.trim()">{{ ut('k_lay_video_not_found') }}</h3>
+        <template v-else>
+          <h3>{{ m('还没有任务') }}</h3>
           <p>{{ m('上传参考图并创建任务后，进度和成片会显示在这里。') }}</p>
-          <button class="vg-btn vg-btn--primary" type="button" @click="activeTab = 'reference'"><Sparkles :size="15" />{{ m('从参考图创建') }}</button>
-        </div>
-
-        <div v-else :class="view === 'grid' ? 'ts-grid' : 'ts-list'">
-          <article v-for="job in paged" :key="job.id" :class="[view === 'grid' ? 'ts-item' : 'ts-row mu-row', { 'is-selected': selectedIds.includes(job.id) }]" data-testid="muse-job">
-            <label v-if="view === 'list'" class="ts-check"><input type="checkbox" :checked="selectedIds.includes(job.id)" :aria-label="m('选择')" @change="toggleSelected(job.id)" /></label>
-            <div :class="{ 'ts-item__media': view === 'grid' }">
-              <button :class="view === 'grid' ? 'ts-item__preview' : 'ts-row__thumb'" type="button" :disabled="!job.result" :aria-label="job.result ? m('播放') : m('参考图')" @click="play(job)">
-                <img v-if="cover(job)" :src="previewSrc(cover(job), view === 'grid' ? 480 : 160)" alt="" loading="lazy" decoding="async" @error="markBroken(cover(job))" />
-                <FileImage v-else :size="view === 'grid' ? 22 : 16" />
-                <span v-if="view === 'grid' && job.result" class="ts-item__play"><Play :size="16" /></span>
-              </button>
-              <label v-if="view === 'grid'" class="ts-check ts-item__check"><input type="checkbox" :checked="selectedIds.includes(job.id)" :aria-label="m('选择')" @change="toggleSelected(job.id)" /></label>
-              <span v-if="view === 'grid'" class="ts-state ts-item__state" :class="museJobState(job).tone"><i />{{ museJobState(job).label }}</span>
-            </div>
-            <div class="ts-item__body">
-              <div class="ts-item__title"><strong :title="job.prompt">{{ jobTitle(job) }}</strong></div>
-              <div class="ts-item__marks">
-                <span v-if="view === 'list'" class="ts-state" :class="museJobState(job).tone"><i />{{ museJobState(job).label }}</span>
-                <span v-if="job.zoomPercent" class="ts-mark">{{ m('首尾帧') }}{{ job.preparedLastFramePath ? '' : ` ${job.zoomPercent}%` }}</span>
-                <span v-if="job.detailImagePaths?.length" class="ts-mark">{{ m('细节图 {0} 张', job.detailImagePaths.length) }}</span>
-                <span class="ts-mark">{{ job.durationSec }} {{ m('秒') }}</span><span class="ts-mark">{{ job.aspect }}</span>
-                <span v-if="accountName(job.accountId)" class="ts-mark">{{ accountName(job.accountId) }}</span>
-                <span v-if="job.result" class="ts-mark ts-mark--ok">{{ job.result.width }}×{{ job.result.height }} · {{ job.result.durationSec.toFixed(1) }} {{ m('秒') }}</span>
-                <span v-if="job.subtitleVideoPath" class="ts-mark"><Captions :size="11" />{{ m('字幕版') }}</span>
-                <span v-if="isPublished(job)" class="ts-mark ts-mark--ok"><SendHorizontal :size="11" />{{ m('已发布') }}</span>
-                <span v-if="job.clone" class="ts-mark">{{ job.clone.status === 'done' ? m('已换入复刻') : job.clone.status === 'skipped' ? m('复刻未自动替换') : m('来自复刻') }}</span>
-                <span v-if="job.exportedAt" class="ts-mark ts-mark--ok" :title="job.exportedVideoPath"><Download :size="11" />{{ m('已导出') }}</span>
-              </div>
-              <div class="ts-item__meta"><Clock3 :size="12" />{{ time(job.createdAt) }}</div>
-              <div v-if="timing(job)" class="ts-item__meta">{{ m('发出后：') }}{{ timing(job) }}</div>
-              <div v-if="job.error" class="ts-item__error" :title="m(job.error)"><AlertTriangle :size="12" /><span>{{ m(job.error) }}</span></div>
-              <div v-if="job.status === 'image_review' && job.image?.awaitingPick" class="ts-decision"><button class="vg-btn vg-btn--sm vg-btn--primary" type="button" data-testid="muse-open-still-pick" @click="stillPickId = job.id"><Images :size="13" />{{ m('挑图') }}</button></div>
-              <div v-else-if="job.status === 'image_review'" class="ts-decision"><button class="vg-btn vg-btn--sm vg-btn--primary" type="button" data-testid="muse-open-review" @click="reviewId = job.id"><ScanLine :size="13" />{{ job.preparedImagePath ? m('确认换图') : m('处理换图') }}</button></div>
-              <div v-if="job.status === 'needs_review'" class="ts-decision">
-                <button v-if="job.threadPath" class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click="act(() => api.collectJob(job.id))"><RefreshCcw :size="13" />{{ m('找回') }}</button>
-                <button class="vg-btn vg-btn--sm" type="button" @click="askDismiss(job)">{{ m('没有结果') }}</button>
-              </div>
-            </div>
-            <footer :class="view === 'grid' ? 'ts-item__foot' : 'ts-row__actions'">
-              <button v-if="['running', 'queued', 'swapping', 'image_review'].includes(job.status)" class="vg-btn vg-btn--sm" type="button" @click="act(() => api.cancelJob(job.id))"><Square :size="12" />{{ m('停止') }}</button>
-              <button v-if="job.result" class="vg-btn vg-btn--sm" type="button" @click="play(job)"><Play :size="13" />{{ m('播放') }}</button>
-              <button v-if="job.result" class="vg-btn vg-btn--sm" type="button" :disabled="working" @click="openSubtitles([job])"><Captions :size="13" />{{ m('字幕') }}</button>
-              <button v-if="job.status === 'failed' || job.status === 'cancelled'" class="vg-btn vg-btn--sm" type="button" @click="askRetry(job)"><RotateCcw :size="13" />{{ m('重试') }}</button>
-              <span class="ts-item__spacer" />
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="m('详情与日志')" :aria-label="m('详情与日志')" @click="detailId = job.id"><Logs :size="14" /></button>
-              <button v-if="job.result" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="m('打开位置')" :aria-label="m('打开位置')" @click="reveal(job)"><FolderOpen :size="14" /></button>
-              <button v-if="!['running', 'queued', 'swapping'].includes(job.status)" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="m('删除')" :aria-label="m('删除')" @click="askRemove([job])"><Trash2 :size="14" /></button>
-            </footer>
-          </article>
-        </div>
-
-        <footer v-if="paged.length" class="ts-pager">
-          <span>{{ page }} / {{ pages }}</span>
-          <div>
-            <button class="vg-icon-btn" type="button" :aria-label="m('上一页')" :disabled="page <= 1" @click="page--"><ChevronLeft :size="16" /></button>
-            <button class="vg-icon-btn" type="button" :aria-label="m('下一页')" :disabled="page >= pages" @click="page++"><ChevronRight :size="16" /></button>
-          </div>
-        </footer>
+          <button class="vg-btn" type="button" @click="showTab('reference')"><Plus :size="15" />{{ ut('k_lay_video_new') }}</button>
+        </template>
       </div>
+
+      <VideoTaskGrid v-else :ref="setGrid" :list="view === 'list'" :picking="selectedIds.length > 0" no-steps>
+        <VideoTaskCard
+          v-for="job in paged"
+          :key="job.id"
+          data-testid="muse-job"
+          :title="jobTitle(job)"
+          :sub="jobSub(job)"
+          :thumb="previewSrc(cover(job), view === 'grid' ? 480 : 160)"
+          :playable="Boolean(job.result)"
+          :tone="TONES[museJobState(job).tone] || 'neutral'"
+          :state="museJobState(job).label"
+          :note="view === 'list' && job.status !== 'completed' ? '' : jobNote(job)"
+          :line="job.error ? m(job.error) : view === 'list' ? time(job.createdAt) : ''"
+          :line-tone="job.error ? (job.status === 'failed' ? 'danger' : 'warning') : undefined"
+          :action="jobAction(job)"
+          :selected="selectedIds.includes(job.id)"
+          :list="view === 'list'"
+          :labels="{ select: m('选择'), open: job.result ? m('播放') : m('参考图'), detail: m('详情与日志') }"
+          detail-testid="muse-job-detail"
+          @open="job.result ? play(job) : (detailId = job.id)"
+          @detail="detailId = job.id"
+          @select="toggleSelected(job.id)"
+          @action="jobAction(job)?.run()"
+          @broken="markBroken(cover(job))"
+        >
+          <template #menu>
+            <KmMenu sm up testid="muse-job-more">
+              <button v-if="['running', 'queued', 'swapping', 'image_review'].includes(job.status)" type="button" role="menuitem" @click="act(() => api.cancelJob(job.id))"><Square :size="14" />{{ m('停止') }}</button>
+              <button v-if="job.status === 'needs_review' && job.threadPath" type="button" role="menuitem" @click="askDismiss(job)"><Check :size="14" />{{ m('没有结果') }}</button>
+              <button v-if="job.result" type="button" role="menuitem" @click="play(job)"><Play :size="14" />{{ m('播放') }}</button>
+              <button v-if="job.result" type="button" role="menuitem" :disabled="working" @click="openSubtitles([job])"><Captions :size="14" />{{ m('字幕') }}</button>
+              <button type="button" role="menuitem" @click="detailId = job.id"><Logs :size="14" />{{ m('详情与日志') }}</button>
+              <button v-if="job.result" type="button" role="menuitem" @click="reveal(job)"><FolderOpen :size="14" />{{ m('打开位置') }}</button>
+              <button v-if="!['running', 'queued', 'swapping'].includes(job.status)" type="button" role="menuitem" class="danger" @click="askRemove([job])"><Trash2 :size="14" />{{ m('删除') }}</button>
+            </KmMenu>
+          </template>
+        </VideoTaskCard>
+      </VideoTaskGrid>
+
+      <KmPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" :sizes="pageSizes" />
     </section>
 
     <MuseAccountDialog :open="accountsOpen" :accounts="accounts" :encryption-available="encryptionAvailable" :remote="remote" @close="accountsOpen = false" @changed="accountsChanged" />
@@ -728,13 +732,38 @@ onBeforeUnmount(() => clearInterval(timer))
 </template>
 
 <style scoped>
-.mu-notices { display: flex; flex-direction: column; gap: 8px; }
-.mu-select { max-width: 520px; }
-.mu-concurrency { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--theme-text-secondary); }
-.mu-details { grid-template-columns: repeat(auto-fill, 72px); margin-top: 8px; }
+.mu-create { display: flex; flex: 1; flex-direction: column; gap: 14px; min-width: 0; }
+.mu-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.mu-line { padding-top: 14px; border-top: 1px solid var(--km-line); }
+.mu-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--km-text); font-size: 13px; }
+.mu-detail > svg { flex-shrink: 0; color: var(--km-muted); }
+.mu-detail__text { flex: 1; min-width: 200px; }
+.mu-detail__text small { margin-left: 8px; color: var(--km-muted); font-size: 13px; }
+.mu-detail__text small.is-lack { color: var(--km-warning); }
+.mu-detail .is-active { border-color: var(--km-brand); background: var(--km-selected); color: var(--km-brand-text); }
+.mu-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.mu-thumbs figure { position: relative; width: 64px; height: 64px; margin: 0; }
+.mu-thumbs img { width: 100%; height: 100%; border-radius: var(--km-radius-md); object-fit: cover; }
+.mu-thumbs button { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--km-border); border-radius: 50%; background: var(--km-raised); color: var(--km-body); cursor: pointer; }
+.mu-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.mu-hints { display: flex; flex-direction: column; gap: 4px; margin: 0; color: var(--km-muted); font-size: 13px; }
+.mu-acc { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
+.mu-acc header { display: flex; align-items: center; gap: 12px; }
+.mu-acc header > svg { flex-shrink: 0; color: var(--km-muted); }
+.mu-acc header b { font-size: 14px; font-weight: 600; }
+.mu-acc header small { color: var(--km-muted); font-size: 12px; }
+.mu-acc label, .mu-acc__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--km-body); font-size: 13px; }
+.mu-acc .vg-select { width: 60%; }
+.mu-rules { display: flex; flex-direction: column; gap: 8px; margin: 0; padding-left: 18px; list-style: disc; color: var(--km-body); font-size: 13px; line-height: 1.6; }
+.mu-bar__product { min-width: 0; max-width: 260px; }
+.mu-library { display: flex; flex: 1; flex-direction: column; gap: 14px; min-width: 0; }
+.mu-queue { display: inline-flex; gap: 4px; }
+.mu-all { display: inline-flex; align-items: center; gap: 8px; color: var(--km-body); cursor: pointer; white-space: nowrap; }
+.mu-done { width: auto; min-width: 120px; }
+.mu-selbar { position: sticky; top: 0; z-index: var(--km-z-sticky); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; padding: 7px 10px 7px 16px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-body); font-size: 13px; }
+.mu-selbar__gap { flex: 1; }
+.mu-empty { padding: 72px 16px; }
 .mu-ask-mask { z-index: 2300; }
-.mu-row { grid-template-columns: 22px 44px minmax(0, 1fr) auto; }
-.mu-row .ts-item__body { padding: 0; }
 .mu-ask { width: min(460px, 100%); }
 .mu-settings { display: flex; flex-direction: column; gap: 10px; }
 .mu-settings p { margin: 0; font-size: 12px; }

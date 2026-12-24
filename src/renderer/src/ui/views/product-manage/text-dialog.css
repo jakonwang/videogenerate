@@ -15,7 +15,7 @@
 .td__foot { display: flex; justify-content: space-between; gap: 12px; }
 .td__foot em { flex: none; font-style: normal; font-variant-numeric: tabular-nums; }
 .td__foot .is-bad { color: var(--theme-danger-text); }
-.td__foot .is-warn { color: #e0a83a; }
+.td__foot .is-warn { color: var(--km-warning); }
 .td__item .cd__open { align-self: center; }
 .td__item .cd__open.is-off { visibility: hidden; }
 @media (max-width: 860px) { .td .cd__cols { grid-template-columns: 1fr; } .td .cd__goods > ul { height: 300px; } }

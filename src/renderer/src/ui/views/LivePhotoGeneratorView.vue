@@ -6,6 +6,7 @@ import { askConfirm, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useFullRowPaging } from '@/lib/fullRowPage'
+import { droppedPaths } from '@/lib/droppedFiles'
 import { useRoute, useRouter } from 'vue-router'
 import { useCloudAuthStore } from '@/stores/cloudAuth'
 import { useI18n } from 'vue-i18n'
@@ -19,41 +20,42 @@ import LivePhotoTaskCard, { type LivePhotoCardAction, type LivePhotoCardCaps } f
 import LivePhotoTaskDetail from './live-photo/LivePhotoTaskDetail.vue'
 import ProductPlacementDialog from './live-photo/ProductPlacementDialog.vue'
 import HitVideoForm from './live-photo/HitVideoForm.vue'
+import ProductLine from '../components/ProductLine.vue'
+import RefImagePicker from '../components/RefImagePicker.vue'
+import StepCard from '../components/StepCard.vue'
+import VideoTaskGrid from '../components/VideoTaskGrid.vue'
+import KmFold from '../components/km/KmFold.vue'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
+import KmViewSwitch from '../components/km/KmViewSwitch.vue'
 import StillPickDialog from './live-photo/StillPickDialog.vue'
 import RegenerateVideoDialog, { type RegenerateVideoChoice } from './live-photo/RegenerateVideoDialog.vue'
-import ChPager from './creator-hub/ChPager.vue'
 // The page brings its own stylesheets so the web version (which reuses this page) gets them too.
 import type { LivePhotoItem, LivePhotoQualityReport } from './live-photo/types'
 import '@/design-system/live-photo.css'
-import '@/design-system/live-photo-page.css'
 import { webApiClient } from '@/lib/webApiClient'
 import { openAssetLibraryPicker } from '@/lib/assetLibraryPicker'
 import {
   AlertTriangle,
   Captions,
   CheckCircle2,
-  ChevronDown,
-  Clock3,
-  FileImage,
+  CircleAlert,
+  Clapperboard,
   Film,
   FolderOpen,
-  Grid2x2,
-  ImagePlus,
-  LayoutGrid,
-  List,
+  Info,
   LoaderCircle,
   Logs,
-  MoreHorizontal,
-  PanelBottomOpen,
-  PanelTopOpen,
   Package,
-  Pause,
   Play,
+  Plus,
   RefreshCcw,
   ScanLine,
   Scissors,
-  Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   X,
@@ -127,13 +129,6 @@ const uiText = computed(() => ({
   referenceCreatedSuffix: t('livePhoto.workspace.referenceCreatedSuffix'),
   runtimeLogTitlePrefix: t('livePhoto.workspace.runtimeLogTitle'),
 }))
-
-/** Short labels for the reference-source buttons (previously hard-coded Chinese). */
-const lpText = computed(() => {
-  if (locale.value === 'zh-CN') return { localPick: '继续添加', assetLibrary: '从素材库选择' }
-  if (locale.value === 'vi-VN') return { localPick: 'Tải ảnh lên', assetLibrary: 'Từ thư viện' }
-  return { localPick: 'Upload images', assetLibrary: 'From asset library' }
-})
 
 const loading = ref(false)
 const creatingReference = ref(false)
@@ -258,12 +253,18 @@ function videoChoicePayload() {
 const exporting = ref(false)
 const notice = ref('')
 const errorText = ref('')
-const activeTab = ref<'reference' | 'library'>('reference')
+/** 打开先看任务与成片（library）；点「新建」才是表单（reference）。表单一直挂着，来回切换不丢没提交的内容 */
+const activeTab = ref<'reference' | 'library'>('library')
+function showTab(tab: 'reference' | 'library') {
+  activeTab.value = tab
+  document.querySelector('.ds-workspace, .web-workspace')?.scrollTo({ top: 0 })
+}
 const items = ref<LivePhotoItem[]>([])
 const libraryPage = ref(1)
 const LIBRARY_PAGE_SIZES = [24, 48, 96]
 const libraryPageBase = ref(LIBRARY_PAGE_SIZES[0]!)
 const libraryGrid = ref<HTMLElement | null>(null)
+const setLibraryGrid = (el: unknown) => { libraryGrid.value = (el as { $el?: HTMLElement } | null)?.$el ?? null }
 const libraryTotal = ref(0)
 const libraryTotalPages = ref(1)
 const libraryStats = ref({ total: 0, running: 0, failed: 0, paused: 0, held: 0, needsYou: 0 })
@@ -273,20 +274,20 @@ const products = ref<Product[]>([])
 const productImageMaterials = ref<ProductImageMaterialOption[]>([])
 const libraryFilter = ref<'all' | 'needs_you' | 'failed' | 'running' | 'paused' | 'success_not_exported' | 'success_exported' | 'success_not_subtitled'>('all')
 function setLibraryFilter(value: string) { if (['all', 'needs_you', 'failed', 'running', 'paused', 'success_not_exported', 'success_exported', 'success_not_subtitled'].includes(value)) libraryFilter.value = value as typeof libraryFilter.value }
-/** 只有总数、需要你处理和三种进行状态有统计，其余筛选不显示数字 */
-function libraryFilterCount(key: string): number | null {
-  return key === 'all' ? libraryStats.value.total : key === 'needs_you' ? libraryStats.value.needsYou : key === 'running' ? libraryStats.value.running : key === 'failed' ? libraryStats.value.failed : key === 'paused' ? libraryStats.value.paused : null
-}
 const libraryStatusFilters = computed(() => [
-  { key: 'all', label: t('common.all') },
-  ...(libraryStats.value.needsYou ? [{ key: 'needs_you', label: ut('k_needs_you') }] : []),
-  { key: 'running', label: t('livePhoto.workspace.running') },
-  { key: 'failed', label: t('livePhoto.status.failed') },
-  { key: 'paused', label: t('livePhoto.workspace.paused') },
+  { key: 'all', label: t('common.all'), count: libraryStats.value.total },
+  ...(libraryStats.value.needsYou ? [{ key: 'needs_you', label: ut('k_needs_you'), count: libraryStats.value.needsYou, tone: 'pending' as const }] : []),
+  { key: 'running', label: t('livePhoto.workspace.running'), count: libraryStats.value.running, tone: 'running' as const },
+  { key: 'failed', label: t('livePhoto.status.failed'), count: libraryStats.value.failed, tone: 'error' as const },
+  { key: 'paused', label: t('livePhoto.workspace.paused'), count: libraryStats.value.paused, tone: 'paused' as const },
+])
+/** 做好的再细分：没有统计数量，放下拉里 */
+const libraryDoneFilters = computed(() => [
   { key: 'success_not_exported', label: t('livePhoto.workspace.successNotExported') },
   { key: 'success_exported', label: t('livePhoto.workspace.successExported') },
   { key: 'success_not_subtitled', label: t('livePhoto.workspace.successNotSubtitled') },
 ])
+const libraryDoneFilter = computed(() => (libraryFilter.value.startsWith('success_') ? libraryFilter.value : 'all'))
 const selectedProductId = ref('')
 // 同款模板: one reference clip copied onto several products.
 const styleReference = ref<StyleReference | null>(null)
@@ -327,11 +328,18 @@ function setPlacementMode(value: 'auto' | 'confirm') {
 const swapProduct = ref<boolean>(readSwapProduct())
 /** 爆款拍法：不用参考图，选好商品直接出一条剪好的成片 */
 const hitMode = ref(false)
+const canCreateReference = computed(() => !creatingReference.value && (styleReference.value ? styleProductIds.value.length > 0 : referenceImagePaths.value.length > 0 && Boolean(selectedProductId.value) && selectedProductReadyForLivePhoto.value))
+const productLineText = computed(() => [selectedProduct.value?.type, selectedProduct.value?.realSizeMm ? `${selectedProduct.value.realSizeMm} ${ut('k_hit_mm')}` : ''].filter(Boolean).join(' · '))
+/** 收起时也看得出现在用的是哪一版 */
+const activePromptText = computed(() => {
+  const active = promptVersions.value.find((version) => version.active)
+  return active ? `${ut('k_lay_video_prompt_now', [active.version])} · ${active.name}` : ''
+})
 function onHitCreated(created: unknown[], count: number) {
   mergeLivePhotoItems(created as LivePhotoItem[])
   notice.value = ut('k_hit_created', [count])
   errorText.value = ''
-  activeTab.value = 'library'
+  showTab('library')
   void refreshLibraryItems()
 }
 function setSwapProduct(value: boolean) {
@@ -474,14 +482,6 @@ function onMasterImageError(path: string) {
 // 不换图时商品只用来归类成片，没有主图也能做
 const selectedProductReadyForLivePhoto = computed(() => !swapProduct.value || Boolean(selectedProductLivePhotoRef.value))
 const primaryReferenceImage = computed(() => referenceImagePaths.value[0] || '')
-const referenceTaskRows = computed(() =>
-  referenceImagePaths.value.map((path, index) => ({
-    id: `${index}-${path}`,
-    path,
-    fileName: fileNameOf(path),
-    missing: referenceMissingPaths.value.includes(path),
-  })),
-)
 const unboundMaterialOptions = computed(() =>
   productImageMaterials.value.filter((item) => item.materialOrigin === 'derived' && String(item.localImagePath || '').trim()),
 )
@@ -1275,6 +1275,14 @@ async function refreshProductImageMaterials() {
   selectedMaterialImageIds.value = selectedMaterialImageIds.value.filter((item) => validMaterialIds.has(item))
 }
 
+const REFERENCE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp']
+async function dropReferenceImages(event: DragEvent) {
+  errorText.value = ''
+  const { paths, rejected } = await droppedPaths(event, REFERENCE_EXTENSIONS)
+  if (paths.length) await addReferenceImages(paths)
+  if (rejected) errorText.value = ut('k_drop_only_image')
+}
+
 async function pickReferenceImage() {
   const pickFilesOverride = (window as any).__VG_TEST_pickFiles as
     | ((payload: {
@@ -1285,10 +1293,14 @@ async function pickReferenceImage() {
     | undefined
   const paths = await (pickFilesOverride ?? window.api.pickFiles)({
     title: t('livePhoto.pickers.referenceImageTitle'),
-    filters: [{ name: t('livePhoto.pickers.imagesFilter'), extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    filters: [{ name: t('livePhoto.pickers.imagesFilter'), extensions: REFERENCE_EXTENSIONS }],
     multiple: true,
   })
-  const mergedPaths = dedupePaths([...referenceImagePaths.value, ...(Array.isArray(paths) ? paths : [])])
+  await addReferenceImages(Array.isArray(paths) ? paths : [])
+}
+
+async function addReferenceImages(paths: string[]) {
+  const mergedPaths = dedupePaths([...referenceImagePaths.value, ...paths])
   const { existingPaths, missingPaths } = await splitExistingReferencePaths(mergedPaths)
   referenceImagePaths.value = mergedPaths
   referenceMissingPaths.value = missingPaths
@@ -1382,7 +1394,7 @@ async function createStyleReferenceItems() {
     const result = await window.api.livePhoto.createFromStyleReference({ styleReferenceId: template.id, productIds, ...videoChoicePayload() })
     notice.value = ut('k_b06bbf152aea', [result?.count ?? productIds.length])
     styleProductIds.value = []
-    activeTab.value = 'library'
+    showTab('library')
     void refreshLibraryItems()
   } catch (error: any) {
     errorText.value = error?.message ?? String(error)
@@ -1414,7 +1426,7 @@ async function createReferenceItem() {
       referenceImagePaths.value = existingPaths
       referenceMissingPaths.value = missingPaths
     }
-    activeTab.value = 'library'
+    showTab('library')
     await nextTick()
     const referencePathsSnapshot = [...existingPaths]
     const referenceMaterialIdsSnapshot = [...new Set(referenceMaterialIds.value.filter((materialId) =>
@@ -1861,8 +1873,20 @@ function toggleLibrarySelection(id: string) {
   else selectedLibraryIds.value = [...selectedLibraryIds.value, id]
 }
 
+/** 从别的页面点过来做视频：直接打开新建，带了商品就先选上 */
+async function openFromRoute() {
+  const productId = String(route.query.product || '')
+  if (!productId && !('new' in route.query)) return
+  hitMode.value = false
+  showTab('reference')
+  if (!products.value.length) await loadAll()
+  if (products.value.some((product) => product.id === productId)) selectedProductId.value = productId
+}
+watch(() => [route.query.product, route.query.new], () => void openFromRoute())
+
 onMounted(async () => {
-  await loadAll()
+  if (route.query.product || 'new' in route.query) await openFromRoute()
+  else await loadAll()
   await loadLivePhotoSettings()
   void loadVideoModels()
   void loadActiveVideoPrompt()
@@ -1920,65 +1944,58 @@ watch(
 <template>
   <div class="live-photo-page lp" data-testid="live-photo-page">
     <div class="vg-scope lp-main">
-      <!-- ============ head + tabs ============ -->
-      <section class="lp-top">
-        <header class="lp-head">
-          <div class="lp-head__icon"><Sparkles :size="20" /></div>
-          <div class="lp-head__text">
-            <h1>{{ uiText.workspaceTitle }}</h1>
-            <p>{{ uiText.workspaceHint }}</p>
-          </div>
-          <div class="lp-head__actions">
-            <button class="lp-util" data-testid="live-photo-open-retry-settings" type="button" @click="livePhotoRetrySettingsOpen = true">
-              <Settings :size="14" />{{ t('livePhoto.workspace.retryGuard') }}<em>{{ livePhotoSettings.retryLimit ?? 0 }}</em>
-            </button>
-            <button class="lp-util lp-util--icon" data-testid="live-photo-refresh" type="button" :title="t('livePhoto.hero.refresh')" :aria-label="t('livePhoto.hero.refresh')" :disabled="loading" @click="loadAll">
-              <RefreshCcw :size="14" :class="{ 'vg-spin': loading }" />
-            </button>
-          </div>
-        </header>
-
-        <nav class="lp-tabs" role="tablist">
-          <button class="lp-tab" data-testid="live-photo-tab-reference" :class="{ 'is-active': activeTab === 'reference' }" role="tab" type="button" @click="activeTab = 'reference'">
-            <ImagePlus :size="15" />{{ uiText.tabReference }}
-          </button>
-          <button class="lp-tab" data-testid="live-photo-tab-library" :class="{ 'is-active': activeTab === 'library' }" role="tab" type="button" @click="activeTab = 'library'">
-            <FolderOpen :size="15" />{{ uiText.tabLibrary }}<em>{{ libraryStats.total }}</em>
-          </button>
-        </nav>
-      </section>
+      <KmPageHead v-if="activeTab === 'library'" :title="uiText.workspaceTitle" :desc="ut('k_lay_video_lp_desc')" :icon="Clapperboard">
+        <button class="vg-btn km-icon-btn" type="button" data-testid="live-photo-open-logs" :title="ut('k_a8ce402665f3')" :aria-label="ut('k_a8ce402665f3')" @click="runtimeDialogOpen = true"><Logs :size="16" /></button>
+        <button class="vg-btn km-icon-btn" data-testid="live-photo-refresh" type="button" :title="t('livePhoto.hero.refresh')" :aria-label="t('livePhoto.hero.refresh')" :disabled="loading" @click="loadAll"><RefreshCcw :size="16" :class="{ 'vg-spin': loading }" /></button>
+        <button class="vg-btn" data-testid="live-photo-open-retry-settings" type="button" @click="livePhotoRetrySettingsOpen = true"><ShieldCheck :size="16" />{{ t('livePhoto.workspace.retryGuard') }} {{ livePhotoSettings.retryLimit ?? 0 }}</button>
+        <button class="vg-btn vg-btn--primary" data-testid="live-photo-tab-reference" type="button" @click="showTab('reference')"><Plus :size="16" />{{ ut('k_lay_video_new') }}</button>
+      </KmPageHead>
+      <KmPageHead v-else back :title="ut('k_lay_video_lp_new')" :desc="ut('k_lay_video_lp_new_desc')" :icon="Clapperboard" @back="showTab('library')" />
 
       <div v-if="notice" class="vg-notice vg-notice--accent lp-flash" data-testid="live-photo-notice">
         <CheckCircle2 :size="15" /><span>{{ notice }}</span>
-        <button class="vg-icon-btn vg-icon-btn--sm" type="button" @click="notice = ''"><X :size="13" /></button>
+        <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-label="t('common.close')" @click="notice = ''"><X :size="13" /></button>
       </div>
       <div v-if="errorText" class="vg-notice vg-notice--danger lp-flash" data-testid="live-photo-error">
         <AlertTriangle :size="15" /><span>{{ errorText }}</span>
-        <button class="vg-icon-btn vg-icon-btn--sm" type="button" @click="errorText = ''"><X :size="13" /></button>
+        <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-label="t('common.close')" @click="errorText = ''"><X :size="13" /></button>
       </div>
 
-      <!-- ============ 从参考图创建 ============ -->
-      <section v-if="activeTab === 'reference'" class="lp-create">
-        <div class="lp-col">
-          <article class="lp-card">
-            <header class="lp-card__head">
-              <span class="lp-num">1</span>
-              <div class="lp-card__title">
-                <h2>{{ hitMode ? ut('k_hit_method_hit') : uiText.referenceTitle }}</h2>
-                <p>{{ hitMode ? ut('k_hit_method_note') : uiText.referenceNote }}</p>
-              </div>
-            </header>
-
-            <div class="lp-field" data-testid="live-photo-method">
-              <div class="lp-field__label"><span>{{ ut('k_hit_method') }}</span><small>{{ hitMode ? ut('k_hit_method_note') : ut('k_hit_method_ref_note') }}</small></div>
-              <div class="lp-seg" role="group" :aria-label="ut('k_hit_method')">
-                <button type="button" :class="{ 'is-on': !hitMode }" @click="hitMode = false">{{ ut('k_hit_method_ref') }}</button>
-                <button type="button" :class="{ 'is-on': hitMode }" data-testid="live-photo-hit-mode" @click="hitMode = true">{{ ut('k_hit_method_hit') }}</button>
-              </div>
-            </div>
+      <!-- ============ 新建 ============ -->
+      <section v-show="activeTab === 'reference'" class="lp-create">
+        <div class="km-form">
+          <div class="lp-col">
+            <StepCard :no="1" :title="hitMode ? ut('k_hit_method') : ut('k_5149ae9c3017')" :note="hitMode ? ut('k_hit_method_note') : referenceImagePaths.length && !styleReference ? ut('k_lay_video_picked', [referenceImagePaths.length]) : ''">
+              <template #actions>
+                <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_hit_method')" data-testid="live-photo-method">
+                  <button type="button" class="vg-seg__btn" :class="{ 'is-active': !hitMode }" :aria-pressed="!hitMode" @click="hitMode = false">{{ ut('k_hit_method_ref') }}</button>
+                  <button type="button" class="vg-seg__btn" :class="{ 'is-active': hitMode }" :aria-pressed="hitMode" data-testid="live-photo-hit-mode" @click="hitMode = true">{{ ut('k_hit_method_hit') }}</button>
+                </div>
+              </template>
+              <template v-if="!hitMode">
+                <RefImagePicker
+                  v-if="!styleReference"
+                  data-testid="live-photo-reference-drop"
+                  :paths="referenceImagePaths"
+                  :missing="referenceMissingPaths"
+                  :missing-text="uiText.missingImage"
+                  :remove-text="uiText.delete"
+                  pick-testid="live-photo-pick-reference"
+                  scene-testid="live-photo-open-material-picker"
+                  @pick="pickReferenceImage"
+                  @library="pickReferenceImageFromLibrary"
+                  @scene="openMaterialPicker"
+                  @remove="removeReferenceImage"
+                  @dropped="dropReferenceImages"
+                />
+                <input :value="primaryReferenceImage" data-testid="live-photo-reference-path" class="sr-only" readonly tabindex="-1" aria-hidden="true" />
+                <div :class="{ 'lp-style': !styleReference }"><StyleReferenceCard v-model="styleReference" bare :uses-last-frame="Boolean(selectedVideoModel?.lastFrame)" /></div>
+              </template>
+            </StepCard>
 
             <HitVideoForm
-              v-if="hitMode"
+              v-show="hitMode"
+              :active="hitMode && activeTab === 'reference'"
               :product="selectedProduct"
               :preview-src="previewSrc"
               :model-ids="videoModels.map((model) => model.id)"
@@ -1987,353 +2004,208 @@ watch(
               @created="onHitCreated"
               @failed="errorText = $event"
             />
-            <template v-else>
-            <div class="lp-field">
-              <StyleReferenceCard v-model="styleReference" bare :uses-last-frame="Boolean(selectedVideoModel?.lastFrame)" />
-            </div>
 
-            <div v-if="!styleReference" class="lp-field">
-              <div class="lp-field__label">
-                <span>{{ uiText.referenceImage }}</span>
-                <small v-if="referenceImagePaths.length" class="vg-num">{{ referenceImagePaths.length }} {{ uiText.referenceQueuedSuffix }}</small>
-              </div>
-
-              <div v-if="referenceTaskRows.length" class="lp-refs">
-                <div v-for="row in referenceTaskRows" :key="row.id" class="lp-ref" :class="{ 'is-missing': row.missing }" :title="row.path">
-                  <img v-if="!row.missing" :src="previewSrc(row.path)" alt="" loading="lazy" decoding="async" />
-                  <span v-else class="lp-ref__missing"><AlertTriangle :size="16" />{{ uiText.missingImage }}</span>
-                  <span class="lp-ref__name">{{ row.fileName }}</span>
-                  <button class="lp-ref__remove" type="button" :title="uiText.delete" :aria-label="uiText.delete" @click="removeReferenceImage(row.path)"><X :size="12" /></button>
-                </div>
-                <button :title="t('uiHint.addImage')" :aria-label="t('uiHint.addImage')" class="lp-ref lp-ref--add" type="button" @click="pickReferenceImage"><ImagePlus :size="18" /></button>
-              </div>
-              <button v-else class="lp-drop" data-testid="live-photo-pick-reference" type="button" @click="pickReferenceImage">
-                <span class="lp-drop__icon"><ImagePlus :size="22" /></span>
-                <strong>{{ uiText.referenceUploadTitle }}</strong>
-                <small>{{ uiText.referenceUploadDesc }}</small>
-              </button>
-
-              <div class="lp-row lp-row--fill">
-                <button v-if="referenceTaskRows.length" class="vg-btn" data-testid="live-photo-pick-reference" type="button" @click="pickReferenceImage">
-                  <ImagePlus :size="15" />{{ lpText.localPick }}
-                </button>
-                <button class="vg-btn" type="button" @click="pickReferenceImageFromLibrary">
-                  <FolderOpen :size="15" />{{ lpText.assetLibrary }}
-                </button>
-                <button class="vg-btn" data-testid="live-photo-open-material-picker" type="button" @click="openMaterialPicker">
-                  <LayoutGrid :size="15" />{{ uiText.materialLibrarySelect }}<em class="lp-btn-count">{{ unboundMaterialOptions.length }}</em>
-                </button>
-              </div>
-              <input :value="primaryReferenceImage" data-testid="live-photo-reference-path" class="sr-only" readonly />
-            </div>
-
-            <div class="lp-field">
-              <div class="lp-field__label"><span>{{ uiText.product }}</span></div>
-              <div v-if="styleReference" class="lp-product">
-                <button class="lp-product__pick" type="button" @click="styleProductPickerOpen = true">
-                  <span class="lp-product__thumb"><Package :size="16" /></span>
-                  <span class="lp-product__name">
-                    <strong>{{ styleProductIds.length ? ut('k_eac420b43dbc', [styleProductIds.length]) : ut('k_9d148e2ce0e3') }}</strong>
-                    <small>{{ ut('k_fa29ffbe12b3') }}</small>
-                  </span>
-                  <ChevronDown :size="15" class="lp-product__chev" />
-                </button>
-              </div>
-              <div v-else class="lp-product">
-                <button class="lp-product__pick" data-testid="live-photo-product-select" type="button" @click="productPickerOpen = true">
-                  <span class="lp-product__thumb">
-                    <img v-if="selectedProduct?.coverImagePath" :src="previewSrc(selectedProduct.coverImagePath)" alt="" />
-                    <Package v-else :size="16" />
-                  </span>
-                  <span class="lp-product__name">
-                    <strong>{{ selectedProduct?.name || t('livePhoto.workspace.selectProduct') }}</strong>
-                    <small v-if="selectedProduct">{{ selectedProduct.type }}</small>
-                  </span>
-                  <ChevronDown :size="15" class="lp-product__chev" />
-                </button>
-                <div v-if="swapProduct || selectedProductLivePhotoRef" class="lp-master" :class="{ 'is-missing': !selectedProductLivePhotoRef }">
-                  <button v-if="selectedProductLivePhotoRef" class="lp-master__thumb" type="button" :title="selectedProductLivePhotoRef" @click="openPath(selectedProductLivePhotoRef)">
-                    <img :src="previewSrc(selectedProductLivePhotoRef)" alt="" @error="onMasterImageError(selectedProductLivePhotoRef)" />
-                  </button>
-                  <span v-else class="lp-master__thumb"><AlertTriangle :size="15" /></span>
-                  <span class="lp-master__text">
-                    <small>{{ t('livePhoto.workspace.primaryImage') }}</small>
-                    <strong v-if="selectedProductLivePhotoRef" :title="selectedProductLivePhotoRef">{{ fileNameOf(selectedProductLivePhotoRef) }}</strong>
-                    <strong v-else>{{ t('livePhoto.workspace.primaryImageRequired') }}</strong>
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div v-if="!styleReference" class="lp-field" data-testid="live-photo-swap-product">
-              <div class="lp-field__label">
-                <span>{{ ut('k_c8d366a213a7') }}</span>
-                <small>{{ swapProduct ? ut('k_afdfd62219d3') : ut('k_cf0d14fcce9d') }}</small>
-              </div>
-              <div class="lp-seg" role="group" :aria-label="ut('k_c8d366a213a7')">
-                <button type="button" :class="{ 'is-on': !swapProduct }" data-testid="live-photo-keep-original" @click="setSwapProduct(false)">{{ ut('k_de7f823a605d') }}</button>
-                <button type="button" :class="{ 'is-on': swapProduct }" @click="setSwapProduct(true)">{{ ut('k_ce16528979e9') }}</button>
-              </div>
-            </div>
-            <div v-if="shotGroupAvailable" class="lp-field" data-testid="live-photo-shot-group">
-              <div class="lp-field__label">
-                <span>{{ ut('k_shot_group_label') }}</span>
-                <small>{{ shotGroupOn ? ut('k_shot_group_on_note') : ut('k_shot_group_off_note') }}</small>
-              </div>
-              <div class="lp-seg" role="group" :aria-label="ut('k_shot_group_label')">
-                <button type="button" :class="{ 'is-on': !shotGroupOn }" @click="shotGroupOn = false">{{ ut('k_shot_group_off') }}</button>
-                <button type="button" :class="{ 'is-on': shotGroupOn }" data-testid="live-photo-shot-group-on" @click="shotGroupOn = true">{{ ut('k_shot_group_on') }}</button>
-              </div>
-            </div>
-            <div v-if="!styleReference && swapProduct" class="lp-field" data-testid="live-photo-placement-mode">
-              <div class="lp-field__label">
-                <span>{{ ut('k_ea69e69bf7ca') }}</span>
-                <small>{{ selectedProductPoseRedrawn ? ut('k_b6b7615ec936') : ut('k_287f0a464925') }}</small>
-              </div>
-              <p v-if="selectedProductPoseRedrawn" class="lp-field__note" data-testid="live-photo-placement-auto-note">{{ ut('k_63c8f0897724') }}</p>
-              <div v-else class="lp-seg" role="group" :aria-label="ut('k_ea69e69bf7ca')">
-                <button type="button" :class="{ 'is-on': placementMode === 'auto' }" @click="setPlacementMode('auto')">{{ ut('k_8e8fab17d798') }}</button>
-                <button type="button" :class="{ 'is-on': placementMode === 'confirm' }" @click="setPlacementMode('confirm')">{{ ut('k_d060fda4f1c4') }}</button>
-              </div>
-              <div v-if="cutoutCandidates.length" class="lp-cutout">
-                <small>{{ ut('k_a1cf657d32a7') }}</small>
-                <div class="lp-cutout__list">
-                  <button type="button" class="lp-cutout__item lp-cutout__auto" :class="{ 'is-on': !selectedCutoutSource }" @click="cutoutSourcePath = ''">{{ ut('k_4afad877551a') }}</button>
-                  <button
-                    v-for="path in cutoutCandidates"
-                    :key="path"
-                    type="button"
-                    class="lp-cutout__item"
-                    :class="{ 'is-on': path === selectedCutoutSource }"
-                    :title="fileNameOf(path)"
-                    @click="cutoutSourcePath = path"
-                  >
-                    <img :src="previewSrc(path)" alt="" loading="lazy" decoding="async" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="lp-field" data-testid="live-photo-video-model">
-              <div class="lp-field__label">
-                <span>{{ ut('k_5c293e15cd0c') }}</span>
-                <small v-if="selectedVideoModel?.note">{{ selectedVideoModel.note }}</small>
-              </div>
-              <!-- 没有可用模型：一般是视频平台还没填 Key（本地模式），告诉用户去哪里配 -->
-              <div v-if="!videoModels.length && cloudSignedOut" class="lp-video-model-empty">
-                <span>{{ ut('k_2c8c5dc49e75') }}</span>
-                <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/login', query: { next: route.fullPath } })">{{ ut('k_6c01b0cfd0e4') }}</button>
-              </div>
-              <div v-else-if="!videoModels.length" class="lp-video-model-empty">
-                <span>{{ ut('k_eb0d4c75f980') }}</span>
-                <button class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/settings', query: { section: 'platforms' } })">{{ ut('k_1f2998c9c8d5') }}</button>
-              </div>
-              <div v-else class="lp-row lp-video-model">
-                <UiModelSelect
-                  v-model="selectedVideoModelId"
-                  class="lp-video-model__model"
-                  :groups="videoModelGroups"
-                  searchable
-                  :placeholder="ut('k_4ce0af19d1d9')"
-                  @change="onVideoModelChange"
+            <template v-if="!hitMode">
+              <StepCard :no="2" :title="uiText.product">
+                <template v-if="!styleReference" #actions>
+                  <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_c8d366a213a7')" data-testid="live-photo-swap-product">
+                    <button type="button" class="vg-seg__btn" :class="{ 'is-active': swapProduct }" :aria-pressed="swapProduct" @click="setSwapProduct(true)">{{ ut('k_ce16528979e9') }}</button>
+                    <button type="button" class="vg-seg__btn" :class="{ 'is-active': !swapProduct }" :aria-pressed="!swapProduct" data-testid="live-photo-keep-original" @click="setSwapProduct(false)">{{ ut('k_de7f823a605d') }}</button>
+                  </div>
+                </template>
+                <ProductLine
+                  v-if="styleReference"
+                  :title="styleProductIds.length ? ut('k_eac420b43dbc', [styleProductIds.length]) : ut('k_9d148e2ce0e3')"
+                  :sub="ut('k_fa29ffbe12b3')"
+                  :button="styleProductIds.length ? ut('k_lay_video_change_product') : ut('k_photo_pick_product')"
+                  @pick="styleProductPickerOpen = true"
                 />
-                <UiModelSelect
-                  v-if="selectedVideoModel"
-                  v-model="videoDurationValue"
-                  class="lp-video-model__duration"
-                  :items="videoDurationItems"
-                  :caption="ut('k_29d0552d2e4c')"
-                  :disabled="videoDurationItems.length < 2"
+                <ProductLine
+                  v-else
+                  testid="live-photo-product-select"
+                  :title="selectedProduct?.name || t('livePhoto.workspace.selectProduct')"
+                  :sub="productLineText"
+                  :image="previewSrc(selectedProductLivePhotoRef || selectedProduct?.coverImagePath)"
+                  :ready="Boolean(selectedProduct) && selectedProductReadyForLivePhoto"
+                  :problem="selectedProduct && !selectedProductReadyForLivePhoto ? t('livePhoto.workspace.primaryImageRequired') : ''"
+                  :button="selectedProduct ? ut('k_lay_video_change_product') : ut('k_photo_pick_product')"
+                  :can-open="Boolean(selectedProductLivePhotoRef)"
+                  @pick="productPickerOpen = true"
+                  @open="openPath(selectedProductLivePhotoRef)"
+                  @broken="selectedProductLivePhotoRef && onMasterImageError(selectedProductLivePhotoRef)"
                 />
-                <UiModelSelect
-                  v-if="selectedVideoModel"
-                  v-model="videoResolutionValue"
-                  class="lp-video-model__resolution"
-                  :items="videoResolutionItems"
-                  :caption="ut('k_5f6ab300dd48')"
-                  :disabled="videoResolutionItems.length < 2"
-                />
-              </div>
-            </div>
+              </StepCard>
 
-            <div v-if="selectedVideoModel?.lastFrame" class="lp-field" data-testid="live-photo-video-last-frame">
-              <div class="lp-field__label">
-                <span>{{ ut('k_35b122414c8c') }}</span>
-                <small v-if="styleReference">{{ ut('k_9daaca68f244') }}</small>
-                <small v-else-if="selectedVideoZoomPercent">{{ ut('k_09ad8704fef8', [selectedVideoZoomPercent]) }}</small>
-                <small v-else>{{ ut('k_5941d029407f') }}</small>
-              </div>
-              <div v-if="!styleReference" class="lp-seg" role="group" :aria-label="ut('k_4aacc75d54b0')">
-                <button
-                  v-for="option in videoZoomOptions"
-                  :key="option"
-                  type="button"
-                  :class="{ 'is-on': selectedVideoZoomPercent === option }"
-                  @click="setVideoZoomPercent(option)"
-                >
-                  {{ option ? `${option}%` : ut('k_1957f914e00e') }}
-                </button>
-              </div>
-            </div>
+              <StepCard :no="3" :title="ut('k_7debf9cb0372')">
+                <!-- 没有可用模型：一般是视频平台还没填 Key（本地模式），告诉用户去哪里配 -->
+                <div v-if="!videoModels.length" class="lp-no-model" data-testid="live-photo-video-model">
+                  <span>{{ cloudSignedOut ? ut('k_2c8c5dc49e75') : ut('k_eb0d4c75f980') }}</span>
+                  <button v-if="cloudSignedOut" class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/login', query: { next: route.fullPath } })">{{ ut('k_6c01b0cfd0e4') }}</button>
+                  <button v-else class="vg-btn vg-btn--sm" type="button" @click="router.push({ path: '/settings', query: { section: 'platforms' } })">{{ ut('k_1f2998c9c8d5') }}</button>
+                </div>
+                <div v-else class="lp-set" data-testid="live-photo-video-model">
+                  <div class="vg-field"><span class="vg-field__label">{{ ut('k_5c293e15cd0c') }}</span><UiModelSelect v-model="selectedVideoModelId" :groups="videoModelGroups" searchable :placeholder="ut('k_4ce0af19d1d9')" @change="onVideoModelChange" /></div>
+                  <template v-if="selectedVideoModel">
+                    <div class="vg-field"><span class="vg-field__label">{{ ut('k_29d0552d2e4c') }}</span><UiModelSelect v-model="videoDurationValue" :items="videoDurationItems" :disabled="videoDurationItems.length < 2" /></div>
+                    <div class="vg-field"><span class="vg-field__label">{{ ut('k_5f6ab300dd48') }}</span><UiModelSelect v-model="videoResolutionValue" :items="videoResolutionItems" :disabled="videoResolutionItems.length < 2" /></div>
+                  </template>
+                </div>
+                <small v-if="selectedVideoModel?.note" class="lp-hint">{{ selectedVideoModel.note }}</small>
+                <small v-if="!styleReference && realLifeSettingsHint" class="lp-hint is-warn">{{ ut('k_0f71270d956e') }}</small>
 
-            <div v-if="!styleReference" class="lp-field" data-testid="live-photo-video-close-up">
-              <div class="lp-field__label">
-                <span>{{ ut('k_e60d620a0cb3') }}</span>
-                <small>{{ selectedVideoCloseUp ? ut('k_c37917fe15be') : ut('k_79f0c809b124') }}</small>
-              </div>
-              <div class="lp-seg" role="group" :aria-label="ut('k_e60d620a0cb3')">
-                <button type="button" :class="{ 'is-on': selectedVideoCloseUp }" @click="setVideoCloseUp(true)">{{ ut('k_4afad877551a') }}</button>
-                <button type="button" :class="{ 'is-on': !selectedVideoCloseUp }" @click="setVideoCloseUp(false)">{{ ut('k_97debfac7cf4') }}</button>
-              </div>
-              <small v-if="realLifeSettingsHint" class="lp-field__hint">{{ ut('k_0f71270d956e') }}</small>
-            </div>
+                <div v-if="shotGroupAvailable" class="lp-opt" data-testid="live-photo-shot-group">
+                  <span class="lp-opt__text"><b>{{ ut('k_shot_group_label') }}</b><small>{{ shotGroupOn ? ut('k_shot_group_on_note') : ut('k_shot_group_off_note') }}</small></span>
+                  <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_shot_group_label')">
+                    <button type="button" class="vg-seg__btn" :class="{ 'is-active': !shotGroupOn }" :aria-pressed="!shotGroupOn" @click="shotGroupOn = false">{{ ut('k_shot_group_off') }}</button>
+                    <button type="button" class="vg-seg__btn" :class="{ 'is-active': shotGroupOn }" :aria-pressed="shotGroupOn" data-testid="live-photo-shot-group-on" @click="shotGroupOn = true">{{ ut('k_shot_group_on') }}</button>
+                  </div>
+                </div>
+              </StepCard>
 
-            <footer class="lp-card__foot">
-              <span class="lp-safe"><ShieldCheck :size="14" />{{ !styleReference && !swapProduct ? ut('k_6841df2aeebc') : uiText.referenceSafe }}</span>
-              <span v-if="planImageCount" class="lp-plan" data-testid="live-photo-plan">{{ planText }}</span>
-              <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="live-photo-create-reference" type="button" :disabled="creatingReference || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId || !selectedProductReadyForLivePhoto)" @click="createReferenceItem">
-                <LoaderCircle v-if="creatingReference" :size="16" class="vg-spin" />
-                <Sparkles v-else :size="16" />
-                {{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : `${uiText.createTaskPrefix} (${newTaskCount})` }}
-              </button>
-            </footer>
+              <KmFold v-if="!styleReference || selectedVideoModel?.lastFrame" :title="ut('k_lay_video_more_set')" :desc="ut('k_lay_video_more_desc')" :icon="SlidersHorizontal" testid="live-photo-more-settings">
+                <div class="lp-opts">
+                  <div v-if="!styleReference && swapProduct" class="lp-opt" data-testid="live-photo-placement-mode">
+                    <span class="lp-opt__text"><b>{{ ut('k_ea69e69bf7ca') }}</b><small>{{ selectedProductPoseRedrawn ? ut('k_b6b7615ec936') : ut('k_287f0a464925') }}</small><small v-if="selectedProductPoseRedrawn" data-testid="live-photo-placement-auto-note">{{ ut('k_63c8f0897724') }}</small></span>
+                    <div v-if="!selectedProductPoseRedrawn" class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_ea69e69bf7ca')">
+                      <button type="button" class="vg-seg__btn" :class="{ 'is-active': placementMode === 'auto' }" :aria-pressed="placementMode === 'auto'" @click="setPlacementMode('auto')">{{ ut('k_8e8fab17d798') }}</button>
+                      <button type="button" class="vg-seg__btn" :class="{ 'is-active': placementMode === 'confirm' }" :aria-pressed="placementMode === 'confirm'" @click="setPlacementMode('confirm')">{{ ut('k_d060fda4f1c4') }}</button>
+                    </div>
+                  </div>
+                  <div v-if="!styleReference && swapProduct && cutoutCandidates.length" class="lp-opt lp-opt--wide">
+                    <span class="lp-opt__text"><small>{{ ut('k_a1cf657d32a7') }}</small></span>
+                    <div class="lp-cutout">
+                      <button type="button" class="lp-cutout__item" :class="{ 'is-on': !selectedCutoutSource }" :aria-pressed="!selectedCutoutSource" @click="cutoutSourcePath = ''">{{ ut('k_4afad877551a') }}</button>
+                      <button v-for="path in cutoutCandidates" :key="path" type="button" class="lp-cutout__item" :class="{ 'is-on': path === selectedCutoutSource }" :aria-pressed="path === selectedCutoutSource" :title="fileNameOf(path)" @click="cutoutSourcePath = path"><img :src="previewSrc(path)" alt="" loading="lazy" decoding="async" /></button>
+                    </div>
+                  </div>
+                  <div v-if="!styleReference" class="lp-opt" data-testid="live-photo-video-close-up">
+                    <span class="lp-opt__text"><b>{{ ut('k_e60d620a0cb3') }}</b><small>{{ selectedVideoCloseUp ? ut('k_c37917fe15be') : ut('k_79f0c809b124') }}</small></span>
+                    <div class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_e60d620a0cb3')">
+                      <button type="button" class="vg-seg__btn" :class="{ 'is-active': selectedVideoCloseUp }" :aria-pressed="selectedVideoCloseUp" @click="setVideoCloseUp(true)">{{ ut('k_4afad877551a') }}</button>
+                      <button type="button" class="vg-seg__btn" :class="{ 'is-active': !selectedVideoCloseUp }" :aria-pressed="!selectedVideoCloseUp" @click="setVideoCloseUp(false)">{{ ut('k_97debfac7cf4') }}</button>
+                    </div>
+                  </div>
+                  <div v-if="selectedVideoModel?.lastFrame" class="lp-opt" data-testid="live-photo-video-last-frame">
+                    <span class="lp-opt__text"><b>{{ ut('k_35b122414c8c') }}</b><small>{{ styleReference ? ut('k_9daaca68f244') : selectedVideoZoomPercent ? ut('k_09ad8704fef8', [selectedVideoZoomPercent]) : ut('k_5941d029407f') }}</small></span>
+                    <div v-if="!styleReference" class="vg-seg vg-seg--sm" role="group" :aria-label="ut('k_4aacc75d54b0')">
+                      <button v-for="option in videoZoomOptions" :key="option" type="button" class="vg-seg__btn" :class="{ 'is-active': selectedVideoZoomPercent === option }" :aria-pressed="selectedVideoZoomPercent === option" @click="setVideoZoomPercent(option)">{{ option ? `${option}%` : ut('k_1957f914e00e') }}</button>
+                    </div>
+                  </div>
+                </div>
+              </KmFold>
             </template>
-          </article>
+          </div>
+
+          <aside class="lp-col">
+            <KmFold v-if="hitMode" key="hit" :title="ut('k_hit_cut_title')" :desc="ut('k_hit_cut_note')" :icon="Scissors">
+              <ol class="lp-rules"><li v-for="n in 4" :key="n">{{ ut(`k_hit_cut_${n}`) }}</li></ol>
+              <p class="lp-hint">{{ ut('k_hit_cut_where') }}</p>
+            </KmFold>
+            <template v-else>
+              <KmFold key="prompt" :title="ut('k_2f0bb1238738')" :desc="activePromptText" :icon="SlidersHorizontal" testid="live-photo-prompt">
+                <div class="lp-prompt">
+                  <div class="vg-seg vg-seg--sm" role="tablist">
+                    <button class="vg-seg__btn" :class="{ 'is-active': promptKind === 'image' }" type="button" role="tab" :aria-selected="promptKind === 'image'" :disabled="promptVersionBusy" @click="switchPromptKind('image')">{{ t('promptKind.image') }}</button>
+                    <button class="vg-seg__btn" :class="{ 'is-active': promptKind === 'video' }" type="button" role="tab" :aria-selected="promptKind === 'video'" :disabled="promptVersionBusy" @click="switchPromptKind('video')">{{ t('promptKind.video') }}</button>
+                  </div>
+                  <label class="vg-field">
+                    <span class="vg-field__label">{{ t('livePhoto.workspace.promptVersion') }}</span>
+                    <select v-model="selectedPromptVersionId" class="vg-select" @change="selectPromptVersion(selectedPromptVersionId)">
+                      <option v-for="version in promptVersions" :key="version.id" :value="version.id">V{{ version.version }} · {{ version.name }}{{ version.active ? ` · ${t('livePhoto.workspace.activeVersion')}` : '' }}</option>
+                    </select>
+                  </label>
+                  <label class="vg-field">
+                    <span class="vg-field__label">{{ t('livePhoto.workspace.versionName') }}</span>
+                    <input v-model="promptEditorName" class="vg-input" type="text" placeholder="Live Photo Product Replacement" />
+                  </label>
+                  <label class="vg-field">
+                    <span class="vg-field__label">{{ t('livePhoto.workspace.promptContent') }}</span>
+                    <textarea v-model="promptEditorText" class="vg-textarea" rows="10" spellcheck="false" />
+                    <span v-if="promptKind === 'video'" class="vg-field__hint">{{ t('livePhoto.workspace.productRulesHint', { slot: '{product_rules}' }) }}</span>
+                  </label>
+                  <div class="lp-prompt__foot">
+                    <button class="vg-btn vg-btn--sm" type="button" :disabled="promptVersionBusy || !selectedPromptVersionId" @click="updatePromptVersion">{{ t('livePhoto.workspace.updateVersion') }}</button>
+                    <button class="vg-btn vg-btn--sm" type="button" :disabled="promptVersionBusy || !selectedPromptVersionId" @click="activatePromptVersion">{{ t('livePhoto.workspace.activateVersion') }}</button>
+                    <button class="vg-btn vg-btn--sm" type="button" :disabled="promptVersionBusy || !promptEditorText.trim()" @click="createPromptVersion">{{ t('livePhoto.workspace.copyVersion') }}</button>
+                    <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" :disabled="promptVersionBusy || !selectedPromptVersionId" @click="rollbackPromptVersion">{{ t('livePhoto.workspace.rollbackVersion') }}</button>
+                  </div>
+                </div>
+              </KmFold>
+              <KmFold key="rules" :title="uiText.rulesTitle" :desc="!styleReference && !swapProduct ? ut('k_6841df2aeebc') : ut('k_lay_video_rule_product')" :icon="Info">
+                <ol class="lp-rules">
+                  <li>{{ uiText.ruleIdentity }}</li>
+                  <li>{{ uiText.ruleReplace }}</li>
+                  <li>{{ uiText.ruleMotion }}</li>
+                  <li>{{ uiText.rulePackage }}</li>
+                </ol>
+                <p class="lp-hint">{{ !styleReference && !swapProduct ? ut('k_6841df2aeebc') : uiText.referenceSafe }}</p>
+                <p class="lp-hint">{{ uiText.outputDesc }}</p>
+              </KmFold>
+            </template>
+          </aside>
         </div>
 
-        <div v-if="hitMode" class="lp-col">
-          <article class="lp-card">
-            <header class="lp-card__head">
-              <span class="lp-num">2</span>
-              <div class="lp-card__title">
-                <h2>{{ ut('k_hit_cut_title') }}</h2>
-                <p>{{ ut('k_hit_cut_note') }}</p>
-              </div>
-            </header>
-            <ol class="lp-rules">
-              <li v-for="n in 4" :key="n"><span>{{ n }}</span>{{ ut(`k_hit_cut_${n}`) }}</li>
-            </ol>
-            <footer class="lp-card__foot"><span class="lp-safe">{{ ut('k_hit_cut_where') }}</span></footer>
-          </article>
-        </div>
-        <div v-else class="lp-col">
-          <article class="lp-card">
-            <header class="lp-card__head">
-              <span class="lp-num">2</span>
-              <div class="lp-card__title">
-                <h2>{{ uiText.rulesTitle }}</h2>
-                <p>{{ uiText.outputDesc }}</p>
-              </div>
-              <span class="vg-chip">{{ uiText.rulesVersion }}</span>
-            </header>
-            <ol class="lp-rules">
-              <li><span>1</span>{{ uiText.ruleIdentity }}</li>
-              <li><span>2</span>{{ uiText.ruleReplace }}</li>
-              <li><span>3</span>{{ uiText.ruleMotion }}</li>
-              <li><span>4</span>{{ uiText.rulePackage }}</li>
-            </ol>
-          </article>
-
-          <article class="lp-card">
-            <header class="lp-card__head">
-              <span class="lp-num">3</span>
-              <div class="lp-card__title">
-                <h2>{{ t('livePhoto.workspace.promptVersion') }}</h2>
-              </div>
-              <div class="lp-seg" role="tablist">
-                <button :class="{ 'is-on': promptKind === 'image' }" type="button" role="tab" :aria-selected="promptKind === 'image'" :disabled="promptVersionBusy" @click="switchPromptKind('image')">{{ t('promptKind.image') }}</button>
-                <button :class="{ 'is-on': promptKind === 'video' }" type="button" role="tab" :aria-selected="promptKind === 'video'" :disabled="promptVersionBusy" @click="switchPromptKind('video')">{{ t('promptKind.video') }}</button>
-              </div>
-            </header>
-            <div class="vg-form-grid">
-              <label class="vg-field">
-                <span class="vg-field__label">{{ t('livePhoto.workspace.promptVersion') }}</span>
-                <select v-model="selectedPromptVersionId" class="vg-select" @change="selectPromptVersion(selectedPromptVersionId)">
-                  <option v-for="version in promptVersions" :key="version.id" :value="version.id">
-                    V{{ version.version }} · {{ version.name }}{{ version.active ? ` · ${t('livePhoto.workspace.activeVersion')}` : '' }}
-                  </option>
-                </select>
-              </label>
-              <label class="vg-field">
-                <span class="vg-field__label">{{ t('livePhoto.workspace.versionName') }}</span>
-                <input v-model="promptEditorName" class="vg-input" type="text" placeholder="Live Photo Product Replacement" />
-              </label>
+        <footer class="km-actionbar">
+          <!-- 爆款拍法的合计和按钮由 HitVideoForm 放进来 -->
+          <div v-show="hitMode" id="lp-hit-bar" class="lp-bar" />
+          <template v-if="!hitMode">
+            <span v-if="!styleReference" :class="referenceImagePaths.length ? 'km-ok' : 'km-lack'"><component :is="referenceImagePaths.length ? CheckCircle2 : CircleAlert" />{{ referenceImagePaths.length ? ut('k_lay_video_ref_ok', [referenceImagePaths.length]) : ut('k_lay_video_ref_lack') }}</span>
+            <span v-if="styleReference" :class="styleProductIds.length ? 'km-ok' : 'km-lack'"><component :is="styleProductIds.length ? CheckCircle2 : CircleAlert" />{{ styleProductIds.length ? ut('k_eac420b43dbc', [styleProductIds.length]) : ut('k_lay_video_product_lack') }}</span>
+            <span v-else class="lp-bar__product" :class="selectedProduct && selectedProductReadyForLivePhoto ? 'km-ok' : 'km-lack'"><component :is="selectedProduct && selectedProductReadyForLivePhoto ? CheckCircle2 : CircleAlert" /><span class="vg-ellipsis">{{ selectedProduct ? selectedProduct.name : ut('k_lay_video_product_lack') }}</span></span>
+            <div class="km-actionbar__right">
+              <span v-if="planTaskCount" class="vg-num">{{ ut('k_lay_video_will', [planTaskCount]) }}<template v-if="planImageCount"> · <span data-testid="live-photo-plan">{{ planText }}</span></template></span>
+              <button class="vg-btn vg-btn--primary" data-testid="live-photo-create-reference" type="button" :disabled="!canCreateReference" @click="createReferenceItem">
+                <LoaderCircle v-if="creatingReference" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : ut('k_lay_video_create', [newTaskCount]) }}
+              </button>
             </div>
-            <label class="vg-field">
-              <span class="vg-field__label">{{ t('livePhoto.workspace.promptContent') }}</span>
-              <textarea v-model="promptEditorText" class="vg-textarea lp-prompt" rows="10" spellcheck="false" />
-              <span v-if="promptKind === 'video'" class="vg-field__hint">{{ t('livePhoto.workspace.productRulesHint', { slot: '{product_rules}' }) }}</span>
-            </label>
-            <footer class="lp-card__foot">
-              <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" :disabled="promptVersionBusy || !selectedPromptVersionId" @click="rollbackPromptVersion"><RefreshCcw :size="13" />{{ t('livePhoto.workspace.rollbackVersion') }}</button>
-              <div class="lp-row">
-                <button class="vg-btn vg-btn--sm" type="button" :disabled="promptVersionBusy || !promptEditorText.trim()" @click="createPromptVersion">{{ t('livePhoto.workspace.copyVersion') }}</button>
-                <button class="vg-btn vg-btn--sm" type="button" :disabled="promptVersionBusy || !selectedPromptVersionId" @click="activatePromptVersion">{{ t('livePhoto.workspace.activateVersion') }}</button>
-                <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="promptVersionBusy || !selectedPromptVersionId" @click="updatePromptVersion">{{ t('livePhoto.workspace.updateVersion') }}</button>
-              </div>
-            </footer>
-          </article>
-        </div>
+          </template>
+        </footer>
       </section>
 
-      <!-- ============ 库 / 导出 ============ -->
-      <section v-else class="lp-card lp-card--flush lp-library">
-        <header class="lp-toolbar">
-          <label class="lp-check lp-toolbar__all">
-            <input type="checkbox" :disabled="!filteredLibraryItems.length" :checked="!!selectedLibraryItems.length && selectedLibraryItems.length === filteredLibraryItems.length" :aria-label="t('livePhoto.workspace.selectFiltered')" :title="t('livePhoto.workspace.selectFiltered')" @change="toggleSelectAllFiltered" />
-          </label>
-          <nav class="lp-filters" :aria-label="uiText.libraryTitle">
-            <button v-for="filterItem in libraryStatusFilters" :key="filterItem.key" type="button" class="lp-filter" :class="{ 'is-active': libraryFilter === filterItem.key }" :aria-pressed="libraryFilter === filterItem.key" @click="setLibraryFilter(filterItem.key)">{{ filterItem.label }}<em v-if="libraryFilterCount(filterItem.key) !== null">{{ libraryFilterCount(filterItem.key) }}</em></button>
-          </nav>
-          <div class="lp-seg" :aria-label="t('livePhoto.workspace.viewMode')">
-            <button :class="{ 'is-on': libraryViewMode === 'grid' }" type="button" :aria-label="t('livePhoto.workspace.gridView')" :aria-pressed="libraryViewMode === 'grid'" @click="libraryViewMode = 'grid'"><Grid2x2 :size="14" /></button>
-            <button :class="{ 'is-on': libraryViewMode === 'list' }" type="button" :aria-label="t('livePhoto.workspace.listView')" :aria-pressed="libraryViewMode === 'list'" @click="libraryViewMode = 'list'"><List :size="14" /></button>
-          </div>
-        </header>
+      <!-- ============ 任务与成片 ============ -->
+      <section v-if="activeTab === 'library'" class="lp-library">
+        <KmStatusFilter :model-value="libraryFilter" :items="libraryStatusFilters" data-testid="live-photo-filters" @update:model-value="setLibraryFilter">
+          <label v-if="filteredLibraryItems.length" class="lp-all"><input type="checkbox" data-testid="live-photo-select-all" :checked="!!selectedLibraryItems.length && selectedLibraryItems.length === filteredLibraryItems.length" @change="toggleSelectAllFiltered" />{{ t('livePhoto.workspace.selectAll') }}</label>
+          <KmMenu v-if="retryableFailedLibraryItems.length || pausedLibraryItems.length || runningLibraryItems.length" testid="live-photo-batch-more">
+            <button v-if="retryableFailedLibraryItems.length" type="button" role="menuitem" @click="retryFailedItems">{{ t('livePhoto.workspace.retryFailed') }} ({{ retryableFailedLibraryItems.length }})</button>
+            <button v-if="pausedLibraryItems.length" type="button" role="menuitem" @click="resumePausedItems">{{ t('livePhoto.workspace.resumePaused') }} ({{ pausedLibraryItems.length }})</button>
+            <button v-if="runningLibraryItems.length" type="button" role="menuitem" @click="pauseRunningItems">{{ t('livePhoto.workspace.pauseRunning') }} ({{ runningLibraryItems.length }})</button>
+          </KmMenu>
+          <select class="vg-select lp-done" data-testid="live-photo-done-filter" :value="libraryDoneFilter" :aria-label="ut('k_vs_back')" @change="setLibraryFilter(($event.target as HTMLSelectElement).value)">
+            <option value="all">{{ ut('k_vs_back') }}</option>
+            <option v-for="option in libraryDoneFilters" :key="option.key" :value="option.key">{{ option.label }}</option>
+          </select>
+          <KmViewSwitch v-model="libraryViewMode" />
+        </KmStatusFilter>
 
-        <!-- 批量操作：选中了，或有失败 / 暂停 / 运行中的任务时才出现 -->
-        <div v-if="libraryStats.held || selectedLibraryIds.length || retryableFailedLibraryItems.length || pausedLibraryItems.length || runningLibraryItems.length" class="lp-selbar" :class="{ 'is-live': selectedLibraryIds.length }">
-          <span v-if="selectedLibraryIds.length">{{ t('livePhoto.workspace.selected') }} <b class="vg-num">{{ selectedLibraryIds.length }}</b></span>
-          <button v-if="libraryStats.held" class="vg-btn vg-btn--sm" data-testid="live-photo-next-batch" type="button" :disabled="nextBatchBusy" :title="ut('k_next_batch_hint')" @click="startNextBatch">
+        <div v-if="libraryStats.held" class="vg-card lp-held">
+          <span>{{ ut('k_next_batch_hint') }}</span>
+          <button class="vg-btn vg-btn--sm" data-testid="live-photo-next-batch" type="button" :disabled="nextBatchBusy" @click="startNextBatch">
             <LoaderCircle v-if="nextBatchBusy" :size="13" class="vg-spin" /><Play v-else :size="13" />{{ ut('k_next_batch', [Math.min(LIVE_PHOTO_BATCH_SIZE, libraryStats.held), libraryStats.held]) }}
           </button>
-          <button v-if="retryableFailedLibraryItems.length" class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="retryFailedItems">
-            <RefreshCcw :size="13" />{{ t('livePhoto.workspace.retryFailed') }} ({{ retryableFailedLibraryItems.length }})
-          </button>
-          <button v-if="pausedLibraryItems.length" class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="resumePausedItems">
-            <Play :size="13" />{{ t('livePhoto.workspace.resumePaused') }} ({{ pausedLibraryItems.length }})
-          </button>
-          <button v-if="runningLibraryItems.length" class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="pauseRunningItems">
-            <Pause :size="13" />{{ t('livePhoto.workspace.pauseRunning') }} ({{ runningLibraryItems.length }})
-          </button>
-          <span class="vg-toolbar__spacer" />
-          <template v-if="selectedLibraryIds.length">
-            <button v-if="subtitleRevertEligibleSelectedCount" class="vg-btn vg-btn--sm" type="button" @click="revertSelectedSubtitles">{{ t('livePhoto.workspace.revertSubtitles') }}</button>
-            <button v-if="subtitleEligibleSelectedCount" class="vg-btn vg-btn--sm" type="button" @click="openBatchSubtitleDialog">
-              <Captions :size="13" />{{ t('livePhoto.workspace.batchSubtitles') }} ({{ subtitleEligibleSelectedCount }})
-            </button>
-            <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete">
-              <Trash2 :size="13" />{{ t('livePhoto.workspace.batchDelete') }} ({{ selectedLibraryIds.length }})
-            </button>
-            <button v-if="mixableSelectedItems.length" class="vg-btn vg-btn--sm" data-testid="live-photo-send-to-mix" type="button" :disabled="mixMovingBusy" :title="ut('k_ec7210bb20bc')" @click="sendSelectedToMix">
-              <LoaderCircle v-if="mixMovingBusy" :size="13" class="vg-spin" /><Scissors v-else :size="13" />{{ ut('k_3a75a646d904', [mixableSelectedItems.length]) }}
-            </button>
-            <button class="vg-btn vg-btn--sm vg-btn--primary" data-testid="live-photo-export-selected" type="button" :disabled="exporting" @click="exportSelected">
-              <Package :size="13" />{{ exporting ? t('livePhoto.actions.exporting') : `${uiText.exportSelectedPrefix} (${selectedLibraryIds.length})` }}
-            </button>
-          </template>
         </div>
 
-        <div v-if="!filteredLibraryItems.length" class="vg-empty lp-empty" data-testid="live-photo-empty">
+        <div v-if="selectedLibraryIds.length" class="lp-selbar" data-testid="live-photo-selection">
+          <span>{{ t('livePhoto.workspace.selected') }} <b class="vg-num">{{ selectedLibraryIds.length }}</b></span>
+          <button class="vg-link" type="button" @click="selectedLibraryIds = []">{{ t('livePhoto.workspace.clear') }}</button>
+          <span class="lp-selbar__gap" />
+          <button v-if="subtitleRevertEligibleSelectedCount" class="vg-btn vg-btn--sm" type="button" @click="revertSelectedSubtitles">{{ t('livePhoto.workspace.revertSubtitles') }}</button>
+          <button v-if="subtitleEligibleSelectedCount" class="vg-btn vg-btn--sm" type="button" @click="openBatchSubtitleDialog"><Captions :size="13" />{{ t('livePhoto.workspace.batchSubtitles') }} ({{ subtitleEligibleSelectedCount }})</button>
+          <button v-if="mixableSelectedItems.length" class="vg-btn vg-btn--sm" data-testid="live-photo-send-to-mix" type="button" :disabled="mixMovingBusy" :title="ut('k_ec7210bb20bc')" @click="sendSelectedToMix">
+            <LoaderCircle v-if="mixMovingBusy" :size="13" class="vg-spin" /><Scissors v-else :size="13" />{{ ut('k_3a75a646d904', [mixableSelectedItems.length]) }}
+          </button>
+          <button class="vg-btn vg-btn--sm" data-testid="live-photo-export-selected" type="button" :disabled="exporting" @click="exportSelected"><Package :size="13" />{{ exporting ? t('livePhoto.actions.exporting') : `${uiText.exportSelectedPrefix} (${selectedLibraryIds.length})` }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete"><Trash2 :size="13" />{{ t('livePhoto.workspace.batchDelete') }} ({{ selectedLibraryIds.length }})</button>
+        </div>
+
+        <div v-if="!filteredLibraryItems.length" class="vg-card vg-empty lp-empty" data-testid="live-photo-empty">
           <span class="vg-empty__icon"><FolderOpen :size="22" /></span>
           <h3>{{ t('livePhoto.library.emptyTitle') }}</h3>
           <p>{{ t('livePhoto.library.emptyDesc') }}</p>
-          <button class="vg-btn vg-btn--primary" type="button" @click="activeTab = 'reference'"><ImagePlus :size="15" />{{ uiText.tabReference }}</button>
+          <button class="vg-btn" type="button" @click="showTab('reference')"><Plus :size="15" />{{ ut('k_lay_video_new') }}</button>
         </div>
 
-        <div v-else ref="libraryGrid" class="lp-items" :class="libraryViewMode === 'list' ? 'lp-items--list' : 'lp-items--grid'">
-          <div v-if="libraryViewMode === 'list'" class="lp-list-head" aria-hidden="true">
-            <span>{{ t('lpTask.list.task') }}</span><span>{{ t('lpTask.list.progress') }}</span><span>{{ t('lpTask.list.time') }}</span>
-          </div>
+        <VideoTaskGrid v-else :ref="setLibraryGrid" :list="libraryViewMode === 'list'" :picking="selectedLibraryIds.length > 0">
           <LivePhotoTaskCard
             v-for="item in pagedLibraryItems"
             :key="item.id"
@@ -2344,19 +2216,17 @@ watch(
             :time="formatTime(item.updatedAt)"
             @action="onTaskAction(item, $event)"
           />
-        </div>
+        </VideoTaskGrid>
 
-        <!-- 右下角有悬浮的「任务日志」按钮，翻页放左边，避免被挡住 -->
-        <footer v-if="filteredLibraryItems.length" class="lp-pager" data-testid="live-photo-pager">
-          <ChPager
-            :total="libraryTotal || filteredLibraryItems.length"
-            :page="libraryPage"
-            :page-size="libraryPageSize"
-            :page-sizes="libraryPageSizes"
-            @update:page="goToLibraryPage"
-            @update:page-size="libraryPageSize = $event"
-          />
-        </footer>
+        <KmPager
+          v-if="filteredLibraryItems.length"
+          v-model:page-size="libraryPageSize"
+          data-testid="live-photo-pager"
+          :total="libraryTotal || filteredLibraryItems.length"
+          :page="libraryPage"
+          :sizes="libraryPageSizes"
+          @update:page="goToLibraryPage"
+        />
       </section>
     </div>
 
@@ -2622,7 +2492,7 @@ watch(
       :title="runtimeDialogTitle || t('autoUi.k_a8ce402665f3')"
       :description="t('autoUi.k_bd11660cb06b')"
       :hint="t('autoUi.k_7ca26501dd28')"
-      :fab-label="t('autoUi.k_e29c909bf39f')"
+      no-fab
     />
   </div>
 </template>

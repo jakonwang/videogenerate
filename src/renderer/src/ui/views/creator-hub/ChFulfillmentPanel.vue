@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { brokenAvatars } from './brokenAvatars'
-import { AlertTriangle, ArrowDownUp, CheckCircle2, Clock3, Info, Package, Percent, Save, Search, Users, Wallet } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDownUp, CheckCircle2, Clock3, Package, Percent, Search, Users, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
-import type { CreatorHubCreatorStat, CreatorHubFulfillmentReport, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
+import { ut } from '@/lib/uiText'
+import type { CreatorHubCreatorStat, CreatorHubFulfillmentReport, CreatorHubShop } from '../../../../../shared/creatorHub'
 import ChPager from './ChPager.vue'
 import { initialOf, formatCount, formatDate, formatMoney, formatMoneyShort, formatPercent, rateTone, shopMoney, sumMoney } from './creatorHubFormat'
 
-const props = defineProps<{ report: CreatorHubFulfillmentReport | null; shops: CreatorHubShop[]; showShop: boolean; savingSettings: boolean }>()
-const emit = defineEmits<{ saveSettings: [settings: Partial<CreatorHubSettings>] }>()
+const props = defineProps<{ report: CreatorHubFulfillmentReport | null; shops: CreatorHubShop[]; showShop: boolean }>()
+const emit = defineEmits<{ settings: [] }>()
 const { t } = useI18n()
 
 type SortKey = 'fulfillmentRate' | 'overdue' | 'shipped' | 'sampleCost' | 'lastAppliedAt'
@@ -16,9 +17,6 @@ const sort = reactive<{ key: SortKey; dir: 1 | -1 }>({ key: 'overdue', dir: -1 }
 const filters = reactive({ q: '', onlyDue: true })
 const page = ref(1)
 const pageSize = ref(20)
-const draft = reactive({ fulfillmentWindowDays: 30, logisticsBufferDays: 7 })
-
-watch(() => props.report?.settings, (settings) => { if (settings) { draft.fulfillmentWindowDays = settings.fulfillmentWindowDays; draft.logisticsBufferDays = settings.logisticsBufferDays } }, { immediate: true })
 
 const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, item.name])))
 const summary = computed(() => props.report?.summary)
@@ -26,8 +24,6 @@ const summary = computed(() => props.report?.summary)
 const sampleCost = computed(() => sumMoney(props.report?.creators || [], (item) => item.sampleCost, (item) => item.shopId, props.shops))
 /** 还有几份寄出的样品没填成本（没算进合计） */
 const missingCost = computed(() => (props.report?.creators || []).reduce((sum, item) => sum + item.missingCost, 0))
-const validDays = computed(() => Number.isInteger(draft.fulfillmentWindowDays) && draft.fulfillmentWindowDays >= 1 && draft.fulfillmentWindowDays <= 365 && Number.isInteger(draft.logisticsBufferDays) && draft.logisticsBufferDays >= 0 && draft.logisticsBufferDays <= 60)
-const settingsDirty = computed(() => Boolean(props.report) && validDays.value && (draft.fulfillmentWindowDays !== props.report!.settings.fulfillmentWindowDays || draft.logisticsBufferDays !== props.report!.settings.logisticsBufferDays))
 
 const filtered = computed(() => {
   const q = filters.q.trim().toLowerCase()
@@ -46,14 +42,11 @@ function toggleSort(key: SortKey) {
   if (sort.key === key) sort.dir = sort.dir === 1 ? -1 : 1
   else { sort.key = key; sort.dir = key === 'fulfillmentRate' ? 1 : -1 }
 }
-function saveSettings() {
-  emit('saveSettings', { fulfillmentWindowDays: Number(draft.fulfillmentWindowDays), logisticsBufferDays: Number(draft.logisticsBufferDays) })
-}
 </script>
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-fulfillment">
-    <div class="vg-stats">
+    <div class="vg-stats ch-ful">
       <div class="vg-stat"><span class="vg-stat__icon"><Percent :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.overallRate') }}</span><span class="vg-stat__value">{{ formatPercent(summary?.fulfillmentRate) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Users :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.creators') }}</span><span class="vg-stat__value">{{ formatCount(summary?.creators || 0) }}</span></div></div>
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Package :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.shipped') }}</span><span class="vg-stat__value">{{ formatCount(summary?.shipped || 0) }}</span></div></div>
@@ -63,25 +56,14 @@ function saveSettings() {
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Wallet :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.sampleCost') }}</span><span class="vg-stat__value" :title="formatMoney(sampleCost.value, sampleCost.currency)">{{ summary?.shipped && missingCost >= summary.shipped ? t('creatorHub.samples.noCost') : formatMoneyShort(sampleCost.value, sampleCost.currency) }}</span><small v-if="missingCost" class="vg-muted" :title="t('creatorHub.fulfillment.missingCostHint')">{{ t('creatorHub.fulfillment.missingCost', { count: missingCost }) }}</small></div></div>
     </div>
 
-    <section class="vg-card">
-      <div class="ch-rule">
-        <div class="vg-notice vg-notice--accent ch-rule__text"><Info :size="16" /><span>{{ t('creatorHub.fulfillment.rule', { window: report?.settings.fulfillmentWindowDays ?? 30, buffer: report?.settings.logisticsBufferDays ?? 7 }) }}</span></div>
-        <div class="vg-row">
-          <label class="vg-field ch-num-field"><span class="vg-field__label">{{ t('creatorHub.fulfillment.windowDays') }}</span><input v-model.number="draft.fulfillmentWindowDays" class="vg-input vg-input--sm" type="number" min="1" max="365" /></label>
-          <label class="vg-field ch-num-field"><span class="vg-field__label">{{ t('creatorHub.fulfillment.bufferDays') }}</span><input v-model.number="draft.logisticsBufferDays" class="vg-input vg-input--sm" type="number" min="0" max="60" /></label>
-          <button class="vg-btn vg-btn--sm ch-rule__save" :disabled="!settingsDirty || savingSettings" @click="saveSettings"><Save :size="13" />{{ t('creatorHub.actions.save') }}</button>
+    <div class="km-filterrow">
+      <button type="button" class="km-filter__item" :class="{ 'is-on': filters.onlyDue }" :aria-pressed="filters.onlyDue" @click="filters.onlyDue = !filters.onlyDue">{{ t('creatorHub.fulfillment.onlyDue') }}</button>
+      <div class="km-filterrow__right">
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.fulfillment.search')" />
         </div>
       </div>
-    </section>
-
-    <div class="vg-toolbar">
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.fulfillment.search')" />
-      </div>
-      <label class="vg-switch" :class="{ 'is-on': filters.onlyDue }" @click.prevent="filters.onlyDue = !filters.onlyDue">
-        <span class="vg-switch__track" />{{ t('creatorHub.fulfillment.onlyDue') }}
-      </label>
     </div>
 
     <section class="vg-card vg-card--flush">
@@ -143,5 +125,6 @@ function saveSettings() {
         <div class="ch-pager-wrap"><ChPager v-model:page="page" v-model:page-size="pageSize" :total="filtered.length" /></div>
       </template>
     </section>
+    <p class="vg-muted ch-small">{{ t('creatorHub.fulfillment.rule', { window: report?.settings.fulfillmentWindowDays ?? 30, buffer: report?.settings.logisticsBufferDays ?? 7 }) }} <button type="button" class="vg-link" data-testid="creator-hub-fulfillment-settings" @click="emit('settings')">{{ ut('k_lay_shops_hub_edit_rules') }}</button></p>
   </div>
 </template>

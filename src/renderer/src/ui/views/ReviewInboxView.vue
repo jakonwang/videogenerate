@@ -19,6 +19,8 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-vue-next'
+import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import KmTabs from '@/ui/components/km/KmTabs.vue'
 import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import { askConfirm } from '@/lib/askUser'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
@@ -53,6 +55,7 @@ const ai = useAiProducerStore()
 const canDaily = /Electron/i.test(navigator.userAgent)
 const TABS: Decision[] = canDaily ? ['pending', 'approved', 'daily', 'redo', 'discarded'] : ['pending', 'approved', 'redo', 'discarded']
 const decision = ref<Decision>('pending')
+const tabItems = computed(() => TABS.map((key) => ({ key, label: t(`ai.inbox.tabs.${key}`), count: counts.value[key] })))
 const line = ref<'' | ReviewItem['line']>('')
 const rows = ref<ReviewItem[]>([])
 const counts = ref<Record<Decision, number>>({ pending: 0, approved: 0, daily: 0, redo: 0, discarded: 0 })
@@ -347,37 +350,24 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
 
 <template>
   <main class="vg-scope vg-page inbox" data-testid="review-inbox">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Inbox :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('ai.inbox.title') }}</h1>
-        <p>{{ t('ai.inbox.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button type="button" class="vg-btn vg-btn--sm" :disabled="!lastDecided.length || busy" @click="undo"><Undo2 :size="14" /> {{ t('ai.inbox.undo') }}</button>
-        <button :title="t('uiHint.shortcuts')" :aria-label="t('uiHint.shortcuts')" type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="shortcutsOpen = !shortcutsOpen"><Keyboard :size="14" /></button>
-        <button :title="t('uiHint.refresh')" :aria-label="t('uiHint.refresh')" type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="loading" @click="load()"><RefreshCcw :size="14" :class="{ 'vg-spin': loading }" /></button>
-      </div>
-    </header>
+    <KmPageHead :icon="Inbox" :title="t('ai.inbox.title')" :desc="t('ai.inbox.desc')">
+      <button type="button" class="vg-btn" :disabled="!lastDecided.length || busy" @click="undo"><Undo2 :size="14" /> {{ t('ai.inbox.undo') }}</button>
+      <button :title="t('uiHint.shortcuts')" :aria-label="t('uiHint.shortcuts')" :aria-expanded="shortcutsOpen" type="button" class="vg-btn km-icon-btn" @click="shortcutsOpen = !shortcutsOpen"><Keyboard :size="15" /></button>
+      <button :title="t('uiHint.refresh')" :aria-label="t('uiHint.refresh')" type="button" class="vg-btn km-icon-btn" :disabled="loading" @click="load()"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
+    </KmPageHead>
 
-    <div class="vg-toolbar">
-      <div class="vg-seg">
-        <button v-for="key in TABS" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': decision === key }" @click="decision = key">
-          {{ t(`ai.inbox.tabs.${key}`) }} <span class="vg-count">{{ counts[key] }}</span>
-        </button>
-      </div>
-      <span class="vg-toolbar__spacer"></span>
-      <select v-model="line" class="vg-select vg-select--sm inbox__line">
+    <KmTabs :model-value="decision" :items="tabItems" :aria-label="t('ai.inbox.title')" @update:model-value="decision = $event as Decision">
+      <button v-if="decision === 'approved' && items.length" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="createPublishDrafts(items.filter((item) => item.line !== 'livephoto').map((item) => item.ref))">
+        <SendHorizontal :size="14" /> {{ t('ai.inbox.publishAll') }}
+      </button>
+      <select v-model="line" class="vg-select vg-select--sm inbox__line" :aria-label="t('ai.inbox.allLines')">
         <option value="">{{ t('ai.inbox.allLines') }}</option>
         <option value="clone">{{ t('ai.line.clone') }}</option>
         <option value="creative">{{ t('ai.line.creative') }}</option>
         <option v-if="items.some((item) => item.line === 'muse')" value="muse">{{ t('ai.line.muse') }}</option>
         <option value="livephoto">{{ t('ai.line.livephoto') }}</option>
       </select>
-      <button v-if="decision === 'approved' && items.length" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="createPublishDrafts(items.filter((item) => item.line !== 'livephoto').map((item) => item.ref))">
-        <SendHorizontal :size="14" /> {{ t('ai.inbox.publishAll') }}
-      </button>
-    </div>
+    </KmTabs>
 
     <div v-if="shortcutsOpen" class="vg-notice vg-notice--accent inbox__shortcuts">
       <span><kbd>A</kbd> {{ t('ai.inbox.approve') }}</span>
@@ -407,7 +397,7 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
           <div v-if="decision === 'pending'" class="inbox__bulk">
             <label class="inbox__all"><input type="checkbox" data-testid="inbox-pick-all" :disabled="busy || !good.length" :checked="allPicked(good)" :indeterminate="somePicked(items) && !allPicked(good)" @change="toggleAll(items)" /> {{ picked.size ? t('ai.inbox.picked', { count: picked.size }) : t('ai.inbox.pickGood', { count: good.length }) }}</label>
             <div v-if="picked.size" class="inbox__bulk-actions">
-              <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" data-testid="inbox-bulk-approve" :disabled="busy" @click="decideMany('approved')"><Check :size="14" /> {{ progress ? `${progress.done} / ${progress.total}` : t('ai.inbox.approve') }}</button>
+              <button type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !redoFor }" data-testid="inbox-bulk-approve" :disabled="busy" @click="decideMany('approved')"><Check :size="14" /> {{ progress ? `${progress.done} / ${progress.total}` : t('ai.inbox.approve') }}</button>
               <button type="button" class="vg-btn vg-btn--sm" data-testid="inbox-bulk-redo" :disabled="busy" @click="redoFor = redoFor === 'many' ? '' : 'many'">{{ t('ai.inbox.redo') }}</button>
               <button v-if="canDaily" type="button" class="vg-btn vg-btn--sm" data-testid="inbox-bulk-daily" :disabled="busy" :title="t('ai.inbox.dailyHint')" @click="decideMany('daily')">{{ t('ai.inbox.daily') }}</button>
               <button type="button" class="vg-btn vg-btn--sm" data-testid="inbox-bulk-discard" :disabled="busy" @click="decideMany('discarded')">{{ t('ai.inbox.discard') }}</button>
@@ -425,10 +415,11 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
                   <img v-if="coverOf(item)" :src="thumbnailUrl(coverOf(item), 160)" alt="" loading="lazy" @error="markBroken(coverOf(item))" />
                   <span v-else class="inbox__thumb-empty"><Film :size="16" /></span>
                   <span class="inbox__row-main">
-                    <span>{{ t(`ai.line.${item.line}`) }} · {{ formatTime(item.updatedAt) }}</span>
-                    <span v-if="item.error" class="vg-pill vg-pill--red">{{ t('ai.inbox.failedCheck') }}</span>
-                    <span v-else-if="item.review.claude?.ok === false" class="vg-pill" :class="CLAUDE_PILL[claudeMark(item.review.claude)]">{{ t(`aiManager.claude.${claudeMark(item.review.claude)}`) }}</span>
+                    <span>{{ t(`ai.line.${item.line}`) }}</span>
+                    <small class="vg-num">{{ formatTime(item.updatedAt) }}</small>
                   </span>
+                  <span v-if="item.error" class="vg-pill vg-pill--red">{{ t('ai.inbox.failedCheck') }}</span>
+                  <span v-else-if="item.review.claude?.ok === false" class="vg-pill" :class="CLAUDE_PILL[claudeMark(item.review.claude)]">{{ t(`aiManager.claude.${claudeMark(item.review.claude)}`) }}</span>
                 </button>
               </div>
             </section>
@@ -443,57 +434,58 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
         </div>
         <aside v-if="current" class="inbox__meta">
           <div class="inbox__meta-head">
-            <span class="vg-pill vg-pill--accent">{{ t(`ai.line.${current.line}`) }}</span>
-            <span class="vg-muted">{{ index + 1 }} / {{ items.length }}</span>
+            <span class="km-tag info">{{ t(`ai.line.${current.line}`) }}</span>
+            <span class="vg-muted vg-num">{{ index + 1 }} / {{ items.length }}</span>
           </div>
-          <h2 class="inbox__title">{{ current.title }}</h2>
-          <div v-if="current.error" class="vg-notice vg-notice--danger" data-testid="inbox-problem"><TriangleAlert :size="16" /><span><b>{{ t('ai.inbox.failedCheck') }}</b> {{ current.error }}</span></div>
-          <dl class="vg-kv">
-            <dt>{{ t('ai.inbox.product') }}</dt>
-            <dd>
-              <button v-if="current.productId" type="button" class="vg-link" @click="router.push(`/products/${current.productId}`)">{{ current.productName || current.productId }}</button>
-              <span v-else>-</span>
-            </dd>
-            <dt>{{ t('ai.inbox.finishedAt') }}</dt>
-            <dd>{{ formatTime(current.updatedAt) }}</dd>
-            <template v-if="current.review.decidedAt">
-              <dt>{{ t('ai.inbox.decision') }}</dt>
-              <dd>{{ t(`ai.inbox.tabs.${current.review.decision}`) }}<template v-if="current.review.reason"> · {{ t(`ai.redo.${current.review.reason}`) }}</template></dd>
-            </template>
-            <template v-if="current.review.claude">
-              <dt>{{ t('aiManager.claude.name') }}</dt>
-              <dd data-testid="review-claude"><span class="vg-pill" :class="CLAUDE_PILL[claudeMark(current.review.claude)]">{{ t(`aiManager.claude.${claudeMark(current.review.claude)}`) }}</span> {{ current.review.claude.why }}</dd>
-            </template>
-            <template v-if="current.review.note">
-              <dt>{{ t('ai.inbox.note') }}</dt>
-              <dd>{{ current.review.note }}</dd>
-            </template>
-          </dl>
+          <div class="inbox__info">
+            <h2 class="inbox__title">{{ current.title }}</h2>
+            <div v-if="current.error" class="vg-notice vg-notice--danger" data-testid="inbox-problem"><TriangleAlert :size="16" /><span><b>{{ t('ai.inbox.failedCheck') }}</b> {{ current.error }}</span></div>
+            <dl class="vg-kv">
+              <dt>{{ t('ai.inbox.product') }}</dt>
+              <dd>
+                <button v-if="current.productId" type="button" class="vg-link" @click="router.push(`/products/${current.productId}`)">{{ current.productName || current.productId }}</button>
+                <span v-else>-</span>
+              </dd>
+              <dt>{{ t('ai.inbox.finishedAt') }}</dt>
+              <dd>{{ formatTime(current.updatedAt) }}</dd>
+              <template v-if="current.review.decidedAt">
+                <dt>{{ t('ai.inbox.decision') }}</dt>
+                <dd>{{ t(`ai.inbox.tabs.${current.review.decision}`) }}<template v-if="current.review.reason"> · {{ t(`ai.redo.${current.review.reason}`) }}</template></dd>
+              </template>
+              <template v-if="current.review.claude">
+                <dt>{{ t('aiManager.claude.name') }}</dt>
+                <dd data-testid="review-claude"><span class="vg-pill" :class="CLAUDE_PILL[claudeMark(current.review.claude)]">{{ t(`aiManager.claude.${claudeMark(current.review.claude)}`) }}</span> {{ current.review.claude.why }}</dd>
+              </template>
+              <template v-if="current.review.note">
+                <dt>{{ t('ai.inbox.note') }}</dt>
+                <dd>{{ current.review.note }}</dd>
+              </template>
+            </dl>
+            <div v-if="redoFor" class="inbox__redo" data-testid="inbox-redo">
+              <span class="vg-field__label">{{ t('ai.inbox.redoReason') }}<template v-if="redoFor === 'many'"> · {{ t('ai.inbox.picked', { count: picked.size }) }}</template></span>
+              <div class="inbox__reasons">
+                <button v-for="reason in REDO_REASONS" :key="reason" type="button" class="vg-chip inbox__reason" :class="{ 'is-on': redoReason === reason }" @click="redoReason = reason">{{ t(`ai.redo.${reason}`) }}</button>
+              </div>
+              <textarea v-model="redoNote" class="vg-textarea" rows="2" :placeholder="t('ai.inbox.notePlaceholder')"></textarea>
+              <p class="vg-field__hint">{{ t('ai.inbox.redoHint') }}</p>
+              <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy" @click="confirmRedo">{{ t('ai.inbox.confirmRedo') }}</button>
+            </div>
+          </div>
 
           <div v-if="decision === 'pending'" class="inbox__decide">
-            <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !picked.size }" data-testid="inbox-approve" :disabled="busy" @click="decide('approved')"><Check :size="15" /> {{ t('ai.inbox.approve') }} <kbd>A</kbd></button>
+            <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !picked.size && !redoFor }" data-testid="inbox-approve" :disabled="busy" @click="decide('approved')"><Check :size="15" /> {{ t('ai.inbox.approve') }} <kbd>A</kbd></button>
             <button type="button" class="vg-btn" :disabled="busy" @click="redoFor = redoFor === 'one' ? '' : 'one'"><RotateCcw :size="15" /> {{ t('ai.inbox.redo') }} <kbd>R</kbd></button>
             <button v-if="canDaily" type="button" class="vg-btn" data-testid="inbox-daily" :disabled="busy" :title="t('ai.inbox.dailyHint')" @click="decide('daily')"><CalendarDays :size="15" /> {{ t('ai.inbox.daily') }} <kbd>N</kbd></button>
-            <button type="button" class="vg-btn vg-btn--ghost" :disabled="busy" @click="decide('discarded')"><Trash2 :size="15" /> {{ t('ai.inbox.discard') }} <kbd>D</kbd></button>
+            <button type="button" class="vg-btn" :disabled="busy" @click="decide('discarded')"><Trash2 :size="15" /> {{ t('ai.inbox.discard') }} <kbd>D</kbd></button>
           </div>
 
           <div v-else-if="(decision === 'discarded' || decision === 'redo') && playable" class="inbox__decide">
             <button type="button" class="vg-btn vg-btn--primary" data-testid="inbox-restore" :disabled="busy" :title="t('ai.inbox.restoreHint')" @click="restore(current)"><Undo2 :size="15" /> {{ t('ai.inbox.restore') }}</button>
           </div>
 
-          <div v-if="redoFor" class="inbox__redo" data-testid="inbox-redo">
-            <span class="vg-field__label">{{ t('ai.inbox.redoReason') }}<template v-if="redoFor === 'many'"> · {{ t('ai.inbox.picked', { count: picked.size }) }}</template></span>
-            <div class="inbox__reasons">
-              <button v-for="reason in REDO_REASONS" :key="reason" type="button" class="vg-chip inbox__reason" :class="{ 'is-on': redoReason === reason }" @click="redoReason = reason">{{ t(`ai.redo.${reason}`) }}</button>
-            </div>
-            <textarea v-model="redoNote" class="vg-textarea" rows="2" :placeholder="t('ai.inbox.notePlaceholder')"></textarea>
-            <p class="vg-field__hint">{{ t('ai.inbox.redoHint') }}</p>
-            <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy" @click="confirmRedo">{{ t('ai.inbox.confirmRedo') }}</button>
-          </div>
-
           <div class="inbox__more">
-            <button type="button" class="vg-btn vg-btn--sm vg-btn--soft" @click="router.push(current.route)"><ExternalLink :size="14" /> {{ t('ai.inbox.openProject') }}</button>
-            <button v-if="isVideo && current.line !== 'livephoto'" type="button" class="vg-btn vg-btn--sm vg-btn--soft" @click="convertToLivePhoto(current)"><Sparkles :size="14" /> {{ t('ai.inbox.toLivePhoto') }}</button>
+            <button type="button" class="vg-btn vg-btn--sm" @click="router.push(current.route)"><ExternalLink :size="14" /> {{ t('ai.inbox.openProject') }}</button>
+            <button v-if="isVideo && current.line !== 'livephoto'" type="button" class="vg-btn vg-btn--sm" @click="convertToLivePhoto(current)"><Sparkles :size="14" /> {{ t('ai.inbox.toLivePhoto') }}</button>
             <button v-if="decision === 'approved' && current.line !== 'livephoto'" type="button" class="vg-btn vg-btn--sm vg-btn--soft" @click="createPublishDrafts([current.ref])"><SendHorizontal :size="14" /> {{ t('ai.inbox.publishOne') }}</button>
           </div>
         </aside>
@@ -512,24 +504,26 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
 .inbox__empty { padding: 40px 0; }
 .inbox__loading { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
 .inbox__loading-stage { display: flex; min-height: 420px; padding: 14px; }
-.inbox__loading-stage .vg-skeleton { flex: 1; border-radius: 8px; }
-.inbox__stage { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; height: calc(100vh - 220px); min-height: 520px; padding: 0; overflow: hidden; }
+.inbox__loading-stage .vg-skeleton { flex: 1; border-radius: var(--km-radius-md); }
+.inbox__stage { display: grid; grid-template-columns: minmax(300px, 350px) minmax(0, 1fr) minmax(300px, 350px); height: calc(100vh - 224px); min-height: 520px; padding: 0; overflow: hidden; }
 .inbox__list { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--km-line); }
-.inbox__bulk { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-bottom: 1px solid var(--km-line); }
-.inbox__all { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.inbox__bulk { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--km-line); }
+.inbox__all { display: flex; align-items: center; gap: 10px; min-height: 22px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .inbox__bulk-actions { display: flex; gap: 6px; }
 .inbox__bulk-actions .vg-btn { flex: 1 1 auto; min-width: 0; padding: 0 8px; justify-content: center; white-space: nowrap; }
 .inbox__rows { flex: 1; min-height: 0; overflow-y: auto; }
-.inbox__group-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: var(--km-panel); font-size: 13px; cursor: pointer; }
+.inbox__group-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 16px; background: var(--km-raised); font-size: 13px; cursor: pointer; }
 .inbox__group-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inbox__row { display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 12px; content-visibility: auto; contain-intrinsic-height: 64px; }
+.inbox__row { display: flex; align-items: center; gap: 10px; height: 62px; padding: 0 16px; content-visibility: auto; contain-intrinsic-height: 62px; }
 .inbox__row:hover { background: var(--km-hover); }
-.inbox__row.is-active { background: var(--km-selected); box-shadow: inset 3px 0 0 var(--km-brand); }
-.inbox__open { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--km-text); font-size: 12px; text-align: left; cursor: pointer; }
+.inbox__row.is-active { background: var(--km-selected); }
+.inbox__open { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--km-text); font-size: 13px; text-align: left; cursor: pointer; }
 .inbox__open:focus-visible { outline: 2px solid var(--km-focus); outline-offset: -2px; }
 .inbox__open img, .inbox__thumb-empty { flex: 0 0 auto; width: 36px; height: 48px; border-radius: var(--km-radius-sm); object-fit: cover; background: var(--km-raised); }
 .inbox__thumb-empty { display: inline-flex; align-items: center; justify-content: center; color: var(--km-muted); }
-.inbox__row-main { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.inbox__row-main { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.inbox__row-main small { color: var(--km-muted); font-size: 12px; }
+.inbox__open .vg-pill { flex: none; }
 .inbox__media { position: relative; min-width: 0; min-height: 0; background: var(--km-canvas); display: flex; align-items: center; justify-content: center; }
 .inbox__media video, .inbox__media img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .inbox__nomedia { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 280px; padding: 0 16px; color: var(--km-muted); font-size: 13px; text-align: center; }
@@ -538,23 +532,25 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
 .inbox__nav:hover { border-color: var(--km-control); }
 .inbox__nav--prev { left: 12px; }
 .inbox__nav--next { right: 12px; }
-.inbox__meta { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-left: 1px solid var(--theme-divider); overflow: auto; }
+.inbox__meta { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-left: 1px solid var(--km-line); }
+.inbox__info { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
 .inbox__meta-head { display: flex; justify-content: space-between; align-items: center; }
 .inbox__title { margin: 0; font-size: 16px; line-height: 1.4; }
 .inbox__decide { display: flex; flex-direction: column; gap: 8px; }
 .inbox__decide .vg-btn { justify-content: flex-start; }
 .inbox__decide kbd { margin-left: auto; }
-.inbox__redo { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--vg-radius-sm); background: var(--theme-panel-soft); }
+.inbox__redo { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--km-radius-md); background: var(--km-raised); }
 .inbox__reasons { display: flex; flex-wrap: wrap; gap: 6px; }
 .inbox__reason { cursor: pointer; height: 26px; padding: 0 10px; font-size: 12px; }
-.inbox__reason.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
-.inbox__more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.inbox__reason.is-on { background: var(--km-selected); border-color: var(--km-control); color: var(--km-brand-text); }
+.inbox__more { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--km-line); }
+.inbox__more .vg-btn { flex: 1 1 auto; }
 .inbox__toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 50; }
-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--theme-border); border-radius: 4px; background: var(--theme-panel-soft); font-size: 12px; font-family: inherit; color: var(--theme-text-secondary); }
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; font-size: 12px; font-family: inherit; opacity: .7; }
 @media (max-width: 1100px) {
   .inbox__stage { grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: 420px auto; height: auto; }
   .inbox__list { grid-row: 1 / 3; max-height: calc(100vh - 220px); }
-  .inbox__meta { border-left: 0; border-top: 1px solid var(--theme-divider); }
+  .inbox__meta { border-left: 0; border-top: 1px solid var(--km-line); }
 }
 @media (max-width: 720px) {
   .inbox__stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }

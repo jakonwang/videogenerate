@@ -137,29 +137,29 @@ const deltaText = (row: AiManagerProfitReviewRow) => (row.profitDelta === null ?
 <style scoped>
 .aim-review .aim-card__bd { gap: 14px; }
 .aim-review__mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.aim-review__stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 12px; background: color-mix(in srgb, var(--theme-root, #030c0f) 40%, transparent); }
-.aim-review__stat small { font-size: 12px; color: var(--theme-text-muted); }
-.aim-review__stat b { overflow: hidden; font-size: 18px; font-weight: 800; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
-.aim-review__stat span { font-size: 12px; color: var(--theme-text-muted); }
-.aim-review__summary { margin: 0; font-size: 13px; line-height: 1.7; color: var(--theme-text-secondary); }
+.aim-review__stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px solid var(--km-border); border-radius: 12px; background: color-mix(in srgb, var(--km-canvas) 40%, transparent); }
+.aim-review__stat small { font-size: 12px; color: var(--km-muted); }
+.aim-review__stat b { overflow: hidden; font-size: 18px; font-weight: 800; color: var(--km-text); white-space: nowrap; text-overflow: ellipsis; }
+.aim-review__stat span { font-size: 12px; color: var(--km-muted); }
+.aim-review__summary { margin: 0; font-size: 13px; line-height: 1.7; color: var(--km-body); }
 .aim-review__growth { padding: 12px 14px; border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-body); font-size: 13px; line-height: 1.6; }
 .aim-review__growth h4 { margin: 0; font-size: 14px; font-weight: 600; color: var(--km-text); }
 .aim-review__growth ul { margin: 6px 0 0; padding: 0 0 0 16px; }
 .aim-review__growth b { font-weight: 600; color: var(--km-text); }
-.aim-review__money h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 13px; color: var(--theme-text); }
-.aim-review__money h4 small { font-size: 12px; font-weight: 500; color: var(--theme-text-muted); }
+.aim-review__money h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 13px; color: var(--km-text); }
+.aim-review__money h4 small { font-size: 12px; font-weight: 500; color: var(--km-muted); }
 /* 资金分布：多色比例条（降低饱和度），比例写在条里 */
 .aim-review__bar { display: flex; height: 22px; overflow: hidden; border-radius: 6px; background: var(--stat-track); }
 .aim-review__bar i { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; font-size: 12px; font-style: normal; font-weight: 600; color: var(--km-ink); white-space: nowrap; }
-.aim-review__bar i + i { border-left: 2px solid var(--theme-panel); }
+.aim-review__bar i + i { border-left: 2px solid var(--km-panel); }
 .is-ads { background: var(--km-info); }
 .is-goods { background: var(--km-ai); }
 .is-profit { background: var(--km-success); }
-.is-other { background: color-mix(in srgb, var(--theme-text) 26%, transparent); }
-.aim-review__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--theme-text-secondary); }
+.is-other { background: color-mix(in srgb, var(--km-text) 26%, transparent); }
+.aim-review__legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--km-body); }
 .aim-review__legend li { display: inline-flex; align-items: center; gap: 6px; }
 .aim-review__legend li > i { width: 10px; height: 10px; border-radius: 3px; }
-.aim-review__legend b { color: var(--theme-text); font-weight: 600; }
+.aim-review__legend b { color: var(--km-text); font-weight: 600; }
 .aim-review__loss { margin: 6px 0 0; font-size: 13px; color: var(--sem-red); }
 /* 哪类事真的赚钱 */
 .aim-review__profit h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0 0 8px; font-size: 13px; color: var(--km-text); }
@@ -176,12 +176,12 @@ const deltaText = (row: AiManagerProfitReviewRow) => (row.profitDelta === null ?
 .aim-review__profit .aim-review__profit-note { margin-top: 8px; line-height: 1.6; }
 /* 经营复盘：每组一个彩色标题 + 竖分隔 + 内容，组间细分割线 */
 .aim-review__groups { display: flex; flex-direction: column; }
-.aim-review__group { --c: var(--sem-gray); display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; padding: 10px 0; border-top: 1px solid var(--theme-divider); }
+.aim-review__group { --c: var(--sem-gray); display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: start; padding: 10px 0; border-top: 1px solid var(--km-line); }
 .aim-review__group.is-green { --c: var(--sem-green); }
 .aim-review__group.is-amber { --c: var(--sem-amber); }
 .aim-review__group.is-blue { --c: var(--sem-blue); }
 .aim-review__gname { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--c); }
-.aim-review__group ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--theme-divider); list-style: none; font-size: 14px; line-height: 1.6; color: var(--theme-text); }
+.aim-review__group ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 14px; border-left: 1px solid var(--km-line); list-style: none; font-size: 14px; line-height: 1.6; color: var(--km-text); }
 .aim-review__note { margin: 0; font-size: 12px; }
 @media (max-width: 700px) { .aim-review__mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

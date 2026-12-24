@@ -6,9 +6,10 @@ import { useFullRowPaging } from '@/lib/fullRowPage'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { openAssetLibraryPicker } from '@/lib/assetLibraryPicker'
+import { droppedPaths } from '@/lib/droppedFiles'
 import {
-  Check,
   Boxes,
+  Check,
   CircleCheck,
   CloudUpload,
   Download,
@@ -22,21 +23,25 @@ import {
   Layers,
   Link2,
   ListPlus,
+  LoaderCircle,
   MoreHorizontal,
   RefreshCcw,
   RotateCcw,
-  ShieldCheck,
-  Sparkles,
   Trash2,
   TriangleAlert,
   Wand2,
+  WandSparkles,
   X,
 } from 'lucide-vue-next'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
+import KmTabs from '../components/km/KmTabs.vue'
+import ToolActionBar from '../components/tools/ToolActionBar.vue'
 import ProductPickField from '../components/ProductPickField.vue'
 import VideoPreviewModal from '../components/VideoPreviewModal.vue'
 import CategorySelect from '../components/product/CategorySelect.vue'
 import { productCategoryLabel, productCategoryOptions } from '../../../../shared/productCategories'
-import MaterialPager from '../components/product-materials/MaterialPager.vue'
 import MaterialTile from '../components/product-materials/MaterialTile.vue'
 import SceneSwapForm from '../components/product-materials/SceneSwapForm.vue'
 import SceneSwapRecords from '../components/product-materials/SceneSwapRecords.vue'
@@ -174,20 +179,13 @@ const copy = computed(() => {
       batchTab: 'Tach anh tu video',
       imageToImageTab: 'Anh sang anh',
       libraryTab: 'Thu vien vat lieu',
-      createBatch: 'Tao batch',
-      createBatchDesc: 'Chon danh muc co dinh va dua nhieu video vao hang doi xu ly.',
       queue: 'Hang doi xu ly',
       queueDesc: 'Tien trinh duoc tiep tuc tu dong va lam moi sau moi 4 giay.',
       category: 'Danh muc',
       uploadMyVideo: 'Tu tai video',
-      chooseDownloadedVideo: 'Chon video da tai',
-      pickZoneTitle: 'Chon tep video',
-      pickZoneDesc: 'Ho tro chon nhieu tep hoac keo tha vao khu vuc nay.',
-      pickZoneFormats: 'Ho tro MP4 / MOV / AVI va cac dinh dang pho bien.',
       pickVideos: 'Chon video',
       pickAssetVideos: 'Chon tu thu vien',
       queueBatch: 'Them vao hang doi',
-      noVideosSelected: 'Chua chon video.',
       noDownloadedVideosSelected: 'Chua chon video da tai.',
       noDownloadedVideos: 'Chua co video da tai hoan tat. Hay dung plugin Tai video truoc.',
       downloadedVideo: 'Video da tai',
@@ -195,13 +193,7 @@ const copy = computed(() => {
       refresh: 'Lam moi',
       loadingBatches: 'Dang tai batch...',
       noBatches: 'Chua co batch.',
-      total: 'Tong',
-      done: 'Hoan thanh',
-      failed: 'That bai',
-      images: 'Anh',
-      skipped: 'Bo qua',
       retryFailed: 'Thu lai muc loi',
-      queueTip: 'Anh hoan thanh se duoc tai len Qiniu tu dong va co the quan ly tiep trong thu vien vat lieu.',
       materialLibrary: 'Thu vien vat lieu',
       materialLibraryDesc: 'Xem vat lieu theo dang album va quan ly nhanh tung anh.',
       materialLibraryHint: 'Man hinh rong hien 8 cot.',
@@ -242,22 +234,15 @@ const copy = computed(() => {
       batchTab: '视频拆图',
       imageToImageTab: '\u56fe\u751f\u56fe',
       libraryTab: '素材库',
-      createBatch: '创建批次',
-      createBatchDesc: '选择固定分类后，将多个源视频加入处理队列。',
       queue: '处理队列',
       queueDesc: '应用启动后会自动续跑，每 4 秒刷新一次状态。',
       category: '分类',
       segmentTime: '分镜时长（秒）',
       segmentHint: '建议 2-5 秒，过短增加数量，过长影响节奏。',
       uploadMyVideo: '上传我的视频',
-      chooseDownloadedVideo: '选择已下载视频',
-      pickZoneTitle: '选择视频文件',
-      pickZoneDesc: '支持批量选择，或将文件拖拽到此区域',
-      pickZoneFormats: '支持 MP4 / MOV / AVI 等常见格式',
       pickVideos: '选择视频',
       pickAssetVideos: '从素材库选择',
       queueBatch: '加入队列',
-      noVideosSelected: '暂未选择视频。',
       noDownloadedVideosSelected: '暂未选择已下载视频。',
       noDownloadedVideos: '暂无已完成下载的视频，请先使用视频解析下载插件。',
       downloadedVideo: '已下载视频',
@@ -265,13 +250,7 @@ const copy = computed(() => {
       refresh: '刷新',
       loadingBatches: '正在加载批次...',
       noBatches: '暂无批次。',
-      total: '总数',
-      done: '完成',
-      failed: '失败',
-      images: '图片',
-      skipped: '跳过',
       retryFailed: '重试失败项',
-      queueTip: '拆出来的图片在「图片库 · 拆解图」里，可以直接拿去换场景。',
       materialLibrary: '素材库',
       materialLibraryDesc: '以相册墙方式浏览素材，并直接进行单张管理。',
       materialLibraryHint: '宽屏下按 8 列相册布局显示',
@@ -311,22 +290,15 @@ const copy = computed(() => {
     batchTab: 'Split Video',
     imageToImageTab: 'Image to Image',
     libraryTab: 'Material Library',
-    createBatch: 'Create Batch',
-    createBatchDesc: 'Choose a fixed category and queue multiple source videos.',
     queue: 'Processing Queue',
     queueDesc: 'Processing resumes automatically and refreshes every 4 seconds.',
     category: 'Category',
     segmentTime: 'Segment Time (sec)',
     segmentHint: 'Use 2-5 seconds to balance volume and pacing.',
     uploadMyVideo: 'Upload My Video',
-    chooseDownloadedVideo: 'Choose Downloaded Video',
-    pickZoneTitle: 'Select video files',
-    pickZoneDesc: 'Supports multi-select or dragging files into this area.',
-    pickZoneFormats: 'Supports MP4 / MOV / AVI and common formats.',
     pickVideos: 'Pick Videos',
     pickAssetVideos: 'Choose From Library',
     queueBatch: 'Queue Batch',
-    noVideosSelected: 'No videos selected.',
     noDownloadedVideosSelected: 'No downloaded videos selected.',
     noDownloadedVideos: 'No completed downloaded videos yet. Use the Video Parser Download plugin first.',
     downloadedVideo: 'Downloaded video',
@@ -334,13 +306,7 @@ const copy = computed(() => {
     refresh: 'Refresh',
     loadingBatches: 'Loading batches...',
     noBatches: 'No batches yet.',
-    total: 'Total',
-    done: 'Done',
-    failed: 'Failed',
-    images: 'Images',
-    skipped: 'Skipped',
     retryFailed: 'Retry Failed',
-    queueTip: 'Completed images are uploaded to Qiniu automatically and can be managed in the material library.',
     materialLibrary: 'Material Library',
     materialLibraryDesc: 'Browse materials like an album wall and manage each image inline.',
     materialLibraryHint: 'Shows 8 columns on wide screens.',
@@ -363,24 +329,6 @@ const copy = computed(() => {
     selectSourceVideos: 'Select source videos',
     videoFilter: 'Video',
     footer: 'Stable / Batch-ready / Auto-resume / High efficiency',
-  }
-})
-
-const backgroundCopy = computed(() => {
-  if (locale.value === 'vi-VN') return {
-    tab: 'Tao nen', desc: 'Tao hang loat anh nen tu tai lieu goc va giu nguyen san pham.', hint: 'Anh phai sinh duoc danh dau ro rang va an khoi bo chon nguon.',
-    materialCount: 'So anh moi nguon', generate: 'Tao bien the nen', sourceOnly: 'Chi xem anh goc', clearSelection: 'Bo chon', selected: 'Da chon', totalOutput: 'Tong dau ra',
-    origin: 'Nguon', original: 'Anh goc', derived: 'Anh phai sinh', derivedFrom: 'Phai sinh tu', success: 'Da tao bien the nen.',
-  }
-  if (locale.value === 'zh-CN') return {
-    tab: '\u80cc\u666f\u751f\u6210', desc: '\u9009\u62e9\u539f\u59cb\u7d20\u6750\uff0c\u6279\u91cf\u751f\u6210\u76f8\u4f3c\u80cc\u666f\u56fe\uff0c\u540c\u65f6\u4fdd\u6301\u4ea7\u54c1\u4e3b\u4f53\u4e0d\u53d8\u3002', hint: '\u884d\u751f\u56fe\u7247\u4f1a\u6e05\u6670\u6807\u8bb0\uff0c\u5e76\u9ed8\u8ba4\u4ece\u6765\u6e90\u9009\u62e9\u5668\u4e2d\u9690\u85cf\u3002',
-    materialCount: '\u6bcf\u5f20\u751f\u6210\u6570\u91cf', generate: '\u751f\u6210\u80cc\u666f\u53d8\u4f53', sourceOnly: '\u4ec5\u770b\u539f\u56fe', clearSelection: '\u6e05\u7a7a\u9009\u62e9', selected: '\u5df2\u9009', totalOutput: '\u603b\u8f93\u51fa',
-    origin: '\u6765\u6e90', original: '\u539f\u59cb', derived: '\u5df2\u884d\u751f', derivedFrom: '\u884d\u751f\u81ea', success: '\u80cc\u666f\u53d8\u4f53\u5df2\u751f\u6210\u3002',
-  }
-  return {
-    tab: 'Background Generation', desc: 'Generate similar backgrounds in batches while keeping the product unchanged.', hint: 'Derived images are clearly marked and hidden from the source picker by default.',
-    materialCount: 'Variants Per Source', generate: 'Generate Background Variants', sourceOnly: 'Original Images Only', clearSelection: 'Clear Selection', selected: 'Selected', totalOutput: 'Total Output',
-    origin: 'Origin', original: 'Original', derived: 'Derived', derivedFrom: 'Derived From', success: 'Background variants generated.',
   }
 })
 
@@ -434,56 +382,6 @@ const batchDeleteCopy = computed(() => {
     action: 'Delete Selected',
     confirm: 'Delete the selected material images?',
     success: 'Selected materials deleted.',
-  }
-})
-
-const paginationCopy = computed(() => {
-  if (locale.value === 'vi-VN') {
-    return {
-      prev: 'Trang truoc',
-      next: 'Trang sau',
-      perPage: 'Moi trang',
-      items: 'muc',
-    }
-  }
-  if (locale.value === 'zh-CN') {
-    return {
-      prev: '上一页',
-      next: '下一页',
-      perPage: '每页',
-      items: '项',
-    }
-  }
-  return {
-    prev: 'Previous',
-    next: 'Next',
-    perPage: 'Per page',
-    items: 'items',
-  }
-})
-
-const libraryDisplayCopy = computed(() => {
-  if (locale.value === 'vi-VN') {
-    return {
-      tab: 'Thu vien tach video',
-      title: 'Thu vien anh phai sinh',
-      desc: 'Chi hien thi anh phai sinh de duyet, xuat va quan ly nhanh.',
-      hint: 'Chi hien thi ket qua anh phai sinh theo dang album.',
-    }
-  }
-  if (locale.value === 'zh-CN') {
-    return {
-      tab: '\u884d\u751f\u56fe\u7d20\u6750',
-      title: '\u884d\u751f\u56fe\u7d20\u6750\u5e93',
-      desc: '\u53ea\u663e\u793a\u5df2\u884d\u751f\u51fa\u6765\u7684\u56fe\u7247\uff0c\u7528\u4e8e\u6d4f\u89c8\u3001\u5bfc\u51fa\u548c\u7ba1\u7406\u3002',
-      hint: '\u5f53\u524d\u7d20\u6750\u5e93\u4ec5\u5c55\u793a\u884d\u751f\u56fe\u7ed3\u679c\u3002',
-    }
-  }
-  return {
-    tab: 'Derived Image Materials',
-    title: 'Derived Library',
-    desc: 'Only show derived images for browsing, export, and quick management.',
-    hint: 'This library only displays derived image results.',
   }
 })
 
@@ -560,64 +458,43 @@ const promptUi = computed(() => {
 /** Labels introduced by the redesigned layout. */
 const uiText = computed(() => {
   if (locale.value === 'zh-CN') return {
-    source: '视频来源', selected: '已选', videos: '个视频', remove: '移除', history: '最近批次', imagesUnit: '张图',
+    remove: '移除', history: '最近批次', imagesUnit: '张图',
     queueEmpty: '在左侧选择视频并加入队列，处理进度会在这里实时更新。',
-    promptDesc: '生成时使用当前选中的版本，可保存、复制或回滚。',
-    sceneHint: '{scene} 会自动换成不同场景；想固定一个场景，把它改成那个场景就行。',
     sourceEmpty: '先在「视频拆图」里拆视频，拆出来的图片会出现在这里。',
-    sourceCount: '已选 {n} 张原图', clearAll: '清空', addMore: '继续添加', sourceFailed: '部分原图没换成：', sourceMultiHint: '可一次选择多张',
+    clearAll: '清空', addMore: '继续添加', sourceMultiHint: '可一次选择多张',
   }
   if (locale.value === 'vi-VN') return {
-    source: 'Nguon video', selected: 'Da chon', videos: 'video', remove: 'Bo', history: 'Batch gan day', imagesUnit: 'anh',
+    remove: 'Bo', history: 'Batch gan day', imagesUnit: 'anh',
     queueEmpty: 'Chon video ben trai va them vao hang doi; tien trinh se cap nhat tai day.',
-    promptDesc: 'Phien ban dang chon se duoc dung khi tao anh.',
-    sceneHint: '{scene} se tu doi thanh boi canh khac nhau cho tung anh. Muon co dinh, hay thay bang boi canh cua ban.',
     sourceEmpty: 'Hay tach video truoc; anh tach ra se hien thi tai day.',
-    sourceCount: 'Da chon {n} anh nguon', clearAll: 'Xoa het', addMore: 'Them anh', sourceFailed: 'Mot so anh nguon that bai:', sourceMultiHint: 'Co the chon nhieu anh',
+    clearAll: 'Xoa het', addMore: 'Them anh', sourceMultiHint: 'Co the chon nhieu anh',
   }
   return {
-    source: 'Video source', selected: 'Selected', videos: 'videos', remove: 'Remove', history: 'Recent batches', imagesUnit: 'images',
+    remove: 'Remove', history: 'Recent batches', imagesUnit: 'images',
     queueEmpty: 'Pick videos on the left and queue them; progress updates here automatically.',
-    promptDesc: 'The selected version is used for generation. Save, copy or roll back anytime.',
-    sceneHint: '{scene} becomes a different setting for each image. Replace it with your own to keep one setting.',
     sourceEmpty: 'Break down a video first; extracted frames will show up here.',
-    sourceCount: '{n} source images selected', clearAll: 'Clear all', addMore: 'Add more', sourceFailed: 'Some source images failed:', sourceMultiHint: 'Multiple images allowed',
+    clearAll: 'Clear all', addMore: 'Add more', sourceMultiHint: 'Multiple images allowed',
   }
 })
 
 /** 换场景 / 图片库的文字 */
 const swapUi = computed(() => {
   if (locale.value === 'zh-CN') return {
-    tab: '换场景', libraryTab: '图片库', libraryDesc: '视频拆出来的图和换过场景的图都在这里，勾选后可以去换场景、导出或删除。',
-    step1: '选原图', step1Desc: '本地上传，或从图片库里选拆解图、换景图（可多选）',
+    tab: '换场景', libraryTab: '图片库',
     srcUpload: '本地图片', srcFrames: '拆解图', srcDerived: '换景图',
     framesEmpty: '还没有拆解图', derivedEmpty: '还没有换景图', derivedEmptyHint: '在「换场景」里换好的图会出现在这里。',
-    step2: '换场景', resultHint: '换好的图会放进「图片库 · 换景图」', method: '换法',
-    methodRandom: '随机场景', methodRandomDesc: 'AI 按场景描述随机换场景，每张都不一样',
-    count: '每张出几张', start: '开始换场景',
-    advanced: '高级设置 · 场景描述', advancedDesc: '一般不用改。改了以后点「保存更新」，换场景时就按新的描述来。',
     goSwap: '去换场景',
   }
   if (locale.value === 'vi-VN') return {
-    tab: 'Doi boi canh', libraryTab: 'Thu vien anh', libraryDesc: 'Anh tach tu video va anh da doi boi canh deu o day.',
-    step1: 'Chon anh goc', step1Desc: 'Tai len tu may, hoac chon anh tach / anh doi canh trong thu vien',
+    tab: 'Doi boi canh', libraryTab: 'Thu vien anh',
     srcUpload: 'Anh tren may', srcFrames: 'Anh tach', srcDerived: 'Anh doi canh',
     framesEmpty: 'Chua co anh tach', derivedEmpty: 'Chua co anh doi canh', derivedEmptyHint: 'Anh doi canh xong se hien thi tai day.',
-    step2: 'Doi boi canh', resultHint: 'Anh moi se vao Thu vien anh · Anh doi canh', method: 'Cach doi',
-    methodRandom: 'Boi canh ngau nhien', methodRandomDesc: 'AI doi boi canh ngau nhien theo mo ta',
-    count: 'So anh moi anh goc', start: 'Bat dau doi boi canh',
-    advanced: 'Cai dat nang cao · Mo ta boi canh', advancedDesc: 'Thuong khong can sua.',
     goSwap: 'Doi boi canh',
   }
   return {
-    tab: 'Swap Scene', libraryTab: 'Library', libraryDesc: 'Video frames and new-scene images live here. Select some to swap scenes, export or delete.',
-    step1: 'Pick originals', step1Desc: 'Upload from your computer, or pick frames / new-scene images from the library',
+    tab: 'Swap Scene', libraryTab: 'Library',
     srcUpload: 'Local images', srcFrames: 'Frames', srcDerived: 'New-scene',
     framesEmpty: 'No frames yet', derivedEmpty: 'No new-scene images yet', derivedEmptyHint: 'Images made in Swap Scene show up here.',
-    step2: 'Swap scene', resultHint: 'Results go to Library · New-scene', method: 'Method',
-    methodRandom: 'Random scene', methodRandomDesc: 'AI picks a different scene for each image from the description',
-    count: 'Images per original', start: 'Start swapping',
-    advanced: 'Advanced · Scene description', advancedDesc: 'Usually no need to change this.',
     goSwap: 'Swap scene',
   }
 })
@@ -625,11 +502,10 @@ const swapUi = computed(() => {
 const olderBatches = computed(() => batches.value.slice(1, 6))
 
 function stateClass(status: BatchItem['status'] | BatchItem['sourceItems'][number]['status']) {
-  if (status === 'completed') return 'pm-state--ok'
-  if (status === 'failed') return 'pm-state--err'
-  if (status === 'partial_failed') return 'pm-state--warn'
-  if (status === 'processing') return 'pm-state--run'
-  return ''
+  if (status === 'completed') return 'success'
+  if (status === 'failed') return 'danger'
+  if (status === 'processing') return 'info'
+  return 'warning'
 }
 
 function batchProgress(batch: BatchItem) {
@@ -715,11 +591,28 @@ const selectedDownloadedVideos = computed(() =>
 )
 
 const latestBatch = computed(() => batches.value[0] || null)
+const latestActive = computed(() => latestBatch.value?.status === 'processing' || latestBatch.value?.status === 'queued')
+
+/** 当前来源选了几个视频 */
+const batchCount = computed(() => (batchSourceMode.value === 'downloaded' ? selectedDownloadedVideos.value.length : pickedVideos.value.length))
+const batchOk = computed(() => [batchCount.value && ut('k_lay_tools_videos_n', [batchCount.value]), ut('k_lay_tools_pm_cat_ok', [categoryLabel(selectedCategory.value)])].filter((item): item is string => Boolean(item)))
+const batchReady = computed(() => (batchSourceMode.value === 'downloaded' ? canSubmitDownloadedBatch.value : canSubmit.value))
+const swapForm = ref<InstanceType<typeof SceneSwapForm> | null>(null)
+const pageTabs = computed(() => [
+  { key: 'batch', label: copy.value.batchTab, testid: 'pm-tab-batch' },
+  { key: 'swap', label: swapUi.value.tab, testid: 'pm-tab-swap' },
+  { key: 'library', label: swapUi.value.libraryTab, count: materials.value.length, testid: 'pm-tab-library' },
+])
+const kindItems = computed(() => [
+  { key: 'frames', label: swapUi.value.srcFrames, count: frameMaterials.value.length },
+  { key: 'derived', label: swapUi.value.srcDerived, count: derivedMaterials.value.length },
+])
+const usageItems = computed(() => (['all', 'unused', 'used'] as const).map((key) => ({ key, label: copy.value[key] })))
 
 function formatDateTime(value: number) {
   if (!value) return '-'
   try {
-    return new Date(value).toLocaleString()
+    return new Date(value).toLocaleString(undefined, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
   } catch {
     return String(value)
   }
@@ -931,11 +824,21 @@ watch(batchSourceMode, (value) => {
   }
 })
 
+const VIDEO_EXTENSIONS = ['mp4', 'mov', 'mkv', 'webm']
+const videoDragOver = ref(false)
+async function dropVideos(event: DragEvent) {
+  videoDragOver.value = false
+  errorText.value = ''
+  const { paths, rejected } = await droppedPaths(event, VIDEO_EXTENSIONS)
+  if (paths.length) pickedVideos.value = Array.from(new Set([...pickedVideos.value, ...paths]))
+  if (rejected) errorText.value = ut('k_drop_only_video')
+}
+
 async function pickVideos() {
   const files = await window.api.pickFiles({
     title: copy.value.selectSourceVideos,
     multiple: true,
-    filters: [{ name: copy.value.videoFilter, extensions: ['mp4', 'mov', 'mkv', 'webm'] }],
+    filters: [{ name: copy.value.videoFilter, extensions: VIDEO_EXTENSIONS }],
   })
   pickedVideos.value = Array.from(new Set((files || []).map(String).filter(Boolean)))
 }
@@ -1163,426 +1066,304 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="vg-scope pm">
-    <!-- ============ head + tabs ============ -->
-    <section class="pm-top">
-      <header class="pm-head">
-        <div class="pm-head__icon"><Sparkles :size="20" /></div>
-        <div class="pm-head__text">
-          <h1 data-testid="product-image-materials-title">{{ copy.pluginName }}</h1>
-          <p>{{ copy.workspaceHint }}</p>
-        </div>
-        <div class="pm-head__actions">
-          <button class="vg-btn" data-testid="product-image-materials-refresh" type="button" :disabled="loading" @click="loadAll">
-            <RefreshCcw :size="14" :class="{ 'vg-spin': loading }" />{{ copy.refresh }}
-          </button>
-        </div>
-      </header>
+  <div class="vg-scope vg-page pm">
+    <KmPageHead :icon="WandSparkles" :title="copy.pluginName" :desc="copy.workspaceHint" data-testid="product-image-materials-title">
+      <button class="vg-btn" data-testid="product-image-materials-refresh" type="button" :disabled="loading" @click="loadAll">
+        <RefreshCcw :size="14" :class="{ 'vg-spin': loading }" />{{ copy.refresh }}
+      </button>
+    </KmPageHead>
 
-      <nav class="pm-tabs" role="tablist">
-        <button class="pm-tab" :class="{ 'is-active': activeTab === 'batch' }" data-tab="batch" role="tab" type="button" @click="activeTab = 'batch'">
-          <Film :size="15" />{{ copy.batchTab }}
-        </button>
-        <button class="pm-tab" :class="{ 'is-active': activeTab === 'swap' }" data-tab="swap" role="tab" type="button" @click="activeTab = 'swap'">
-          <Wand2 :size="15" />{{ swapUi.tab }}
-        </button>
-        <button class="pm-tab" :class="{ 'is-active': activeTab === 'library' }" data-tab="library" role="tab" type="button" @click="activeTab = 'library'">
-          <Layers :size="15" />{{ swapUi.libraryTab }}<em>{{ materials.length }}</em>
-        </button>
-      </nav>
-    </section>
+    <KmTabs :model-value="activeTab" :items="pageTabs" @update:model-value="activeTab = $event as typeof activeTab" />
 
     <div v-if="notice" class="vg-notice vg-notice--accent pm-flash">
       <CircleCheck :size="15" /><span>{{ notice }}</span>
-      <button class="vg-icon-btn vg-icon-btn--sm" type="button" @click="notice = ''"><X :size="13" /></button>
+      <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-label="uiText.remove" @click="notice = ''"><X :size="13" /></button>
     </div>
     <div v-if="errorText" class="vg-notice vg-notice--danger pm-flash">
       <TriangleAlert :size="15" /><span>{{ errorText }}</span>
-      <button class="vg-icon-btn vg-icon-btn--sm" type="button" @click="errorText = ''"><X :size="13" /></button>
+      <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-label="uiText.remove" @click="errorText = ''"><X :size="13" /></button>
     </div>
 
-    <!-- ============ 拆解视频 ============ -->
-    <div v-if="activeTab === 'batch'" class="pm-split">
-      <section class="pm-card">
-        <header class="pm-card__head">
-          <span class="pm-num">1</span>
-          <div class="pm-card__title">
-            <h2>{{ copy.createBatch }}</h2>
-            <p>{{ copy.createBatchDesc }}</p>
-          </div>
-        </header>
-
-        <div class="pm-field">
-          <span class="pm-field__label">{{ copy.category }}</span>
-          <CategorySelect v-model="selectedCategory" :used="categories" data-testid="batch-category" />
-        </div>
-
-        <div class="pm-field">
-          <span class="pm-field__label">{{ uiText.source }}</span>
-          <div class="pm-source">
-            <button class="pm-source__opt" :class="{ 'is-on': batchSourceMode === 'upload' }" type="button" @click="batchSourceMode = 'upload'">
-              <CloudUpload :size="16" />
-              <span>{{ copy.uploadMyVideo }}</span>
-            </button>
-            <button class="pm-source__opt" :class="{ 'is-on': batchSourceMode === 'downloaded' }" type="button" @click="batchSourceMode = 'downloaded'">
-              <Download :size="16" />
-              <span>{{ copy.chooseDownloadedVideo }}</span>
-              <em>{{ downloadableParserVideos.length }}</em>
-            </button>
-          </div>
-        </div>
-
-        <template v-if="batchSourceMode === 'upload'">
-          <button class="pm-drop" type="button" @click="pickVideos">
-            <span class="pm-drop__icon"><CloudUpload :size="22" /></span>
-            <strong>{{ copy.pickZoneTitle }}</strong>
-            <span>{{ copy.pickZoneDesc }}</span>
-            <small>{{ copy.pickZoneFormats }}</small>
-          </button>
-
-          <div class="pm-row">
-            <button class="vg-btn" data-testid="product-image-materials-local-videos" type="button" @click="pickVideos">
-              <FolderOpen :size="15" />{{ copy.pickVideos }}
-            </button>
-            <button class="vg-btn" data-testid="product-image-materials-library-videos" type="button" @click="pickVideosFromAssetLibrary">
-              <Images :size="15" />{{ copy.pickAssetVideos }}
-            </button>
-          </div>
-
-          <div class="pm-files" data-testid="product-image-materials-picked">
-            <div v-if="!pickedVideos.length" class="pm-files__empty">{{ copy.noVideosSelected }}</div>
-            <div v-for="item in pickedVideos" :key="item" class="pm-file">
-              <FileVideo :size="15" class="pm-file__icon" />
-              <button class="pm-file__name" type="button" :title="item" @click="showInFolder(item)">{{ fileName(item) }}</button>
-              <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="uiText.remove" :aria-label="uiText.remove" @click="removePickedVideo(item)">
-                <X :size="13" />
-              </button>
-            </div>
-          </div>
-
-          <footer class="pm-card__foot">
-            <span class="vg-muted">{{ uiText.selected }} <b class="vg-num">{{ pickedVideos.length }}</b> {{ uiText.videos }}</span>
-            <button class="vg-btn vg-btn--primary" data-testid="product-image-materials-queue" type="button" :disabled="!canSubmit" @click="submitBatch">
-              <RefreshCcw v-if="submitting" :size="15" class="vg-spin" />
-              <ListPlus v-else :size="15" />
-              {{ copy.queueBatch }}
-            </button>
-          </footer>
-        </template>
-
-        <template v-else>
-          <div v-if="!downloadableParserVideos.length" class="vg-empty pm-empty">
-            <span class="vg-empty__icon"><Download :size="22" /></span>
-            <p>{{ copy.noDownloadedVideos }}</p>
-          </div>
-          <template v-else>
-            <div ref="parserVideoGrid" class="pm-videos">
-              <button
-                v-for="item in pagedDownloadableParserVideos"
-                :key="item.id"
-                class="pm-video"
-                :class="{ 'is-on': selectedParserVideoIds.includes(item.id) }"
-                type="button"
-                @click="toggleParserVideoSelection(item.id)"
-              >
-                <span class="pm-video__thumb">
-                  <img v-if="parserVideoThumb(item)" :src="parserVideoThumb(item)" alt="" loading="lazy" decoding="async" />
-                  <Film v-else :size="20" />
-                  <span class="pm-video__check"><Check v-if="selectedParserVideoIds.includes(item.id)" :size="12" :stroke-width="3" /></span>
-                  <span v-if="item.usedStatus === 'used'" class="pm-video__used">{{ copy.used }}</span>
-                </span>
-                <span class="pm-video__body">
-                  <strong :title="parserVideoLabel(item)">{{ parserVideoLabel(item) }}</strong>
-                  <small>{{ item.author || item.videoId }}</small>
-                </span>
-              </button>
-            </div>
-            <MaterialPager
-              v-if="downloadableParserVideos.length > 8"
-              v-model:page="parserVideoPage"
-              v-model:page-size="parserVideoPageSize"
-              :total-pages="parserVideoTotalPages"
-              :total="downloadableParserVideos.length"
-              :sizes="parserVideoPageSizes"
-              :labels="paginationCopy"
-            />
-          </template>
-
-          <footer class="pm-card__foot">
-            <span class="vg-muted">{{ uiText.selected }} <b class="vg-num">{{ selectedDownloadedVideos.length }}</b> {{ uiText.videos }}</span>
-            <div class="pm-row">
-              <button v-if="selectedDownloadedVideos.length" class="vg-btn vg-btn--ghost" type="button" @click="selectedParserVideoIds = []">{{ libraryBatchCopy.clearSelection }}</button>
-              <button class="vg-btn vg-btn--primary" type="button" :disabled="!canSubmitDownloadedBatch" @click="submitBatch">
-                <RefreshCcw v-if="submitting" :size="15" class="vg-spin" />
-                <ListPlus v-else :size="15" />
-                {{ copy.queueBatch }}
-              </button>
-            </div>
-          </footer>
-        </template>
-      </section>
-
-      <section class="pm-card">
-        <header class="pm-card__head">
-          <span class="pm-num">2</span>
-          <div class="pm-card__title">
-            <h2>{{ copy.queue }}</h2>
-            <p>{{ copy.queueDesc }}</p>
-          </div>
-          <button class="vg-icon-btn" type="button" :title="copy.refresh" :aria-label="copy.refresh" :disabled="loading" @click="loadAll">
-            <RefreshCcw :size="15" :class="{ 'vg-spin': loading }" />
-          </button>
-        </header>
-
-        <div v-if="loading && !batches.length" class="vg-empty pm-empty"><RefreshCcw :size="20" class="vg-spin" /><p>{{ copy.loadingBatches }}</p></div>
-        <div v-else-if="!latestBatch" class="vg-empty pm-empty">
-          <span class="vg-empty__icon"><Boxes :size="22" /></span>
-          <h3>{{ copy.noBatches }}</h3>
-          <p>{{ uiText.queueEmpty }}</p>
-        </div>
-        <template v-else>
-          <article class="pm-batch">
-            <div class="pm-batch__head">
-              <div class="pm-batch__title">
-                <span class="vg-chip">{{ categoryLabel(latestBatch.category) }}</span>
-                <strong class="vg-num">{{ formatDateTime(latestBatch.updatedAt) }}</strong>
-              </div>
-              <span class="pm-state" :class="stateClass(latestBatch.status)"><i />{{ batchStatusLabel(latestBatch.status) }}</span>
-            </div>
-
-            <div class="vg-progress">
-              <div class="vg-progress__bar">
-                <div class="vg-progress__fill" :class="{ 'vg-progress__fill--fail': latestBatch.status === 'failed' }" :style="{ width: `${batchProgress(latestBatch)}%` }" />
-              </div>
-              <span>{{ batchProgress(latestBatch) }}%</span>
-            </div>
-
-            <div class="pm-metrics">
-              <div class="pm-metric">
-                <span>{{ copy.total }}</span>
-                <strong>{{ latestBatch.totalVideos }}</strong>
-              </div>
-              <div class="pm-metric pm-metric--ok">
-                <span>{{ copy.done }}</span>
-                <strong>{{ latestBatch.completedVideos }}</strong>
-              </div>
-              <div class="pm-metric" :class="{ 'pm-metric--err': latestBatch.failedVideos > 0 }">
-                <span>{{ copy.failed }}</span>
-                <strong>{{ latestBatch.failedVideos }}</strong>
-              </div>
-              <div class="pm-metric">
-                <span>{{ copy.images }}</span>
-                <strong>{{ latestBatch.generatedImageCount }}</strong>
-              </div>
-            </div>
-
-            <div class="pm-files pm-files--flat">
-              <div v-for="item in latestBatch.sourceItems" :key="item.id" class="pm-file pm-file--queue">
-                <FileVideo :size="15" class="pm-file__icon" />
-                <div class="pm-file__main">
-                  <span class="pm-file__text" :title="item.sourceVideoName">{{ item.sourceVideoName }}</span>
-                  <small v-if="item.error" class="pm-file__err" :title="item.error">{{ item.error }}</small>
-                  <small v-else class="vg-num">{{ copy.images }} {{ item.generatedCount }} · {{ copy.skipped }} {{ item.skippedCount }}</small>
+    <!-- ============ 视频拆图 ============ -->
+    <template v-if="activeTab === 'batch'">
+      <div class="km-form">
+        <div class="pm-col">
+          <section class="vg-card">
+            <div class="vg-card__head">
+              <span class="vg-card__title">1 {{ ut('k_lay_tools_pm_videos') }} <small>{{ ut('k_lay_tools_pm_picked', [batchCount]) }}</small></span>
+              <div class="vg-card__actions">
+                <button v-if="batchSourceMode === 'downloaded' && batchCount" class="vg-link vg-link--muted" type="button" @click="selectedParserVideoIds = []">{{ libraryBatchCopy.clearSelection }}</button>
+                <div class="vg-seg vg-seg--sm">
+                  <button class="vg-seg__btn" :class="{ 'is-active': batchSourceMode === 'upload' }" type="button" @click="batchSourceMode = 'upload'">{{ copy.uploadMyVideo }}</button>
+                  <button class="vg-seg__btn" :class="{ 'is-active': batchSourceMode === 'downloaded' }" type="button" data-testid="product-image-materials-source-downloaded" @click="batchSourceMode = 'downloaded'">{{ ut('k_lay_tools_pm_downloaded') }} <span class="vg-num">{{ downloadableParserVideos.length }}</span></button>
                 </div>
-                <span class="pm-state" :class="stateClass(item.status)"><i />{{ sourceStatusLabel(item.status) }}</span>
               </div>
             </div>
 
-            <div v-if="latestBatch.status === 'failed' || latestBatch.status === 'partial_failed'" class="pm-row pm-row--end">
-              <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="actionBusyId === latestBatch.id" @click="retryBatch(latestBatch.id)">
+            <template v-if="batchSourceMode === 'upload'">
+              <div class="pm-pick">
+                <button
+                  class="pm-drop"
+                  :class="{ 'is-over': videoDragOver }"
+                  data-testid="product-image-materials-drop"
+                  type="button"
+                  @click="pickVideos"
+                  @dragover.prevent="videoDragOver = true"
+                  @dragleave="videoDragOver = false"
+                  @drop.prevent="dropVideos"
+                >
+                  <CloudUpload :size="24" />
+                  <strong>{{ ut('k_lay_tools_pm_drop') }}</strong>
+                  <span>{{ ut('k_lay_tools_pm_formats') }}</span>
+                </button>
+                <div class="pm-pick__btns">
+                  <button class="vg-btn" data-testid="product-image-materials-local-videos" type="button" @click="pickVideos">
+                    <FolderOpen :size="15" />{{ copy.pickVideos }}
+                  </button>
+                  <button class="vg-btn" data-testid="product-image-materials-library-videos" type="button" @click="pickVideosFromAssetLibrary">
+                    <Images :size="15" />{{ copy.pickAssetVideos }}
+                  </button>
+                </div>
+              </div>
+              <div v-if="pickedVideos.length" class="pm-files" data-testid="product-image-materials-picked">
+                <div v-for="item in pickedVideos" :key="item" class="pm-file">
+                  <FileVideo :size="16" />
+                  <button class="pm-file__name" type="button" :title="item" @click="showInFolder(item)">{{ fileName(item) }}</button>
+                  <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="uiText.remove" :aria-label="uiText.remove" @click="removePickedVideo(item)"><X :size="14" /></button>
+                </div>
+              </div>
+            </template>
+
+            <div v-else-if="!downloadableParserVideos.length" class="vg-empty">
+              <span class="vg-empty__icon"><Download :size="22" /></span>
+              <p>{{ copy.noDownloadedVideos }}</p>
+            </div>
+            <template v-else>
+              <div ref="parserVideoGrid" class="pm-videos">
+                <button
+                  v-for="item in pagedDownloadableParserVideos"
+                  :key="item.id"
+                  class="pm-video"
+                  :class="{ 'is-on': selectedParserVideoIds.includes(item.id) }"
+                  type="button"
+                  :aria-pressed="selectedParserVideoIds.includes(item.id)"
+                  @click="toggleParserVideoSelection(item.id)"
+                >
+                  <span class="pm-video__thumb">
+                    <img v-if="parserVideoThumb(item)" :src="parserVideoThumb(item)" alt="" loading="lazy" decoding="async" />
+                    <Film v-else :size="20" />
+                    <span class="pm-video__check"><Check v-if="selectedParserVideoIds.includes(item.id)" :size="12" :stroke-width="3" /></span>
+                  </span>
+                  <span class="pm-video__body">
+                    <strong :title="parserVideoLabel(item)">{{ parserVideoLabel(item) }}</strong>
+                    <small><template v-if="item.usedStatus === 'used'">{{ copy.used }} · </template>{{ item.author || item.videoId }}</small>
+                  </span>
+                </button>
+              </div>
+              <KmPager
+                v-if="downloadableParserVideos.length > 8"
+                v-model:page="parserVideoPage"
+                v-model:page-size="parserVideoPageSize"
+                class="pm-pages"
+                :total="downloadableParserVideos.length"
+                :sizes="parserVideoPageSizes"
+              />
+            </template>
+          </section>
+
+          <section class="vg-card">
+            <div class="vg-card__head">
+              <span class="vg-card__title">2 {{ ut('k_lay_tools_pm_cat') }} <small>{{ ut('k_lay_tools_pm_cat_hint') }}</small></span>
+            </div>
+            <CategorySelect v-model="selectedCategory" class="pm-cat" :used="categories" data-testid="batch-category" />
+          </section>
+        </div>
+
+        <aside class="pm-col">
+          <section class="vg-card">
+            <div class="vg-card__head">
+              <span class="vg-card__title">{{ copy.queue }} <small v-if="latestActive" :title="copy.queueDesc">{{ ut('k_lay_tools_pm_auto') }}</small></span>
+            </div>
+            <div v-if="loading && !batches.length" class="vg-empty"><RefreshCcw :size="20" class="vg-spin" /><p>{{ copy.loadingBatches }}</p></div>
+            <div v-else-if="!latestBatch" class="vg-empty">
+              <span class="vg-empty__icon"><Boxes :size="22" /></span>
+              <h3>{{ copy.noBatches }}</h3>
+              <p>{{ uiText.queueEmpty }}</p>
+            </div>
+            <template v-else>
+              <div class="pm-line">
+                <b>{{ categoryLabel(latestBatch.category) }}</b><small class="vg-num">{{ formatDateTime(latestBatch.updatedAt) }}</small>
+                <span class="km-tag" :class="stateClass(latestBatch.status)">{{ batchStatusLabel(latestBatch.status) }}</span>
+              </div>
+              <div v-if="latestActive" class="vg-progress pm-progress">
+                <div class="vg-progress__bar"><div class="vg-progress__fill" :style="{ width: `${batchProgress(latestBatch)}%` }" /></div>
+                <span>{{ batchProgress(latestBatch) }}%</span>
+              </div>
+              <p class="pm-sum vg-num">{{ ut('k_lay_tools_pm_sum', [latestBatch.totalVideos, latestBatch.completedVideos, latestBatch.failedVideos, latestBatch.generatedImageCount]) }}</p>
+              <div class="pm-queue">
+                <div v-for="item in latestBatch.sourceItems" :key="item.id" class="pm-file">
+                  <FileVideo :size="16" />
+                  <div class="vg-list__main">
+                    <span class="vg-list__title" :title="item.sourceVideoName">{{ item.sourceVideoName }}</span>
+                    <span v-if="item.error" class="vg-list__sub pm-err" :title="item.error">{{ item.error }}</span>
+                    <span v-else-if="item.status === 'completed' || item.generatedCount" class="vg-list__sub vg-num">{{ ut('k_lay_tools_pm_row', [item.generatedCount, item.skippedCount]) }}</span>
+                  </div>
+                  <span class="km-tag" :class="stateClass(item.status)">{{ sourceStatusLabel(item.status) }}</span>
+                </div>
+              </div>
+              <button v-if="latestBatch.status === 'failed' || latestBatch.status === 'partial_failed'" class="vg-btn vg-btn--sm vg-btn--block pm-retry" type="button" :disabled="actionBusyId === latestBatch.id" @click="retryBatch(latestBatch.id)">
                 <RotateCcw :size="13" />{{ copy.retryFailed }}
               </button>
-            </div>
-          </article>
+            </template>
+          </section>
 
-          <div v-if="olderBatches.length" class="pm-history">
-            <div class="pm-history__title">{{ uiText.history }}</div>
-            <div v-for="item in olderBatches" :key="item.id" class="pm-history__row">
-              <span class="vg-chip">{{ categoryLabel(item.category) }}</span>
-              <span class="vg-num pm-history__time">{{ formatDateTime(item.updatedAt) }}</span>
-              <span class="vg-num vg-muted">{{ item.completedVideos }}/{{ item.totalVideos }} · {{ item.generatedImageCount }} {{ uiText.imagesUnit }}</span>
-              <span class="pm-state" :class="stateClass(item.status)"><i />{{ batchStatusLabel(item.status) }}</span>
-              <button v-if="item.status === 'failed' || item.status === 'partial_failed'" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="copy.retryFailed" :disabled="actionBusyId === item.id" @click="retryBatch(item.id)">
-                <RotateCcw :size="13" />
-              </button>
+          <section v-if="olderBatches.length" class="vg-card">
+            <div class="vg-card__head"><span class="vg-card__title">{{ uiText.history }}</span></div>
+            <div v-for="item in olderBatches" :key="item.id" class="pm-line pm-line--row">
+              <b>{{ categoryLabel(item.category) }}</b><small class="vg-num">{{ formatDateTime(item.updatedAt) }}</small>
+              <small class="vg-num pm-line__end">{{ item.completedVideos }}/{{ item.totalVideos }} · {{ item.generatedImageCount }} {{ uiText.imagesUnit }}</small>
+              <span class="km-tag" :class="stateClass(item.status)">{{ batchStatusLabel(item.status) }}</span>
+              <button v-if="item.status === 'failed' || item.status === 'partial_failed'" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="copy.retryFailed" :aria-label="copy.retryFailed" :disabled="actionBusyId === item.id" @click="retryBatch(item.id)"><RotateCcw :size="14" /></button>
             </div>
-          </div>
+          </section>
+        </aside>
+      </div>
 
-          <div class="vg-notice pm-tip">
-            <ShieldCheck :size="15" />
-            <span>{{ copy.queueTip }}</span>
-          </div>
-        </template>
-      </section>
-    </div>
+      <ToolActionBar :ok="batchOk" :lack="batchCount ? [] : [ut('k_lay_tools_video')]" :note="ut('k_lay_tools_pm_note')">
+        <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="product-image-materials-queue" type="button" :disabled="!batchReady" @click="submitBatch">
+          <LoaderCircle v-if="submitting" :size="16" class="vg-spin" /><ListPlus v-else :size="16" />{{ copy.queueBatch }}{{ batchCount ? `（${batchCount}）` : '' }}
+        </button>
+      </ToolActionBar>
+    </template>
 
     <!-- ============ 换场景 ============ -->
     <template v-else-if="activeTab === 'swap'">
-    <!-- 点开某批时，批次面板直接顶替选图区显示在上面；返回再回来 -->
-    <div v-if="!swapOpenId" class="pm-split pm-split--swap">
-      <section class="pm-card pm-card--flush">
-        <header class="pm-bar">
-          <div class="pm-bar__title">
-            <h2><span class="pm-num">1</span>{{ swapUi.step1 }}</h2>
-            <p>{{ swapUi.step1Desc }}</p>
-          </div>
-          <div class="pm-bar__tools">
-            <div class="pm-seg" data-testid="swap-source">
-              <button type="button" :class="{ 'is-on': swapSource === 'upload' }" :disabled="swapBusy" @click="swapSource = 'upload'">{{ swapUi.srcUpload }}</button>
-              <button type="button" :class="{ 'is-on': swapSource === 'frames' }" :disabled="swapBusy" @click="swapSource = 'frames'">{{ swapUi.srcFrames }} <em class="vg-num">{{ frameMaterials.length }}</em></button>
-              <button type="button" :class="{ 'is-on': swapSource === 'derived' }" :disabled="swapBusy" @click="swapSource = 'derived'">{{ swapUi.srcDerived }} <em class="vg-num">{{ derivedMaterials.length }}</em></button>
+      <!-- 点开某批时，批次面板直接顶替选图区显示在上面；返回再回来 -->
+      <div :class="{ 'km-form': !swapOpenId }">
+        <div class="pm-swap-main">
+          <section v-if="!swapOpenId" class="vg-card">
+            <div class="vg-card__head">
+              <span class="vg-card__title">1 {{ ut('k_lay_tools_pm_origin') }} <small>{{ ut('k_lay_tools_pm_picked', [swapSources.length]) }}</small></span>
+              <div class="vg-card__actions">
+                <button v-if="swapSource === 'upload' && sourceImagePaths.length" class="vg-link vg-link--muted" data-testid="product-image-materials-clear-image" type="button" :disabled="swapBusy" @click="clearSourceImage">{{ uiText.clearAll }}</button>
+                <div class="vg-seg vg-seg--sm" data-testid="swap-source">
+                  <button type="button" class="vg-seg__btn" :class="{ 'is-active': swapSource === 'upload' }" :disabled="swapBusy" @click="swapSource = 'upload'">{{ swapUi.srcUpload }}</button>
+                  <button type="button" class="vg-seg__btn" :class="{ 'is-active': swapSource === 'frames' }" :disabled="swapBusy" @click="swapSource = 'frames'">{{ swapUi.srcFrames }} <span class="vg-num">{{ frameMaterials.length }}</span></button>
+                  <button type="button" class="vg-seg__btn" :class="{ 'is-active': swapSource === 'derived' }" :disabled="swapBusy" @click="swapSource = 'derived'">{{ swapUi.srcDerived }} <span class="vg-num">{{ derivedMaterials.length }}</span></button>
+                </div>
+              </div>
             </div>
-          </div>
-        </header>
 
-        <!-- 本地图片 -->
-        <div v-if="swapSource === 'upload'" class="pm-swap-upload">
-          <div class="pm-source-img" :class="{ 'has-image': sourceImagePaths.length }">
-            <button v-if="!sourceImagePaths.length" class="pm-source-img__preview" data-testid="product-image-materials-source-preview" type="button" @click="pickSourceImage">
-              <span class="pm-source-img__empty">
-                <span class="pm-drop__icon"><ImagePlus :size="22" /></span>
-                <strong>{{ promptUi.empty }}</strong>
-                <small>{{ promptUi.sourceHint }} · {{ uiText.sourceMultiHint }}</small>
-              </span>
-            </button>
-            <div v-else class="pm-source-grid" data-testid="product-image-materials-source-grid">
-              <div v-for="path in sourceImagePaths" :key="path" class="pm-source-grid__item" :title="path">
-                <img :src="filePreviewSrc(path)" :alt="fileBaseName(path)" />
-                <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger pm-source-grid__remove" type="button" :disabled="swapBusy" :title="uiText.remove" :aria-label="uiText.remove" @click="removeSourceImage(path)">
-                  <X :size="12" />
+            <!-- 本地图片 -->
+            <div v-if="swapSource === 'upload'" class="pm-pick">
+              <button v-if="!sourceImagePaths.length" class="pm-drop" data-testid="product-image-materials-source-preview" type="button" @click="pickSourceImage">
+                <ImagePlus :size="24" />
+                <strong>{{ promptUi.pickSourceTitle }}</strong>
+                <span>{{ promptUi.sourceHint }} · {{ uiText.sourceMultiHint }}</span>
+              </button>
+              <div v-else class="pm-source-grid" data-testid="product-image-materials-source-grid">
+                <div v-for="path in sourceImagePaths" :key="path" class="pm-source-grid__item" :title="path">
+                  <img :src="filePreviewSrc(path)" :alt="fileBaseName(path)" />
+                  <button class="pm-tool pm-source-grid__remove" type="button" :disabled="swapBusy" :title="uiText.remove" :aria-label="uiText.remove" @click="removeSourceImage(path)">
+                    <X :size="12" />
+                  </button>
+                </div>
+                <button class="pm-source-grid__add" type="button" :disabled="swapBusy" :title="uiText.addMore" @click="pickSourceImage">
+                  <ImagePlus :size="18" /><small>{{ uiText.addMore }}</small>
                 </button>
               </div>
-              <button class="pm-source-grid__add" type="button" :disabled="swapBusy" :title="uiText.addMore" @click="pickSourceImage">
-                <ImagePlus :size="18" /><small>{{ uiText.addMore }}</small>
-              </button>
+              <div class="pm-pick__btns">
+                <button class="vg-btn" data-testid="product-image-materials-local-image" type="button" @click="pickSourceImage"><FolderOpen :size="15" />{{ promptUi.localUpload }}</button>
+                <button class="vg-btn" data-testid="product-image-materials-library-image" type="button" @click="pickSourceImageFromAssetLibrary"><Images :size="15" />{{ promptUi.assetLibrary }}</button>
+              </div>
             </div>
-            <div v-if="sourceImagePaths.length" class="pm-source-img__bar">
-              <ImageIcon :size="14" />
-              <span>{{ uiText.sourceCount.replace('{n}', String(sourceImagePaths.length)) }}</span>
-              <button class="vg-btn vg-btn--sm vg-btn--ghost" data-testid="product-image-materials-clear-image" type="button" :disabled="swapBusy" @click="clearSourceImage">
-                <X :size="13" />{{ uiText.clearAll }}
-              </button>
+
+            <!-- 拆解图 / 换景图 -->
+            <div v-else-if="!swapMaterials.length" class="vg-empty">
+              <span class="vg-empty__icon"><ImageIcon :size="22" /></span>
+              <h3>{{ swapSource === 'frames' ? swapUi.framesEmpty : swapUi.derivedEmpty }}</h3>
+              <p>{{ swapSource === 'frames' ? uiText.sourceEmpty : swapUi.derivedEmptyHint }}</p>
+              <button v-if="swapSource === 'frames'" class="vg-btn" type="button" @click="activeTab = 'batch'"><Film :size="15" />{{ copy.batchTab }}</button>
             </div>
-          </div>
-          <div class="pm-row pm-row--fill">
-            <button class="vg-btn" data-testid="product-image-materials-local-image" type="button" @click="pickSourceImage">
-              <CloudUpload :size="15" /><span>{{ promptUi.localUpload }}</span>
-            </button>
-            <button class="vg-btn" data-testid="product-image-materials-library-image" type="button" @click="pickSourceImageFromAssetLibrary">
-              <Images :size="15" /><span>{{ promptUi.assetLibrary }}</span>
-            </button>
-          </div>
+            <template v-else>
+              <div class="pm-pickbar">
+                <label class="pm-check"><input type="checkbox" :checked="allBackgroundVisibleSelected" @change="toggleSelectAllBackgroundVisible" />{{ libraryBatchCopy.selectAll }}</label>
+                <button v-if="selectedBackgroundMaterialIds.length" class="vg-link vg-link--muted" type="button" @click="clearSelectedBackgroundMaterials">{{ generationCopy.clearSelection }}</button>
+              </div>
+              <div ref="backgroundGrid" class="pm-gallery">
+                <MaterialTile
+                  v-for="item in pagedBackgroundMaterials"
+                  :key="item.id"
+                  :src="item.qiniuUrl"
+                  :title="shortMaterialId(item.id)"
+                  :selected="selectedBackgroundMaterialIds.includes(item.id)"
+                  @toggle="toggleBackgroundMaterialSelection(item.id)"
+                  @preview="openMaterialPreview(item)"
+                >
+                  <template #tools>
+                    <button class="pm-tool" type="button" :title="copy.preview" :aria-label="copy.preview" @click.stop="openMaterialPreview(item)"><Eye :size="14" /></button>
+                  </template>
+                  <template #aside><span class="km-tag neutral">{{ categoryLabel(item.category) }}</span></template>
+                  <div class="pm-tile__meta">{{ backgroundMaterialTitle(item) }}<template v-if="item.usageStatus === 'used'"> · {{ copy.used }}</template></div>
+                </MaterialTile>
+              </div>
+              <KmPager
+                v-if="swapMaterials.length > 24"
+                v-model:page="backgroundPage"
+                v-model:page-size="backgroundPageSize"
+                class="pm-pages"
+                :total="swapMaterials.length"
+                :sizes="backgroundPageSizes"
+              />
+            </template>
+          </section>
+          <SceneSwapRecords />
         </div>
 
-        <!-- 拆解图 / 换景图 -->
-        <template v-else>
-          <div v-if="swapMaterials.length" class="pm-selbar" :class="{ 'is-live': selectedBackgroundMaterialIds.length }">
-            <label class="pm-check">
-              <input type="checkbox" :checked="allBackgroundVisibleSelected" @change="toggleSelectAllBackgroundVisible" />
-              <span>{{ libraryBatchCopy.selectAll }}</span>
-            </label>
-            <span class="vg-muted">{{ generationCopy.selected }} <b class="vg-num">{{ selectedBackgroundMaterialIds.length }}</b></span>
-            <button v-if="selectedBackgroundMaterialIds.length" class="vg-link vg-link--muted" type="button" @click="clearSelectedBackgroundMaterials">{{ generationCopy.clearSelection }}</button>
+        <SceneSwapForm v-if="!swapOpenId" ref="swapForm" :sources="swapSources" :category="swapCategory" @started="onSwapStarted">
+          <div v-if="swapSource === 'upload'" class="vg-field">
+            <label>{{ promptUi.category }}</label>
+            <CategorySelect v-model="imageCategory" :used="categories" data-testid="image-category" />
           </div>
-          <div v-if="!swapMaterials.length" class="vg-empty pm-empty pm-empty--tall">
-            <span class="vg-empty__icon"><ImageIcon :size="22" /></span>
-            <h3>{{ swapSource === 'frames' ? swapUi.framesEmpty : swapUi.derivedEmpty }}</h3>
-            <p>{{ swapSource === 'frames' ? uiText.sourceEmpty : swapUi.derivedEmptyHint }}</p>
-            <button v-if="swapSource === 'frames'" class="vg-btn vg-btn--primary" type="button" @click="activeTab = 'batch'"><Film :size="15" />{{ copy.batchTab }}</button>
-          </div>
-          <div v-else class="pm-gallery-wrap">
-            <div ref="backgroundGrid" class="pm-gallery">
-              <MaterialTile
-                v-for="item in pagedBackgroundMaterials"
-                :key="item.id"
-                :src="item.qiniuUrl"
-                :title="shortMaterialId(item.id)"
-                :selected="selectedBackgroundMaterialIds.includes(item.id)"
-                :flag="item.usageStatus === 'used' ? copy.used : undefined"
-                flag-tone="warn"
-                @toggle="toggleBackgroundMaterialSelection(item.id)"
-                @preview="openMaterialPreview(item)"
-              >
-                <template #tools>
-                  <button class="pm-tool" type="button" :title="copy.preview" @click.stop="openMaterialPreview(item)"><Eye :size="13" /></button>
-                </template>
-                <template #aside><span class="vg-chip">{{ categoryLabel(item.category) }}</span></template>
-                <div class="pm-tile__meta">{{ backgroundMaterialTitle(item) }}</div>
-              </MaterialTile>
-            </div>
-            <MaterialPager
-              v-if="swapMaterials.length > 24"
-              v-model:page="backgroundPage"
-              v-model:page-size="backgroundPageSize"
-              :total-pages="backgroundTotalPages"
-              :total="swapMaterials.length"
-              :sizes="backgroundPageSizes"
-              :labels="paginationCopy"
-            />
-          </div>
-        </template>
-      </section>
+        </SceneSwapForm>
+      </div>
 
-      <SceneSwapForm :sources="swapSources" :category="swapCategory" @started="onSwapStarted">
-        <div v-if="swapSource === 'upload'" class="pm-field">
-          <span class="pm-field__label">{{ promptUi.category }}</span>
-          <CategorySelect v-model="imageCategory" :used="categories" data-testid="image-category" />
-        </div>
-      </SceneSwapForm>
-    </div>
-    <SceneSwapRecords />
+      <ToolActionBar v-if="!swapOpenId && swapForm" :ok="swapForm.ok" :lack="swapForm.lack" :note="swapForm.note">
+        <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="product-image-materials-generate" type="button" :disabled="!swapForm.canStart" @click="swapForm.start()">
+          <LoaderCircle v-if="swapBusy" :size="16" class="vg-spin" /><Wand2 v-else :size="16" />{{ swapForm.label }}
+        </button>
+      </ToolActionBar>
     </template>
 
     <!-- ============ 图片库：拆解图 / 换景图 ============ -->
-    <section v-else class="pm-card pm-card--flush">
-      <header class="pm-bar">
-        <div class="pm-bar__title">
-          <h2>{{ swapUi.libraryTab }}</h2>
-          <p>{{ swapUi.libraryDesc }}</p>
+    <template v-else>
+      <KmStatusFilter :model-value="libraryKind" :items="kindItems" data-testid="library-kind" @update:model-value="libraryKind = $event as typeof libraryKind">
+        <select class="vg-select" :value="filterCategory" :aria-label="copy.category" @change="setLibraryCategory(($event.target as HTMLSelectElement).value)">
+          <option value="all">{{ copy.category }}：{{ copy.all }}</option>
+          <option v-for="item in categories" :key="item" :value="item">{{ categoryLabel(item) }}</option>
+        </select>
+        <div class="vg-seg vg-seg--sm">
+          <button v-for="item in usageItems" :key="item.key" type="button" class="vg-seg__btn" :class="{ 'is-active': filterUsageStatus === item.key }" @click="setLibraryUsage(item.key)">{{ item.label }}</button>
         </div>
-        <div class="pm-bar__tools">
-          <div class="pm-seg" data-testid="library-kind">
-            <button type="button" :class="{ 'is-on': libraryKind === 'frames' }" @click="libraryKind = 'frames'">{{ swapUi.srcFrames }} <em class="vg-num">{{ frameMaterials.length }}</em></button>
-            <button type="button" :class="{ 'is-on': libraryKind === 'derived' }" @click="libraryKind = 'derived'">{{ swapUi.srcDerived }} <em class="vg-num">{{ derivedMaterials.length }}</em></button>
-          </div>
-          <select class="vg-select vg-select--sm" :value="filterCategory" :aria-label="copy.category" @change="setLibraryCategory(($event.target as HTMLSelectElement).value)">
-            <option value="all">{{ copy.all }}</option>
-            <option v-for="item in categories" :key="item" :value="item">{{ categoryLabel(item) }}</option>
-          </select>
-          <div class="pm-seg">
-            <button type="button" :class="{ 'is-on': filterUsageStatus === 'all' }" @click="setLibraryUsage('all')">{{ copy.all }}</button>
-            <button type="button" :class="{ 'is-on': filterUsageStatus === 'unused' }" @click="setLibraryUsage('unused')">{{ copy.unused }}</button>
-            <button type="button" :class="{ 'is-on': filterUsageStatus === 'used' }" @click="setLibraryUsage('used')">{{ copy.used }}</button>
-          </div>
+      </KmStatusFilter>
+
+      <section class="vg-card">
+        <div v-if="!filteredMaterials.length" class="vg-empty">
+          <span class="vg-empty__icon"><Layers :size="22" /></span>
+          <h3>{{ copy.noMaterials }}</h3>
+          <p>{{ libraryKind === 'frames' ? uiText.sourceEmpty : swapUi.derivedEmptyHint }}</p>
         </div>
-      </header>
-
-      <div v-if="filteredMaterials.length" class="pm-selbar" :class="{ 'is-live': selectedMaterialIds.length }">
-        <label class="pm-check">
-          <input type="checkbox" :checked="allVisibleSelected" @change="toggleSelectAllVisible" />
-          <span>{{ libraryBatchCopy.selectAll }}</span>
-        </label>
-        <span class="vg-muted">{{ libraryBatchCopy.selectedCount }} <b class="vg-num">{{ selectedMaterialIds.length }}</b></span>
-        <button v-if="selectedMaterialIds.length" class="vg-link vg-link--muted" type="button" @click="clearSelectedMaterials">{{ libraryBatchCopy.clearSelection }}</button>
-        <span class="vg-toolbar__spacer" />
-        <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'delete-materials'" @click="deleteSelectedMaterials">
-          <Trash2 :size="13" />{{ batchDeleteCopy.action }}
-        </button>
-        <button class="vg-btn vg-btn--sm" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'export-materials'" @click="exportSelectedMaterials">
-          <Download :size="13" />{{ libraryBatchCopy.exportSelected }}
-        </button>
-        <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" data-testid="library-go-swap" :disabled="!selectedMaterialIds.length" @click="goSwapFromLibrary">
-          <Wand2 :size="13" />{{ swapUi.goSwap }}
-        </button>
-      </div>
-
-      <div v-if="!filteredMaterials.length" class="vg-empty pm-empty pm-empty--tall">
-        <span class="vg-empty__icon"><Layers :size="22" /></span>
-        <h3>{{ copy.noMaterials }}</h3>
-        <p>{{ libraryKind === 'frames' ? uiText.sourceEmpty : swapUi.derivedEmptyHint }}</p>
-      </div>
-      <div v-else class="pm-gallery-wrap">
-        <div ref="libraryGrid" class="pm-gallery">
+        <template v-else>
+          <div class="pm-pickbar pm-pickbar--sticky">
+            <label class="pm-check"><input type="checkbox" :checked="allVisibleSelected" @change="toggleSelectAllVisible" />{{ libraryBatchCopy.selectAll }}</label>
+            <span class="vg-muted">{{ ut('k_lay_tools_pm_picked', [selectedMaterialIds.length]) }}</span>
+            <button v-if="selectedMaterialIds.length" class="vg-link vg-link--muted" type="button" @click="clearSelectedMaterials">{{ libraryBatchCopy.clearSelection }}</button>
+            <span class="vg-toolbar__spacer" />
+            <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'delete-materials'" @click="deleteSelectedMaterials"><Trash2 :size="13" />{{ batchDeleteCopy.action }}</button>
+            <button class="vg-btn vg-btn--sm" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'export-materials'" @click="exportSelectedMaterials"><Download :size="13" />{{ libraryBatchCopy.exportSelected }}</button>
+            <button class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': selectedMaterialIds.length }" type="button" data-testid="library-go-swap" :disabled="!selectedMaterialIds.length" @click="goSwapFromLibrary"><Wand2 :size="13" />{{ swapUi.goSwap }}</button>
+          </div>
+          <div ref="libraryGrid" class="pm-gallery">
           <MaterialTile
             v-for="item in pagedMaterials"
             :key="item.id"
@@ -1604,7 +1385,7 @@ onUnmounted(() => {
                 </div>
               </span>
             </template>
-            <template #aside><span class="vg-chip">{{ categoryLabel(item.category) }}</span></template>
+            <template #aside><span class="km-tag neutral">{{ categoryLabel(item.category) }}</span></template>
             <div class="pm-tile__meta">{{ backgroundMaterialTitle(item) }}</div>
             <div class="pm-tile__row">
               <button
@@ -1629,18 +1410,17 @@ onUnmounted(() => {
               />
             </div>
           </MaterialTile>
-        </div>
-        <MaterialPager
-          v-if="filteredMaterials.length > 24"
-          v-model:page="libraryPage"
-          v-model:page-size="libraryPageSize"
-          :total-pages="libraryTotalPages"
-          :total="filteredMaterials.length"
-          :sizes="libraryPageSizes"
-          :labels="paginationCopy"
-        />
-      </div>
-    </section>
+          </div>
+        </template>
+      </section>
+      <KmPager
+        v-if="filteredMaterials.length > 24"
+        v-model:page="libraryPage"
+        v-model:page-size="libraryPageSize"
+        :total="filteredMaterials.length"
+        :sizes="libraryPageSizes"
+      />
+    </template>
 
     <VideoPreviewModal :open="previewOpen" :src="previewSrc" :title="previewTitle" media-type="image" @close="closePreview" />
   </div>

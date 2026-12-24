@@ -90,11 +90,7 @@ function commitEdit(sample: CreatorHubSample) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-sample-records">
-    <div class="vg-toolbar">
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.samples.search')" />
-      </div>
+    <div class="km-filterrow">
       <select v-model="filters.stage" class="vg-select" :aria-label="t('creatorHub.samples.stageFilter')">
         <option value="all">{{ t('creatorHub.samples.allStages') }} ({{ stageCounts.all || 0 }})</option>
         <option v-for="stage in SAMPLE_STAGES" :key="stage" :value="stage">{{ t(`creatorHub.stage.${stage}`) }} ({{ stageCounts[stage] || 0 }})</option>
@@ -105,6 +101,12 @@ function commitEdit(sample: CreatorHubSample) {
         <option value="pending">{{ t('creatorHub.fulfillmentState.pending') }}</option>
         <option value="fulfilled">{{ t('creatorHub.fulfillmentState.fulfilled') }}</option>
       </select>
+      <div class="km-filterrow__right">
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.samples.search')" />
+        </div>
+      </div>
     </div>
 
     <section class="vg-card vg-card--flush">

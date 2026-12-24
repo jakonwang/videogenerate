@@ -13,19 +13,19 @@ import {
   ExternalLink,
   Flame,
   ImageIcon,
+  Info,
   LoaderCircle,
-  PackageX,
   PackagePlus,
   Plus,
   RefreshCcw,
   Search,
   ShoppingCart,
+  Tags,
   Trash2,
   TrendingUp,
   Wallet,
   X,
   ChevronDown,
-  ChevronRight,
 } from 'lucide-vue-next'
 import type {
   SiCodeSummary,
@@ -40,12 +40,20 @@ import type {
 import type { SiSyncStage } from '../../../../shared/sellerInventory'
 import { friendlyStageError, friendlySyncError } from '../../../../shared/sellerSyncText'
 import { usePageLoader } from '@/lib/pageCache'
+import { ut } from '@/lib/uiText'
+import KmFold from '@/ui/components/km/KmFold.vue'
+import KmMenu from '@/ui/components/km/KmMenu.vue'
+import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import KmPager from '@/ui/components/km/KmPager.vue'
+import KmStatusFilter, { type KmStatus } from '@/ui/components/km/KmStatusFilter.vue'
+import KmTabs, { type KmTab } from '@/ui/components/km/KmTabs.vue'
 import { useSyncWatcher } from './shops/useSyncWatcher'
 import type { CreatorHubShop } from '../../../../shared/creatorHub'
 import ChCookieDialog from './creator-hub/ChCookieDialog.vue'
 
 type Tab = 'overview' | 'daily' | 'stock' | 'mapping' | 'settings'
-type Filter = 'all' | 'attention' | 'hot' | 'slow' | 'unmapped'
+/** restock = 快卖完、该补货的；out = 已售罄的 */
+type Filter = 'all' | 'restock' | 'out' | 'hot' | 'slow' | 'unmapped'
 
 const api = window.api.sellerInventory
 const router = useRouter()
@@ -91,12 +99,14 @@ const { progress, syncing, started, markLoaded } = useSyncWatcher({
   },
 })
 const runningJob = computed(() => progress.value.find((item) => item.status === 'running'))
-/** Long lists render 100 rows at a time; thousands of table rows made scrolling stutter. */
-const PAGE_ROWS = 100
-const rowLimit = ref(PAGE_ROWS)
-const mappingLimit = ref(PAGE_ROWS)
-const shownItems = computed(() => filteredItems.value.slice(0, rowLimit.value))
-const shownMappings = computed(() => filteredMappings.value.slice(0, mappingLimit.value))
+/** 几千行一次画出来会卡，按页显示 */
+const PAGE_SIZES = [20, 50, 100]
+const pageSize = ref(50)
+const page = ref(1)
+const mappingPage = ref(1)
+const shownItems = computed(() => filteredItems.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+const shownMappings = computed(() => filteredMappings.value.slice((mappingPage.value - 1) * pageSize.value, mappingPage.value * pageSize.value))
+const tabs = computed<KmTab[]>(() => (['overview', 'daily', 'stock', 'mapping', 'settings'] as Tab[]).map((key) => ({ key, label: t(`sellerInv.tabs.${key}`), count: key === 'mapping' ? kpi.value?.unmappedCount || undefined : undefined, testid: `si-tab-${key}` })))
 const partialShops = computed(() => allShops.value.filter((shop) => !shop.state.lastSyncError && shop.state.stageErrors && Object.keys(shop.state.stageErrors).length))
 const items = computed(() => dashboard.value?.items || [])
 const kpi = computed(() => dashboard.value?.kpi)
@@ -107,47 +117,53 @@ const mappedCodes = computed(() => items.value.filter((item) => item.mapped).map
 const failedShops = computed(() => allShops.value.filter((shop) => shop.state.lastSyncError))
 const neverSynced = computed(() => allShops.value.length > 0 && allShops.value.every((shop) => !shop.state.lastSyncAt))
 
+function matchesFilter(item: SiCodeSummary, name: Filter) {
+  if (name === 'restock') return item.risk === 'urgent' || item.risk === 'reorder'
+  if (name === 'out') return item.risk === 'out'
+  if (name === 'hot') return item.tag === 'hot' || item.tag === 'rising'
+  if (name === 'slow') return item.tag === 'slow' || item.risk === 'overstock'
+  if (name === 'unmapped') return !item.mapped
+  return true
+}
+
 const filteredItems = computed(() => {
   const needle = keyword.value.trim().toLowerCase()
   return items.value.filter((item) => {
     if (needle && !`${item.key} ${item.name}`.toLowerCase().includes(needle)) return false
-    if (filter.value === 'attention') return ['out', 'urgent', 'reorder'].includes(item.risk)
-    if (filter.value === 'hot') return item.tag === 'hot' || item.tag === 'rising'
-    if (filter.value === 'slow') return item.tag === 'slow' || item.risk === 'overstock'
-    if (filter.value === 'unmapped') return !item.mapped
-    return true
+    return matchesFilter(item, filter.value)
   })
 })
 
-const filterCounts = computed(() => ({
-  all: items.value.length,
-  attention: items.value.filter((item) => ['out', 'urgent', 'reorder'].includes(item.risk)).length,
-  hot: items.value.filter((item) => item.tag === 'hot' || item.tag === 'rising').length,
-  slow: items.value.filter((item) => item.tag === 'slow' || item.risk === 'overstock').length,
-  unmapped: items.value.filter((item) => !item.mapped).length,
-}))
-
-type TodoGroup = { key: 'out' | 'urgent' | 'reorder' | 'hot'; tone: 'red' | 'amber' | 'accent'; filter: Filter; items: SiCodeSummary[] }
-const byUnits = (a: SiCodeSummary, b: SiCodeSummary) => b.units7 - a.units7
-/** 「今天要处理」按类型分栏，每栏按近 7 天销量排，只露前 3 条 */
-const todoGroups = computed<TodoGroup[]>(() => ([
-  { key: 'out', tone: 'red', filter: 'attention', items: items.value.filter((item) => item.risk === 'out' && item.units7 > 0).sort(byUnits) },
-  { key: 'urgent', tone: 'red', filter: 'attention', items: items.value.filter((item) => item.risk === 'urgent').sort(byUnits) },
-  { key: 'reorder', tone: 'amber', filter: 'attention', items: items.value.filter((item) => item.risk === 'reorder').sort(byUnits) },
-  { key: 'hot', tone: 'accent', filter: 'hot', items: items.value.filter((item) => item.tag === 'hot' || item.tag === 'rising').sort(byUnits) },
-] as TodoGroup[]).filter((group) => group.items.length))
-const todoUnmapped = computed(() => kpi.value?.unmappedCount || 0)
-function todoLine(group: TodoGroup, item: SiCodeSummary) {
-  if (group.key === 'out') return t('sellerInv.todo.outShort', { units: fmt(item.units7) })
-  if (group.key === 'urgent') return t('sellerInv.todo.urgentShort', { days: fmtDays(item.daysLeft), qty: fmt(item.suggestQty) })
-  if (group.key === 'reorder') return t('sellerInv.todo.reorderShort', { qty: fmt(item.suggestQty) })
-  return t('sellerInv.todo.hotShort', { units: fmt(item.units7), growth: fmtGrowth(item.growth7) })
-}
+const FILTERS: Filter[] = ['all', 'restock', 'out', 'hot', 'slow', 'unmapped']
+const filterCounts = computed(() => Object.fromEntries(FILTERS.map((name) => [name, items.value.filter((item) => matchesFilter(item, name)).length])) as Record<Filter, number>)
 const tableCard = ref<HTMLElement | null>(null)
-function showGroup(group: TodoGroup) {
-  filter.value = group.filter
+/** 清掉搜索词，表里的条数和点的那个数一致 */
+function openFilter(name: Filter) {
+  keyword.value = ''
+  filter.value = name
   tableCard.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
+
+/** 「今天要处理」：卖断货的 → 快卖完、该补货的，按近 7 天销量排；没编码的合成一行 */
+type TodoFilter = 'all' | 'out' | 'restock' | 'unmapped'
+const TODO_ROWS = 5
+const todoFilter = ref<TodoFilter>('all')
+const todoLimit = ref(TODO_ROWS)
+const byUnits = (a: SiCodeSummary, b: SiCodeSummary) => b.units7 - a.units7
+const todoOut = computed(() => items.value.filter((item) => item.risk === 'out' && item.units7 > 0).sort(byUnits))
+const todoRestock = computed(() => items.value.filter((item) => matchesFilter(item, 'restock')).sort((a, b) => Number(b.risk === 'urgent') - Number(a.risk === 'urgent') || byUnits(a, b)))
+const todoUnmapped = computed(() => kpi.value?.unmappedCount || 0)
+const todoCount = computed(() => todoOut.value.length + todoRestock.value.length + todoUnmapped.value)
+const todoItems = computed(() => [...(todoFilter.value === 'all' || todoFilter.value === 'out' ? todoOut.value : []), ...(todoFilter.value === 'all' || todoFilter.value === 'restock' ? todoRestock.value : [])])
+const todoTabs = computed<KmStatus[]>(() => [
+  { key: 'all', label: t('sellerInv.filter.all'), count: todoCount.value },
+  { key: 'out', label: t('sellerInv.todo.gOut'), count: todoOut.value.length, tone: 'error', testid: 'si-kpi-out' },
+  { key: 'restock', label: t('sellerInv.filter.restock'), count: todoRestock.value.length, tone: 'pending', testid: 'si-kpi-restock' },
+  { key: 'unmapped', label: t('sellerInv.filter.unmapped'), count: todoUnmapped.value, tone: 'paused' },
+])
+const todoLine = (item: SiCodeSummary) => (item.risk === 'out'
+  ? ut('k_lay_shops_todo_out', [fmt(item.units7), fmt(item.stock ?? 0)])
+  : ut('k_lay_shops_todo_low', [fmt(item.units7), fmtDays(item.daysLeft)]))
 const partialOpen = ref(false)
 /** 可卖天数小条：按 30 天算满格 */
 function daysBar(item: SiCodeSummary) {
@@ -156,8 +172,13 @@ function daysBar(item: SiCodeSummary) {
   return Math.max(4, Math.min(100, (days / 30) * 100))
 }
 
-const filteredMappings = computed(() => (onlyUnmapped.value ? mappings.value.filter((row) => !row.sellerSku && !row.mappedCode) : mappings.value))
-const suggestionCount = computed(() => mappings.value.filter((row) => !row.sellerSku && !row.mappedCode && row.suggestion).length)
+const unmappedRows = computed(() => mappings.value.filter((row) => !row.sellerSku && !row.mappedCode))
+const filteredMappings = computed(() => (onlyUnmapped.value ? unmappedRows.value : mappings.value))
+const mappingTabs = computed<KmStatus[]>(() => [
+  { key: 'none', label: ut('k_lay_shops_no_code'), count: unmappedRows.value.length, tone: 'pending' },
+  { key: 'all', label: t('sellerInv.filter.all'), count: mappings.value.length },
+])
+const suggestionCount = computed(() => unmappedRows.value.filter((row) => row.suggestion).length)
 
 const detailSeries = computed(() => {
   if (!detail.value || !dashboard.value) return []
@@ -199,11 +220,11 @@ function shortDate(date: string) {
 }
 
 function riskTone(risk: SiCodeSummary['risk']) {
-  return { out: 'vg-pill--red', urgent: 'vg-pill--red', reorder: 'vg-pill--amber', healthy: 'vg-pill--green', overstock: 'vg-pill--violet', unknown: '' }[risk]
+  return { out: 'danger', urgent: 'danger', reorder: 'warning', healthy: 'success', overstock: 'info', unknown: 'neutral' }[risk]
 }
 
 function tagTone(tag: SiCodeSummary['tag']) {
-  return { hot: 'vg-pill--solid-red', rising: 'vg-pill--green', stable: 'vg-pill--blue', declining: 'vg-pill--amber', slow: 'vg-pill--violet', new: 'vg-pill--accent', none: '' }[tag]
+  return { hot: 'success', rising: 'success', stable: 'neutral', declining: 'warning', slow: 'neutral', new: 'info', none: '' }[tag]
 }
 
 function shopName(key: string) {
@@ -403,24 +424,30 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   if (noticeTimer) clearTimeout(noticeTimer)
 })
-// A new filter starts again from the first page of rows.
-watch([filter, keyword, shopKey, days], () => { rowLimit.value = PAGE_ROWS })
-watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
+// 换了筛选或条数从第一页看起
+watch([filter, keyword, shopKey, days, pageSize], () => { page.value = 1 })
+watch([onlyUnmapped, pageSize], () => { mappingPage.value = 1 })
+watch(todoFilter, () => { todoLimit.value = TODO_ROWS })
+watch([filteredItems, filteredMappings], () => {
+  page.value = Math.min(page.value, Math.max(1, Math.ceil(filteredItems.value.length / pageSize.value)))
+  mappingPage.value = Math.min(mappingPage.value, Math.max(1, Math.ceil(filteredMappings.value.length / pageSize.value)))
+})
 </script>
 
 <template>
   <main class="vg-scope vg-page si-page" data-testid="seller-inventory">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Boxes :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('sellerInv.title') }}</h1>
-        <p>{{ t('sellerInv.subtitle') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-      </div>
-    </header>
+    <KmPageHead :title="t('sellerInv.title')" :desc="ut('k_lay_shops_si_desc')" :icon="Boxes">
+      <span class="vg-muted si-sync-status">
+        <template v-if="syncing"><LoaderCircle :size="14" class="vg-spin" /><span class="vg-ellipsis">{{ stageText(runningJob) }}</span></template>
+        <template v-else>{{ t('sellerInv.lastSync', { time: fmtTime(dashboard?.lastSyncAt) }) }}</template>
+      </span>
+      <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': allShops.length || !dashboard }" :disabled="syncing || !allShops.length" data-testid="si-sync" @click="sync()">
+        <RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? t('sellerInv.syncing') : t('sellerInv.sync') }}
+      </button>
+    </KmPageHead>
 
-    <section class="vg-toolbar si-toolbar">
+    <KmTabs :model-value="tab" :items="tabs" @update:model-value="tab = $event as Tab">
+      <template v-if="tab === 'overview' || tab === 'daily'">
       <select v-model="shopKey" class="vg-select vg-select--sm" data-testid="si-shop">
         <option value="">{{ t('sellerInv.allShops') }}</option>
         <option v-for="shop in allShops" :key="shop.shopKey" :value="shop.shopKey">{{ shop.name }}</option>
@@ -428,15 +455,8 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
       <div class="vg-seg vg-seg--sm">
         <button v-for="n in [7, 14, 30, 90]" :key="n" type="button" class="vg-seg__btn" :class="{ 'is-active': days === n }" @click="days = n">{{ t('sellerInv.days', { n }) }}</button>
       </div>
-      <span class="vg-toolbar__spacer"></span>
-      <span class="vg-muted si-sync-status">
-        <template v-if="syncing"><LoaderCircle :size="14" class="vg-spin" /> {{ stageText(runningJob) }}</template>
-        <template v-else>{{ t('sellerInv.lastSync', { time: fmtTime(dashboard?.lastSyncAt) }) }}</template>
-      </span>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="syncing || !allShops.length" data-testid="si-sync" @click="sync()">
-        <RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? t('sellerInv.syncing') : t('sellerInv.sync') }}
-      </button>
-    </section>
+      </template>
+    </KmTabs>
 
     <div v-if="!loading && dashboard && !allShops.length" class="vg-notice vg-notice--warning si-notice">
       <AlertTriangle :size="16" /><span>{{ t('sellerInv.noShop') }}</span>
@@ -449,7 +469,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
       <AlertTriangle :size="16" />
       <span>{{ (shop.state.lastSyncError || '').includes('LOGIN') ? t('sellerInv.loginExpired', { shop: shop.name }) : `${shop.name}：${friendlySyncError(shop.state.lastSyncError, locale)}` }}</span>
       <template v-if="(shop.state.lastSyncError || '').includes('LOGIN')">
-        <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :data-testid="`si-update-cookie-${shop.shopKey}`" @click="openCookieDialog(shop)"><Cookie :size="13" />{{ t('sellerInv.updateCookie') }}</button>
+        <button type="button" class="vg-btn vg-btn--sm" :data-testid="`si-update-cookie-${shop.shopKey}`" @click="openCookieDialog(shop)"><Cookie :size="13" />{{ t('sellerInv.updateCookie') }}</button>
         <button type="button" class="vg-btn vg-btn--sm" @click="openSellerCenter(shop.shopKey)"><ExternalLink :size="13" />{{ t('sellerInv.openSellerCenter') }}</button>
       </template>
       <button type="button" class="vg-btn vg-btn--sm" :disabled="syncing" @click="sync(shop.shopKey)">{{ t('sellerInv.syncAgain') }}</button>
@@ -462,85 +482,64 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
     <div v-if="errorText" class="vg-notice vg-notice--danger si-notice si-pre"><AlertTriangle :size="16" /><span>{{ errorText }}</span></div>
     <div v-if="notice" class="vg-notice vg-notice--accent si-notice"><span>{{ notice }}</span></div>
 
-    <section v-if="kpi" class="vg-stats si-stats" data-testid="si-kpi">
-      <div class="vg-stat">
-        <span class="vg-stat__icon"><Wallet :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.amountToday') }}</span><span class="vg-stat__value">{{ fmtMoney(kpi.amountToday) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.vsYesterday', { value: fmtMoney(kpi.amountYesterday) }) }}</small></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon vg-stat__icon--blue"><ShoppingCart :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.unitsToday') }}</span><span class="vg-stat__value">{{ fmt(kpi.unitsToday) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.orders', { n: fmt(kpi.ordersToday) }) }} · {{ t('sellerInv.kpi.vsYesterday', { value: fmt(kpi.unitsYesterday) }) }}</small></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon vg-stat__icon--violet"><TrendingUp :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.amount7') }}</span><span class="vg-stat__value">{{ fmtMoney(kpi.amount7) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.vsPrev7', { value: kpi.amountPrev7 ? fmtGrowth((kpi.amount7 - kpi.amountPrev7) / kpi.amountPrev7) : '—' }) }}</small></span>
-      </div>
-      <button type="button" class="vg-stat si-stat-btn si-stat--warn" @click="tab = 'overview'; filter = 'attention'">
-        <span class="vg-stat__icon vg-stat__icon--amber"><PackagePlus :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.reorder') }}</span><span class="vg-stat__value">{{ fmt(kpi.reorderCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }} · {{ t('sellerInv.clickView') }}</small></span>
-      </button>
-      <button type="button" class="vg-stat si-stat-btn si-stat--bad" @click="tab = 'overview'; filter = 'attention'">
-        <span class="vg-stat__icon vg-stat__icon--red"><PackageX :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.out') }}</span><span class="vg-stat__value">{{ fmt(kpi.outCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }} · {{ t('sellerInv.clickView') }}</small></span>
-      </button>
-      <button type="button" class="vg-stat si-stat-btn si-stat--hot" @click="tab = 'overview'; filter = 'hot'">
-        <span class="vg-stat__icon vg-stat__icon--red"><Flame :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.hot') }}</span><span class="vg-stat__value">{{ fmt(kpi.hotCount) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }} · {{ t('sellerInv.clickView') }}</small></span>
-      </button>
-    </section>
-
-    <nav class="vg-tabs">
-      <button v-for="name in (['overview', 'daily', 'stock', 'mapping', 'settings'] as Tab[])" :key="name" type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === name }" :data-testid="`si-tab-${name}`" @click="tab = name">
-        {{ t(`sellerInv.tabs.${name}`) }}<span v-if="name === 'mapping' && kpi?.unmappedCount" class="vg-count">{{ kpi.unmappedCount }}</span>
-      </button>
-    </nav>
-
-    <!-- Overview -->
+    <!-- 总览 -->
     <template v-if="tab === 'overview'">
-      <section class="vg-card si-todo" data-testid="si-todo">
-        <div class="si-todo__head">
-          <h2 class="vg-section-title">{{ t('sellerInv.todo.title') }}</h2>
-          <span class="vg-muted">{{ t('sellerInv.todo.sorted') }}</span>
+      <section v-if="kpi" class="vg-stats si-stats" data-testid="si-kpi">
+        <div class="vg-stat">
+          <span class="vg-stat__icon"><Wallet :size="17" /></span>
+          <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.amountToday') }}</span><span class="si-stat__line"><span class="vg-stat__value">{{ fmtMoney(kpi.amountToday) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.vsYesterday', { value: fmtMoney(kpi.amountYesterday) }) }}</small></span></span>
         </div>
-        <p v-if="!todoGroups.length && !todoUnmapped" class="vg-muted">{{ t('sellerInv.todo.empty') }}</p>
-        <div v-if="todoGroups.length" class="si-todo__grid">
-          <div v-for="group in todoGroups" :key="group.key" class="si-todo__col">
-            <div class="si-todo__col-head">
-              <span class="si-dot" :class="`si-dot--${group.tone}`"></span>
-              <strong>{{ t(`sellerInv.todo.g${group.key[0].toUpperCase()}${group.key.slice(1)}`) }}</strong>
-              <span class="si-todo__count" :class="`is-${group.tone}`">{{ group.items.length }}</span>
-              <button type="button" class="vg-link vg-link--muted si-todo__all" @click="showGroup(group)">{{ t('sellerInv.todo.all') }}<ChevronRight :size="12" /></button>
-            </div>
-            <div v-for="item in group.items.slice(0, 3)" :key="item.key" class="si-todo__item" @click="openDetail(item)">
-              <span class="vg-thumb vg-thumb--sm si-thumb"><img v-if="item.image" :src="item.image" alt="" loading="lazy" /><ImageIcon v-else :size="14" /></span>
-              <span class="si-todo__text">
-                <strong class="vg-ellipsis" :title="item.name">{{ item.mapped ? item.key : item.name }}</strong>
-                <small class="vg-ellipsis">{{ todoLine(group, item) }}</small>
-              </span>
-              <button v-if="item.mapped && group.key !== 'hot'" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click.stop="startMove(item.key)">{{ t('sellerInv.table.inbound') }}</button>
-              <button v-else-if="!item.mapped" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click.stop="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
-            </div>
-          </div>
+        <div class="vg-stat">
+          <span class="vg-stat__icon"><ShoppingCart :size="17" /></span>
+          <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.unitsToday') }}</span><span class="si-stat__line"><span class="vg-stat__value">{{ fmt(kpi.unitsToday) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.orders', { n: fmt(kpi.ordersToday) }) }} · {{ t('sellerInv.kpi.vsYesterday', { value: fmt(kpi.unitsYesterday) }) }}</small></span></span>
         </div>
-        <div v-if="todoUnmapped" class="si-todo__foot">
-          <span class="si-dot si-dot--blue"></span>
-          <span>{{ t('sellerInv.todo.unmapped', { n: todoUnmapped }) }}</span>
-          <button type="button" class="vg-link" @click="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}<ChevronRight :size="12" /></button>
+        <div class="vg-stat">
+          <span class="vg-stat__icon"><TrendingUp :size="17" /></span>
+          <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.kpi.amount7') }}</span><span class="si-stat__line"><span class="vg-stat__value">{{ fmtMoney(kpi.amount7) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.vsPrev7', { value: kpi.amountPrev7 ? fmtGrowth((kpi.amount7 - kpi.amountPrev7) / kpi.amountPrev7) : '—' }) }}</small></span></span>
+        </div>
+        <button type="button" class="vg-stat si-stat-btn" :title="t('sellerInv.clickView')" @click="openFilter('hot')">
+          <span class="vg-stat__icon"><Flame :size="17" /></span>
+          <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.filter.hot') }}</span><span class="si-stat__line"><span class="vg-stat__value">{{ fmt(filterCounts.hot) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }}</small></span></span>
+        </button>
+      </section>
+
+      <section v-if="items.length" class="vg-card vg-card--flush" data-testid="si-todo">
+        <div class="si-head">
+          <h2 class="vg-card__title">{{ t('sellerInv.todo.title') }}</h2>
+          <KmStatusFilter v-if="todoCount" :model-value="todoFilter" :items="todoTabs" @update:model-value="todoFilter = $event as TodoFilter" />
+          <span v-else class="vg-muted">{{ t('sellerInv.todo.empty') }}</span>
+        </div>
+        <div v-for="item in todoItems.slice(0, todoLimit)" :key="item.key" class="km-todo si-todo__row" @click="openDetail(item)">
+          <span class="vg-thumb si-thumb"><img v-if="item.image" :src="item.image" alt="" loading="lazy" /><ImageIcon v-else :size="14" /></span>
+          <span class="si-todo__text">
+            <span class="vg-ellipsis" :title="item.name"><strong v-if="item.mapped">{{ item.key }}</strong> {{ item.name }}</span>
+            <small class="vg-ellipsis">{{ todoLine(item) }}</small>
+          </span>
+          <span class="km-tag" :class="riskTone(item.risk)">{{ t(`sellerInv.risk.${item.risk}`) }}</span>
+          <span class="si-todo__qty">{{ item.suggestQty ? t('sellerInv.todo.reorderShort', { qty: fmt(item.suggestQty) }) : '' }}</span>
+          <button v-if="item.mapped" type="button" class="vg-btn vg-btn--sm" @click.stop="startMove(item.key)">{{ ut('k_lay_shops_restock') }}</button>
+          <button v-else type="button" class="vg-btn vg-btn--sm" @click.stop="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
+        </div>
+        <button v-if="todoItems.length > todoLimit" type="button" class="vg-link si-todo__more" @click="todoLimit += 20">{{ ut('k_lay_shops_more', [todoItems.length - todoLimit]) }}<ChevronDown :size="13" /></button>
+        <div v-if="todoUnmapped && (todoFilter === 'all' || todoFilter === 'unmapped')" class="km-todo">
+          <span class="vg-thumb si-thumb"><Tags :size="14" /></span>
+          <span class="si-todo__text"><span>{{ t('sellerInv.todo.unmapped', { n: todoUnmapped }) }}</span></span>
+          <span class="si-todo__qty" />
+          <button type="button" class="vg-btn vg-btn--sm" @click="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
         </div>
       </section>
 
       <section ref="tableCard" class="vg-card vg-card--flush si-table-card">
-        <div class="vg-toolbar si-filter">
-          <div class="vg-seg vg-seg--sm">
-            <button v-for="name in (['all', 'attention', 'hot', 'slow', 'unmapped'] as Filter[])" :key="name" type="button" class="vg-seg__btn" :class="{ 'is-active': filter === name }" @click="filter = name">
-              {{ t(`sellerInv.filter.${name}`) }} <span class="vg-muted">{{ filterCounts[name] }}</span>
-            </button>
-          </div>
-          <span class="vg-toolbar__spacer"></span>
+        <div class="si-head">
+          <h2 class="vg-card__title">{{ ut('k_lay_shops_all_sku') }}</h2>
+          <span class="vg-toolbar__spacer" />
+          <select v-model="filter" class="vg-select vg-select--sm" data-testid="si-filter">
+            <option v-for="name in FILTERS" :key="name" :value="name">{{ name === 'all' ? ut('k_lay_shops_all_status') : t(`sellerInv.filter.${name}`) }} ({{ filterCounts[name] }})</option>
+          </select>
           <label class="vg-search"><Search :size="14" /><input v-model="keyword" class="vg-input vg-input--sm" :placeholder="t('sellerInv.filter.search')" /></label>
         </div>
         <div class="vg-table-wrap si-table-wrap">
-          <table class="vg-table vg-table--compact si-table" data-testid="si-table">
+          <table class="vg-table vg-table--compact si-table si-table--main" data-testid="si-table">
             <thead>
               <tr>
                 <th>{{ t('sellerInv.table.sku') }}</th>
@@ -568,7 +567,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
                       <strong>{{ item.mapped ? item.key : t('sellerInv.table.unmappedBadge') }}</strong>
                       <small class="vg-ellipsis" :title="item.name">{{ item.name }}</small>
                     </span>
-                    <span v-if="item.tag !== 'none'" class="vg-pill" :class="tagTone(item.tag)">{{ t(`sellerInv.tag.${item.tag}`) }}</span>
+                    <span v-if="item.tag !== 'none'" class="km-tag" :class="tagTone(item.tag)">{{ t(`sellerInv.tag.${item.tag}`) }}</span>
                   </div>
                 </td>
                 <td class="num">{{ fmt(item.unitsToday) }}</td>
@@ -586,31 +585,30 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
                   <small v-if="item.stockSource === 'platform'" class="vg-muted si-src">P</small>
                 </td>
                 <td class="num"><span class="si-days"><span :class="{ 'si-neg': item.risk === 'out' || item.risk === 'urgent' }">{{ fmtDays(item.daysLeft) }}</span><span v-if="daysBar(item) != null" class="si-days__bar"><u :class="`is-${item.risk}`" :style="{ width: `${daysBar(item)}%` }" /></span></span></td>
-                <td><span v-if="item.risk !== 'unknown'" class="vg-pill" :class="riskTone(item.risk)">{{ t(`sellerInv.risk.${item.risk}`) }}</span><span v-else class="vg-muted">—</span></td>
+                <td><span v-if="item.risk !== 'unknown'" class="km-tag" :class="riskTone(item.risk)">{{ t(`sellerInv.risk.${item.risk}`) }}</span><span v-else class="vg-muted">—</span></td>
                 <td class="num"><strong v-if="item.suggestQty">{{ fmt(item.suggestQty) }}</strong><span v-else class="vg-muted">—</span></td>
                 <td @click.stop>
-                  <button v-if="item.mapped" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click="startMove(item.key)">{{ t('sellerInv.table.inbound') }}</button>
-                  <button v-else type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
+                  <button v-if="item.mapped" type="button" class="vg-btn vg-btn--sm" @click="startMove(item.key)">{{ t('sellerInv.table.inbound') }}</button>
+                  <button v-else type="button" class="vg-btn vg-btn--sm" @click="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-        <button v-if="filteredItems.length > shownItems.length" type="button" class="vg-btn vg-btn--sm si-more" data-testid="si-more" @click="rowLimit += PAGE_ROWS">{{ t('sellerInv.showMore', { n: filteredItems.length - shownItems.length }) }}</button>
       </section>
+      <KmPager v-model:page="page" v-model:page-size="pageSize" :total="filteredItems.length" :sizes="PAGE_SIZES" />
     </template>
 
     <!-- Daily matrix -->
-    <section v-else-if="tab === 'daily'" class="vg-card vg-card--flush si-table-card" data-testid="si-daily">
-      <div class="vg-toolbar si-filter">
-        <div class="vg-seg vg-seg--sm">
-          <button type="button" class="vg-seg__btn" :class="{ 'is-active': dailyMetric === 'units' }" @click="dailyMetric = 'units'">{{ t('sellerInv.daily.units') }}</button>
-          <button type="button" class="vg-seg__btn" :class="{ 'is-active': dailyMetric === 'amount' }" @click="dailyMetric = 'amount'">{{ t('sellerInv.daily.amount') }}</button>
-        </div>
-        <label class="vg-search"><Search :size="14" /><input v-model="keyword" class="vg-input vg-input--sm" :placeholder="t('sellerInv.filter.search')" /></label>
-        <span class="vg-toolbar__spacer"></span>
-        <small class="vg-muted si-hint">{{ t('sellerInv.daily.hint') }}</small>
+    <template v-else-if="tab === 'daily'">
+    <div class="km-filterrow">
+      <div class="vg-seg vg-seg--sm">
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': dailyMetric === 'units' }" @click="dailyMetric = 'units'">{{ t('sellerInv.daily.units') }}</button>
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': dailyMetric === 'amount' }" @click="dailyMetric = 'amount'">{{ t('sellerInv.daily.amount') }}</button>
       </div>
+      <div class="km-filterrow__right"><label class="vg-search"><Search :size="14" /><input v-model="keyword" class="vg-input vg-input--sm" :placeholder="t('sellerInv.filter.search')" /></label></div>
+    </div>
+    <section class="vg-card vg-card--flush" data-testid="si-daily">
       <div class="vg-table-wrap si-table-wrap">
         <table class="vg-table vg-table--compact si-matrix">
           <thead>
@@ -632,8 +630,10 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
           </tbody>
         </table>
       </div>
-      <button v-if="filteredItems.length > shownItems.length" type="button" class="vg-btn vg-btn--sm si-more" @click="rowLimit += PAGE_ROWS">{{ t('sellerInv.showMore', { n: filteredItems.length - shownItems.length }) }}</button>
     </section>
+    <KmFold :title="ut('k_lay_shops_how')" :icon="Info"><p class="si-small">{{ t('sellerInv.daily.hint') }}</p></KmFold>
+    <KmPager v-model:page="page" v-model:page-size="pageSize" :total="filteredItems.length" :sizes="PAGE_SIZES" />
+    </template>
 
     <!-- Stock -->
     <section v-else-if="tab === 'stock'" class="si-stock" data-testid="si-stock">
@@ -658,9 +658,9 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
           <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.stock.unitCost') }}</span><input v-model.number="moveForm.unitCost" class="vg-input" type="number" min="0" step="any" /></label>
         </div>
         <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.stock.note') }}</span><input v-model.trim="moveForm.note" class="vg-input" maxlength="200" /></label>
-        <button type="submit" class="vg-btn vg-btn--primary" :disabled="!moveForm.code || moveForm.quantity === null || (moveForm.quantity as unknown as string) === ''" data-testid="si-move-save">{{ t('sellerInv.stock.save') }}</button>
-        <p class="vg-muted si-small">{{ t('sellerInv.stock.howItWorks') }}</p>
+        <button type="submit" class="vg-btn" :disabled="!moveForm.code || moveForm.quantity === null || (moveForm.quantity as unknown as string) === ''" data-testid="si-move-save">{{ t('sellerInv.stock.save') }}</button>
       </form>
+      <div class="si-stock__side">
       <section class="vg-card vg-card--flush si-ledger">
         <div class="vg-card__head"><h2 class="vg-card__title">{{ t('sellerInv.stock.ledgerTitle') }}</h2></div>
         <div class="vg-table-wrap si-table-wrap">
@@ -671,7 +671,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
               <tr v-for="move in moves" :key="move.id">
                 <td>{{ move.date }}</td>
                 <td><strong>{{ move.code }}</strong></td>
-                <td><span class="vg-pill" :class="move.kind === 'count' ? 'vg-pill--blue' : move.kind === 'inbound' ? 'vg-pill--green' : 'vg-pill--amber'">{{ t(`sellerInv.stock.kindShort.${move.kind}`) }}</span></td>
+                <td><span class="km-tag" :class="move.kind === 'count' ? 'info' : move.kind === 'inbound' ? 'success' : 'warning'">{{ t(`sellerInv.stock.kindShort.${move.kind}`) }}</span></td>
                 <td class="num">{{ move.kind === 'inbound' ? '+' : move.kind === 'adjust' && move.quantity > 0 ? '+' : '' }}{{ fmt(move.quantity) }}</td>
                 <td class="vg-muted">{{ move.note || '' }}<template v-if="move.unitCost"> · {{ fmtMoney(move.unitCost) }}</template></td>
                 <td><button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="t('sellerInv.stock.remove')" @click="removeMove(move)"><Trash2 :size="13" /></button></td>
@@ -680,21 +680,21 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
           </table>
         </div>
       </section>
+      <KmFold :title="ut('k_lay_shops_how')" :icon="Info"><p class="si-small">{{ t('sellerInv.stock.howItWorks') }}</p></KmFold>
+      </div>
     </section>
 
     <!-- Mapping -->
-    <section v-else-if="tab === 'mapping'" class="vg-card vg-card--flush si-table-card" data-testid="si-mapping">
-      <div class="vg-toolbar si-filter">
-        <p class="vg-muted si-small si-intro">{{ t('sellerInv.mapping.intro') }}</p>
-        <span class="vg-toolbar__spacer"></span>
-        <label class="si-check"><input v-model="onlyUnmapped" type="checkbox" /> {{ t('sellerInv.mapping.onlyUnmapped') }}</label>
-        <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="!suggestionCount" @click="applySuggestions">{{ t('sellerInv.mapping.applyAll', { n: suggestionCount }) }}</button>
-      </div>
+    <template v-else-if="tab === 'mapping'">
+    <KmStatusFilter :model-value="onlyUnmapped ? 'none' : 'all'" :items="mappingTabs" @update:model-value="onlyUnmapped = $event === 'none'">
+      <button type="button" class="vg-btn vg-btn--sm" :disabled="!suggestionCount" @click="applySuggestions">{{ t('sellerInv.mapping.applyAll', { n: suggestionCount }) }}</button>
+    </KmStatusFilter>
+    <section class="vg-card vg-card--flush" data-testid="si-mapping">
       <div class="vg-table-wrap si-table-wrap">
         <table class="vg-table vg-table--compact">
           <thead><tr><th>{{ t('sellerInv.mapping.product') }}</th><th>{{ t('sellerInv.mapping.shop') }}</th><th>{{ t('sellerInv.mapping.sellerSku') }}</th><th>{{ t('sellerInv.mapping.code') }}</th><th>{{ t('sellerInv.mapping.suggestion') }}</th><th class="num">{{ t('sellerInv.mapping.units30') }}</th></tr></thead>
           <tbody>
-            <tr v-if="!filteredMappings.length"><td colspan="6" class="vg-table__empty">{{ t('sellerInv.mapping.empty') }}</td></tr>
+            <tr v-if="!filteredMappings.length"><td colspan="6" class="vg-table__empty">{{ mappings.length ? ut('k_lay_shops_all_coded') : t('sellerInv.mapping.empty') }}</td></tr>
             <tr v-for="row in shownMappings" :key="row.skuKey">
               <td>
                 <div class="si-sku">
@@ -706,7 +706,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
               <td>{{ row.sellerSku || '—' }}</td>
               <td><input v-model.trim="mappingDrafts[row.skuKey]" class="vg-input vg-input--sm si-code-input" :placeholder="row.sellerSku || t('sellerInv.mapping.placeholder')" @change="saveMapping(row)" /></td>
               <td>
-                <button v-if="row.suggestion && !row.sellerSku && row.mappedCode !== row.suggestion" type="button" class="vg-btn vg-btn--xs vg-btn--soft" @click="saveMapping(row, row.suggestion)">{{ row.suggestion }} · {{ t('sellerInv.mapping.use') }}</button>
+                <button v-if="row.suggestion && !row.sellerSku && row.mappedCode !== row.suggestion" type="button" class="vg-btn vg-btn--sm" @click="saveMapping(row, row.suggestion)">{{ row.suggestion }} · {{ t('sellerInv.mapping.use') }}</button>
                 <span v-else class="vg-muted">—</span>
               </td>
               <td class="num">{{ fmt(row.units30) }}</td>
@@ -714,8 +714,10 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
           </tbody>
         </table>
       </div>
-      <button v-if="filteredMappings.length > shownMappings.length" type="button" class="vg-btn vg-btn--sm si-more" @click="mappingLimit += PAGE_ROWS">{{ t('sellerInv.showMore', { n: filteredMappings.length - shownMappings.length }) }}</button>
     </section>
+    <KmFold :title="ut('k_lay_shops_how')" :icon="Info"><p class="si-small">{{ t('sellerInv.mapping.intro') }}</p></KmFold>
+    <KmPager v-model:page="mappingPage" v-model:page-size="pageSize" :total="filteredMappings.length" :sizes="PAGE_SIZES" />
+    </template>
 
     <!-- Settings -->
     <section v-else class="si-settings" data-testid="si-settings">
@@ -728,31 +730,29 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
           <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.settings.historyDays') }}</span><input v-model.number="settingsForm.historyDays" class="vg-input" type="number" min="7" max="365" /></label>
           <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.settings.orderWindowDays') }}</span><input v-model.number="settingsForm.orderWindowDays" class="vg-input" type="number" min="1" max="60" /></label>
         </div>
-        <p class="vg-muted si-small">{{ t('sellerInv.settings.formula') }}</p>
-        <p class="vg-muted si-small">{{ t('sellerInv.settings.tagRule') }}</p>
-        <button type="submit" class="vg-btn vg-btn--primary">{{ t('sellerInv.settings.save') }}</button>
+        <button type="submit" class="vg-btn si-save">{{ t('sellerInv.settings.save') }}</button>
       </form>
       <section class="vg-card">
         <div class="si-shops-head">
           <h2 class="vg-section-title">{{ t('sellerInv.settings.shopsTitle') }}</h2>
-          <span class="vg-row">
-            <button type="button" class="vg-btn vg-btn--sm" @click="router.push('/shops')">{{ t('sellerInv.manageShops') }}</button>
-            <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="openCookieDialog()"><Plus :size="13" />{{ t('sellerInv.addShop') }}</button>
-          </span>
+          <button type="button" class="vg-btn vg-btn--sm" @click="router.push('/shops?tab=accounts')">{{ ut('k_lay_shops_accounts') }}</button>
         </div>
         <p class="vg-muted si-small">{{ t('sellerInv.sharedLogin') }}</p>
         <ul class="vg-list">
           <li v-for="shop in allShops" :key="shop.shopKey" class="vg-list__item si-shop">
             <span class="vg-list__main">
-              <span class="vg-list__title">{{ shop.name }} <span class="vg-pill" :class="shop.state.lastSyncError ? 'vg-pill--red' : shop.state.lastSyncAt ? 'vg-pill--green' : ''">{{ t(`sellerInv.settings.shopState.${shop.state.lastSyncError ? 'failed' : shop.state.lastSyncAt ? 'ok' : 'never'}`) }}</span></span>
+              <span class="vg-list__title">{{ shop.name }} <span class="km-tag" :class="shop.state.lastSyncError ? 'danger' : shop.state.lastSyncAt ? 'success' : 'neutral'">{{ t(`sellerInv.settings.shopState.${shop.state.lastSyncError ? 'failed' : shop.state.lastSyncAt ? 'ok' : 'never'}`) }}</span></span>
               <span class="vg-list__sub">{{ shop.region }} · {{ t('sellerInv.lastSync', { time: fmtTime(shop.state.lastSyncAt) }) }}<template v-if="shop.state.skuCount"> · {{ t('sellerInv.settings.skuCount', { n: shop.state.skuCount }) }}</template></span>
             </span>
-            <button type="button" class="vg-btn vg-btn--sm" @click="openCookieDialog(shop)"><Cookie :size="13" />{{ t('sellerInv.updateCookie') }}</button>
-            <button type="button" class="vg-btn vg-btn--sm" @click="openSellerCenter(shop.shopKey)"><ExternalLink :size="13" />{{ t('sellerInv.openSellerCenter') }}</button>
             <button type="button" class="vg-btn vg-btn--sm" :disabled="syncing" @click="sync(shop.shopKey)"><RefreshCcw :size="13" />{{ t('sellerInv.sync') }}</button>
+            <KmMenu sm>
+              <button type="button" @click="openCookieDialog(shop)"><Cookie :size="14" />{{ t('sellerInv.updateCookie') }}</button>
+              <button type="button" @click="openSellerCenter(shop.shopKey)"><ExternalLink :size="14" />{{ t('sellerInv.openSellerCenter') }}</button>
+            </KmMenu>
           </li>
         </ul>
       </section>
+      <KmFold class="si-settings__how" :title="ut('k_lay_shops_how')" :icon="Info"><p class="si-small">{{ t('sellerInv.settings.formula') }}</p><p class="si-small">{{ t('sellerInv.settings.tagRule') }}</p></KmFold>
     </section>
 
     <!-- Detail -->
@@ -769,7 +769,7 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
         <div class="vg-dialog__body si-detail__body">
           <div class="si-detail__stats">
             <div><span>{{ t('sellerInv.table.stock') }}</span><strong>{{ fmt(detail.stock) }}</strong><small class="vg-muted">{{ t(detail.stockSource === 'ledger' ? 'sellerInv.table.stockLedger' : detail.stockSource === 'platform' ? 'sellerInv.table.stockPlatform' : 'sellerInv.table.stockNone') }}</small></div>
-            <div><span>{{ t('sellerInv.table.daysLeft') }}</span><strong>{{ fmtDays(detail.daysLeft) }}</strong><small><span v-if="detail.risk !== 'unknown'" class="vg-pill" :class="riskTone(detail.risk)">{{ t(`sellerInv.risk.${detail.risk}`) }}</span></small></div>
+            <div><span>{{ t('sellerInv.table.daysLeft') }}</span><strong>{{ fmtDays(detail.daysLeft) }}</strong><small><span v-if="detail.risk !== 'unknown'" class="km-tag" :class="riskTone(detail.risk)">{{ t(`sellerInv.risk.${detail.risk}`) }}</span></small></div>
             <div><span>{{ t('sellerInv.detail.avgDaily') }}</span><strong>{{ fmt(detail.avgDaily, 1) }}</strong><small class="vg-muted">{{ t('sellerInv.detail.reorderPoint') }} {{ fmt(detail.reorderPoint) }}</small></div>
             <div><span>{{ t('sellerInv.table.suggest') }}</span><strong>{{ detail.suggestQty ? fmt(detail.suggestQty) : '—' }}</strong></div>
             <div><span>{{ t('sellerInv.detail.units30') }}</span><strong>{{ fmt(detail.units30) }}</strong><small class="vg-muted">{{ t('sellerInv.table.growth') }} {{ fmtGrowth(detail.growth7) }}</small></div>
@@ -824,77 +824,65 @@ watch(onlyUnmapped, () => { mappingLimit.value = PAGE_ROWS })
 
 <style scoped>
 .si-page { display: flex; flex-direction: column; gap: 14px; }
-.si-more { align-self: center; margin: 10px auto; }
-.si-page > .vg-tabs { overflow-y: hidden; flex-shrink: 0; }
-.si-toolbar { flex-wrap: wrap; gap: 10px; }
-.si-sync-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.si-sync-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 420px; font-size: 13px; }
 .si-notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .si-notice > span { flex: 1; min-width: 200px; }
 .si-pre > span { white-space: pre-line; }
-.si-stats { grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); }
+.si-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.si-stat__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.si-stat__line small { font-size: 12px; }
 .si-stat-btn { text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.si-stat-btn:hover { border-color: var(--vg-accent); }
-.si-stats small { font-size: 12px; margin-top: 2px; }
-.si-todo { display: flex; flex-direction: column; gap: 12px; }
-.si-todo__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
-.si-todo__head .vg-section-title { margin: 0; }
-.si-todo__grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.si-todo__col { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--theme-divider); border-radius: 12px; overflow: hidden; }
-.si-todo__col-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; }
-.si-todo__count { font-size: 12px; font-weight: 700; line-height: 18px; padding: 0 6px; border-radius: 6px; background: var(--vg-accent-soft); color: var(--km-brand-text); }
-.si-todo__count.is-red { background: color-mix(in srgb, var(--vg-red) 14%, transparent); color: var(--vg-red); }
-.si-todo__count.is-amber { background: color-mix(in srgb, var(--vg-amber) 14%, transparent); color: var(--vg-amber); }
-.si-todo__all { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; }
-.si-todo__item { display: flex; align-items: center; gap: 9px; padding: 8px 12px; min-width: 0; cursor: pointer; border-bottom: 1px solid var(--theme-divider); }
-.si-todo__item:last-child { border-bottom: 0; }
-.si-todo__item:hover { background: var(--vg-accent-soft); }
-.si-todo__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
-.si-todo__text strong { font-size: 13px; color: var(--theme-text); }
-.si-todo__text small { font-size: 12px; color: var(--theme-text-muted); }
-.si-todo__foot { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--theme-text-muted); }
-.si-todo__foot .vg-link { display: inline-flex; align-items: center; gap: 2px; }
+.si-stat-btn:hover { background: var(--km-hover); }
+.si-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-height: 56px; padding: 10px 16px; }
+.si-head .vg-card__title { margin: 0; }
+.si-head .vg-search { width: 240px; }
+.si-todo__row { cursor: pointer; }
+.si-todo__row:hover { background: var(--km-hover); }
+.si-todo__text { display: flex; flex-direction: column; min-width: 0; max-width: 60%; color: var(--km-text); font-size: 14px; }
+.si-todo__text strong { font-weight: 600; }
+.si-todo__text small { color: var(--km-muted); font-size: 12px; }
+.si-todo__qty { flex: 1; color: var(--km-muted); font-size: 13px; text-align: right; white-space: nowrap; }
+.si-todo__more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; padding: 10px; border-top: 1px solid var(--km-line); font-size: 13px; }
 .si-notice__toggle { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .si-flip { transform: rotate(180deg); }
-/* 状态只靠图标颜色表示（规范：一项状态只突出一次），卡片本身保持统一纯色 */
 .si-days { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.si-days__bar { width: 48px; height: 4px; border-radius: 3px; background: var(--theme-panel-soft); overflow: hidden; }
-.si-days__bar u { display: block; height: 100%; background: var(--vg-accent); }
-.si-days__bar u.is-out, .si-days__bar u.is-urgent { background: var(--vg-red); }
-.si-days__bar u.is-reorder { background: var(--vg-amber); }
-.si-days__bar u.is-overstock { background: var(--vg-violet); }
-.si-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--vg-blue); }
-.si-dot--red { background: var(--vg-red); }
-.si-dot--amber { background: var(--vg-amber); }
-.si-dot--accent { background: var(--vg-accent); }
-.si-table-card { display: flex; flex-direction: column; min-height: 0; }
-.si-filter { padding: 10px 12px; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--theme-border); }
-.si-table-wrap { border: 0; border-radius: 0; max-height: calc(100vh - 360px); min-height: 240px; }
+.si-days__bar { width: 48px; height: 4px; border-radius: 3px; background: var(--km-raised); overflow: hidden; }
+.si-days__bar u { display: block; height: 100%; background: var(--km-brand); }
+.si-days__bar u.is-out, .si-days__bar u.is-urgent { background: var(--km-danger); }
+.si-days__bar u.is-reorder { background: var(--km-warning); }
+.si-days__bar u.is-overstock { background: var(--km-info); }
+.si-table-card { scroll-margin-top: 12px; }
+.vg-card--flush > .si-table-wrap { border: 0; border-top: 1px solid var(--km-line); border-radius: 0; }
+/* 窄窗口要横向滚动：操作列钉在右边，不用拉到头 */
+.si-table--main :is(th, td):last-child { position: sticky; right: 0; background: var(--km-panel); box-shadow: -1px 0 0 var(--km-line); }
 .si-table .num, .si-matrix .num, .vg-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .si-row { cursor: pointer; }
-.si-row:hover td { background: color-mix(in srgb, var(--vg-accent) 5%, transparent); }
+.si-row:hover td { background: color-mix(in srgb, var(--km-brand) 5%, transparent); }
 .si-sku { display: flex; align-items: center; gap: 8px; min-width: 220px; max-width: 360px; }
 .si-sku__text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.si-sku__text small { color: var(--theme-text-muted); font-size: 12px; }
+.si-sku__text small { color: var(--km-muted); font-size: 12px; }
 .si-thumb { overflow: hidden; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .si-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .si-growth { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; }
-.si-growth.up { color: var(--vg-green, #16a34a); }
-.si-growth.down { color: var(--vg-red); }
-.si-neg { color: var(--vg-red); font-weight: 700; }
+.si-growth.up { color: var(--km-success); }
+.si-growth.down { color: var(--km-danger); }
+.si-neg { color: var(--km-danger); font-weight: 700; }
 .si-src { margin-left: 3px; font-size: 12px; }
-.si-hint { font-size: 12px; max-width: 520px; }
-.si-sticky { position: sticky; left: 0; z-index: 2; background: var(--theme-panel); min-width: 200px; max-width: 280px; }
-thead .si-sticky { z-index: 3; background: var(--theme-panel-soft); }
+.si-sticky { position: sticky; left: 0; z-index: 2; background: var(--km-panel); min-width: 200px; max-width: 280px; }
+thead .si-sticky { z-index: 3; background: var(--km-raised); }
 .si-matrix__name { display: block; max-width: 240px; font-size: 12px; }
-.si-zero { color: var(--theme-text-muted); opacity: 0.45; }
-.si-stock { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 14px; align-items: start; }
+.si-zero { color: var(--km-muted); opacity: 0.45; }
+.si-stock { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.si-stock__side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.si-ledger .vg-card__head { padding-bottom: 12px; margin: 0; }
 .si-move-form { display: flex; flex-direction: column; gap: 10px; }
 .si-kinds { align-self: flex-start; }
-.si-small { font-size: 12px; margin: 0; line-height: 1.5; }
-.si-intro { max-width: 640px; }
-.si-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.si-small { margin: 0; color: var(--km-body); font-size: 13px; line-height: 1.6; }
+.si-small + .si-small { margin-top: 8px; }
 .si-code-input { width: 150px; }
 .si-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.si-settings__how { grid-column: 1 / -1; }
+.si-save { align-self: flex-start; }
 .si-settings form { display: flex; flex-direction: column; gap: 12px; }
 .si-shop { display: flex; align-items: center; gap: 8px; }
 .si-shops-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -902,17 +890,20 @@ thead .si-sticky { z-index: 3; background: var(--theme-panel-soft); }
 .si-detail__title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .si-detail__body { overflow: auto; display: flex; flex-direction: column; gap: 12px; }
 .si-detail__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.si-detail__stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 8px; }
-.si-detail__stats span { font-size: 12px; color: var(--theme-text-muted); }
+.si-detail__stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--km-line); border-radius: 8px; }
+.si-detail__stats span { font-size: 12px; color: var(--km-muted); }
 .si-detail__stats strong { font-size: 20px; font-variant-numeric: tabular-nums; }
-.si-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; padding: 6px 0; border-bottom: 1px solid var(--theme-border); }
+.si-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; padding: 6px 0; border-bottom: 1px solid var(--km-line); }
 .si-chart__col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
-.si-chart__bar { width: 100%; background: var(--vg-accent); border-radius: 2px 2px 0 0; min-height: 0; }
-.si-chart__col:hover .si-chart__bar { background: color-mix(in srgb, var(--vg-accent) 70%, var(--theme-text)); }
+.si-chart__bar { width: 100%; background: var(--km-brand); border-radius: 2px 2px 0 0; min-height: 0; }
+.si-chart__col:hover .si-chart__bar { background: color-mix(in srgb, var(--km-brand) 70%, var(--km-text)); }
 .si-chart__axis { display: flex; justify-content: space-between; font-size: 12px; }
 .si-shops { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.si-shops li { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--theme-divider); }
+.si-shops li { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--km-line); }
 .si-rules { align-items: end; }
+@media (max-width: 1100px) {
+  .si-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 960px) {
   .si-stock, .si-settings { grid-template-columns: 1fr; }
   .si-detail__stats { grid-template-columns: repeat(2, 1fr); }

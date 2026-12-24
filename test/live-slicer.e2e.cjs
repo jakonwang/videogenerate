@@ -94,6 +94,8 @@ async function main() {
 
     // manual marking with keyboard
     const before = rows
+    // 有片段后识别设置收成一行，先展开
+    await page.locator('[data-testid="live-slicer-detect-toggle"]').click()
     await page.locator('[data-testid="live-slicer-mode-manual"]').click()
     await page.evaluate(() => document.activeElement && document.activeElement.blur())
     await page.locator('.ls-tl__ruler').click({ position: { x: 20, y: 10 } })

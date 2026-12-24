@@ -165,7 +165,7 @@ async function go(count: number) {
 .fid__confirm { display: flex; align-items: center; gap: 11px; padding: 0; border: 0; background: none; color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
 .fid__confirm:disabled { cursor: not-allowed; opacity: .5; }
 .fid__confirm i { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--theme-border-control); border-radius: 6px; color: transparent; }
-.fid__confirm i.is-on { border-color: var(--theme-accent); background: var(--theme-accent); color: var(--theme-on-accent, #04211b); }
+.fid__confirm i.is-on { border-color: var(--theme-accent); background: var(--theme-accent); color: var(--theme-on-accent); }
 .fid__confirm span { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
 .fid__confirm b { font-weight: 600; }
 @media (max-width: 860px) { .fid__cols { grid-template-columns: 1fr; } .fid__goods ul { height: 200px; } }

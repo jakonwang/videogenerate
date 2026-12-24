@@ -35,7 +35,7 @@ async function main() {
     await page.setViewportSize({ width: 1480, height: 920 }).catch(() => undefined)
     await page.waitForLoadState('domcontentloaded')
 
-    await page.evaluate((id) => { window.location.hash = `#/products/${id}` }, productId)
+    await page.evaluate((id) => { window.location.hash = `#/products/${id}?tab=space` }, productId)
     const chain = page.locator('[data-testid="product-chain"]')
     await chain.waitFor({ state: 'visible' })
 

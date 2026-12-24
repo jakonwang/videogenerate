@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { recallPage, rememberPage, usePageLoader } from '@/lib/pageCache'
-import { AlertCircle, CheckCircle2, Clapperboard, Info, LayoutDashboard, MessageSquareReply, Package, Percent, Receipt, RefreshCw, Send, Store, UserCog, UserSearch, Users, Wallet, X } from 'lucide-vue-next'
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, MessageSquareReply, RefreshCw, Settings2, Users, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import KmTabs from '@/ui/components/km/KmTabs.vue'
+import { ut } from '@/lib/uiText'
 import type {
   CreatorHubContact,
   CreatorHubMessageTemplate,
@@ -26,28 +30,26 @@ import ChInviteDialog from './creator-hub/ChInviteDialog.vue'
 import ChOutreachPanel from './creator-hub/ChOutreachPanel.vue'
 import ChActionDialog from './creator-hub/ChActionDialog.vue'
 import ChCookieDialog from './creator-hub/ChCookieDialog.vue'
-import ChCostsPanel from './creator-hub/ChCostsPanel.vue'
 import ChCreatorDetailDialog from './creator-hub/ChCreatorDetailDialog.vue'
 import ChLedgerPanel from './creator-hub/ChLedgerPanel.vue'
 import ChFindPanel from './creator-hub/ChFindPanel.vue'
-import ChFulfillmentPanel from './creator-hub/ChFulfillmentPanel.vue'
 import ChOrdersPanel from './creator-hub/ChOrdersPanel.vue'
 import ChOverviewPanel from './creator-hub/ChOverviewPanel.vue'
 import ChProfileDialog from './creator-hub/ChProfileDialog.vue'
 import ChSamplesPanel from './creator-hub/ChSamplesPanel.vue'
-import ChShopsPanel from './creator-hub/ChShopsPanel.vue'
+import ChSettingsDialog from './creator-hub/ChSettingsDialog.vue'
 import ChVideosPanel from './creator-hub/ChVideosPanel.vue'
 import ChZaloDialog from './creator-hub/ChZaloDialog.vue'
 import { parseRows, warmTableFonts } from './creator-hub/creatorHubRows'
-import { creatorHubError, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload } from './creator-hub/creatorHubFormat'
+import { creatorHubError, formatDate, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload } from './creator-hub/creatorHubFormat'
 import './creator-hub/creator-hub.css'
 import './creator-hub/creator-outreach.css'
 import './creator-hub/creator-ledger.css'
 import { sparkMessageFor, sparkVideoLabel, type LedgerRow } from '../../../../shared/creatorLedger'
 
-type Tab = 'overview' | 'discover' | 'outreach' | 'fulfillment' | 'samples' | 'videos' | 'creators' | 'orders' | 'costs' | 'shops'
-type SamplePreset = { stage?: string; fulfillment?: string; token: number } | null
-const TABS: Tab[] = ['overview', 'discover', 'outreach', 'fulfillment', 'samples', 'videos', 'creators', 'orders', 'costs', 'shops']
+type Tab = 'overview' | 'discover' | 'outreach' | 'samples' | 'videos' | 'creators' | 'orders'
+type SamplePreset = { sub?: 'fulfillment' | 'costs'; stage?: string; fulfillment?: string; token: number } | null
+const TABS: Tab[] = ['overview', 'discover', 'outreach', 'samples', 'videos', 'creators', 'orders']
 const ALL = 'all'
 const SHOP_KEY = 'creatorHub.currentShop'
 const TAB_KEY = 'creatorHub.tab'
@@ -62,8 +64,10 @@ function store(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* storage unavailable */ }
 }
 
-const storedTab = readStored(TAB_KEY, 'overview') as Tab
-const tab = ref<Tab>(TABS.includes(storedTab) ? storedTab : 'overview')
+const route = useRoute()
+const router = useRouter()
+const tab = ref<Tab>('overview')
+const settingsOpen = ref(false)
 const currentShop = ref(readStored(SHOP_KEY, ALL))
 const shops = ref<CreatorHubShop[]>(recallPage<CreatorHubShop[]>('creator:shops') || [])
 // 几千行的表都是整张换，不用逐行盯着变化（盯着会让筛选、排序慢很多）
@@ -87,6 +91,15 @@ let stopFontWarm: (() => void) | undefined
 const savingSettings = ref(false)
 const savingCost = ref('')
 const samplePreset = ref<SamplePreset>(null)
+/** 履约率、样品成本并进了寄样管理，店铺收进了设置：以前的链接、上次停留的位置都要落对地方 */
+function openTab(value: string) {
+  if (value === 'shops') settingsOpen.value = true
+  else if (value === 'fulfillment' || value === 'costs') { samplePreset.value = { sub: value, token: Date.now() }; tab.value = 'samples' }
+  else if (TABS.includes(value as Tab)) tab.value = value as Tab
+}
+const storedTab = readStored(TAB_KEY, 'overview')
+// 上次停在「店铺」的不用一进来就弹设置
+if (storedTab !== 'shops') openTab(storedTab)
 const cookieDialog = ref<{ open: boolean; shop: CreatorHubShop | null }>({ open: false, shop: null })
 const action = ref<{ kind: 'rename' | 'remove'; shop: CreatorHubShop } | null>(null)
 const actionBusy = ref(false)
@@ -134,17 +147,20 @@ let tickTimer: ReturnType<typeof setTimeout> | null = null
 let inboxTimer: ReturnType<typeof setTimeout> | null = null
 
 const tabs = computed(() => [
-  { key: 'overview' as Tab, icon: LayoutDashboard, label: t('creatorHub.tabs.overview') },
-  { key: 'discover' as Tab, icon: UserSearch, label: t('creatorHub.tabs.discover'), count: poolTotal.value },
-  { key: 'outreach' as Tab, icon: Send, label: t('creatorHub.outreach.tab') },
-  { key: 'fulfillment' as Tab, icon: Percent, label: t('creatorHub.tabs.fulfillment') },
-  { key: 'samples' as Tab, icon: Package, label: t('creatorHub.tabs.samples'), count: samples.value.length },
-  { key: 'videos' as Tab, icon: Clapperboard, label: t('creatorHub.tabs.videos') },
-  { key: 'creators' as Tab, icon: UserCog, label: t('creatorHub.tabs.creators') },
-  { key: 'orders' as Tab, icon: Receipt, label: t('creatorHub.tabs.orders') },
-  { key: 'costs' as Tab, icon: Wallet, label: t('creatorHub.tabs.costs') },
-  { key: 'shops' as Tab, icon: Store, label: t('creatorHub.tabs.shops'), count: shops.value.length },
-])
+  { key: 'overview', label: t('creatorHub.tabs.overview') },
+  { key: 'discover', label: t('creatorHub.tabs.discover'), count: poolTotal.value || '' },
+  { key: 'outreach', label: t('creatorHub.outreach.tab') },
+  { key: 'samples', label: t('creatorHub.tabs.samples'), count: samples.value.length || '' },
+  { key: 'videos', label: t('creatorHub.tabs.videos') },
+  { key: 'creators', label: t('creatorHub.tabs.creators') },
+  { key: 'orders', label: t('creatorHub.tabs.orders') },
+].map((item) => ({ ...item, testid: `creator-hub-tab-${item.key}` })))
+/** 总览的统计区间；还没同步过就说一声 */
+const windowText = computed(() => {
+  if (tab.value !== 'overview' || !overview.value || !shops.value.length) return ''
+  const range = overview.value.totals.window
+  return range ? t('creatorHub.overview.window', { start: formatDate(range.start), end: formatDate(range.end - 1) }) : t('creatorHub.overview.noAnalytics')
+})
 const shopFilter = computed(() => (currentShop.value === ALL ? undefined : currentShop.value))
 const selectedShop = computed(() => shops.value.find((item) => item.id === currentShop.value) || null)
 const showShopColumn = computed(() => currentShop.value === ALL && shops.value.length > 1)
@@ -249,6 +265,12 @@ async function refreshAll() {
 watch(currentShop, (value) => { store(SHOP_KEY, value); void loadData().catch(fail) })
 watch(findSource, (value) => { if (value === 'library' && tab.value === 'discover') void loadPool().catch(fail) })
 watch(tab, (value) => { store(TAB_KEY, value); void loadTab(value).catch(fail) })
+// 别的页面带着 ?tab= 跳过来；用完就去掉，下次点同一个链接还管用
+watch(() => route.query.tab, (value) => {
+  if (typeof value !== 'string' || !value) return
+  openTab(value)
+  void router.replace({ query: { ...route.query, tab: undefined } })
+}, { immediate: true })
 
 async function pollProgress() {
   const ids = shops.value.map((item) => item.id)
@@ -562,8 +584,8 @@ function goFromOverview(target: 'samples-review' | 'samples-overdue' | 'costs' |
   if (target === 'inbox') { goInbox(); return }
   if (target === 'samples-review') { samplePreset.value = { stage: 'pending_review', fulfillment: 'all', token: Date.now() }; tab.value = 'samples' }
   else if (target === 'samples-overdue') { samplePreset.value = { stage: 'all', fulfillment: 'overdue', token: Date.now() }; tab.value = 'samples' }
-  else if (target === 'costs' && !selectedShop.value && shops.value.length === 1) { currentShop.value = shops.value[0].id; tab.value = 'costs' }
-  else tab.value = target
+  else if (target === 'costs' && !selectedShop.value && shops.value.length === 1) { currentShop.value = shops.value[0].id; openTab('costs') }
+  else openTab(target)
 }
 
 onMounted(() => {
@@ -610,38 +632,30 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="pageEl" class="vg-scope vg-page ch-page" data-testid="creator-hub-page">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Users :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('creatorHub.title') }}</h1>
-        <p>{{ t('creatorHub.subtitle') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <label class="ch-shop-switch">
-          <Store :size="15" class="vg-muted" />
-          <select v-model="currentShop" class="vg-select" :aria-label="t('creatorHub.shopSwitch')" data-testid="creator-hub-shop-switch">
-            <option :value="ALL">{{ t('creatorHub.allShops', { count: shops.length }) }}</option>
-            <option v-for="shop in shops" :key="shop.id" :value="shop.id">{{ shop.name }}{{ shop.loginState === 'expired' ? ` · ${t('creatorHub.login.expired')}` : '' }}</option>
-          </select>
-        </label>
-        <button v-if="selectedShop" class="vg-btn vg-btn--sm vg-btn--soft" :disabled="Boolean(busy[selectedShop.id]) || progress[selectedShop.id]?.status === 'running'" @click="syncShop(selectedShop)">
-          <RefreshCw :size="13" :class="{ 'vg-spin': progress[selectedShop.id]?.status === 'running' }" />
-          <template v-if="progress[selectedShop.id]?.status === 'running' && progress[selectedShop.id]?.stage">{{ t(`creatorHub.sync.stage.${progress[selectedShop.id]?.stage}`) }} {{ progress[selectedShop.id]?.rows || 0 }}</template>
-          <template v-else>{{ t('creatorHub.shops.sync') }}</template>
-        </button>
-        <button class="vg-btn vg-btn--sm vg-btn--outline" :title="t('creatorHub.actions.refresh')" :disabled="refreshing" data-testid="creator-hub-refresh" @click="refreshPage"><RefreshCw :size="13" :class="{ 'vg-spin': refreshing }" />{{ t('creatorHub.actions.refresh') }}</button>
-      </div>
-    </header>
-
-    <nav class="vg-tabs" role="tablist">
-      <button v-for="item in tabs" :key="item.key" class="vg-tabs__btn" :class="{ 'is-active': tab === item.key }" role="tab" :aria-selected="tab === item.key" :data-testid="`creator-hub-tab-${item.key}`" @click="tab = item.key">
-        <component :is="item.icon" :size="15" />{{ item.label }}<span v-if="item.count" class="vg-count">{{ item.count }}</span>
+    <KmPageHead :title="ut('k_lay_shops_hub_title')" :desc="ut('k_lay_shops_hub_desc')" :icon="Users">
+      <select v-model="currentShop" class="vg-select ch-shop-switch" :aria-label="t('creatorHub.shopSwitch')" data-testid="creator-hub-shop-switch">
+        <option :value="ALL">{{ t('creatorHub.allShops', { count: shops.length }) }}</option>
+        <option v-for="shop in shops" :key="shop.id" :value="shop.id">{{ shop.name }}{{ shop.loginState === 'expired' ? ` · ${t('creatorHub.login.expired')}` : '' }}</option>
+      </select>
+      <button v-if="selectedShop" class="vg-btn" :disabled="Boolean(busy[selectedShop.id]) || progress[selectedShop.id]?.status === 'running'" data-testid="creator-hub-sync-current" @click="syncShop(selectedShop)">
+        <RefreshCw :size="14" :class="{ 'vg-spin': progress[selectedShop.id]?.status === 'running' }" />
+        <template v-if="progress[selectedShop.id]?.status === 'running' && progress[selectedShop.id]?.stage">{{ t(`creatorHub.sync.stage.${progress[selectedShop.id]?.stage}`) }} {{ progress[selectedShop.id]?.rows || 0 }}</template>
+        <template v-else>{{ t('creatorHub.shops.sync') }}</template>
       </button>
-    </nav>
+      <button class="vg-btn" data-testid="creator-hub-settings" @click="settingsOpen = true"><Settings2 :size="14" />{{ ut('k_lay_shops_hub_settings_btn') }}</button>
+      <button class="vg-btn" :disabled="refreshing" data-testid="creator-hub-refresh" @click="refreshPage"><RefreshCw :size="14" :class="{ 'vg-spin': refreshing }" />{{ t('creatorHub.actions.refresh') }}</button>
+    </KmPageHead>
 
-    <div v-if="!loading && !shops.length && tab !== 'shops' && tab !== 'overview'" class="vg-notice vg-notice--accent">
+    <KmTabs :model-value="tab" :items="tabs" @update:model-value="openTab"><span v-if="windowText">{{ windowText }}</span></KmTabs>
+
+    <div v-if="!loading && !shops.length && tab !== 'overview'" class="vg-notice vg-notice--accent">
       <Info :size="16" /><span>{{ t('creatorHub.noShopNotice') }}</span>
-      <button class="vg-link" @click="tab = 'shops'">{{ t('creatorHub.shops.add') }}</button>
+      <button class="vg-link" @click="settingsOpen = true">{{ t('creatorHub.shops.add') }}</button>
+    </div>
+    <div v-if="selectedShop?.loginState === 'expired'" class="vg-notice vg-notice--warning ch-login" data-testid="creator-hub-login-expired">
+      <AlertTriangle :size="16" /><span>{{ ut('k_lay_shops_hub_expired', [selectedShop.name]) }}</span>
+      <button class="vg-btn vg-btn--sm" @click="cookieDialog = { open: true, shop: selectedShop }">{{ t('creatorHub.shops.updateCookie') }}</button>
+      <button class="vg-btn vg-btn--sm" @click="router.push('/shops?tab=accounts')">{{ ut('k_lay_shops_accounts') }}</button>
     </div>
 
     <ChOverviewPanel v-if="tab === 'overview'" :shop-id="shopFilter" :inbox="inboxSummary" :overview="overview" :shops="currentShop === ALL ? shops : shops.filter((item) => item.id === currentShop)" :show-shops="showShopColumn" @go="goFromOverview" @saved="loadData().catch(fail)" @notify="notify" />
@@ -672,7 +686,6 @@ onBeforeUnmount(() => {
       @source="(value) => (findSource = value)"
     />
     <ChOutreachPanel v-else-if="tab === 'outreach'" :shops="shops" :shop-id="shopFilter" :show-shop="showShopColumn" :tick="outreachTick" :inbox-token="inboxToken" @notify="notify" @go-discover="tab = 'discover'" />
-    <ChFulfillmentPanel v-else-if="tab === 'fulfillment'" :report="report" :shops="shops" :show-shop="showShopColumn" :saving-settings="savingSettings" @save-settings="saveSettings" />
     <ChSamplesPanel
       v-else-if="tab === 'samples'"
       :samples="samples"
@@ -680,6 +693,8 @@ onBeforeUnmount(() => {
       :settings="settings"
       :shops="shops"
       :show-shop="showShopColumn"
+      :report="report"
+      :saving-cost="savingCost"
       :preset="samplePreset"
       :shop-id="shopFilter"
       :tick="outreachTick"
@@ -688,6 +703,9 @@ onBeforeUnmount(() => {
       @notify="notify"
       @go-tasks="tab = 'outreach'"
       @go-costs="goFromOverview('costs')"
+      @settings="settingsOpen = true"
+      @save-product-cost="saveCost"
+      @remove-product-cost="removeCost"
       @reload="loadData().catch(fail)"
     />
     <ChVideosPanel v-else-if="tab === 'videos'" :videos="videos" :loading="shown.videos !== keyOf('videos')" :shops="shops" :show-shop="showShopColumn" :shop-id="shopFilter" :spark-tick="sparkTick" @spark="openSpark" @notify="notify" />
@@ -704,32 +722,26 @@ onBeforeUnmount(() => {
       @notify="notify"
       @go="goFromLedger"
     />
-    <ChOrdersPanel v-else-if="tab === 'orders'" :shop-id="shopFilter" :reload-token="ordersToken" :shops="shops" :show-shop="showShopColumn" :window-days="settings.orderWindowDays" />
-    <template v-else-if="tab === 'costs'">
-      <ChCostsPanel v-if="selectedShop" :shop-id="selectedShop.id" :shops="shops" :samples="samples" :costs="costs" :saving="savingCost" @save="saveCost" @remove="removeCost" />
-      <div v-else class="vg-card vg-empty">
-        <span class="vg-empty__icon"><Store :size="26" /></span>
-        <h3>{{ t('creatorHub.costs.pickShopTitle') }}</h3>
-        <p>{{ t('creatorHub.costs.pickShopDesc') }}</p>
-      </div>
-    </template>
-    <ChShopsPanel
-      v-else
+    <ChOrdersPanel v-else :shop-id="shopFilter" :reload-token="ordersToken" :shops="shops" :show-shop="showShopColumn" :window-days="settings.orderWindowDays" />
+
+    <!-- 放在前面：添加店铺、改名、删除的弹窗要盖在它上面 -->
+    <ChSettingsDialog
+      :open="settingsOpen"
       :shops="shops"
       :progress="progress"
       :busy="busy"
       :settings="settings"
-      :saving-settings="savingSettings"
+      :saving="savingSettings"
+      @close="settingsOpen = false"
       @add="cookieDialog = { open: true, shop: null }"
       @sync="syncShop"
       @verify="verifyShop"
-      @open="(shop) => openBackend(shop.id)"
+      @open-backend="(shop) => openBackend(shop.id)"
       @update-cookie="(shop) => (cookieDialog = { open: true, shop })"
       @rename="(shop) => (action = { kind: 'rename', shop })"
       @remove="(shop) => (action = { kind: 'remove', shop })"
-      @save-settings="saveSettings"
+      @save="saveSettings"
     />
-
     <ChActionDialog
       :open="Boolean(action)"
       :title="action?.kind === 'remove' ? t('creatorHub.shops.removeTitle') : t('creatorHub.shops.rename')"

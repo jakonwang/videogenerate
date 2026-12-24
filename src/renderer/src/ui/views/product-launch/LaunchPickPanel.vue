@@ -58,11 +58,11 @@ function toggleLong(path: string) {
 .lpk__no { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--theme-accent); color: var(--theme-on-accent); font-size: 12px; font-weight: 700; pointer-events: none; }
 .lpk__src { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; pointer-events: none; }
 .lpk__long { position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 6px; background: rgba(0, 0, 0, .45); color: rgba(255, 255, 255, .75); font: inherit; font-size: 12px; cursor: pointer; }
-.lpk__long.is-on { border-color: transparent; background: var(--theme-violet, #8b7cf6); color: #fff; }
+.lpk__long.is-on { border-color: transparent; background: var(--km-ai); color: #fff; }
 .lpk__legend { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--theme-text-muted); }
 .lpk__legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .lpk__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--theme-accent); }
-.lpk__dot--violet { background: var(--theme-violet, #8b7cf6); }
+.lpk__dot--violet { background: var(--km-ai); }
 .lpk__actions { margin-left: auto; gap: 8px !important; }
 .lpk__auto { font-size: 12px; color: var(--theme-text-muted); }
 </style>

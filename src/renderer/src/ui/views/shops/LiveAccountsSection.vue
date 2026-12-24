@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Cookie, ExternalLink, FileUp, Loader2, Pencil, Plus, RefreshCcw, ShieldCheck, Trash2, Tv, X } from 'lucide-vue-next'
+import { AlertTriangle, Cookie, ExternalLink, FileUp, Loader2, Pencil, Plus, RefreshCcw, ShieldCheck, Trash2, X } from 'lucide-vue-next'
+import KmMenu from '@/ui/components/km/KmMenu.vue'
 import type { LiveAccount, LiveSyncState } from '../../../../../shared/liveAccounts'
 import ChActionDialog from '../creator-hub/ChActionDialog.vue'
 import '../creator-hub/creator-hub.css'
@@ -113,9 +114,9 @@ async function confirmAction(value: string) {
 <template>
   <section class="lva" data-testid="live-accounts">
     <div class="lva-head">
-      <h3><Tv :size="16" />{{ t('shops.live.accounts') }}</h3>
+      <h2 class="vg-card__title">{{ t('shops.live.accounts') }}</h2>
       <p class="vg-muted">{{ t('shops.live.accountsHint') }}</p>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" data-testid="live-add" @click="openDialog(null)"><Plus :size="14" />{{ t('shops.live.add') }}</button>
+      <button type="button" class="vg-btn" data-testid="live-add" @click="openDialog(null)"><Plus :size="14" />{{ t('shops.live.add') }}</button>
     </div>
     <div v-if="error" class="vg-notice vg-notice--danger"><AlertTriangle :size="16" /><span>{{ error }}</span></div>
     <div v-if="notice" class="vg-notice vg-notice--accent"><ShieldCheck :size="16" /><span>{{ notice }}</span></div>
@@ -125,7 +126,7 @@ async function confirmAction(value: string) {
         <header>
           <span class="lva-avatar">{{ (account.name || '?').slice(0, 1).toUpperCase() }}</span>
           <div><strong>{{ account.name }}</strong><small>@{{ account.handle }} · {{ account.region }}</small></div>
-          <span class="vg-pill vg-pill--dot" :class="account.loginState === 'valid' ? 'vg-pill--green' : 'vg-pill--red'">{{ t(account.loginState === 'valid' ? 'shops.live.valid' : 'shops.live.expired') }}</span>
+          <span class="km-tag" :class="account.loginState === 'valid' ? 'success' : 'danger'">{{ t(account.loginState === 'valid' ? 'shops.live.valid' : 'shops.live.expired') }}</span>
         </header>
         <p class="lva-meta">
           <template v-if="jobOf(account.id)"><Loader2 :size="12" class="vg-spin" /> {{ t('shops.live.syncing', { done: jobOf(account.id)!.done, total: jobOf(account.id)!.total }) }}</template>
@@ -133,13 +134,15 @@ async function confirmAction(value: string) {
         </p>
         <p v-if="account.lastSyncError && !jobOf(account.id)" class="lva-error">{{ liveErrorText(account.lastSyncError, t) }}</p>
         <footer>
-          <button type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': account.loginState !== 'valid' }" @click="openDialog(account)"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="Boolean(jobOf(account.id)) || busyId === account.id" @click="sync(account)"><RefreshCcw :size="13" />{{ t('shops.live.sync') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="busyId === account.id" @click="verify(account)"><ShieldCheck :size="13" />{{ t('shops.live.verify') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="openBackend(account)"><ExternalLink :size="13" />{{ t('shops.live.open') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" @click="openDialog(account)"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(jobOf(account.id)) || busyId === account.id" @click="sync(account)"><RefreshCcw :size="13" />{{ t('shops.live.sync') }}</button>
           <span class="vg-toolbar__spacer"></span>
-          <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('shops.rename')" @click="action = { kind: 'rename', account }"><Pencil :size="13" /></button>
-          <button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="t('shops.remove')" @click="action = { kind: 'remove', account }"><Trash2 :size="13" /></button>
+          <KmMenu sm up>
+            <button type="button" :disabled="busyId === account.id" @click="verify(account)"><ShieldCheck :size="14" />{{ t('shops.live.verify') }}</button>
+            <button type="button" @click="openBackend(account)"><ExternalLink :size="14" />{{ t('shops.live.open') }}</button>
+            <button type="button" @click="action = { kind: 'rename', account }"><Pencil :size="14" />{{ t('shops.rename') }}</button>
+            <button type="button" class="danger" @click="action = { kind: 'remove', account }"><Trash2 :size="14" />{{ t('shops.remove') }}</button>
+          </KmMenu>
         </footer>
       </article>
     </div>
@@ -190,19 +193,18 @@ async function confirmAction(value: string) {
 </template>
 
 <style scoped>
-.lva { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
+.lva { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .lva-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.lva-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; }
 .lva-head p { flex: 1; min-width: 200px; margin: 0; font-size: 12px; }
-.lva-empty { padding: 22px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
+.lva-empty { padding: 22px; text-align: center; font-size: 13px; color: var(--km-muted); }
 .lva-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
 .lva-card { display: flex; flex-direction: column; gap: 10px; }
 .lva-card header { display: flex; align-items: center; gap: 10px; }
 .lva-card header > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lva-card small, .lva-meta { font-size: 12px; color: var(--theme-text-muted); }
+.lva-card small, .lva-meta { font-size: 12px; color: var(--km-muted); }
 .lva-meta, .lva-error { display: flex; align-items: center; gap: 6px; margin: 0; }
-.lva-error { font-size: 12px; color: var(--theme-tone-red); }
-.lva-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-weight: 700; color: var(--km-brand-text); background: var(--vg-accent-soft); }
+.lva-error { font-size: 12px; color: var(--km-danger); }
+.lva-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; font-weight: 700; color: var(--km-brand-text); background: var(--km-selected); }
 .lva-card footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 700px) { .lva-grid { grid-template-columns: 1fr; } }
 </style>

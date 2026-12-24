@@ -2,9 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, ChevronDown, LoaderCircle } from 'lucide-vue-next'
+import { AlertTriangle, ChevronDown, Info, LoaderCircle } from 'lucide-vue-next'
 import { PROFIT_PERIODS, type ProfitPeriod, type RealCostTodo, type RealProfitView } from '../../../../../shared/realProfit'
 import { usePageLoader } from '@/lib/pageCache'
+import { ut } from '@/lib/uiText'
 import ProfitBars from './ProfitBars.vue'
 import { change, fmtChange, fmtMoneyIn, fmtMoneyShort, fmtNumber, fmtPercent } from './shopFormat'
 
@@ -29,6 +30,9 @@ const drafts = ref<Record<string, number | string | null>>({})
 const saving = ref<string[]>([])
 const costError = ref('')
 const showAll = ref(false)
+const costOpen = ref(false)
+const warnOpen = ref(false)
+const howOpen = ref(false)
 const FEW = 5
 /** 送到了没结算单的，几单不值得提醒 */
 const LOST_WARN = 5
@@ -141,8 +145,9 @@ const warnings = computed(() => {
   const list: Array<{ text: string; action?: { label: string; run: () => void } }> = []
   const sum = total.value
   const name = (shop: { name: string }) => (props.shopKey ? '' : `${shop.name}: `)
-  if (sum.missingSales > 0) list.push({ text: t('shops.real.w.missing', { amount: money(sum.missingSales) }) })
-  if (sum.sampleMissing > 0) list.push({ text: t('shops.real.w.samples', { n: count(sum.sampleMissing) }), action: { label: t('shops.real.w.samplesGo'), run: () => { localStorage.setItem('creatorHub.tab', 'costs'); void router.push('/plugins/tiktok-creator-hub') } } })
+  // 没填进价的单独一行，带「去填进价」
+  if (sum.missingSales > 0 && !rows.value.length) list.push({ text: t('shops.real.w.missing', { amount: money(sum.missingSales) }) })
+  if (sum.sampleMissing > 0) list.push({ text: t('shops.real.w.samples', { n: count(sum.sampleMissing) }), action: { label: t('shops.real.w.samplesGo'), run: () => { void router.push('/plugins/tiktok-creator-hub?tab=costs') } } })
   for (const shop of data.shops) {
     if (!shop.adStore) list.push({ text: name(shop) + t('shops.real.w.noAdStore') })
     else if (shop.totals.adsMissingDays.length) list.push({ text: name(shop) + t('shops.real.w.adsMissing', { days: dayList(shop.totals.adsMissingDays) }) })
@@ -198,7 +203,7 @@ watch(() => [props.shopKey, props.days, period.value, props.stamp], () => { void
 </script>
 
 <template>
-  <section class="vg-card real" data-testid="real-profit" :aria-busy="loading">
+  <section class="vg-card vg-card--flush real" data-testid="real-profit" :aria-busy="loading">
     <header class="real__head">
       <h2 class="vg-section-title">{{ t('shops.real.title') }}</h2>
       <span class="real__sub">
@@ -210,7 +215,7 @@ watch(() => [props.shopKey, props.days, period.value, props.stamp], () => { void
       </div>
     </header>
 
-    <div v-if="errorText" class="vg-notice vg-notice--danger"><AlertTriangle :size="15" /><span>{{ t('shops.real.failed', { error: errorText }) }}</span><button type="button" class="vg-btn vg-btn--xs" :disabled="loading" @click="load">{{ t('shops.real.retry') }}</button></div>
+    <div v-if="errorText" class="vg-notice vg-notice--danger real__notice"><AlertTriangle :size="15" /><span>{{ t('shops.real.failed', { error: errorText }) }}</span><button type="button" class="vg-btn vg-btn--xs" :disabled="loading" @click="load">{{ t('shops.real.retry') }}</button></div>
     <div v-if="!view && !errorText" class="real__wait"><LoaderCircle :size="18" class="vg-spin" />{{ t('shops.real.loading') }}</div>
     <p v-else-if="view && !hasSales" class="real__wait">{{ t('shops.real.empty') }}</p>
 
@@ -232,19 +237,40 @@ watch(() => [props.shopKey, props.days, period.value, props.stamp], () => { void
         <div v-for="(line, index) in detail" :key="index"><dt>{{ line.label }}</dt><dd class="real__detail-hint">{{ line.hint }}</dd><dd class="real__detail-value">{{ line.value }}</dd></div>
       </dl>
 
-      <p class="real__facts">
-        <span>{{ t('shops.real.settledShare', { value: fmtPercent(total.settledShare, locale, 0) }) }}</span>
-        <span>{{ t('shops.real.commission', { creator: money(total.commission), ads: money(total.adsCommission) }) }}</span>
-      </p>
-
-      <ul v-if="warnings.length" class="real__warnings" data-testid="real-warnings">
+      <div v-if="rows.length" class="km-todo">
+        <AlertTriangle :size="16" class="real__warn-icon" />
+        <span class="vg-list__main"><strong>{{ ut('k_lay_shops_cost_missing', [rows.length]) }}</strong><span class="real__sub">{{ ut('k_lay_shops_cost_hint') }}</span></span>
+        <button type="button" class="vg-btn vg-btn--sm" :aria-expanded="costOpen" data-testid="real-missing-toggle" @click="costOpen = !costOpen">{{ costOpen ? t('shops.real.less') : ut('k_lay_shops_fill_cost') }}<ChevronDown :size="14" :class="{ 'real__up': costOpen }" /></button>
+      </div>
+      <div v-if="rows.length && costOpen" class="real__cost" data-testid="real-missing">
+        <div v-if="costError" class="vg-notice vg-notice--danger real__notice"><AlertTriangle :size="15" /><span>{{ costError }}</span></div>
+        <div class="vg-table-wrap real__wrap">
+          <table class="vg-table vg-table--compact">
+            <thead><tr><th>{{ t('shops.real.col.product') }}</th><th v-if="!shopKey">{{ t('shops.real.col.shop') }}</th><th class="num">{{ t('shops.real.col.units') }}</th><th class="num">{{ t('shops.real.col.sales') }}</th><th class="num">{{ t('shops.real.col.cost') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="row in shownRows" :key="row.key">
+                <td><span class="real__product" :title="row.name"><strong v-if="row.code">{{ row.code }}</strong><span class="vg-ellipsis">{{ row.name || row.productId }}</span></span></td>
+                <td v-if="!shopKey"><span class="real__in-shops">{{ row.shops.join(' / ') }}</span></td>
+                <td class="num">{{ count(row.units) }}</td>
+                <td class="num">{{ money(row.sales) }}</td>
+                <td class="num">
+                  <span v-if="canFill(row)" class="real__fill"><LoaderCircle v-if="saving.includes(row.key)" :size="13" class="vg-spin" /><input v-model="drafts[row.key]" type="number" min="0" step="any" class="vg-input vg-input--sm" :disabled="saving.includes(row.key)" :placeholder="row.currency" :aria-label="t('shops.real.col.cost')" :data-testid="`real-cost-${row.key}`" @change="saveCost(row)" /></span>
+                  <small v-else class="real__sub">{{ t('shops.real.cannotFill') }}</small>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button v-if="rows.length > FEW" type="button" class="vg-link real__more" @click="showAll = !showAll">{{ showAll ? t('shops.real.less') : t('shops.real.more', { n: rows.length - FEW }) }}</button>
+      </div>
+      <div v-if="warnings.length" class="km-todo">
+        <Info :size="16" class="real__info-icon" />
+        <span class="vg-list__main"><span>{{ ut('k_lay_shops_warn_count', [warnings.length]) }}</span></span>
+        <button type="button" class="vg-btn vg-btn--sm" :aria-expanded="warnOpen" data-testid="real-warnings-toggle" @click="warnOpen = !warnOpen">{{ warnOpen ? t('shops.real.less') : ut('k_lay_shops_look') }}<ChevronDown :size="14" :class="{ 'real__up': warnOpen }" /></button>
+      </div>
+      <ul v-if="warnings.length && warnOpen" class="real__warnings" data-testid="real-warnings">
         <li v-for="(item, index) in warnings" :key="index"><AlertTriangle :size="13" /><span>{{ item.text }}</span><button v-if="item.action" type="button" class="vg-link" @click="item.action.run()">{{ item.action.label }}</button></li>
       </ul>
-
-      <div v-if="view.days.length > 1" class="real__block">
-        <span class="real__caption">{{ t('shops.real.daily') }}</span>
-        <ProfitBars :days="view.days" :format="(value: number) => money(value, false)" :label="t('shops.real.daily')" />
-      </div>
 
       <div v-if="!shopKey" class="vg-table-wrap real__wrap">
         <table class="vg-table vg-table--compact" data-testid="real-shops">
@@ -265,42 +291,32 @@ watch(() => [props.shopKey, props.days, period.value, props.stamp], () => { void
         </table>
       </div>
 
-      <div v-if="rows.length" class="real__block" data-testid="real-missing">
-        <span class="real__caption"><strong>{{ t('shops.real.todoTitle', { n: rows.length }) }}</strong>{{ t('shops.real.todoHint') }}</span>
-        <div v-if="costError" class="vg-notice vg-notice--danger"><AlertTriangle :size="15" /><span>{{ costError }}</span></div>
-        <div class="vg-table-wrap real__wrap">
-          <table class="vg-table vg-table--compact">
-            <thead><tr><th>{{ t('shops.real.col.product') }}</th><th v-if="!shopKey">{{ t('shops.real.col.shop') }}</th><th class="num">{{ t('shops.real.col.units') }}</th><th class="num">{{ t('shops.real.col.sales') }}</th><th class="num">{{ t('shops.real.col.cost') }}</th></tr></thead>
-            <tbody>
-              <tr v-for="row in shownRows" :key="row.key">
-                <td><span class="real__product" :title="row.name"><strong v-if="row.code">{{ row.code }}</strong><span class="vg-ellipsis">{{ row.name || row.productId }}</span></span></td>
-                <td v-if="!shopKey"><span class="real__in-shops">{{ row.shops.join(' / ') }}</span></td>
-                <td class="num">{{ count(row.units) }}</td>
-                <td class="num">{{ money(row.sales) }}</td>
-                <td class="num">
-                  <span v-if="canFill(row)" class="real__fill"><LoaderCircle v-if="saving.includes(row.key)" :size="13" class="vg-spin" /><input v-model="drafts[row.key]" type="number" min="0" step="any" class="vg-input vg-input--sm" :disabled="saving.includes(row.key)" :placeholder="row.currency" :aria-label="t('shops.real.col.cost')" :data-testid="`real-cost-${row.key}`" @change="saveCost(row)" /></span>
-                  <small v-else class="real__sub">{{ t('shops.real.cannotFill') }}</small>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <button v-if="rows.length > FEW" type="button" class="vg-link real__more" @click="showAll = !showAll">{{ showAll ? t('shops.real.less') : t('shops.real.more', { n: rows.length - FEW }) }}</button>
+      <div v-if="view.days.length > 1" class="real__block">
+        <span class="real__caption">{{ t('shops.real.daily') }}</span>
+        <ProfitBars :days="view.days" :format="(value: number) => money(value, false)" :label="t('shops.real.daily')" />
       </div>
     </template>
     <slot />
-    <p v-if="view" class="real__note">{{ t('shops.real.note') }}</p>
+    <div v-if="view" class="real__how">
+      <button type="button" class="vg-link vg-link--muted" :aria-expanded="howOpen" @click="howOpen = !howOpen">{{ ut('k_lay_shops_how') }}<ChevronDown :size="13" :class="{ 'real__up': howOpen }" /></button>
+      <template v-if="howOpen">
+        <p v-if="total && hasSales">{{ t('shops.real.settledShare', { value: fmtPercent(total.settledShare, locale, 0) }) }} · {{ t('shops.real.commission', { creator: money(total.commission), ads: money(total.adsCommission) }) }}</p>
+        <p>{{ t('shops.real.note') }}</p>
+      </template>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.real { display: flex; flex-direction: column; gap: 14px; }
-.real__head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.real { display: flex; flex-direction: column; }
+.real__head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; min-height: 56px; padding: 10px 16px; }
+.real__head .vg-section-title { margin: 0; }
+.real__notice { margin: 0 16px 12px; }
 .real__head .vg-seg { margin-left: auto; }
 .real__sub { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--km-muted); }
 .real__wait { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 150px; margin: 0; font-size: 13px; color: var(--km-muted); }
-.real__eq { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.4fr); border: 1px solid var(--km-border); border-radius: var(--km-radius-md); overflow: hidden; }
-.real__term { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 12px 14px; border: 0; border-left: 1px solid var(--km-line); background: transparent; color: var(--km-text); font: inherit; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease); }
+.real__eq { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.4fr); border-top: 1px solid var(--km-line); }
+.real__term { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 12px 16px; border: 0; border-left: 1px solid var(--km-line); background: transparent; color: var(--km-text); font: inherit; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease); }
 .real__term:first-child { border-left: 0; }
 .real__term:hover { background: var(--km-hover); }
 .real__term.is-open { background: var(--km-raised); }
@@ -313,21 +329,24 @@ watch(() => [props.shopKey, props.days, period.value, props.stamp], () => { void
 .real__term--result > strong { font-size: 22px; }
 .real__term > small { font-size: 12px; line-height: 1.4; color: var(--km-muted); }
 .real .is-warn { color: var(--km-warning); }
-.real__detail { display: flex; flex-direction: column; margin: 0; padding: 4px 14px; border-radius: var(--km-radius-md); background: var(--km-raised); font-size: 13px; max-height: 420px; overflow-y: auto; }
+.real__detail { display: flex; flex-direction: column; margin: 0; padding: 4px 16px; border-top: 1px solid var(--km-line); background: var(--km-raised); font-size: 13px; max-height: 420px; overflow-y: auto; }
 .real__detail > div { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 8px 0; }
 .real__detail > div + div { border-top: 1px solid var(--km-line); }
 .real__detail dt { color: var(--km-text); }
 .real__detail dd { margin: 0; }
 .real__detail-value { color: var(--km-text); font-variant-numeric: tabular-nums; }
 .real__detail-hint { color: var(--km-muted); line-height: 1.5; }
-.real__facts { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: 13px; color: var(--km-body); }
-.real__warnings { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 10px 14px; list-style: none; border-radius: var(--km-radius-md); background: var(--km-warning-bg); font-size: 13px; line-height: 1.5; color: var(--km-body); }
+.real .km-todo .vg-list__main { display: flex; flex-flow: row wrap; align-items: baseline; gap: 2px 10px; color: var(--km-text); font-size: 14px; }
+.real .km-todo strong { font-weight: 600; }
+.real__warn-icon { flex: none; color: var(--km-warning); }
+.real__info-icon { flex: none; color: var(--km-muted); }
+.real__up { transform: rotate(180deg); }
+.real__warnings { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 2px 16px 14px 44px; list-style: none; font-size: 13px; line-height: 1.5; color: var(--km-body); }
 .real__warnings li { display: flex; align-items: flex-start; gap: 8px; }
 .real__warnings svg { flex: none; margin-top: 3px; color: var(--km-warning); }
-.real__block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.real__block { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px; border-top: 1px solid var(--km-line); }
 .real__caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; color: var(--km-muted); }
-.real__caption strong { font-size: 14px; color: var(--km-text); }
-.real__wrap { flex-shrink: 0; }
+.real .real__wrap { flex-shrink: 0; border: 0; border-top: 1px solid var(--km-line); border-radius: 0; }
 .real__shop { text-align: left; white-space: nowrap; }
 .real__cell { white-space: nowrap; }
 .real__cell strong { color: var(--km-text); }
@@ -337,8 +356,10 @@ watch(() => [props.shopKey, props.days, period.value, props.stamp], () => { void
 .real__in-shops { font-size: 12px; color: var(--km-muted); }
 .real__fill { display: inline-flex; align-items: center; gap: 6px; }
 .real__fill input { width: 116px; text-align: right; }
-.real__more { align-self: flex-start; }
-.real__note { margin: 0; font-size: 12px; line-height: 1.6; color: var(--km-muted); }
+.real__more { display: block; margin: 10px 16px 12px; }
+.real__how { padding: 10px 16px; border-top: 1px solid var(--km-line); }
+.real__how .vg-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.real__how p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; color: var(--km-body); }
 @media (max-width: 1360px) {
   .real__eq { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .real__term:nth-child(n + 4) { border-top: 1px solid var(--km-line); }

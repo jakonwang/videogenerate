@@ -429,6 +429,8 @@ async function main() {
     // 总条数的上限也守；暂停的号不动；改时间就钉住
     load([['viral:a', at(0, 12), 'p1'], ['viral:b', at(1, 12), 'p2']]); await autoPublish.tick({ ...settings, perDay: 1 }, 'VN'); assert.equal(dayOf('viral:b'), 1)
     rules[0].paused = true; await autoPublish.tick(settings, 'VN'); assert.equal(dayOf('viral:b'), 1); delete rules[0].paused
+    // 发布页标「已排期」的名单：只有排好的；号从自动发布里去掉就不算
+    assert.deepEqual((await autoPublish.queuedTaskIds(settings)).sort(), ['Tviral:a', 'Tviral:b']); assert.deepEqual(await autoPublish.queuedTaskIds({ ...settings, accounts: [] }), [])
     await autoPublish.move('Tviral:b', at(3, 10)); await autoPublish.tick(settings, 'VN'); assert.equal(list[1].scheduleAt, at(3, 10)); assert.equal((await post('viral:b'))!.pinned, true)
   }
 

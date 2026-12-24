@@ -33,7 +33,7 @@ async function main() {
 
     // The task list no longer carries a global entry.
     await page.evaluate(() => { window.location.hash = '#/clone' })
-    await page.waitForSelector('.ctl-head__actions')
+    await page.waitForSelector('.vg-page-head__actions')
     assert.equal(await page.locator('[data-testid="clone-open-prompt-manager"]').count(), 0)
 
     // Open a draft project.

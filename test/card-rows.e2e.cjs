@@ -76,19 +76,18 @@ async function main() {
       await page.screenshot({ path: join(shots, `${name}.png`), timeout: 8000 }).catch(() => console.log(name, 'screenshot skipped'))
     }
     const go = (hash) => page.evaluate((to) => { window.location.hash = to }, hash)
-    const pmNext = () => page.locator('.pm-pager .vg-pg').last().click()
+    const pmNext = () => page.locator('.km-pager .vg-pg').last().click()
 
     await resize(1480)
-    await go('#/clone')
-    await page.locator('[data-view="grid"]').click()
-    await check('clone', '.ctl-cards', 10, () => page.locator('.ctl-pagebtn', { hasText: /^2$/ }).click())
+    await go('#/clone-old')
+    await page.locator('.km-view button').first().click()
+    await check('clone', '.ctl-cards', 10, pmNext)
     // 换条数回到第 1 页
-    await page.locator('.ctl-pagesize > button').click()
-    await page.locator('.ctl-menu button').nth(1).click()
+    await page.locator('.km-pager select').selectOption({ index: 1 })
     await page.waitForTimeout(300)
     const bigger = await measure('.ctl-cards')
     assert.equal(bigger.cards, Math.ceil(20 / bigger.columns) * bigger.columns)
-    assert.equal(await page.locator('.ctl-pagebtn.is-active').innerText(), '1')
+    assert.equal(await page.locator('.km-pager .vg-pg.is-active').innerText(), '1')
 
     await resize(1480)
     await go('#/plugins/video-parser-download')
@@ -96,10 +95,10 @@ async function main() {
 
     await resize(1480)
     await go('#/plugins/product-image-materials')
-    await page.locator('.pm-source__opt').nth(1).click()
+    await page.locator('[data-testid="product-image-materials-source-downloaded"]').click()
     await check('materials-videos', '.pm-videos', 12, pmNext)
     await resize(1480)
-    await page.locator('[data-tab="library"]').click()
+    await page.locator('[data-testid="pm-tab-library"]').click()
     await check('materials-library', '.pm-gallery', 24, pmNext)
 
     assert.deepEqual([...new Set(errors)], [])

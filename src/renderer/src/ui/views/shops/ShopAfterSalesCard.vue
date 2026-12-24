@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ExternalLink, ImageIcon } from 'lucide-vue-next'
+import { ExternalLink, ImageIcon, LoaderCircle, Undo2 } from 'lucide-vue-next'
 import type { AfterSalesIssue, AfterSalesRate, AfterSalesView } from '../../../../../shared/afterSales'
 import { usePageLoader } from '@/lib/pageCache'
+import { ut } from '@/lib/uiText'
 import { fmtMoneyIn, fmtNumber, fmtPercent } from './shopFormat'
 
 /** 取消和退货：全店比率、各渠道对比、明显偏高要处理的款。只读本机已有的订单和结算 */
@@ -11,7 +12,7 @@ const props = defineProps<{ shopKey: string; stamp?: number }>()
 const emit = defineEmits<{ open: [path: string] }>()
 const { t, locale } = useI18n()
 const view = ref<AfterSalesView | null>(null)
-const { run } = usePageLoader()
+const { loading, run } = usePageLoader()
 
 const shop = computed(() => view.value?.shop)
 const totals = computed(() => shop.value ? [
@@ -33,7 +34,7 @@ const advice = (issue: AfterSalesIssue) => t(`shops.afterSales.advice.${issue.ad
 async function load() {
   const { shopKey } = props
   if (shop.value?.shopKey !== shopKey) view.value = null
-  // 网页版连的电脑版本旧、没有这个接口时，这一块不显示
+  // 网页版连的电脑版本旧、没有这个接口时，显示成没有数据
   await run(`shops:afterSales:${shopKey}`, () => window.api.sellerInventory.getAfterSales({ shopKey }), (value) => { view.value = value }).catch((error) => console.warn('[shops] after-sales failed', error))
 }
 watch(() => [props.shopKey, props.stamp], () => { void load() }, { immediate: true })
@@ -78,7 +79,7 @@ watch(() => [props.shopKey, props.stamp], () => { void load() }, { immediate: tr
                 <strong class="vg-ellipsis" :title="issue.name">{{ issue.name }}</strong>
               </div>
             </td>
-            <td><span class="vg-pill vg-pill--amber">{{ t(`shops.afterSales.kind.${issue.metric}`) }}</span></td>
+            <td><span class="km-tag warning">{{ t(`shops.afterSales.kind.${issue.metric}`) }}</span></td>
             <td class="num"><strong>{{ fmtPercent(issue.value.rate, locale) }}</strong><small class="after__count">{{ detail(issue.value) }}</small></td>
             <td class="num">{{ fmtPercent(issue.average, locale) }}</td>
             <td class="after__advice">{{ advice(issue) }}</td>
@@ -86,6 +87,13 @@ watch(() => [props.shopKey, props.stamp], () => { void load() }, { immediate: tr
         </tbody>
       </table>
     </div>
+  </section>
+  <section v-else-if="loading" class="vg-card vg-empty"><LoaderCircle :size="22" class="vg-spin" /></section>
+  <section v-else class="vg-card vg-empty">
+    <span class="vg-empty__icon"><Undo2 :size="22" /></span>
+    <h3>{{ ut('k_lay_shops_after_empty') }}</h3>
+    <p>{{ ut('k_lay_shops_after_empty_desc') }}</p>
+    <button type="button" class="vg-btn" @click="emit('open', '/order/return?subTab=all&tab=to_process')"><ExternalLink :size="14" />{{ t('shops.afterSales.open') }}</button>
   </section>
 </template>
 

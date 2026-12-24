@@ -85,11 +85,11 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
       <div v-else class="aim-row__btns">
         <template v-if="isReminder">
           <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('approve')">{{ t('aiManager.prop.gotIt') }}</button>
-          <button v-if="item.route" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="router.push(proposalRoute(item)!)">{{ t('aiManager.prop.goHandle') }}</button>
+          <button v-if="item.route" type="button" class="vg-btn vg-btn--sm" @click="router.push(proposalRoute(item)!)">{{ t('aiManager.prop.goHandle') }}</button>
         </template>
         <template v-else>
           <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('skip')">{{ t('aiManager.prop.skip') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" @click="approveNow">
+          <button type="button" class="vg-btn vg-btn--sm vg-btn--soft" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" @click="approveNow">
             <Loader2 v-if="isRunning" :size="13" class="vg-spin" /><RotateCcw v-else-if="item.status === 'failed'" :size="13" /><Check v-else :size="13" />
             {{ item.status === 'failed' ? t('aiManager.prop.retry') : t('aiManager.prop.approve') }}
           </button>
@@ -138,47 +138,47 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
 <style scoped>
 .aim-row__agreed { align-self: flex-start; }
 .aim-row__list { padding: 0; border: 0; background: none; font-size: 12px; color: var(--km-brand-text); cursor: pointer; }
-.aim-row__people { margin: -4px 18px 12px 86px; overflow: hidden; border: 1px solid var(--theme-divider); border-radius: 8px; }
-.aim-row__people > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 180px) auto; align-items: center; gap: 12px; padding: 7px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-muted); }
+.aim-row__people { margin: -4px 18px 12px 86px; overflow: hidden; border: 1px solid var(--km-line); border-radius: 8px; }
+.aim-row__people > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 180px) auto; align-items: center; gap: 12px; padding: 7px 12px; border-bottom: 1px solid var(--km-line); font-size: 13px; color: var(--km-muted); }
 .aim-row__people > div:last-of-type { border-bottom: 0; }
 .aim-row__people > div.is-off { opacity: .45; }
-.aim-row__people p { margin: 0; padding: 6px 12px; border-top: 1px solid var(--theme-divider); font-size: 12px; color: var(--theme-text-muted); }
-.aim-row__av { display: grid; place-items: center; width: 28px; height: 28px; overflow: hidden; border-radius: 50%; background: var(--theme-panel-soft); font-size: 12px; font-weight: 700; color: var(--theme-text); }
+.aim-row__people p { margin: 0; padding: 6px 12px; border-top: 1px solid var(--km-line); font-size: 12px; color: var(--km-muted); }
+.aim-row__av { display: grid; place-items: center; width: 28px; height: 28px; overflow: hidden; border-radius: 50%; background: var(--km-raised); font-size: 12px; font-weight: 700; color: var(--km-text); }
 .aim-row__av.is-sm { width: 20px; height: 20px; font-size: 12px; }
 .aim-row__av img { width: 100%; height: 100%; object-fit: cover; }
 .aim-row__who { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.aim-row__who b { color: var(--theme-text); font-weight: 600; }
+.aim-row__who b { color: var(--km-text); font-weight: 600; }
 .aim-row__note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .aim-row__adv { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .aim-row__chat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: -4px 18px 12px 86px; }
 .aim-row__chat.is-off { opacity: .5; }
-.aim-row__chat > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 9px 12px; border: 1px solid var(--theme-divider); border-radius: 8px; font-size: 13px; color: var(--theme-text); word-break: break-word; }
-.aim-row__chat > div.is-me { border-color: color-mix(in srgb, var(--vg-accent) 35%, transparent); background: color-mix(in srgb, var(--vg-accent) 6%, transparent); }
-.aim-row__chat small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-muted); }
+.aim-row__chat > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 9px 12px; border: 1px solid var(--km-line); border-radius: 8px; font-size: 13px; color: var(--km-text); word-break: break-word; }
+.aim-row__chat > div.is-me { border-color: color-mix(in srgb, var(--km-brand) 35%, transparent); background: color-mix(in srgb, var(--km-brand) 6%, transparent); }
+.aim-row__chat small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--km-muted); }
 .aim-row__chat small .aim-row__list { margin-left: auto; }
 .aim-row__chat textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 13px; }
-.aim-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 220px 176px; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); transition: background .15s; }
-.aim-row:hover { background: color-mix(in srgb, var(--vg-accent) 4%, transparent); }
-.aim-row__pic { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--km-panel); color: var(--km-brand-text); }
+.aim-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 220px 176px; gap: 16px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--km-line); transition: background .15s; }
+.aim-row:hover { background: color-mix(in srgb, var(--km-brand) 4%, transparent); }
+.aim-row__pic { display: grid; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid var(--km-border); border-radius: 8px; background: var(--km-panel); color: var(--km-brand-text); }
 
 .aim-row__pic img { width: 100%; height: 100%; object-fit: cover; }
 .aim-row__what { min-width: 0; }
-.aim-row__what b { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; font-weight: 700; color: var(--theme-text); }
+.aim-row__what b { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; font-weight: 700; color: var(--km-text); }
 .aim-row__title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .aim-row__what .aim-tag { flex: none; }
 .aim-row__what .vg-pill { flex: none; }
-.aim-row__what p { margin: 3px 0 0; overflow: hidden; font-size: 13px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.aim-row__what p { margin: 3px 0 0; overflow: hidden; font-size: 13px; color: var(--km-muted); white-space: nowrap; text-overflow: ellipsis; }
 .aim-row__what .aim-row__claude { display: block; white-space: normal; }
-.aim-row__what .aim-row__error { display: flex; align-items: center; gap: 4px; color: var(--vg-red); }
-.aim-row__ev { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; color: var(--theme-text-muted); }
+.aim-row__what .aim-row__error { display: flex; align-items: center; gap: 4px; color: var(--km-danger); }
+.aim-row__ev { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13px; color: var(--km-muted); }
 .aim-row__ev span { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; }
-.aim-row__ev b { display: inline-flex; align-items: center; gap: 3px; overflow: hidden; color: var(--theme-text); font-weight: 600; text-overflow: ellipsis; }
+.aim-row__ev b { display: inline-flex; align-items: center; gap: 3px; overflow: hidden; color: var(--km-text); font-weight: 600; text-overflow: ellipsis; }
 .aim-row__ev b.is-bad { color: var(--sem-red); }
 .aim-row__ev b.is-good { color: var(--sem-green); }
-.aim-row__ev s { color: var(--theme-text-muted); font-weight: 400; }
+.aim-row__ev s { color: var(--km-muted); font-weight: 400; }
 .aim-row__act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .aim-row__btns { display: flex; gap: 6px; }
-.aim-row__act small { font-size: 12px; color: var(--theme-text-muted); }
+.aim-row__act small { font-size: 12px; color: var(--km-muted); }
 .aim-row__state { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 @media (max-width: 900px) {
   .aim-row { grid-template-columns: 44px minmax(0, 1fr); }

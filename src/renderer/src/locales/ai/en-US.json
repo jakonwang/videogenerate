@@ -914,7 +914,7 @@
       },
       "video-batch-subtitle": {
         "name": "Batch subtitles",
-        "desc": "Transcribe speech and burn subtitles in bulk"
+        "desc": "Add the same title style to many videos with a live preview"
       },
       "video-batch-watermark": {
         "name": "Batch video watermark",

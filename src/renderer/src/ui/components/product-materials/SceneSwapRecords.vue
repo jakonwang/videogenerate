@@ -31,7 +31,7 @@ async function download(items: SceneSwapItem[]) {
 </script>
 
 <template>
-  <section v-if="opened" ref="root" class="pm-card ssr ssr--open" data-testid="swap-batch">
+  <section v-if="opened" ref="root" class="vg-card vg-card--flush ssr" data-testid="swap-batch">
     <BatchPanel
       :batch="opened"
       :busy="busy"
@@ -44,10 +44,8 @@ async function download(items: SceneSwapItem[]) {
       @download="download"
     />
   </section>
-  <section v-else-if="batches.length" class="pm-card ssr" data-testid="swap-records">
-    <header class="pm-card__head">
-      <div class="pm-card__title"><h2>{{ title }}</h2></div>
-    </header>
+  <section v-else-if="batches.length" class="vg-card ssr" data-testid="swap-records">
+    <div class="vg-card__head"><span class="vg-card__title">{{ title }}</span></div>
     <div class="ssr__grid">
       <button v-for="item in batches.slice(0, 12)" :key="item.id" type="button" class="ssr__tile" @click="openId = item.id">
         <span class="ssr__cover" :style="{ gridTemplateColumns: `repeat(${covers(item).length}, 1fr)` }"><SwapImage v-for="row in covers(item)" :key="row.id" :file-id="row.outputFileId || row.sourceFileId" :width="320" /></span>
@@ -59,14 +57,14 @@ async function download(items: SceneSwapItem[]) {
 </template>
 
 <style scoped>
-.ssr { --gs-line: var(--theme-border); --gs-well: var(--theme-panel-soft); --gs-hover: var(--theme-control-hover); --gs-bg: var(--theme-shell); --gs-panel: var(--theme-panel); }
+.ssr { --gs-line: var(--km-border); --gs-well: var(--km-raised); --gs-hover: var(--km-hover); --gs-bg: var(--km-canvas); --gs-panel: var(--km-panel); }
 .ssr__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px 16px; }
-.ssr__tile { min-width: 0; padding: 0; border: 0; background: none; color: var(--theme-text); text-align: left; cursor: pointer; }
+.ssr__tile { min-width: 0; padding: 0; border: 0; background: none; color: var(--km-text); text-align: left; cursor: pointer; }
 /* 只有一两张时也铺满整块，不留空 */
 .ssr__cover { display: grid; gap: 2px; height: 124px; overflow: hidden; border-radius: 8px; background: var(--gs-well); transition: opacity .15s; }
 .ssr__cover :deep(.swap-img) { height: 100%; aspect-ratio: auto; }
 .ssr__tile:hover .ssr__cover { opacity: .85; }
 .ssr__tile strong { display: block; margin-top: 8px; overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.ssr__tile small { color: var(--theme-text-muted); font-size: 12px; }
+.ssr__tile small { color: var(--km-muted); font-size: 12px; }
 .ssr__tile small.is-ready { color: var(--km-brand-text); }
 </style>

@@ -54,6 +54,10 @@ async function uploadAsRef(file: File) {
 export async function pickFiles(options: { multiple?: boolean; filters?: Array<{ extensions: string[] }> } = {}) {
   const exts = (options.filters ?? []).flatMap((filter) => filter.extensions).filter((ext) => ext && ext !== '*')
   const files = await chooseFiles(exts.length ? exts.map((ext) => `.${ext}`).join(',') : '', options.multiple !== false)
+  return uploadFiles(files)
+}
+
+async function uploadFiles(files: File[]) {
   if (!files.length) return []
   toast(`正在上传 ${files.length} 个文件…`)
   const refs: string[] = []
@@ -77,6 +81,9 @@ export function getPathForFile(file: File) {
   dropped.set(path, file)
   return path
 }
+
+/** 拖入后直接上传，拿到和「选择文件」一样的 cloudfile 路径：页面把路径原样交给服务器引擎时用 */
+export const uploadDropped = uploadFiles
 
 /** 拖入时记下的原文件（素材库导入时直接按素材上传） */
 export const droppedFile = (path: string) => dropped.get(path)

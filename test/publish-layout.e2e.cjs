@@ -40,6 +40,8 @@ async function main() {
     await page.waitForLoadState('domcontentloaded')
     await page.evaluate(() => { window.location.hash = '#/publish' })
     const rows = page.locator('.pub-table__body .pub-row')
+    // 「待发布」不含失败的那条，看全部 12 条
+    await page.locator('.pub-bar .vg-tabs__btn', { hasText: '全部' }).click()
     await rows.nth(11).waitFor()
     // 按商品筛选：弹窗选商品，再改回全部
     const productFilter = page.locator('.pub-filters__product')

@@ -13,7 +13,7 @@ import { cloud, errorMessage } from '../session'
 import { fileBlob } from '../files'
 import { downloadBlob } from '../platform'
 import { toast } from '../toast'
-import { getPathForFile, pickFiles } from './files'
+import { getPathForFile, pickFiles, uploadDropped } from './files'
 import imageMaterialsApi from './productImageMaterials'
 
 type ExportResult = { outputDir?: string; total?: number; exported?: Array<{ id: string; videoPath: string }>; skipped?: Array<{ id?: string; reason?: string }> }
@@ -53,6 +53,7 @@ export default {
   },
   pickFiles,
   getPathForFile,
+  uploadDropped,
   pickDir: async () => '浏览器下载',
   // 页面检查参考图是否还在：网页上的文件都在云端或服务器引擎里
   pathExists: async (input: { path: string }) => Boolean(String(input?.path || '').trim()),

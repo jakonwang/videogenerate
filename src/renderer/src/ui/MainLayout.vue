@@ -18,8 +18,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
-  ArrowLeft,
-  Check,
   Package,
   WandSparkles,
   Bot,
@@ -32,9 +30,8 @@ import AssetLibraryPickerHost from "./components/AssetLibraryPickerHost.vue";
 import AiProducerPanel from "./components/ai/AiProducerPanel.vue";
 import AiCommandBar from "./components/ai/AiCommandBar.vue";
 import AiNotices from "./components/ai/AiNotices.vue";
-import { lastSectionTab, oldClonePath, sectionActive, sectionForPath, sectionGroup, type SectionGroup } from "./navigation/sectionTabs";
+import { lastSectionTab, sectionActive, sectionForPath, sectionGroup, type SectionGroup } from "./navigation/sectionTabs";
 import { useAiProducerStore } from "@/stores/aiProducer";
-import { useCloneTopbarStore } from "@/stores/cloneTopbar";
 import { useDesignInspectorStore } from "@/stores/designInspector";
 import { useWebSessionStore } from "@/stores/webSession";
 import { featureForPath, useCloudAuthStore } from "@/stores/cloudAuth";
@@ -44,20 +41,11 @@ const router = useRouter();
 const { t } = useI18n();
 const APP_SIDEBAR_STORAGE_KEY = "videogenerate:app-sidebar-collapsed:v1";
 const appSidebarCollapsed = ref(false);
-const cloneTopbar = useCloneTopbarStore();
 const designInspector = useDesignInspectorStore();
 const webSession = useWebSessionStore();
 const aiProducer = useAiProducerStore();
-const { visible: cloneTopbarVisible, items: cloneTopbarItems } =
-  storeToRefs(cloneTopbar);
 const { enabled: designInspectorEnabled } = storeToRefs(designInspector);
 const showDesignInspectorToggle = computed(() => import.meta.env.DEV);
-const showCloneWorkflowTopbar = computed(
-  () =>
-    route.path.includes("/clone/") &&
-    cloneTopbarVisible.value &&
-    cloneTopbarItems.value.length > 0,
-);
 const cloudAuth = useCloudAuthStore();
 void cloudAuth.ensureLoaded();
 const topUserName = computed(() => cloudAuth.status?.displayName || cloudAuth.status?.account || "KLIPMILL");
@@ -177,10 +165,6 @@ function go(path: string, query?: Record<string, string>) {
   void router.push({ path, query });
 }
 
-function requestCloneStage(key: string) {
-  cloneTopbar.requestStage(key);
-}
-
 function toggleAppSidebar() {
   appSidebarCollapsed.value = !appSidebarCollapsed.value;
   localStorage.setItem(
@@ -219,7 +203,6 @@ onBeforeUnmount(() => {
         :sections="sidebarSections"
         title=""
         subtitle=""
-        :topbar-enabled="showCloneWorkflowTopbar"
         :collapsed="appSidebarCollapsed"
         :class="['app-shell__layout', { 'models-route-shell': route.path.includes('/models') }]"
       >
@@ -263,37 +246,6 @@ onBeforeUnmount(() => {
             >
               <component :is="appSidebarCollapsed ? PanelLeftOpen : PanelLeftClose" class="shell-foot__icon" />
             </button>
-          </div>
-        </template>
-
-        <template v-if="showCloneWorkflowTopbar" #topbar>
-          <div class="app-topbar-shell has-clone-workflow">
-            <nav class="vg-scope cwf" aria-label="clone workflow">
-              <button type="button" class="cwf-back" :title="t('cloneUi.backToList')" @click="router.push(oldClonePath())">
-                <ArrowLeft class="cwf-back__icon" />
-                <span>{{ t("cloneUi.backToList") }}</span>
-              </button>
-              <span class="cwf-divider" />
-              <ol class="cwf-steps">
-                <li v-for="(item, index) in cloneTopbarItems" :key="item.key" class="cwf-steps__item">
-                  <button
-                    class="cwf-step"
-                    :class="{ 'is-done': item.done, 'is-active': item.active }"
-                    type="button"
-                    :title="item.desc || item.title"
-                    :aria-current="item.active ? 'step' : undefined"
-                    @click="requestCloneStage(item.key)"
-                  >
-                    <span class="cwf-step__index">
-                      <Check v-if="item.done && !item.active" class="cwf-step__check" />
-                      <template v-else>{{ index + 1 }}</template>
-                    </span>
-                    <span class="cwf-step__label">{{ item.title }}</span>
-                  </button>
-                  <span v-if="index < cloneTopbarItems.length - 1" class="cwf-line" :class="{ 'is-done': item.done }" />
-                </li>
-              </ol>
-            </nav>
           </div>
         </template>
 
@@ -409,221 +361,9 @@ onBeforeUnmount(() => {
   background: transparent !important;
 }
 
-.app-topbar-shell {
-  display: grid;
-  width: 100%;
-  gap: 0;
-  padding: 0;
-}
-
-.app-topbar-shell.has-clone-workflow {
-  padding: 4px 0 0;
-}
-
-.app-topbar-clone {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 12px;
-  border: 1px solid rgba(90, 107, 146, 0.2);
-  border-radius: 16px;
-  background:
-    linear-gradient(180deg, rgba(11, 18, 31, 0.98), rgba(7, 13, 24, 0.98)),
-    radial-gradient(
-      circle at top left,
-      rgba(109, 93, 255, 0.1),
-      transparent 34%
-    );
-  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
-}
-
-.app-topbar-clone__nav {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 0 1 auto;
-}
-
-.app-topbar-clone__step {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 38px;
-  padding: 0 6px 0 0;
-  text-align: left;
-  color: rgba(208, 219, 241, 0.72);
-  border: 0;
-  background: transparent;
-  transition: color 160ms ease;
-}
-
-.app-topbar-clone__step:hover {
-  color: #f8fbff;
-}
-
-.app-topbar-clone__step.is-active {
-  color: #ffffff;
-}
-
-.app-topbar-clone__arrow {
-  position: relative;
-  width: 18px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(89, 182, 255, 0.14),
-    rgba(111, 88, 255, 0.58)
-  );
-  flex: 0 0 auto;
-}
-
-.app-topbar-clone__arrow::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border-top: 1px solid rgba(111, 88, 255, 0.72);
-  border-right: 1px solid rgba(111, 88, 255, 0.72);
-  transform: translateY(-50%) rotate(45deg);
-}
-
-.app-topbar-clone__index {
-  position: relative;
-  z-index: 1;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(8, 17, 31, 0.72);
-  color: rgba(147, 162, 193, 0.92);
-  border: 1px solid rgba(77, 98, 135, 0.38);
-  font-size: 12px;
-  font-weight: 700;
-  flex: 0 0 auto;
-  box-shadow: none;
-}
-
-.app-topbar-clone__label {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.3;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.app-topbar-clone__step.is-done .app-topbar-clone__index,
-.app-topbar-clone__step.is-active .app-topbar-clone__index {
-  color: #ffffff;
-  border-color: rgba(109, 93, 255, 0.42);
-  background: linear-gradient(
-    135deg,
-    rgba(111, 88, 255, 0.2),
-    rgba(89, 182, 255, 0.14)
-  );
-}
-
-.app-topbar-clone__step.is-active .app-topbar-clone__index {
-  background: linear-gradient(
-    135deg,
-    rgba(111, 88, 255, 0.96),
-    rgba(89, 182, 255, 0.88)
-  );
-  box-shadow: 0 0 0 3px rgba(111, 88, 255, 0.08), 0 0 18px rgba(111, 88, 255, 0.26);
-}
-
-.app-topbar-clone__step.is-done .app-topbar-clone__label {
-  color: #eef3ff;
-}
-
-.app-topbar-clone__spacer {
-  flex: 1 1 auto;
-  min-width: 40px;
-}
-
-.app-topbar-clone__status {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0;
-  flex: 0 0 auto;
-  border-left: 1px solid rgba(82, 106, 136, 0.18);
-}
-
-.app-topbar-clone__metric {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 16px;
-  align-content: center;
-  border-left: 1px solid rgba(255, 255, 255, 0.04);
-}
-
-.app-topbar-clone__metric:first-child {
-  border-left: 0;
-}
-
-.app-topbar-clone__metric strong {
-  color: #dbe5f2;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.app-topbar-clone__metric small {
-  color: #a9b7d3;
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.app-topbar-clone__metric--account {
-  min-width: 168px;
-}
-
 .app-shell :deep(.ds-topbar__spacer) {
   flex: 1 1 auto;
 }
 
 .app-cloud-banners { display: flex; flex-direction: column; gap: 8px; padding: 12px 20px 0; }
-
-/* ---------- clone workflow step bar ---------- */
-.cwf { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 14px 6px 8px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-lg, 12px); background: var(--theme-panel); }
-.cwf-back { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text-secondary); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
-.cwf-back:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
-.cwf-back__icon { width: 16px; height: 16px; }
-.cwf-divider { width: 1px; height: 22px; background: var(--theme-divider); flex-shrink: 0; }
-.cwf-steps { display: flex; align-items: center; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.cwf-steps__item { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
-.cwf-steps__item:last-child { flex: 0 0 auto; }
-.cwf-step { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 12px 0 6px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--theme-text-muted); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
-.cwf-step:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
-.cwf-step__index { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 1.5px solid var(--theme-border-control); border-radius: 50%; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; transition: all .15s; }
-.cwf-step__check { width: 13px; height: 13px; stroke-width: 3; }
-.cwf-step__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
-.cwf-step.is-done { color: var(--theme-text-secondary); }
-.cwf-step.is-done .cwf-step__index { border-color: transparent; background: var(--vg-accent-soft); color: var(--km-brand-text); }
-.cwf-step.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); color: var(--theme-text); }
-.cwf-step.is-active .cwf-step__index { border-color: var(--vg-accent); background: var(--vg-accent); color: var(--theme-on-accent); box-shadow: 0 0 0 4px var(--vg-accent-soft); }
-.cwf-step.is-active .cwf-step__label { font-weight: 700; }
-.cwf-line { flex: 1; min-width: 12px; height: 2px; margin: 0 6px; border-radius: 2px; background: var(--theme-divider); }
-.cwf-line.is-done { background: color-mix(in srgb, var(--vg-accent) 55%, transparent); }
-@media (max-width: 1280px) {
-  .cwf-back span { display: none; }
-  .cwf-step:not(.is-active) .cwf-step__label { display: none; }
-  .cwf-step { padding-right: 6px; }
-}
 </style>

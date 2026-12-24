@@ -74,7 +74,7 @@ body {
   .km-tag.slate { background: var(--km-slate-bg); color: var(--km-slate); }
 
   /*
-   * 标准状态筛选栏（所有页面共用，组件 ui/components/KmStatusFilter.vue）：
+   * 标准状态筛选栏（所有页面共用，组件 ui/components/km/KmStatusFilter.vue）：
    * 全部 品牌绿 / 待处理 黄 / 运行中 蓝 / 已完成 绿 / 异常 红 / 已暂停 灰；6px 圆点；
    * 数量为 0 时整项变暗；选中浅绿透明底 + 品牌绿描边，未选中透明。
    */
@@ -108,4 +108,51 @@ body {
 
   /* 数字右对齐 */
   .km-num { font-variant-numeric: tabular-nums; text-align: right; }
+
+  /*
+   * 页面骨架（组件在 ui/components/km/）：页头 KmPageHead → 标签 KmTabs → 筛选行 KmStatusFilter
+   * → 要处理的事 → 主内容 → 翻页 KmPager；说明、规则、日志用 KmFold 收起；制作页底部固定 .km-actionbar。
+   */
+  .km-icon-btn { width: var(--km-control-md); padding: 0; flex-shrink: 0; }
+  .km-icon-btn.vg-btn--sm { width: var(--km-control-sm); }
+  .km-tabrow { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--km-line); }
+  .km-tabrow > .vg-tabs { flex: 1; min-width: 0; border-bottom: 0; }
+  .km-tabrow__right, .km-filterrow__right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; color: var(--km-muted); font-size: 13px; }
+  .km-filterrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .km-filterrow__right { flex-wrap: wrap; flex-shrink: 1; justify-content: flex-end; }
+  .km-filterrow .km-filter__item { height: var(--km-control-sm); }
+  .km-filterrow__right :is(.vg-input, .vg-select, .vg-btn, .km-view button) { height: var(--km-control-sm); }
+  .km-filterrow__right .vg-search { width: 210px; }
+  .km-view { display: inline-flex; overflow: hidden; border: 1px solid var(--km-control); border-radius: var(--km-radius-md); }
+  .km-filterrow__right .km-view button { height: calc(var(--km-control-sm) - 2px); }
+  .km-view button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: none; color: var(--km-muted); cursor: pointer; }
+  .km-view button:hover { background: var(--km-hover); color: var(--km-text); }
+  .km-view button.is-on { background: var(--km-selected); color: var(--km-brand-text); }
+  .km-view button:focus-visible { outline-offset: -2px; }
+  /* 翻页贴着页面底部，内容少时也不会飘在中间 */
+  .km-pager { margin-top: auto; }
+  .km-fold__head { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
+  .km-fold__btn { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 12px 4px 12px 16px; border: 0; background: none; color: var(--km-text); text-align: left; cursor: pointer; }
+  .km-fold__btn > svg { flex-shrink: 0; color: var(--km-muted); }
+  .km-fold__btn:focus-visible { outline-offset: -2px; }
+  .km-fold__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .km-fold__text b { font-size: 14px; font-weight: 600; }
+  .km-fold__text small { overflow: hidden; color: var(--km-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  .km-fold__arrow { transition: transform var(--km-fast) var(--km-ease); }
+  .km-fold__arrow.is-open { transform: rotate(180deg); }
+  .km-fold__body { padding: 14px 16px; border-top: 1px solid var(--km-line); }
+  /* 制作页底部操作条：左边写齐了什么、还差什么，右边一个主按钮。放在页面根节点的最后，滚动时一直贴底 */
+  .km-actionbar { position: sticky; bottom: 0; z-index: var(--km-z-sticky); display: flex; align-items: center; gap: 8px 18px; min-height: 60px; margin: auto calc(-1 * var(--km-gutter)) -28px; padding: 11px var(--km-gutter); border-top: 1px solid var(--km-border); background: var(--km-raised); color: var(--km-muted); font-size: 13px; }
+  .km-actionbar__right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .km-ok, .km-lack { display: inline-flex; align-items: center; gap: 6px; color: var(--km-body); font-size: 13px; }
+  .km-ok > svg { width: 15px; height: 15px; color: var(--km-success); }
+  .km-lack, .km-lack > svg { width: auto; color: var(--km-warning); }
+  .km-lack > svg { width: 15px; height: 15px; }
+  /* 要处理的事：一行一件，左边是什么，右边一个普通按钮 */
+  .km-todo { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; border-top: 1px solid var(--km-line); }
+  .km-todo > .vg-list__main { flex: 1; }
+  .km-todo > img { width: 38px; height: 38px; flex-shrink: 0; border-radius: var(--km-radius-md); object-fit: cover; }
+  /* 左边表单、右边设置；窄窗口右栏移到下面 */
+  .km-form { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+  @media (max-width: 1360px) { .km-form { grid-template-columns: minmax(0, 1fr); } }
 }

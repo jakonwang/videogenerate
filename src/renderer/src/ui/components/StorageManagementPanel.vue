@@ -37,16 +37,18 @@ const typedConfirmation = ref('')
 const message = ref('')
 const error = ref('')
 
-const categoryMeta: Record<StorageCategoryId, { icon: typeof Database; tone: string; risk: StorageCategorySnapshot['risk']; requiresRuntimeStop: boolean }> = {
-  safe_cache: { icon: ShieldCheck, tone: 'green', risk: 'safe', requiresRuntimeStop: false },
-  temporary_files: { icon: Clock3, tone: 'blue', risk: 'safe', requiresRuntimeStop: false },
-  preview_files: { icon: Eye, tone: 'violet', risk: 'caution', requiresRuntimeStop: false },
-  diagnostic_logs: { icon: FileClock, tone: 'blue', risk: 'caution', requiresRuntimeStop: false },
-  completed_project_artifacts: { icon: Database, tone: 'amber', risk: 'destructive', requiresRuntimeStop: false },
-  managed_source_assets: { icon: FolderLock, tone: 'green', risk: 'protected', requiresRuntimeStop: false },
-  business_records: { icon: Database, tone: 'red', risk: 'protected', requiresRuntimeStop: false },
-  configuration_credentials: { icon: KeyRound, tone: 'violet', risk: 'protected', requiresRuntimeStop: false },
+const categoryMeta: Record<StorageCategoryId, { icon: typeof Database; risk: StorageCategorySnapshot['risk']; requiresRuntimeStop: boolean }> = {
+  safe_cache: { icon: ShieldCheck, risk: 'safe', requiresRuntimeStop: false },
+  temporary_files: { icon: Clock3, risk: 'safe', requiresRuntimeStop: false },
+  preview_files: { icon: Eye, risk: 'caution', requiresRuntimeStop: false },
+  diagnostic_logs: { icon: FileClock, risk: 'caution', requiresRuntimeStop: false },
+  completed_project_artifacts: { icon: Database, risk: 'destructive', requiresRuntimeStop: false },
+  managed_source_assets: { icon: FolderLock, risk: 'protected', requiresRuntimeStop: false },
+  business_records: { icon: Database, risk: 'protected', requiresRuntimeStop: false },
+  configuration_credentials: { icon: KeyRound, risk: 'protected', requiresRuntimeStop: false },
 }
+
+const RISK_TONE: Record<StorageCategorySnapshot['risk'], string> = { safe: 'success', caution: 'warning', destructive: 'danger', protected: 'neutral' }
 
 const categoryGroupIds: Array<{ id: 'reclaimable' | 'advanced' | 'protected'; categoryIds: StorageCategoryId[] }> = [
   { id: 'reclaimable', categoryIds: ['safe_cache', 'temporary_files', 'preview_files', 'diagnostic_logs'] },
@@ -115,7 +117,7 @@ async function refresh(force = false) {
   if (typeof storageApi.getCategory !== 'function') {
     try {
       const fallbackOverview = await storageApi.getOverview()
-      categorySnapshots.value = Object.fromEntries(fallbackOverview.categories.map((item) => [item.id, normalizeCategorySnapshot(item)]))
+      categorySnapshots.value = Object.fromEntries(fallbackOverview.categories.map((item: StorageCategorySnapshot) => [item.id, normalizeCategorySnapshot(item)]))
       categoryLoading.value = Object.fromEntries(STORAGE_CATEGORY_IDS.map((categoryId) => [categoryId, false])) as Record<StorageCategoryId, boolean>
       scannedAt.value = fallbackOverview.scannedAt
     } catch (cause: any) {
@@ -164,7 +166,7 @@ async function confirmCleanup() {
   message.value = ''
   try {
     const result = await window.api.storage.cleanup(category.id, typedConfirmation.value) as StorageCleanupResult
-    categorySnapshots.value = Object.fromEntries(result.overview.categories.map((item) => [item.id, normalizeCategorySnapshot(item)]))
+    categorySnapshots.value = Object.fromEntries(result.overview.categories.map((item: StorageCategorySnapshot) => [item.id, normalizeCategorySnapshot(item)]))
     scannedAt.value = result.overview.scannedAt
     message.value = t('settings.storageManagement.messages.cleaned', {
       size: formatBytes(result.reclaimedBytes),
@@ -189,72 +191,60 @@ onMounted(() => {
 
 <template>
   <section class="storage-management-panel">
-    <header class="storage-header">
+    <div class="vg-card storage-total">
+      <HardDrive :size="20" />
       <div>
-        <div class="storage-kicker">{{ t('settings.storageManagement.kicker') }}</div>
         <h2>{{ t('settings.storageManagement.title') }}</h2>
         <p>{{ t('settings.storageManagement.subtitle') }}</p>
       </div>
-      <button class="icon-button" type="button" :disabled="loading || Boolean(cleaningCategoryId)" :title="t('settings.actions.refresh')" @click="refresh(true)">
-        <LoaderCircle v-if="loading" class="spin" :size="17" />
-        <RefreshCw v-else :size="17" />
-      </button>
-    </header>
-
-    <div class="storage-total">
-      <div class="storage-total__icon"><HardDrive :size="20" /></div>
-      <div>
+      <div class="storage-total__size">
         <span>{{ t('settings.storageManagement.total') }}</span>
-        <strong>{{ loadedCategoryCount ? formatBytes(totalBytes) : '--' }}</strong>
+        <strong class="vg-num">{{ loadedCategoryCount ? formatBytes(totalBytes) : '--' }}</strong>
+        <small v-if="scannedAt">{{ t('settings.storageManagement.scannedAt', { time: new Date(scannedAt).toLocaleTimeString() }) }}</small>
       </div>
-      <small v-if="scannedAt">{{ t('settings.storageManagement.scannedAt', { time: new Date(scannedAt).toLocaleTimeString() }) }}</small>
+      <button class="vg-btn km-icon-btn" type="button" :disabled="loading || Boolean(cleaningCategoryId)" :title="t('settings.actions.refresh')" :aria-label="t('settings.actions.refresh')" @click="refresh(true)">
+        <LoaderCircle v-if="loading" class="vg-spin" :size="15" />
+        <RefreshCw v-else :size="15" />
+      </button>
     </div>
 
-    <div v-if="message" class="storage-notice success"><CheckCircle2 :size="16" />{{ message }}</div>
-    <div v-if="error" class="storage-notice error"><X :size="16" />{{ error }}</div>
+    <div v-if="message" class="vg-notice vg-notice--accent storage-notice success"><CheckCircle2 :size="16" />{{ message }}</div>
+    <div v-if="error" class="vg-notice vg-notice--danger storage-notice error"><X :size="16" />{{ error }}</div>
 
     <section v-for="group in categoryGroups" :key="group.id" class="storage-group">
       <header class="storage-group__header">
         <strong>{{ t(`settings.storageManagement.groups.${group.id}.label`) }}</strong>
         <span>{{ t(`settings.storageManagement.groups.${group.id}.desc`) }}</span>
       </header>
-      <div class="storage-list">
-      <article v-for="category in group.categories" :key="category.id" class="storage-row" :data-storage-category="category.id">
-        <div class="storage-row__icon" :class="`tone-${categoryMeta[category.id].tone}`">
-          <component :is="categoryMeta[category.id].icon" :size="18" />
-        </div>
-        <div class="storage-row__content">
-          <div class="storage-row__title">
-            <strong>{{ t(categoryKey(category.id, 'label')) }}</strong>
-            <span class="risk-badge" :class="`risk-${category.risk}`">{{ riskLabel(category) }}</span>
+      <div class="vg-card vg-card--flush storage-list">
+        <article v-for="category in group.categories" :key="category.id" class="storage-row" :data-storage-category="category.id">
+          <component :is="categoryMeta[category.id].icon" :size="18" class="storage-row__icon" />
+          <div class="storage-row__content">
+            <div class="storage-row__title">
+              <strong>{{ t(categoryKey(category.id, 'label')) }}</strong>
+              <span class="km-tag" :class="RISK_TONE[category.risk]">{{ riskLabel(category) }}</span>
+            </div>
+            <p>{{ t(categoryKey(category.id, 'desc')) }}</p>
           </div>
-          <p>{{ t(categoryKey(category.id, 'desc')) }}</p>
-          <div class="storage-row__meta">
-            <span v-if="categoryLoading[category.id]" class="row-scanning"><LoaderCircle class="spin" :size="12" />{{ t('settings.storageManagement.scanning') }}</span>
+          <div class="storage-row__size vg-num">
+            <span v-if="categoryLoading[category.id]"><LoaderCircle class="vg-spin" :size="13" /> {{ t('settings.storageManagement.scanning') }}</span>
             <template v-else>
-              <span>{{ t('settings.storageManagement.fileCount', { count: category.fileCount }) }}</span>
-              <span v-if="category.itemCount">{{ t('settings.storageManagement.itemCount', { count: category.itemCount }) }}</span>
+              <strong>{{ formatBytes(category.sizeBytes) }}</strong>
+              <span>{{ t('settings.storageManagement.fileCount', { count: category.fileCount }) }}<template v-if="category.itemCount"> · {{ t('settings.storageManagement.itemCount', { count: category.itemCount }) }}</template></span>
             </template>
           </div>
-        </div>
-        <div class="storage-row__size">
-          <LoaderCircle v-if="categoryLoading[category.id]" class="spin row-size-loader" :size="17" />
-          <strong v-else>{{ formatBytes(category.sizeBytes) }}</strong>
           <button
             type="button"
-            class="cleanup-button"
-            :class="{ destructive: category.risk === 'destructive', protected: !category.cleanupAllowed }"
+            class="vg-btn vg-btn--sm cleanup-button"
             :disabled="categoryLoading[category.id] || !category.cleanupAllowed || !category.available || category.sizeBytes <= 0 || Boolean(cleaningCategoryId)"
             @click="requestCleanup(category)"
           >
-            <LoaderCircle v-if="cleaningCategoryId === category.id" class="spin" :size="15" />
-            <ShieldCheck v-else-if="!category.cleanupAllowed" :size="15" />
-            <Trash2 v-else :size="15" />
+            <LoaderCircle v-if="cleaningCategoryId === category.id" class="vg-spin" :size="14" />
+            <ShieldCheck v-else-if="!category.cleanupAllowed" :size="14" />
+            <Trash2 v-else :size="14" />
             {{ category.cleanupAllowed ? t('settings.storageManagement.clean') : t('settings.storageManagement.protected') }}
           </button>
-        </div>
-      </article>
-
+        </article>
       </div>
     </section>
 
@@ -271,7 +261,7 @@ onMounted(() => {
           <button class="vg-icon-btn" type="button" :disabled="Boolean(cleaningCategoryId)" :aria-label="t('settings.storageManagement.cancel')" @click="closeConfirmation"><X :size="20" /></button>
         </header>
         <div class="vg-dialog__body">
-          <div class="storage-modal__summary">
+          <div class="storage-dialog__summary">
             <span>{{ t(categoryKey(pendingCategory.id, 'label')) }}</span>
             <strong>{{ formatBytes(pendingCategory.sizeBytes) }}</strong>
           </div>
@@ -282,7 +272,7 @@ onMounted(() => {
           <div v-if="pendingCategory.requiresTypedConfirmation" class="typed-confirmation">
             <label>{{ t('settings.storageManagement.typedConfirmationLabel') }}</label>
             <code>{{ pendingChallenge }}</code>
-            <input v-model="typedConfirmation" type="text" autocomplete="off" :placeholder="pendingChallenge" />
+            <input v-model="typedConfirmation" class="vg-input" type="text" autocomplete="off" :placeholder="pendingChallenge" />
           </div>
           <div v-if="pendingCategory.backupRequired" class="backup-note">
             <ShieldCheck :size="15" />{{ t('settings.storageManagement.backupRequired') }}
@@ -299,7 +289,7 @@ onMounted(() => {
               :disabled="Boolean(cleaningCategoryId) || (pendingNeedsAcknowledgement && !destructiveConfirmed) || !pendingTypedConfirmationValid"
               @click="confirmCleanup"
             >
-              <LoaderCircle v-if="cleaningCategoryId" class="spin" :size="16" />
+              <LoaderCircle v-if="cleaningCategoryId" class="vg-spin" :size="16" />
               <Trash2 v-else :size="16" />
               {{ t('settings.storageManagement.confirmClean') }}
             </button>
@@ -311,447 +301,45 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.storage-management-panel {
-  display: grid;
-  gap: 12px;
-  color: var(--theme-text);
-}
-
-.storage-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.storage-kicker {
-  margin-bottom: 5px;
-  color: var(--km-brand-text);
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.storage-header h2,
-.storage-modal h3 {
-  margin: 0;
-  color: var(--theme-text);
-  letter-spacing: 0;
-}
-
-.storage-header h2 {
-  font-size: 20px;
-}
-
-.storage-header p,
-.storage-row p,
-.storage-modal p {
-  margin: 4px 0 0;
-  color: var(--theme-text-muted);
-  line-height: 1.55;
-}
-
-.storage-header p {
-  font-size: 12px;
-}
-
-.icon-button,
-.modal-close {
-  width: 34px;
-  height: 34px;
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  border: 1px solid var(--theme-border);
-  border-radius: 6px;
-  background: var(--theme-panel-soft);
-  color: var(--theme-text-muted);
-  cursor: pointer;
-}
-
-.icon-button:hover,
-.modal-close:hover {
-  border-color: color-mix(in srgb, var(--theme-accent) 45%, var(--theme-border));
-  color: var(--theme-text);
-}
-
-.storage-total {
-  min-height: 74px;
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--theme-border);
-  border-radius: 8px;
-  background: var(--theme-panel-soft);
-}
-
-.storage-total__icon {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
-  color: var(--km-brand-text);
-}
-
-.storage-total span,
-.storage-total small {
-  display: block;
-  color: var(--theme-text-muted);
-  font-size: 12px;
-}
-
-.storage-total strong {
-  display: block;
-  margin-top: 2px;
-  font-size: 22px;
-  letter-spacing: 0;
-}
-
-.storage-list {
-  overflow: hidden;
-  border: 1px solid var(--theme-border);
-  border-radius: 8px;
-  background: var(--theme-panel);
-}
-
-.storage-group {
-  display: grid;
-  gap: 7px;
-}
-
-.storage-group__header {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  padding: 2px 2px 0;
-}
-
-.storage-group__header strong {
-  color: var(--theme-text);
-  font-size: 12px;
-}
-
-.storage-group__header span {
-  color: var(--theme-text-muted);
-  font-size: 12px;
-}
-
-.storage-row {
-  min-height: 92px;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 142px;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-}
-
-.storage-row + .storage-row {
-  border-top: 1px solid var(--theme-border);
-}
-
-.storage-row__icon {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-}
-
-.tone-green { background: color-mix(in srgb, var(--theme-accent) 13%, transparent); color: var(--km-brand-text); }
-.tone-blue { background: color-mix(in srgb, var(--theme-tone-blue) 13%, transparent); color: var(--theme-tone-blue); }
-.tone-violet { background: color-mix(in srgb, var(--theme-tone-violet) 13%, transparent); color: var(--theme-tone-violet); }
-.tone-amber { background: color-mix(in srgb, var(--theme-tone-amber) 13%, transparent); color: var(--theme-tone-amber); }
-.tone-cyan { background: color-mix(in srgb, var(--theme-accent) 13%, transparent); color: var(--km-brand-text); }
-.tone-red { background: color-mix(in srgb, var(--theme-tone-red) 13%, transparent); color: var(--theme-tone-red); }
-
-.storage-row__title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.storage-row__title strong {
-  font-size: 13px;
-}
-
-.storage-row p {
-  font-size: 12px;
-}
-
-.storage-row__meta {
-  display: flex;
-  gap: 12px;
-  margin-top: 6px;
-  color: var(--theme-text-muted);
-  font-size: 12px;
-}
-
-.row-scanning {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.risk-badge {
-  padding: 2px 6px;
-  border: 1px solid var(--theme-border);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.risk-safe { color: var(--km-brand-text); background: color-mix(in srgb, var(--theme-accent) 10%, transparent); }
-.risk-caution { color: var(--theme-tone-amber); background: color-mix(in srgb, var(--theme-tone-amber) 10%, transparent); }
-.risk-destructive { color: var(--theme-tone-red); background: color-mix(in srgb, var(--theme-tone-red) 10%, transparent); }
-.risk-protected { color: var(--theme-text-muted); background: var(--theme-panel-soft); }
-
-.storage-row__size {
-  display: grid;
-  justify-items: end;
-  gap: 8px;
-}
-
-.storage-row__size > strong {
-  font-size: 16px;
-  letter-spacing: 0;
-}
-
-.row-size-loader {
-  color: var(--theme-text-muted);
-}
-
-.cleanup-button,
-.modal-button {
-  min-height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 11px;
-  border: 1px solid var(--theme-border);
-  border-radius: 6px;
-  background: var(--theme-panel-soft);
-  color: var(--theme-text);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.cleanup-button:hover {
-  border-color: color-mix(in srgb, var(--theme-accent) 48%, var(--theme-border));
-}
-
-.cleanup-button.destructive:hover,
-.modal-button.danger {
-  border-color: color-mix(in srgb, var(--theme-tone-red) 35%, transparent);
-  background: color-mix(in srgb, var(--theme-tone-red) 13%, transparent);
-  color: var(--theme-tone-red);
-}
-
-.cleanup-button.protected {
-  color: var(--theme-text-muted);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.storage-loading {
-  min-height: 180px;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  color: var(--theme-text-muted);
-  font-size: 12px;
-}
-
-.storage-notice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 11px;
-  border: 1px solid var(--theme-border);
-  border-radius: 6px;
-  font-size: 12px;
-}
-
-.storage-notice.success { color: var(--km-brand-text); background: color-mix(in srgb, var(--theme-accent) 9%, transparent); }
-.storage-notice.error { color: var(--theme-tone-red); background: color-mix(in srgb, var(--theme-tone-red) 9%, transparent); }
-
-.storage-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 120;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: color-mix(in srgb, var(--theme-input) 56%, transparent);
-}
-
-.storage-modal {
-  position: relative;
-  width: min(440px, 100%);
-  padding: 20px;
-  border: 1px solid var(--theme-border);
-  border-radius: 8px;
-  background: var(--theme-panel);
-  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.34);
-}
-
-.modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-
-.storage-modal__icon {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 12px;
-  border-radius: 6px;
-}
-
-.storage-modal h3 {
-  padding-right: 42px;
-  font-size: 18px;
-}
-
-.storage-modal p {
-  font-size: 12px;
-}
-
-.storage-modal__summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 11px 12px;
-  border: 1px solid var(--theme-border);
-  border-radius: 6px;
-  background: var(--theme-panel-soft);
-  font-size: 12px;
-}
-
-.confirm-check {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 14px;
-  color: var(--theme-text-muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.confirm-check input {
-  width: 15px;
-  height: 15px;
-  margin: 1px 0 0;
-  accent-color: var(--theme-accent);
-}
-
-.typed-confirmation {
-  display: grid;
-  gap: 7px;
-  margin-top: 14px;
-}
-
-.typed-confirmation label,
-.backup-note {
-  color: var(--theme-text-muted);
-  font-size: 12px;
-}
-
-.typed-confirmation code {
-  width: fit-content;
-  padding: 4px 7px;
-  border-radius: 6px;
-  background: var(--theme-panel-soft);
-  color: var(--theme-text);
-  font-size: 12px;
-}
-
-.typed-confirmation input {
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--theme-border);
-  border-radius: 6px;
-  outline: none;
-  background: var(--theme-panel-soft);
-  color: var(--theme-text);
-  font-size: 12px;
-}
-
-.typed-confirmation input:focus {
-  border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-border));
-}
-
-.backup-note {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 12px;
-  padding: 9px 10px;
-  border: 1px solid color-mix(in srgb, var(--theme-accent) 24%, var(--theme-border));
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--theme-accent) 7%, transparent);
-}
-
-.storage-modal__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.modal-button {
-  min-width: 92px;
-}
-
-.spin {
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
+.storage-management-panel { display: flex; flex-direction: column; gap: 14px; color: var(--km-text); }
+.storage-total { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto; gap: 14px; align-items: center; }
+.storage-total > svg { color: var(--km-brand-text); }
+.storage-total h2 { margin: 0; font-size: 15px; font-weight: var(--km-weight-title); }
+.storage-total p { margin: 2px 0 0; color: var(--km-muted); font-size: 12px; }
+.storage-total__size { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 10px; color: var(--km-muted); font-size: 12px; }
+.storage-total__size strong { color: var(--km-text); font-size: 20px; font-weight: var(--km-weight-metric); }
+.storage-group { display: flex; flex-direction: column; gap: 8px; }
+.storage-group__header { display: flex; align-items: baseline; gap: 10px; }
+.storage-group__header strong { font-size: 13px; font-weight: 600; }
+.storage-group__header span { color: var(--km-muted); font-size: 12px; }
+.storage-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 92px; gap: 14px; align-items: center; min-height: 60px; padding: 8px 16px; }
+.storage-row + .storage-row { border-top: 1px solid var(--km-line); }
+.storage-row__icon { color: var(--km-muted); }
+.storage-row__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.storage-row__title strong { font-size: 13px; font-weight: 600; }
+.storage-row p { margin: 2px 0 0; color: var(--km-muted); font-size: 12px; line-height: 18px; }
+.storage-row__size { display: flex; flex-direction: column; align-items: flex-end; color: var(--km-muted); font-size: 12px; line-height: 18px; }
+.storage-row__size strong { color: var(--km-text); font-size: 14px; font-weight: 600; line-height: 20px; }
+.storage-row__size > span { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 760px) {
-  .storage-total {
-    grid-template-columns: 42px minmax(0, 1fr);
-  }
-
-  .storage-total small {
-    grid-column: 1 / -1;
-  }
-
-  .storage-row {
-    grid-template-columns: 40px minmax(0, 1fr);
-  }
-
-  .storage-row__size {
-    grid-column: 2;
-    grid-template-columns: 1fr auto;
-    justify-items: start;
-    align-items: center;
-  }
+  .storage-total { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .storage-total__size { grid-column: 2; grid-row: 2; justify-content: flex-start; }
+  .storage-row { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  .storage-row__size { grid-column: 2; align-items: flex-start; }
 }
 
-/* 清理确认：统一 .vg-dialog 外壳 */
 .storage-dialog-backdrop { z-index: 2000; }
 .storage-dialog { max-width: 520px; }
-.storage-dialog__icon { color: var(--theme-tone-amber, #f59e0b); }
+.storage-dialog__icon { color: var(--km-warning); }
 .storage-dialog__icon.risk-safe { color: var(--km-brand-text); }
-.storage-dialog__icon:is(.risk-destructive, .risk-protected) { color: var(--theme-tone-red); }
+.storage-dialog__icon:is(.risk-destructive, .risk-protected) { color: var(--km-danger); }
+.storage-dialog__summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: var(--km-radius-md); background: var(--km-raised); font-size: 13px; }
+.confirm-check { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; margin-top: 14px; color: var(--km-body); font-size: 13px; line-height: 1.5; }
+.confirm-check input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--km-brand); }
+.typed-confirmation { display: grid; gap: 8px; margin-top: 14px; }
+.typed-confirmation label, .backup-note { color: var(--km-muted); font-size: 12px; }
+.typed-confirmation code { width: fit-content; padding: 4px 8px; border-radius: var(--km-radius-sm); background: var(--km-raised); color: var(--km-text); font-size: 12px; }
+.backup-note { display: flex; align-items: center; gap: 7px; margin-top: 12px; }
 .vg-dialog__foot-actions .storage-dialog__danger { gap: 6px; border-color: transparent; background: var(--km-danger-bg); color: var(--km-danger); font-weight: 600; }
-.vg-dialog__foot-actions .storage-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg)); color: var(--km-danger); }
+.vg-dialog__foot-actions .storage-dialog__danger:hover:not(:disabled) { background: color-mix(in srgb, var(--km-danger) 22%, var(--km-danger-bg)); }
 </style>

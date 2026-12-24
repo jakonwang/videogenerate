@@ -67,7 +67,7 @@ async function main() {
     await page.waitForLoadState('domcontentloaded')
 
     // ---- 3a: gene panel on the product page
-    await page.evaluate((id) => { window.location.hash = `#/products/${id}` }, productId)
+    await page.evaluate((id) => { window.location.hash = `#/products/${id}?tab=space` }, productId)
     const panel = page.locator('[data-testid="creative-genes"]')
     await panel.waitFor()
     const recipe = panel.locator('[data-testid="creative-genes-recipe"]')
@@ -158,7 +158,7 @@ async function main() {
     assert.match(failed.error.message, /正在执行别的任务/)
     await page.evaluate(() => { window.location.hash = '#/' })
     await page.evaluate(() => { window.location.hash = '#/publish' })
-    await page.locator('.pub-tab', { hasText: '全部' }).click()
+    await page.locator('.pub-bar .vg-tabs__btn', { hasText: '全部' }).click()
     await page.locator('.pub-row:not(.pub-row--head)').nth(1).waitFor()
     await page.screenshot({ path: join(shots, '03-geelark-results.png') })
 
@@ -168,6 +168,7 @@ async function main() {
       const day = `${until.getFullYear()}-${String(until.getMonth() + 1).padStart(2, '0')}-${String(until.getDate()).padStart(2, '0')}`
       await window.api.tiktokPublisher.matrixSaveAccounts([{ uid: 'geelark:PH2:tiktok', warmupUntil: day, activeStartHour: 0, activeEndHour: 24, warmupMinutes: 5 }])
     })
+    await page.locator('[data-testid="publish-connections"]').click()
     await page.locator('[data-testid="publish-matrix-accounts-open"]').click()
     const warmRow = page.locator('[data-testid="warmup-geelark:PH2:tiktok"]')
     await warmRow.waitFor()

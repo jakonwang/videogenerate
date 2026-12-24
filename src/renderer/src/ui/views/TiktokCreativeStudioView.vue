@@ -13,6 +13,17 @@ import MaterialPickerDialog, { type MaterialPickerItem } from "../components/Mat
 import UiModelSelect from "../components/UiModelSelect.vue";
 import StyleReferenceCard, { type StyleReference } from "../components/StyleReferenceCard.vue";
 import RuntimeLogDialog from "../components/RuntimeLogDialog.vue";
+import RefImagePicker from "../components/RefImagePicker.vue";
+import StepCard from "../components/StepCard.vue";
+import VideoTaskCard from "../components/VideoTaskCard.vue";
+import VideoTaskGrid from "../components/VideoTaskGrid.vue";
+import KmFold from "../components/km/KmFold.vue";
+import KmMenu from "../components/km/KmMenu.vue";
+import KmPageHead from "../components/km/KmPageHead.vue";
+import KmPager from "../components/km/KmPager.vue";
+import KmStatusFilter, { type KmStatus } from "../components/km/KmStatusFilter.vue";
+import KmTabs from "../components/km/KmTabs.vue";
+import KmViewSwitch from "../components/km/KmViewSwitch.vue";
 import StillPickDialog, { type StillPickSource } from "./live-photo/StillPickDialog.vue";
 import PublishMatrixAccountsDialog from "../components/publish-matrix/PublishMatrixAccountsDialog.vue";
 import PublisherMusicLibraryDialog from "../components/publish-matrix/PublisherMusicLibraryDialog.vue";
@@ -22,9 +33,11 @@ import PublishGuardDialog, { type PublishGuardRow } from "../components/publish-
 import PhotoPostDialog from "../components/publish-matrix/PhotoPostDialog.vue";
 import GeelarkConnectDialog from "../components/publish-matrix/GeelarkConnectDialog.vue";
 import type { PublishCheckItem } from "../../../../shared/publishCheck";
+import { planPublisherBatch, type PublisherBatchForm } from "../../../../shared/publisherBatch";
 import { isPhotoPost, photoLikelyBlocked, photoPostIssue } from "../../../../shared/photoPost";
 import { isGeelarkAccount } from "../../../../shared/geelark";
 import { joinPublishNeeds, localizeLanguageNames, publishErrorLine, publishGuardText, publishIssueText, publishMessageText, publishNeedText } from "@/lib/publishErrorText";
+import { droppedPaths } from "@/lib/droppedFiles";
 import { formatProfit, type PublishProfitReport } from "../../../../shared/publishProfit";
 import { buildProductLinkTitle, PRODUCT_LINK_TITLE_MAX_LENGTH } from "../../../../shared/productLinkTitle";
 import { codeFromTitle, isValidProductCode, normalizeProductCode, type ProductCodeLink } from "../../../../shared/productCode";
@@ -42,19 +55,12 @@ import {
   Clock3,
   Code2,
   Download,
-  FileImage,
   FileUp,
-  Filter,
   Film,
   FolderOpen,
-  Grid2x2,
-  Headphones,
-  ImagePlus,
   FileText,
   Info,
   KeyRound,
-  LayoutGrid,
-  List,
   LoaderCircle,
   Network,
   Cloud,
@@ -63,7 +69,6 @@ import {
   Logs,
   Music2,
   Package,
-  PanelBottomOpen,
   Pause,
   Pencil,
   Plus,
@@ -74,14 +79,16 @@ import {
   Images,
   Search,
   Send,
+  Settings,
   ShieldCheck,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   UserRound,
   X,
 } from "lucide-vue-next";
-import { Product, Material, Task, Account, PromptVersion, zoomPercentOptions, Shot, SubtitlePresetId, SubtitleCaptionStyle, libraryPageSize, fileName, publisherLivePhotoPath, publisherPickerPageSize, publisherProductsPageSize, LogItem, clampRegion, defaultSubtitleTitleForItems, toPublisherDateTimeInput, shuffledPublisherMusic, toPlainPublisherMusic, toPlainPublisherTags, publisherMusicUrl, publisherLocalizeLabel, regionCorners, libraryFilterOptions, previewSrc, shotPreviewPath, publisherPosterSrc, formatTime, formatPublisherSchedule, publisherStateLabel, publisherStateTone, publisherErrorText, publisherFriendlyError, publisherVariantLabel, shotStateClass, accountTone, canContinueWithVideo, canRetryImageOnce, canCorrectRegion, imageAttemptCount, qualityScore, qualityFailures, requestTraceJson } from './TiktokCreativeStudioView.helpers'
+import { Product, Material, Task, Account, PromptVersion, zoomPercentOptions, Shot, SubtitlePresetId, SubtitleCaptionStyle, libraryPageSize, fileName, publisherLivePhotoPath, publisherPickerPageSize, publisherProductsPageSize, LogItem, clampRegion, defaultSubtitleTitleForItems, toPublisherDateTimeInput, shuffledPublisherMusic, toPlainPublisherMusic, toPlainPublisherTags, publisherMusicUrl, publisherLocalizeLabel, regionCorners, previewSrc, shotPreviewPath, publisherPosterSrc, formatTime, formatPublisherSchedule, publisherStateLabel, publisherStateTone, publisherErrorText, publisherFriendlyError, publisherVariantLabel, shotTone, shotTime, accountTone, canContinueWithVideo, canRetryImageOnce, canCorrectRegion, imageAttemptCount, qualityScore, qualityFailures, requestTraceJson } from './TiktokCreativeStudioView.helpers'
 import { creativeShotNeedsYou, publishMissingMusic, publishTaskNeedsYou } from '../../../../shared/needsYou'
 const props = withDefaults(defineProps<{ publisherOnly?: boolean }>(), {
   publisherOnly: false,
@@ -105,7 +112,7 @@ async function applyPublishHandoff() {
 }
 const { t: tr } = useI18n();
 const activeTab = ref<"reference" | "library" | "publish">(
-  props.publisherOnly ? "publish" : "reference",
+  props.publisherOnly ? "publish" : "library",
 );
 const loading = ref(false);
 const creating = ref(false);
@@ -401,25 +408,22 @@ const publisherPickerPage = ref(1);
 const publisherRowSelection = ref<string[]>([]);
 const publisherPage = ref(1);
 const publisherPageSize = ref(20);
-const publisherFilterStatus = ref("all");
 const publisherFilterAccount = ref("all");
 const publisherFilterProduct = ref("all");
 const publisherFilterDate = ref("");
 const publisherAppliedFilters = reactive({
-  status: "all",
   account: "all",
   product: "all",
   date: "",
 });
-const publisherOverviewFilter = ref<
-  "all" | "needs_you" | "video" | "pending" | "draft" | "published"
->("pending");
+type PublisherTab = "all" | "needs_you" | "pending" | "scheduled" | "draft" | "failed" | "published" | "cancelled";
+const publisherOverviewFilter = ref<PublisherTab>("pending");
 const publisherSearch = ref("");
 /** 去掉 Electron 自动加的英文前缀，只留真正的原因 */
 const publisherSyncErrorText = computed(() => publishMessageText(publisherSyncError.value));
 const publisherCredentialOpen = ref(false);
-/** 页头「发布连接」和选中栏「更多」的下拉，同时只开一个；点别处收起 */
-const publisherMenu = ref<"" | "conn" | "more">("");
+/** 页头「发布设置」「添加视频」和选中栏「更多」的下拉，同时只开一个；点别处收起 */
+const publisherMenu = ref<"" | "conn" | "add" | "more">("");
 const closePublisherMenu = () => { publisherMenu.value = ""; };
 onMounted(() => window.addEventListener("click", closePublisherMenu));
 onBeforeUnmount(() => window.removeEventListener("click", closePublisherMenu));
@@ -488,7 +492,8 @@ const publisherGuard = ref<{ rows: PublishGuardRow[]; ids: string[]; failed: boo
 let publisherSendIds: string[] = [];
 const publisherLateCount = ref(0);
 const publisherEditorFields = reactive({
-  title: true,
+  account: false,
+  title: false,
   description: false,
   tags: true,
   product: false,
@@ -499,19 +504,16 @@ const publisherApplyMode = ref<"empty" | "all">("empty");
 const publisherSelector = ref<
   "account" | "product" | "music" | "videoProduct" | ""
 >("");
+/** 批量面板里明确选的「换成这个账号」；和右栏记住的账号（用来读商品、音乐）分开 */
+const publisherBatchAccount = ref("");
+/** 正在给哪里选：account = 批量换账号；rows = 选中商品后直接挂到勾选的视频 */
+const publisherSelectorTarget = ref<"account" | "rows" | "">("");
 const publisherSelectorAfterAccount = ref<"product" | "music" | "">("");
 const publisherSelectorQuery = ref("");
-const libraryFilter = ref<
-  | "all"
-  | "needs_you"
-  | "completed"
-  | "running"
-  | "failed"
-  | "paused"
-  | "success_not_exported"
-  | "success_exported"
-  | "success_not_subtitled"
->("all");
+const libraryFilter = ref<"all" | "needs_you" | "running" | "completed" | "failed" | "paused">("all");
+/** 只在「已完成」里再细分 */
+const libraryClipFilter = ref<"all" | "success_not_exported" | "success_exported" | "success_not_subtitled">("all");
+const librarySearch = ref("");
 const libraryViewMode = ref<"grid" | "list">("grid");
 const libraryPage = ref(1);
 const detailTask = ref<Task | null>(null);
@@ -667,6 +669,7 @@ let publisherTaskRefreshBusy = false;
 const selectedProduct = computed(() =>
   products.value.find((item) => item.id === selectedProductId.value),
 );
+const createCount = computed(() => (styleReference.value ? styleProductIds.value.length : referenceImagePaths.value.length));
 const enabledAccounts = computed(() =>
   accounts.value.filter((item) => item.enabled),
 );
@@ -711,67 +714,66 @@ const allShots = computed(() =>
         String(b.shot.shotId).localeCompare(String(a.shot.shotId)),
     ),
 );
-const filteredItems = computed(() =>
-  allShots.value.filter(({ shot }) => {
-    if (libraryFilter.value === "all") return true;
+function isCreativeRunning(shot: Shot) {
+  return shot.status === "running" || shot.remoteStatus === "processing" || shot.remoteStatus === "queued";
+}
+function isCreativePaused(shot: Shot) {
+  return shot.status === "requires_manual" || shot.remoteStatus === "paused_auth" || shot.remoteStatus === "paused_error";
+}
+const libraryProductCodes = computed(() => new Map(products.value.map((item) => [item.id, String((item as any).code || "")])));
+const filteredItems = computed(() => {
+  const query = librarySearch.value.trim().toLowerCase();
+  return allShots.value.filter(({ task, shot }) => {
+    if (query && !`${task.productName || ""} ${libraryProductCodes.value.get(task.productId || "") || ""}`.toLowerCase().includes(query)) return false;
     if (libraryFilter.value === "needs_you") return creativeShotNeedsYou(shot);
-    if (libraryFilter.value === "completed") return shot.status === "completed";
-    if (libraryFilter.value === "running")
-      return (
-        shot.status === "running" ||
-        shot.remoteStatus === "processing" ||
-        shot.remoteStatus === "queued"
-      );
+    if (libraryFilter.value === "running") return isCreativeRunning(shot);
     if (libraryFilter.value === "failed") return shot.status === "failed";
-    if (libraryFilter.value === "success_exported")
-      return shot.status === "completed" && Boolean(shot.exportedVideoPath);
-    if (libraryFilter.value === "success_not_exported")
-      return shot.status === "completed" && !shot.exportedVideoPath;
-    if (libraryFilter.value === "success_not_subtitled")
-      return (
-        shot.status === "completed" &&
-        !shot.subtitleVideoPath &&
-        !shot.subtitleAppliedAt
-      );
-    return (
-      shot.status === "requires_manual" ||
-      shot.remoteStatus === "paused_auth" ||
-      shot.remoteStatus === "paused_error"
-    );
-  }),
-);
+    if (libraryFilter.value === "paused") return isCreativePaused(shot);
+    if (libraryFilter.value === "completed") {
+      if (shot.status !== "completed") return false;
+      if (libraryClipFilter.value === "success_exported") return Boolean(shot.exportedVideoPath);
+      if (libraryClipFilter.value === "success_not_exported") return !shot.exportedVideoPath;
+      if (libraryClipFilter.value === "success_not_subtitled") return !shot.subtitleVideoPath && !shot.subtitleAppliedAt;
+    }
+    return true;
+  });
+});
+// 换了筛选或搜索：看不见的不再算勾选，免得导出、删除带上它们
+watch([libraryFilter, libraryClipFilter, librarySearch], () => {
+  libraryPage.value = 1;
+  const shown = new Set(filteredItems.value.map(({ shot }) => shot.shotId));
+  selectedShotIds.value = selectedShotIds.value.filter((id) => shown.has(id));
+});
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(filteredItems.value.length / libraryPageSize)),
 );
 const libraryFilterCounts = computed(() => {
-  const counts: Record<string, number> = { all: allShots.value.length, needs_you: 0, running: 0, failed: 0, paused: 0, success_not_exported: 0, success_exported: 0, success_not_subtitled: 0 };
-  for (const { shot } of allShots.value) {
-    if (creativeShotNeedsYou(shot)) counts.needs_you += 1;
-    if (shot.status === "running" || shot.remoteStatus === "processing" || shot.remoteStatus === "queued") counts.running += 1;
-    if (shot.status === "failed") counts.failed += 1;
-    if (shot.status === "requires_manual" || shot.remoteStatus === "paused_auth" || shot.remoteStatus === "paused_error") counts.paused += 1;
-    if (shot.status === "completed") {
-      if (shot.exportedVideoPath) counts.success_exported += 1; else counts.success_not_exported += 1;
-      if (!shot.subtitleVideoPath && !shot.subtitleAppliedAt) counts.success_not_subtitled += 1;
-    }
-  }
-  return counts;
+  const count = (match: (shot: Shot) => boolean) => allShots.value.filter(({ shot }) => match(shot)).length;
+  return {
+    all: allShots.value.length,
+    needs_you: count(creativeShotNeedsYou),
+    running: count(isCreativeRunning),
+    completed: count((shot) => shot.status === "completed"),
+    failed: count((shot) => shot.status === "failed"),
+    paused: count(isCreativePaused),
+  };
+});
+const libraryStatusItems = computed<KmStatus[]>(() => {
+  const counts = libraryFilterCounts.value;
+  return [
+    { key: "all", label: tr("autoUi.k_778fc8f99453"), count: counts.all },
+    ...(counts.needs_you ? [{ key: "needs_you", label: ut('k_needs_you'), count: counts.needs_you, tone: "pending" as const }] : []),
+    { key: "running", label: tr("autoUi.k_fcb979ef0b91"), count: counts.running, tone: "running" },
+    { key: "completed", label: tr("autoUi.k_e99b48a29bdf"), count: counts.completed, tone: "done" },
+    { key: "failed", label: ut('k_lay_publish_failed'), count: counts.failed, tone: "error" },
+    { key: "paused", label: tr("autoUi.k_130448bce675"), count: counts.paused, tone: "paused" },
+  ];
 });
 const pagedItems = computed(() =>
   filteredItems.value.slice(
     (libraryPage.value - 1) * libraryPageSize,
     libraryPage.value * libraryPageSize,
   ),
-);
-const completedCount = computed(
-  () => allShots.value.filter(({ shot }) => shot.status === "completed").length,
-);
-const runningCount = computed(
-  () =>
-    allShots.value.filter(
-      ({ shot }) =>
-        shot.status === "running" || shot.remoteStatus === "processing",
-    ).length,
 );
 const publishedShotMap = computed(
   () =>
@@ -1003,45 +1005,35 @@ const publisherProductsPageCount = computed(() =>
     ? undefined
     : Math.max(1, Math.ceil(publisherProductsTotal.value / publisherProductsPageSize)),
 );
-const publisherPendingTasks = computed(() =>
-  publisherTasks.value.filter((item) => item.state !== "published"),
-);
+/** 排好时间、到点会自己发的任务：任务本身还是草稿，这里显示成「已排期」。手动填了时间没提交的不算 */
+const publisherAutoQueue = ref(new Set<string>());
+let publisherAutoQueueRun = 0;
+watch(publisherTasks, async () => {
+  const run = ++publisherAutoQueueRun;
+  const ids = await window.api.tiktokPublisher.autoQueue?.().catch(() => []);
+  if (run === publisherAutoQueueRun) publisherAutoQueue.value = new Set(ids || []);
+});
+function publisherShownState(item: any): string {
+  return item?.state === "draft" && item.scheduleAt && publisherAutoQueue.value.has(String(item.id)) ? "scheduled" : String(item?.state || "");
+}
+/** 还等着发的；失败、结果不明的在「需要你处理」，取消的只在「全部」里 */
+const isPublisherPending = (item: any) => !["published", "failed", "result_unknown", "cancelled"].includes(String(item.state));
 const publisherSelectedTasks = computed(() => {
-  const selected = publisherPendingTasks.value.filter((item) =>
+  const selected = publisherTasks.value.filter((item) => item.state !== "published" &&
     publisherRowSelection.value.includes(String(item.id)),
   );
-  return selected.length ? selected : publisherPendingTasks.value;
+  return selected;
 });
+function publisherInTab(item: any, tab: PublisherTab) {
+  if (tab === "all") return true;
+  if (tab === "needs_you") return publishTaskNeedsYou(item);
+  if (tab === "pending") return isPublisherPending(item);
+  return publisherShownState(item) === tab;
+}
 const filteredPublisherTasks = computed(() =>
   publisherTasks.value.filter((item) => {
     if (publisherKindFilter.value !== "all" && isPhotoPost(item) !== (publisherKindFilter.value === "photo")) return false;
-    if (publisherOverviewFilter.value === "needs_you" && !publishTaskNeedsYou(item)) return false;
-    if (
-      publisherOverviewFilter.value === "pending" &&
-      item.state === "published"
-    )
-      return false;
-    if (
-      publisherOverviewFilter.value === "draft" &&
-      item.state !== "draft"
-    )
-      return false;
-    if (
-      publisherOverviewFilter.value === "published" &&
-      item.state !== "published"
-    )
-      return false;
-    if (
-      publisherAppliedFilters.status === "pending" &&
-      item.state === "published"
-    )
-      return false;
-    if (
-      publisherAppliedFilters.status !== "all" &&
-      publisherAppliedFilters.status !== "pending" &&
-      item.state !== publisherAppliedFilters.status
-    )
-      return false;
+    if (!publisherInTab(item, publisherOverviewFilter.value)) return false;
     if (
       publisherAppliedFilters.account !== "all" &&
       item.connectionUid !== publisherAppliedFilters.account
@@ -1078,20 +1070,12 @@ const publisherPageCount = computed(() =>
     Math.ceil(filteredPublisherTasks.value.length / publisherPageSize.value),
   ),
 );
-const publisherPaginationItems = computed<Array<number | "ellipsis-left" | "ellipsis-right">>(
+// 换了筛选或搜索：看不见的自动取消勾选，批量修改和发布不会动到它们。翻页不算，跨页的勾选还在
+watch(
+  () => [publisherOverviewFilter.value, publisherKindFilter.value, publisherSearch.value, ...Object.values(publisherAppliedFilters)].join("\n"),
   () => {
-    const total = publisherPageCount.value;
-    const current = publisherPage.value;
-    if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
-
-    const pages: Array<number | "ellipsis-left" | "ellipsis-right"> = [1];
-    const start = Math.max(2, current - 1);
-    const end = Math.min(total - 1, current + 1);
-    if (start > 2) pages.push("ellipsis-left");
-    for (let page = start; page <= end; page += 1) pages.push(page);
-    if (end < total - 1) pages.push("ellipsis-right");
-    pages.push(total);
-    return pages;
+    const shown = new Set(filteredPublisherTasks.value.map((item) => String(item.id)));
+    publisherRowSelection.value = publisherRowSelection.value.filter((id) => shown.has(String(id)));
   },
 );
 const pagedPublisherTasks = computed(() =>
@@ -1100,22 +1084,28 @@ const pagedPublisherTasks = computed(() =>
     publisherPage.value * publisherPageSize.value,
   ),
 );
-const publisherNeedsYouCount = computed(() => publisherTasks.value.filter(publishTaskNeedsYou).length);
-// 都处理完了：这个筛选会收起，回到「全部」
-watch(publisherNeedsYouCount, (count) => { if (!count && publisherOverviewFilter.value === "needs_you") setPublisherOverviewFilter("all"); });
 watch(() => libraryFilterCounts.value.needs_you, (count) => { if (!count && libraryFilter.value === "needs_you") setLibraryFilter("all"); });
-const publisherOverviewTabs = computed(() => [
-  { key: "all" as const, label: ut('k_778fc8f99453'), count: publisherTasks.value.length },
-  ...(publisherNeedsYouCount.value ? [{ key: "needs_you" as const, label: ut('k_needs_you'), count: publisherNeedsYouCount.value }] : []),
-  { key: "pending" as const, label: ut('k_0654678dec5f'), count: publisherPendingTasks.value.length },
-  { key: "draft" as const, label: ut('k_0f436818c0b4'), count: publisherTasks.value.filter((item) => item.state === "draft").length },
-  { key: "published" as const, label: ut('k_176a2eb4eb17'), count: publisherTasks.value.filter((item) => item.state === "published").length },
-]);
+const publisherOverviewTabs = computed(() => {
+  const tabs: Array<{ key: PublisherTab; label: string; rare?: boolean }> = [
+    { key: "all", label: ut('k_778fc8f99453') },
+    { key: "needs_you", label: ut('k_needs_you'), rare: true },
+    { key: "pending", label: ut('k_0654678dec5f') },
+    { key: "scheduled", label: ut('k_pub_state_scheduled') },
+    { key: "draft", label: ut('k_0f436818c0b4') },
+    { key: "failed", label: ut('k_lay_publish_failed') },
+    { key: "published", label: ut('k_176a2eb4eb17') },
+    { key: "cancelled", label: ut('k_a5ffdc95eeb0'), rare: true },
+  ];
+  return tabs
+    .map(({ key, label, rare }) => ({ key, label, rare, testid: `publish-tab-${key}`, count: publisherTasks.value.filter((item) => publisherInTab(item, key)).length }))
+    .filter((tab) => tab.count || !tab.rare);
+});
+// 「需要你处理」「已取消」没有任务就收起，正看着的回到「全部」
+watch(publisherOverviewTabs, (tabs) => { if (!tabs.some((tab) => tab.key === publisherOverviewFilter.value)) setPublisherOverviewFilter("all"); });
 const publisherFiltersActive = computed(() =>
   Boolean(
     publisherSearch.value.trim() ||
       publisherKindFilter.value !== "all" ||
-      publisherAppliedFilters.status !== "all" ||
       publisherAppliedFilters.account !== "all" ||
       publisherAppliedFilters.product !== "all" ||
       publisherAppliedFilters.date,
@@ -1300,27 +1290,51 @@ function statusLabel(shot: Shot) {
   if (shot.status === "requires_manual") return ut('k_needs_you');
   return tr("autoUi.k_4f1f8aa3ffd7");
 }
-function libraryFilterLabel(value: string = libraryFilter.value) {
-  const labels: Record<string, string> = {
-    all: tr("autoUi.k_778fc8f99453"),
-    needs_you: ut('k_needs_you'),
-    failed: tr("autoUi.k_3e3c8068bb0e"),
-    success_not_exported: tr("livePhoto.workspace.successNotExported"),
-    success_exported: tr("livePhoto.workspace.successExported"),
-    success_not_subtitled: tr("livePhoto.workspace.successNotSubtitled"),
-    completed: tr("autoUi.k_e99b48a29bdf"),
-    running: tr("autoUi.k_fcb979ef0b91"),
-    paused: tr("autoUi.k_130448bce675"),
-  };
-  return labels[value] || labels.all;
-}
 /** 停下来了、又没有别的更该点的按钮：直接给「重试」 */
 function needsRetry(shot: Shot) {
   return creativeShotNeedsYou(shot) && !shot.awaitingStillPick && !canRetryImageOnce(shot) && !canCorrectRegion(shot);
 }
-function setLibraryFilter(value: typeof libraryFilter.value) {
-  libraryFilter.value = value;
-  libraryPage.value = 1;
+function setLibraryFilter(value: string) {
+  libraryFilter.value = value as typeof libraryFilter.value;
+  libraryClipFilter.value = "all";
+}
+/** 「未导出」这些只有成片才有，选了就跟着切到「已完成」 */
+function setLibraryClipFilter(value: typeof libraryClipFilter.value) {
+  libraryClipFilter.value = value;
+  if (value !== "all") libraryFilter.value = "completed";
+}
+/** 卡片上直接给的那一个操作；其余的都在「更多」里 */
+function shotAction(task: Task, shot: Shot): { label: string; run: () => unknown } | undefined {
+  if (shot.status === "completed") return undefined;
+  if (shot.awaitingStillPick) return { label: ut('k_919d5fc558d2'), run: () => { stillPickTarget.value = { task, shot }; } };
+  if (canContinueWithVideo(shot)) return { label: tr('tiktokCreative.retry.continueWithVideoShort'), run: () => continueWithVideo(task, shot) };
+  if (needsRetry(shot) || canRetryImageOnce(shot)) return { label: tr('autoUi.k_e2d53a6d3a6a'), run: () => retryShot(task, shot) };
+  if (canCorrectRegion(shot)) return { label: tr('autoUi.k_323968104a8c'), run: () => openRegionEditor(task, shot) };
+  return undefined;
+}
+function shotNote(shot: Shot) {
+  if (shot.status !== "completed") return shotTime(shot.createdAt);
+  if (publishedShotMap.value.has(shot.shotId)) return ut('k_176a2eb4eb17');
+  return shot.exportedAt ? tr("autoUi.k_d3eaaf60ed1c") : ut('k_lay_publish_not_exported');
+}
+const shotErrorLine = (shot: Shot) => (shot.lastError ? shot.lastError.replace(/^(\[[a-z_]+\]\s*)+/, "") || shot.lastError : "");
+const shotSub = (shot: Shot) => [
+  formatTime(shot.createdAt),
+  shot.exportedAt ? `${tr("autoUi.k_d3eaaf60ed1c")} ${formatTime(shot.exportedAt)}` : "",
+  publishedShotMap.value.has(shot.shotId) ? ut('k_4d12b1483aec', [formatTime(publishedShotMap.value.get(shot.shotId).updatedAt)]) : "",
+].filter(Boolean).join(" · ");
+function shotThumb(task: Task, shot: Shot) {
+  const own = shotPreviewPath(shot);
+  const path = own && !brokenCovers.value.has(own) ? own : productCover(task.productId);
+  return path ? previewSrc(path, 480) : "";
+}
+function markShotThumbBroken(task: Task, shot: Shot) {
+  const own = shotPreviewPath(shot);
+  markBrokenCover(own && !brokenCovers.value.has(own) ? own : productCover(task.productId));
+}
+function openShot(task: Task, shot: Shot) {
+  if (shot.status === "completed" && shot.resultVideoPath) openVideo(shot.subtitleVideoPath || shot.resultVideoPath);
+  else openDetail(task, shot);
 }
 function accountState(account: Account) {
   if (!account.enabled) return tr("autoUi.k_6c7dcbb73a59");
@@ -1352,6 +1366,13 @@ function savePromptDraft() {
   };
 }
 watch([selectedPromptVersionId, promptEditorName, promptEditorText], savePromptDraft, { flush: "sync" });
+const promptInUse = reactive({ image: "--", video: "--" });
+/** 图片固定用启用中的那一版，视频用这里选的那一版 */
+function notePromptInUse(kind: "image" | "video", versions: PromptVersion[], selectedId = "") {
+  const item = versions.find((version) => version.id === selectedId) || versions.find((version) => version.active) || versions[0];
+  promptInUse[kind] = item ? `V${item.version}` : "--";
+}
+watch([promptVersions, selectedPromptVersionId], () => notePromptInUse(promptKind.value, promptVersions.value, promptKind.value === "video" ? selectedPromptVersionId.value : ""));
 async function loadPromptVersions(kind: "image" | "video") {
   if (promptKind.value !== kind) return;
   const requestId = ++promptVersionLoadSequence;
@@ -1454,6 +1475,15 @@ async function pickReferenceImages() {
       ...(Array.isArray(paths) ? paths : []),
     ]),
   );
+}
+async function dropReferenceImages(event: DragEvent) {
+  try {
+    const { paths, rejected } = await droppedPaths(event, ["png", "jpg", "jpeg", "webp"]);
+    if (paths.length) referenceImagePaths.value = Array.from(new Set([...referenceImagePaths.value, ...paths]));
+    if (rejected) errorText.value = tr("autoUi.k_4b7af20133a5");
+  } catch (error: any) {
+    errorText.value = error?.message || String(error);
+  }
 }
 async function pickReferenceImagesFromAssetLibrary() {
   const selected = await openAssetLibraryPicker({ type: "image", multiple: true });
@@ -2148,7 +2178,7 @@ function setActiveTab(tab: "reference" | "library" | "publish") {
     void refreshPublisher();
   }
   requestAnimationFrame(() =>
-    document.querySelector<HTMLElement>(".tiktok-page")?.scrollTo({ top: 0 }),
+    document.querySelector<HTMLElement>(".tiktok-page")?.scrollIntoView({ block: "start" }),
   );
 }
 async function refreshPublisher() {
@@ -2195,17 +2225,11 @@ async function refreshPublisherTasks() {
     publisherTaskRefreshBusy = false;
   }
 }
-function setPublisherPage(page: number) {
-  publisherPage.value = Math.max(1, Math.min(publisherPageCount.value, page));
-}
-function setPublisherOverviewFilter(
-  filter: "all" | "needs_you" | "video" | "pending" | "draft" | "published",
-) {
+function setPublisherOverviewFilter(filter: PublisherTab) {
   publisherOverviewFilter.value = filter;
   publisherPage.value = 1;
 }
 function applyPublisherFilters() {
-  publisherAppliedFilters.status = publisherFilterStatus.value;
   publisherAppliedFilters.account = publisherFilterAccount.value;
   publisherAppliedFilters.product = publisherFilterProduct.value;
   publisherAppliedFilters.date = publisherFilterDate.value;
@@ -2214,11 +2238,9 @@ function applyPublisherFilters() {
 function resetPublisherFilters() {
   publisherKindFilter.value = "all";
   publisherSearch.value = "";
-  publisherFilterStatus.value = "all";
   publisherFilterAccount.value = "all";
   publisherFilterProduct.value = "all";
   publisherFilterDate.value = "";
-  publisherAppliedFilters.status = "all";
   publisherAppliedFilters.account = "all";
   publisherAppliedFilters.product = "all";
   publisherAppliedFilters.date = "";
@@ -2249,15 +2271,41 @@ async function focusPublisherRow(item: any) {
   publisherEditorFields.description = Boolean(item.description);
   await editPublisherTask(item);
 }
-async function applyPublisherDefaults(ids?: string[]) {
-  const targetIds = ids?.length
-    ? ids
-    : publisherRowSelection.value.length
-      ? publisherRowSelection.value
-      : publisherPendingTasks.value.map((item) => String(item.id));
-  const targetItems = publisherTasks.value.filter((row) =>
-    targetIds.includes(String(row.id)) && row.state !== "published",
-  );
+/** 批量面板里填的内容；没打开的字段不给 */
+function publisherBatchForm(): PublisherBatchForm {
+  const on = publisherEditorFields;
+  return {
+    mode: publisherApplyMode.value,
+    account: on.account ? publisherBatchAccount.value || undefined : undefined,
+    product: on.product && publisherProduct.value
+      ? { id: publisherProduct.value, title: publisherProductItem.value?.title, linkTitle: publisherLinkTitle.value }
+      : undefined,
+    music: on.music ? { value: publisherSelectedMusic.value } : undefined,
+    title: on.title ? publisherTitle.value : undefined,
+    description: on.description ? publisherDescription.value : undefined,
+    schedule: on.schedule && publisherScheduleMode.value !== "keep" && publisherUnifiedSchedule.value
+      ? {
+          start: new Date(publisherUnifiedSchedule.value).getTime(),
+          stepMinutes: publisherScheduleMode.value === "sequence" ? Math.max(1, publisherSequenceInterval.value) : 0,
+        }
+      : undefined,
+  };
+}
+/** 要挂的商品来自一个账号，任务却用别的账号发：提醒一句 */
+const publisherOtherAccountCount = computed(() => {
+  if (!publisherEditorFields.product || !publisherProduct.value) return 0;
+  const byId = new Map(publisherTasks.value.map((item) => [String(item.id), item]));
+  return planPublisherBatch(publisherTasks.value, publisherRowSelection.value, publisherBatchForm())
+    .filter(({ id, patch }) => {
+      const account = patch.connectionUid || byId.get(id)?.connectionUid;
+      return patch.productId && account && account !== publisherConnection.value;
+    }).length;
+});
+async function applyPublisherDefaults() {
+  if (!publisherRowSelection.value.length) {
+    publisherSyncError.value = ut('k_pub_pick_first');
+    return;
+  }
   if (
     publisherEditorFields.schedule &&
     publisherScheduleMode.value !== "keep" &&
@@ -2266,67 +2314,31 @@ async function applyPublisherDefaults(ids?: string[]) {
     publisherSyncError.value = ut('k_773e7e3fa0b6');
     return;
   }
+  if (publisherEditorFields.account && !publisherBatchAccount.value) {
+    publisherSyncError.value = ut('k_1c8b46601369');
+    return;
+  }
   publisherSyncError.value = "";
-  for (const [index, item] of targetItems.entries()) {
-    item.connectionUid = publisherConnection.value || item.connectionUid;
-    if (
-      publisherEditorFields.product &&
-      (publisherApplyMode.value === "all" || !item.productId)
-    ) {
-      item.productId = publisherProduct.value || item.productId;
-      item.productTitle = publisherProductItem.value?.title || item.productTitle;
-      item.productLinkTitle = publisherLinkTitle.value.trim() || undefined;
-    }
-    if (
-      publisherEditorFields.music &&
-      (publisherApplyMode.value === "all" || !item.music)
-    ) {
-      item.music = publisherSelectedMusic.value || undefined;
-    }
-    if (
-      publisherEditorFields.title &&
-      publisherTitle.value &&
-      (publisherApplyMode.value === "all" || !item.videoTitle)
-    ) {
-      item.videoTitle = publisherTitle.value;
-    }
-    if (
-      publisherEditorFields.description &&
-      publisherDescription.value.trim() &&
-      (publisherApplyMode.value === "all" || !item.description)
-    ) {
-      item.description = publisherDescription.value.trim();
-    }
-    if (publisherEditorFields.schedule && publisherScheduleMode.value !== "keep") {
-      const baseTime = new Date(publisherUnifiedSchedule.value).getTime();
-      const offset =
-        publisherScheduleMode.value === "sequence"
-          ? index * Math.max(1, publisherSequenceInterval.value) * 60000
-          : 0;
-      item.scheduleAt = new Date(baseTime + offset).toISOString();
-    }
+  const changes = planPublisherBatch(publisherTasks.value, publisherRowSelection.value, publisherBatchForm());
+  if (!changes.length) {
+    notice.value = ut('k_pub_nothing_changed');
+    return;
+  }
+  for (const { id, patch } of changes) {
+    const item = publisherTasks.value.find((row) => String(row.id) === id);
+    if (!item) continue;
+    Object.assign(item, patch);
     await savePublisherRow(item, false);
   }
   publisherTasks.value = await window.api.tiktokPublisher.refresh();
-  notice.value = ut('k_771d85a0580c', [targetItems.length]);
+  notice.value = ut('k_771d85a0580c', [changes.length]);
 }
-async function applyRandomFavoriteMusic(ids?: string[]) {
+async function applyRandomFavoriteMusic() {
   restorePublisherFavoriteMusic();
   const favorites = publisherFavoriteMusic.value.filter(
     (item) => item && item.id,
   );
-  const targetIds = ids?.length
-    ? ids
-    : publisherRowSelection.value.length
-      ? publisherRowSelection.value
-      : publisherPendingTasks.value.map((item) => String(item.id));
-  const targetItems = publisherTasks.value.filter(
-    (row) =>
-      targetIds.includes(String(row.id)) &&
-      !["published", "queued", "scheduled", "publishing"].includes(
-        String(row.state),
-      ),
-  );
+  const targetItems = publisherMusicTargets();
   if (!favorites.length) {
     publisherSyncError.value = ut('k_e44141fcbd54');
     publisherMusicLibraryOpen.value = true;
@@ -2354,13 +2366,11 @@ async function applyRandomFavoriteMusic(ids?: string[]) {
     publisherMusicRandomizing.value = false;
   }
 }
+/** 只动勾选的 */
 function publisherMusicTargets() {
-  const targetIds = publisherRowSelection.value.length
-    ? publisherRowSelection.value
-    : publisherPendingTasks.value.map((item) => String(item.id));
   return publisherTasks.value.filter(
     (row) =>
-      targetIds.includes(String(row.id)) &&
+      publisherRowSelection.value.includes(String(row.id)) &&
       !["published", "queued", "scheduled", "publishing"].includes(String(row.state)),
   );
 }
@@ -2754,7 +2764,9 @@ async function searchPublisherMusic() {
 }
 function openPublisherSelector(
   kind: "account" | "product" | "music" | "videoProduct",
+  target: "account" | "rows" | "" = "",
 ) {
+  publisherSelectorTarget.value = target;
   const task = publisherEditId.value
     ? publisherTasks.value.find(
         (row) => String(row.id) === String(publisherEditId.value),
@@ -2779,11 +2791,12 @@ function openPublisherSelector(
   if (kind === "product" && publisherConnection.value)
     void loadPublisherProducts({ reset: true });
 }
-function openPublisherBatchSelector(kind: "account" | "product" | "music") {
+function openPublisherBatchSelector(kind: "account" | "product" | "music", target: "account" | "rows" | "" = "") {
   publisherEditId.value = "";
-  openPublisherSelector(kind);
+  openPublisherSelector(kind, target);
 }
 async function choosePublisherConnection(uid: string) {
+  if (publisherSelectorTarget.value === "account") publisherBatchAccount.value = uid;
   publisherConnection.value = uid;
   if (publisherEditId.value) {
     const item = publisherTasks.value.find(
@@ -2822,7 +2835,8 @@ async function choosePublisherProduct(id: string) {
     }
   }
   publisherSelector.value = "";
-  if (!publisherEditId.value && publisherRowSelection.value.length)
+  // 面板里选商品只是先填好，点「应用修改」才写
+  if (publisherSelectorTarget.value === "rows" && publisherRowSelection.value.length)
     await applyPublisherProductToSelection();
 }
 function choosePublisherVideoProduct(id: string) {
@@ -3089,7 +3103,7 @@ async function precheckPublisher(ids?: string[]) {
   publisherBusy.value = true;
   publisherSyncError.value = "";
   try {
-    const targetIds = (ids?.length
+    const targetIds = (ids
       ? ids
       : publisherTasks.value
           .filter((item) => item.state === "draft")
@@ -3124,9 +3138,11 @@ async function precheckPublisher(ids?: string[]) {
 }
 async function submitPublisher() {
   if (publisherBusy.value) return;
-  const ids = publisherRowSelection.value.length
-    ? publisherRowSelection.value.map(String)
-    : publisherPendingTasks.value.map((item) => String(item.id));
+  const ids = publisherRowSelection.value.map(String);
+  if (!ids.length) {
+    publisherSyncError.value = ut('k_pub_pick_first');
+    return;
+  }
   const selectedTasks = publisherTasks.value.filter((item) =>
     ids.includes(String(item.id)) && item.state !== "published",
   );
@@ -3273,6 +3289,19 @@ async function confirmPublisherSubmit() {
   publisherConfirmOpen.value = false;
   await sendPublisherTasks(publisherSendIds);
 }
+/** 别的页面带着商品跳进来，或明确要新建：直接打开新建表单 */
+watch(() => route.query, (query) => {
+  if (props.publisherOnly || (!query.productId && query.new !== "1")) return;
+  if (query.productId) selectedProductId.value = String(query.productId);
+  setActiveTab("reference");
+}, { immediate: true });
+const rowMenuUp = ref(false);
+/** 行菜单靠近列表底部就往上开，不会被列表边缘切掉 */
+function placeRowMenu(event: Event) {
+  const cell = event.currentTarget as HTMLElement;
+  const body = cell.closest(".pub-table__body");
+  rowMenuUp.value = Boolean(body) && cell.getBoundingClientRect().bottom + 130 > body!.getBoundingClientRect().bottom;
+}
 onMounted(async () => {
   document.addEventListener("click", handlePublishUiClick);
   document.addEventListener("input", handlePublishUiInput);
@@ -3282,6 +3311,10 @@ onMounted(async () => {
   if (props.publisherOnly) {
     await refreshPublisher();
     await applyPublishHandoff();
+  } else {
+    // 只为了标出哪些成片已经发过、图片提示词用的哪一版；读不到就不标
+    void window.api.tiktokPublisher.listTasks().then((rows: any[]) => { if (!publisherTasks.value.length) publisherTasks.value = rows || []; }).catch(() => undefined);
+    void window.api.tiktokCreative.listPromptVersions("image").then((rows: PromptVersion[]) => notePromptInUse("image", rows || [])).catch(() => undefined);
   }
   stopCreativeChanges = window.api.tiktokCreative.onChanged(({ taskIds }) => {
     for (const id of taskIds || []) pendingChangedTaskIds.add(id);
@@ -3327,34 +3360,6 @@ onBeforeUnmount(() => {
     class="tiktok-page plugin-workspace-standard"
     :class="{ 'publish-mode': activeTab === 'publish', 'ts-page': !props.publisherOnly && activeTab !== 'publish' }"
   >
-    <section v-if="!props.publisherOnly" class="vg-scope ts-top">
-      <header class="ts-head">
-        <div class="ts-head__icon"><Sparkles :size="22" /></div>
-        <div class="ts-head__text">
-          <h1>{{ tr('ai.nav.creativeStudio') }}</h1>
-          <p>{{ tr("autoUi.k_c5d1c075a08a") }}</p>
-        </div>
-        <div class="ts-head__actions">
-          <button class="ts-util" type="button" @click="accountDialogOpen = true">
-            <KeyRound :size="14" />{{ tr("autoUi.k_9d4ca7f307e7") }}<em>{{ accounts.length }}</em>
-          </button>
-          <button class="ts-util" type="button" @click="retrySettingsOpen = true">
-            <ShieldCheck :size="14" />{{ tr("tiktokCreative.retry.guard") }}<em>{{ creativeSettings.imageRetryLimit }}</em>
-          </button>
-          <button class="ts-util ts-util--icon" type="button" :title="tr('autoUi.k_38108eaa1d32')" :aria-label="tr('autoUi.k_38108eaa1d32')" :disabled="loading" @click="refresh()">
-            <RefreshCcw :size="14" :class="{ 'vg-spin': loading }" />
-          </button>
-        </div>
-      </header>
-      <nav class="ts-tabs" aria-label="Creative Studio">
-        <button class="ts-tab" :class="{ 'is-active': activeTab === 'reference' }" type="button" @click="setActiveTab('reference')">
-          <ImagePlus :size="15" />{{ tr("autoUi.k_3a73e3f67a57") }}
-        </button>
-        <button class="ts-tab" :class="{ 'is-active': activeTab === 'library' }" type="button" @click="setActiveTab('library')">
-          <FolderOpen :size="15" />{{ tr("autoUi.k_21eb39d9da89") }}<em>{{ completedCount }}</em>
-        </button>
-      </nav>
-    </section>
     <div class="vg-scope ts-toasts" aria-live="polite">
       <Transition name="ts-toast">
         <div v-if="errorText" class="vg-toast vg-toast--error ts-toast" role="alert">
@@ -3423,43 +3428,31 @@ onBeforeUnmount(() => {
       </section>
     </div>
     <section v-if="activeTab === 'publish'" class="vg-scope pub">
-      <header class="pub-head">
-        <div class="pub-head__icon"><Send :size="20" /></div>
-        <div class="pub-head__text">
-          <h1>{{ tr('ai.nav.publish') }}</h1>
-          <p>{{ ut('k_dd521df93380') }}</p>
-        </div>
-        <div class="pub-head__actions">
-          <div class="vg-menu-wrap" @click.stop>
-            <button class="vg-btn pub-conn" type="button" :class="{ 'is-ready': publisherConfigured }" :aria-expanded="publisherMenu === 'conn'" data-testid="publish-connections" @click="publisherMenu = publisherMenu === 'conn' ? '' : 'conn'">
-              <i />{{ publisherConfigured ? ut('k_pub_conn') : ut('k_pub_conn_missing') }}<ChevronDown :size="14" />
+      <KmPageHead class="pub-head" :title="tr('ai.nav.publish')" :desc="ut('k_dd521df93380')" :icon="Send">
+        <div class="vg-menu-wrap" @click.stop>
+          <button class="vg-btn pub-conn" type="button" :class="{ 'is-ready': publisherConfigured || geelarkConfigured }" aria-haspopup="menu" :aria-expanded="publisherMenu === 'conn'" data-testid="publish-connections" @click="publisherMenu = publisherMenu === 'conn' ? '' : 'conn'">
+            <Settings v-if="publisherConfigured || geelarkConfigured" :size="15" /><i v-else />{{ publisherConfigured || geelarkConfigured ? ut('k_lay_publish_settings') : ut('k_pub_conn_missing') }}<ChevronDown :size="14" />
+          </button>
+          <div v-if="publisherMenu === 'conn'" class="vg-menu pub-conn__menu" role="menu">
+            <button type="button" :class="{ 'is-ready': publisherConfigured }" @click="publisherMenu = ''; publisherCredentialOpen = !publisherCredentialOpen">
+              <KeyRound :size="14" /><span>CreatOK API</span><em><i />{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
             </button>
-            <div v-if="publisherMenu === 'conn'" class="vg-menu pub-conn__menu">
-              <button type="button" :class="{ 'is-ready': publisherConfigured }" @click="publisherMenu = ''; publisherCredentialOpen = !publisherCredentialOpen">
-                <KeyRound :size="14" /><span>CreatOK API</span><em><i />{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
-              </button>
-              <button type="button" :class="{ 'is-ready': geelarkConfigured }" data-testid="geelark-open" @click="publisherMenu = ''; geelarkOpen = true">
-                <Cloud :size="14" /><span>{{ ut('k_e1898bd4259e') }}</span><em><i />{{ geelarkConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
-              </button>
-            </div>
+            <button type="button" :class="{ 'is-ready': geelarkConfigured }" data-testid="geelark-open" @click="publisherMenu = ''; geelarkOpen = true">
+              <Cloud :size="14" /><span>{{ ut('k_e1898bd4259e') }}</span><em><i />{{ geelarkConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
+            </button>
+            <button type="button" data-testid="publish-matrix-accounts-open" @click="publisherMenu = ''; openMatrixAccounts()"><Users :size="14" /><span>{{ ut('k_09e4d75fd0db') }}</span></button>
+            <button type="button" data-testid="publish-music-open" @click="publisherMenu = ''; openPublisherMusicLibrary()"><Music2 :size="14" /><span>{{ ut('k_7f0ce475d821') }}</span><em v-if="publisherFavoriteMusic.length">{{ publisherFavoriteMusic.length }}</em></button>
           </div>
-          <button class="vg-btn" type="button" data-testid="publish-matrix-accounts-open" @click="openMatrixAccounts">
-            <Users :size="15" />{{ ut('k_09e4d75fd0db') }}
-          </button>
-          <button class="vg-btn" type="button" @click="openPublisherMusicLibrary">
-            <Headphones :size="15" />{{ ut('k_7f0ce475d821') }}<span v-if="publisherFavoriteMusic.length" class="vg-count">{{ publisherFavoriteMusic.length }}</span>
-          </button>
-          <button class="vg-btn" type="button" @click="pickPublisherVideos">
-            <FolderOpen :size="15" />{{ ut('k_c3f59e7efdf6') }}
-          </button>
-          <button class="vg-btn" type="button" data-testid="photo-post-open" @click="openPhotoPost()">
-            <Images :size="15" />{{ ut('k_photo_new') }}
-          </button>
-          <button class="vg-btn vg-btn--primary" type="button" @click="uploadPublisherVideos">
-            <FileUp :size="15" />{{ ut('k_159fa1cf0b11') }}
-          </button>
         </div>
-      </header>
+        <button class="vg-btn" type="button" data-testid="photo-post-open" @click="openPhotoPost()"><Images :size="15" />{{ ut('k_photo_new') }}</button>
+        <div class="vg-menu-wrap" @click.stop>
+          <button class="vg-btn" type="button" aria-haspopup="menu" :aria-expanded="publisherMenu === 'add'" data-testid="publish-add" @click="publisherMenu = publisherMenu === 'add' ? '' : 'add'"><Plus :size="15" />{{ ut('k_lay_publish_add') }}<ChevronDown :size="14" /></button>
+          <div v-if="publisherMenu === 'add'" class="vg-menu" role="menu">
+            <button type="button" @click="publisherMenu = ''; uploadPublisherVideos()"><FileUp :size="14" />{{ ut('k_159fa1cf0b11') }}</button>
+            <button type="button" @click="publisherMenu = ''; pickPublisherVideos()"><FolderOpen :size="14" />{{ ut('k_c3f59e7efdf6') }}</button>
+          </div>
+        </div>
+      </KmPageHead>
 
       <div v-if="matrixNotice" class="vg-notice pub-alert" data-testid="matrix-notice">
         <Network :size="15" /><span>{{ matrixNotice }}</span>
@@ -3472,25 +3465,14 @@ onBeforeUnmount(() => {
 
       <div class="pub-body">
         <section class="pub-main">
-          <div class="pub-bar">
-            <nav class="pub-tabs" :aria-label="ut('k_53372cf7740c')">
-              <button
-                v-for="tab in publisherOverviewTabs"
-                :key="tab.key"
-                type="button"
-                class="pub-tab"
-                :class="{ 'is-active': publisherOverviewFilter === tab.key }"
-                @click="setPublisherOverviewFilter(tab.key)"
-              >{{ tab.label }}<em>{{ tab.count }}</em></button>
-            </nav>
+          <KmTabs class="pub-bar" :aria-label="ut('k_53372cf7740c')" :model-value="publisherOverviewFilter" :items="publisherOverviewTabs" @update:model-value="(key) => setPublisherOverviewFilter(key as PublisherTab)">
             <label class="vg-search pub-search">
               <Search :size="15" />
-              <input v-model="publisherSearch" class="vg-input" :placeholder="ut('k_53bab2bba1c0')" @input="publisherPage = 1" />
+              <input v-model="publisherSearch" class="vg-input vg-input--sm" type="search" :placeholder="ut('k_53bab2bba1c0')" @input="publisherPage = 1" />
             </label>
-          </div>
+          </KmTabs>
 
           <div class="pub-filters">
-            <Filter :size="14" class="pub-filters__icon" />
             <select v-model="publisherKindFilter" class="vg-select vg-select--sm" data-testid="publish-kind-filter" @change="publisherPage = 1">
               <option value="all">{{ ut('k_photo_kind_all') }}</option>
               <option value="video">{{ ut('k_photo_kind_video') }}</option>
@@ -3509,27 +3491,18 @@ onBeforeUnmount(() => {
               :all-label="ut('k_4b2301945ea3')"
               @change="(id) => { publisherFilterProduct = id || 'all'; applyPublisherFilters() }"
             />
-            <select v-model="publisherFilterStatus" class="vg-select vg-select--sm" @change="applyPublisherFilters">
-              <option value="all">{{ ut('k_1a4c26d92d7d') }}</option>
-              <option value="pending">{{ ut('k_0654678dec5f') }}</option>
-              <option value="draft">{{ ut('k_0f436818c0b4') }}</option>
-              <option value="published">{{ ut('k_176a2eb4eb17') }}</option>
-              <option value="failed">{{ ut('k_7e7f5d44c467') }}</option>
-            </select>
             <input v-model="publisherFilterDate" class="vg-input vg-input--sm pub-date" type="date" :title="ut('k_2cf75123ae72')" @change="applyPublisherFilters" />
             <button v-if="publisherFiltersActive" type="button" class="vg-icon-btn vg-icon-btn--sm" :title="ut('k_4bbc4e5fd9db')" :aria-label="ut('k_4bbc4e5fd9db')" @click="resetPublisherFilters"><RefreshCcw :size="14" /></button>
-            <span class="vg-toolbar__spacer" />
-            <span class="pub-filters__meta">{{ ut('k_3b6ef811b85a') }} <b>{{ filteredPublisherTasks.length }}</b> {{ ut('k_a986d70d28ad') }}</span>
           </div>
 
           <div v-if="publisherRowSelection.length" class="pub-selbar">
             <span class="pub-selbar__count">{{ ut('k_f24ddc2bef8f') }} <b>{{ publisherRowSelection.length }}</b> {{ ut('k_f7b2a6ee68ec') }}</span>
-            <button type="button" class="vg-link vg-link--muted" @click="publisherRowSelection = []">{{ ut('k_84fcd70d4280') }}</button>
+            <button type="button" class="vg-link vg-link--muted" @click="publisherRowSelection = []; publisherEditId = ''">{{ ut('k_f02e9439542f') }}</button>
             <span class="pub-selbar__sep" />
-            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openPublisherBatchSelector('product')"><Package :size="14" />{{ ut('k_53a953f5c3f1') }}</button>
+            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openPublisherBatchSelector('product', 'rows')"><Package :size="14" />{{ ut('k_53a953f5c3f1') }}</button>
             <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="preparePublisherScheduleSelection"><Clock3 :size="14" />{{ ut('k_c947233d943e') }}</button>
-            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-matrix-distribute-open" @click="openMatrixDistribute"><Network :size="14" />{{ ut('k_4bab0c9ccf34') }}</button>
-            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm" data-testid="publish-localize-open" @click="openLocalize"><Languages :size="14" />{{ ut('k_d03e619f791e') }}</button>
+            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" data-testid="publish-matrix-distribute-open" @click="openMatrixDistribute"><Network :size="14" />{{ ut('k_4bab0c9ccf34') }}</button>
+            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" data-testid="publish-localize-open" @click="openLocalize"><Languages :size="14" />{{ ut('k_d03e619f791e') }}</button>
             <div class="vg-menu-wrap" @click.stop>
               <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" :aria-expanded="publisherMenu === 'more'" data-testid="publish-more" @click="publisherMenu = publisherMenu === 'more' ? '' : 'more'">
                 <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" />{{ ut('k_9b0c6c7858bf') }}<span v-if="localizeFailedIds.length + matrixFailedVariantIds.length" class="pub-selbar__failed">{{ localizeFailedIds.length + matrixFailedVariantIds.length }}</span><ChevronDown :size="14" />
@@ -3541,11 +3514,11 @@ onBeforeUnmount(() => {
                   <button type="button" @click="publisherMenu = ''; useMatrixOriginal()"><FolderOpen :size="14" />{{ ut('k_e93e5fc4c09b') }}</button>
                 </template>
                 <button type="button" :disabled="publisherMusicRandomizing" @click="publisherMenu = ''; applyRandomFavoriteMusic()"><Shuffle :size="14" />{{ ut('k_47f1e82b63b0') }}</button>
-                <button type="button" @click="publisherMenu = ''; precheckPublisher()"><ShieldCheck :size="14" />{{ ut('k_pub_check_now') }}</button>
+                <button type="button" @click="publisherMenu = ''; precheckPublisher(publisherSelectedTasks.filter((item) => item.state === 'draft').map((item) => String(item.id)))"><ShieldCheck :size="14" />{{ ut('k_pub_check_now') }}</button>
               </div>
             </div>
             <span class="vg-toolbar__spacer" />
-            <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="publisherBusy" @click="publishSelectedRows">
+            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm pub-selbar__go" data-testid="publish-selected" :disabled="publisherBusy" @click="publishSelectedRows">
               <LoaderCircle v-if="publisherBusy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ ut('k_29d669327a92') }}
             </button>
             <p v-if="publisherPrecheckState !== 'idle'" class="pub-precheck" :class="`is-${publisherPrecheckState}`">{{ publisherPrecheckMessage }}</p>
@@ -3563,7 +3536,7 @@ onBeforeUnmount(() => {
                   @change="toggleAllPublisherRows"
                 />
               </span>
-              <span>{{ ut('k_fa4e33b69853') }}</span><span>{{ ut('k_b665e9db8def') }}</span><span>{{ ut('k_679fed63a122') }}</span><span>{{ ut('k_b410c24122e9') }}</span><span>{{ ut('k_62e951a692ff') }}</span><span class="pub-cell--ops">{{ ut('k_f3ea6d345e2a') }}</span>
+              <span>{{ ut('k_fa4e33b69853') }}</span><span>{{ ut('k_679fed63a122') }}</span><span>{{ ut('k_f6afab4f2d29') }}</span><span>{{ ut('k_b410c24122e9') }}</span><span>{{ ut('k_62e951a692ff') }}</span><span />
             </div>
             <div class="pub-table__body">
               <div
@@ -3595,16 +3568,12 @@ onBeforeUnmount(() => {
                     <span class="pub-video__play"><Images v-if="isPhotoPost(item)" :size="14" /><Play v-else :size="14" /></span>
                   </button>
                   <span class="pub-video__meta">
-                    <strong :title="item.sourceVideoPath || publisherItemName(item)">{{ publisherItemName(item) }}</strong>
+                    <strong :class="{ 'is-empty': !item.videoTitle }" :title="[item.videoTitle, item.sourceVideoPath || publisherItemName(item)].filter(Boolean).join('\n')">{{ item.videoTitle || ut('k_a72c844b7a6d') }}</strong>
                     <span class="pub-video__sub">
                       <span v-if="publisherTaskCode(item)" class="pub-video__code" :title="ut('k_8d0a9bd5ca57', [publisherTaskCode(item)])">{{ publisherTaskCode(item) }}</span>
-                      <small :title="publisherAccountName(item)"><UserRound :size="11" />{{ publisherAccountName(item) }}</small>
+                      <small :title="item.description || publisherItemName(item)">{{ [publisherItemName(item), item.description].filter(Boolean).join(' · ') }}</small>
                     </span>
                   </span>
-                </div>
-                <div class="pub-text">
-                  <span :class="{ 'is-empty': !item.videoTitle }">{{ item.videoTitle || ut('k_a72c844b7a6d') }}</span>
-                  <small v-if="item.description">{{ item.description }}</small>
                 </div>
                 <div class="pub-links">
                   <button
@@ -3615,10 +3584,8 @@ onBeforeUnmount(() => {
                     :title="publisherRowProductTip(item)"
                     @click="openPublisherRowProduct(item)"
                   >
-                    <img v-if="publisherRowProduct(item)!.image" class="pub-link__thumb" :src="publisherRowProduct(item)!.image" alt="" loading="lazy" />
-                    <Package v-else :size="13" />
                     <span class="pub-link__body">
-                      <b v-if="publisherRowProduct(item)!.code" class="pub-link__code">{{ publisherRowProduct(item)!.code }}</b>
+                      <b v-if="publisherRowProduct(item)!.code && !publisherRowProduct(item)!.title.includes(publisherRowProduct(item)!.code)" class="pub-link__code">{{ publisherRowProduct(item)!.code }}</b>
                       <span class="pub-link__title">{{ publisherRowProduct(item)!.title }}</span>
                     </span>
                   </button>
@@ -3629,10 +3596,11 @@ onBeforeUnmount(() => {
                   <small v-if="item.music?.title" class="pub-links__music"><Music2 :size="11" /><span>{{ item.music.title }}</span></small>
                   <small v-else-if="publishTaskNeedsYou(item) && publishMissingMusic(item)" class="pub-links__music is-missing"><Music2 :size="11" /><span>{{ ut('k_pub_no_music') }}</span></small>
                 </div>
+                <span class="pub-account" :class="{ 'is-empty': !item.connectionUid }" :title="publisherAccountName(item)">{{ publisherAccountName(item) }}</span>
                 <span class="pub-time" :class="{ 'is-now': !item.scheduleAt }">{{ formatPublisherSchedule(item.scheduleAt) }}</span>
                 <span>
-                  <button type="button" class="vg-pill vg-pill--dot pub-state" :class="`vg-pill--${publisherStateTone(item.state)}`" :title="publisherFriendlyError(item) || publisherStateLabel(item.state)" @click="openPublisherStatusDetail(item)">
-                    {{ publisherStateLabel(item.state) }}
+                  <button type="button" class="vg-pill vg-pill--dot pub-state" :class="`vg-pill--${publisherStateTone(publisherShownState(item))}`" :title="publisherFriendlyError(item) || publisherStateLabel(publisherShownState(item))" @click="openPublisherStatusDetail(item)">
+                    {{ publisherStateLabel(publisherShownState(item)) }}
                   </button>
                   <small
                     v-if="publisherTaskProfit(item)"
@@ -3654,9 +3622,12 @@ onBeforeUnmount(() => {
                     <LoaderCircle v-if="item.variant.status !== 'failed'" :size="11" class="vg-spin" /><AlertTriangle v-else :size="11" />{{ publisherVariantLabel(item) }}
                   </small>
                 </span>
-                <span class="pub-cell--ops">
-                  <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="ut('k_a7f814c0a40d')" :disabled="item.state === 'published'" @click="focusPublisherRow(item)"><Pencil :size="14" /></button>
-                  <button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="ut('k_c538354fc485')" :aria-label="ut('k_c538354fc485')" @click="removePublisherRow(item.id)"><Trash2 :size="14" /></button>
+                <span class="pub-cell--ops" @pointerenter="placeRowMenu" @focusin="placeRowMenu">
+                  <KmMenu sm :up="rowMenuUp" :testid="`publish-row-more-${item.id}`">
+                    <button v-if="item.state !== 'published'" type="button" @click="focusPublisherRow(item)"><Pencil :size="14" />{{ ut('k_a7f814c0a40d') }}</button>
+                    <button type="button" @click="openPublisherStatusDetail(item)"><Info :size="14" />{{ tr("autoUi.k_faea8c1db9cc") }}</button>
+                    <button type="button" class="danger" @click="removePublisherRow(item.id)"><Trash2 :size="14" />{{ ut('k_c538354fc485') }}</button>
+                  </KmMenu>
                 </span>
               </div>
               <div v-if="!pagedPublisherTasks.length" class="vg-empty pub-empty">
@@ -3674,46 +3645,19 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <footer class="vg-pager pub-pager">
-            <span class="vg-pager__group">
-              {{ ut('k_309c98d313b7') }}
-              <select v-model.number="publisherPageSize" class="vg-select vg-select--sm" @change="publisherPage = 1">
-                <option :value="20">20</option>
-                <option :value="50">50</option>
-                <option :value="100">100</option>
-              </select>
-              {{ ut('k_bce2ef61514a') }}
-            </span>
-            <span class="vg-pager__group">
-              <button type="button" class="vg-pg" :disabled="publisherPage <= 1" :aria-label="ut('k_b41561d80765')" @click="setPublisherPage(publisherPage - 1)"><ChevronLeft :size="14" /></button>
-              <template v-for="page in publisherPaginationItems" :key="page">
-                <button v-if="typeof page === 'number'" type="button" class="vg-pg" :class="{ 'is-active': publisherPage === page }" @click="setPublisherPage(page)">{{ page }}</button>
-                <span v-else class="vg-pg is-gap" aria-hidden="true">…</span>
-              </template>
-              <button type="button" class="vg-pg" :disabled="publisherPage >= publisherPageCount" :aria-label="ut('k_67a246a344ae')" @click="setPublisherPage(publisherPage + 1)"><ChevronRight :size="14" /></button>
-            </span>
-          </footer>
+          <KmPager v-model:page="publisherPage" class="pub-pager" :total="filteredPublisherTasks.length" :page-size="publisherPageSize" :sizes="[20, 50, 100]" @update:page-size="(size) => { publisherPageSize = size; publisherPage = 1 }" />
         </section>
 
         <aside class="pub-editor">
           <header class="pub-editor__head">
             <div>
-              <h2><Sparkles :size="16" />{{ ut('k_11f6156c897b') }}</h2>
-              <p v-if="publisherRowSelection.length">{{ ut('k_509d406fba05') }} <b>{{ publisherRowSelection.length }}</b> {{ ut('k_a986d70d28ad') }}</p>
-              <p v-else>{{ ut('k_5ba1afc72a2c') }} <b>{{ publisherPendingTasks.length }}</b> {{ ut('k_a1f424e918d7') }}</p>
-            </div>
-            <div v-if="publisherRowSelection.length" class="pub-stack">
-              <span v-for="item in publisherSelectedTasks.slice(0, 3)" :key="item.id" class="pub-stack__item">
-                <img v-if="publisherPosterSrc(item)" :src="publisherPosterSrc(item)" alt="" />
-                <Play v-else :size="11" />
-              </span>
-              <span v-if="publisherSelectedTasks.length > 3" class="pub-stack__item pub-stack__more">+{{ publisherSelectedTasks.length - 3 }}</span>
+              <h2>{{ ut('k_11f6156c897b') }}</h2>
+              <p v-if="publisherRowSelection.length">{{ ut('k_lay_publish_batch_desc', [publisherRowSelection.length]) }}</p>
+              <p v-else>{{ ut('k_pub_pick_first') }}</p>
             </div>
           </header>
 
           <div class="pub-editor__body">
-            <p class="pub-editor__hint">{{ ut('k_4ef90f9b241a') }}</p>
-
             <section class="pub-field" :class="{ 'is-on': publisherEditorFields.title }">
               <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.title }">
                 <input v-model="publisherEditorFields.title" type="checkbox" class="pub-sr" />
@@ -3744,6 +3688,18 @@ onBeforeUnmount(() => {
               </div>
             </section>
 
+            <section class="pub-field" :class="{ 'is-on': publisherEditorFields.account }" data-testid="publish-batch-account">
+              <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.account }">
+                <input v-model="publisherEditorFields.account" type="checkbox" class="pub-sr" />
+                <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_f6afab4f2d29') }}</span>
+              </label>
+              <div v-if="publisherEditorFields.account" class="pub-field__body">
+                <button class="pub-picker" type="button" @click="openPublisherBatchSelector('account', 'account')">
+                  <UserRound :size="15" /><span :class="{ 'is-empty': !publisherBatchAccount }">{{ publisherBatchAccount ? publisherAccountName({ connectionUid: publisherBatchAccount }) : ut('k_5cc836f3519d') }}</span><ChevronRight :size="14" />
+                </button>
+              </div>
+            </section>
+
             <section class="pub-field" :class="{ 'is-on': publisherEditorFields.product }">
               <label class="vg-switch pub-field__toggle" :class="{ 'is-on': publisherEditorFields.product }">
                 <input v-model="publisherEditorFields.product" type="checkbox" class="pub-sr" />
@@ -3756,6 +3712,7 @@ onBeforeUnmount(() => {
                 <button class="pub-picker" type="button" @click="openPublisherBatchSelector('product')">
                   <Package :size="15" /><span :class="{ 'is-empty': !publisherProductItem }">{{ publisherProductItem?.title || ut('k_f4d8d03ce5b4') }}</span><ChevronRight :size="14" />
                 </button>
+                <small v-if="publisherOtherAccountCount" class="pub-linktitle__hint">{{ ut('k_pub_product_other_account', [publisherOtherAccountCount]) }}</small>
                 <label v-if="publisherProduct" class="pub-linktitle">
                   <span class="pub-linktitle__label">{{ ut('k_7de1aa5911f6') }}</span>
                   <input
@@ -3776,10 +3733,10 @@ onBeforeUnmount(() => {
                 <span class="vg-switch__track" /><span class="pub-field__name">{{ ut('k_b410c24122e9') }}</span>
               </label>
               <div v-if="publisherEditorFields.schedule" class="pub-field__body">
-                <div class="pub-seg" role="radiogroup">
-                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'keep' }" @click="publisherScheduleMode = 'keep'">{{ ut('k_74074d4ca6ba') }}</button>
-                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'unified' }" @click="publisherScheduleMode = 'unified'">{{ ut('k_463ff3a856be') }}</button>
-                  <button type="button" :class="{ 'is-on': publisherScheduleMode === 'sequence' }" @click="publisherScheduleMode = 'sequence'">{{ ut('k_4be80536e7dd') }}</button>
+                <div class="vg-seg vg-seg--sm pub-when" role="radiogroup">
+                  <button type="button" class="vg-seg__btn" role="radio" :aria-checked="publisherScheduleMode === 'keep'" :class="{ 'is-active': publisherScheduleMode === 'keep' }" @click="publisherScheduleMode = 'keep'">{{ ut('k_74074d4ca6ba') }}</button>
+                  <button type="button" class="vg-seg__btn" role="radio" :aria-checked="publisherScheduleMode === 'unified'" :class="{ 'is-active': publisherScheduleMode === 'unified' }" @click="publisherScheduleMode = 'unified'">{{ ut('k_463ff3a856be') }}</button>
+                  <button type="button" class="vg-seg__btn" role="radio" :aria-checked="publisherScheduleMode === 'sequence'" :class="{ 'is-active': publisherScheduleMode === 'sequence' }" @click="publisherScheduleMode = 'sequence'">{{ ut('k_4be80536e7dd') }}</button>
                 </div>
                 <input
                   v-if="publisherScheduleMode !== 'keep'"
@@ -3808,7 +3765,7 @@ onBeforeUnmount(() => {
                 <button class="pub-picker" type="button" @click="openPublisherBatchSelector('music')">
                   <Music2 :size="15" /><span :class="{ 'is-empty': !publisherSelectedMusic }">{{ publisherSelectedMusic?.title || ut('k_47261a498135') }}</span><ChevronRight :size="14" />
                 </button>
-                <button class="vg-btn vg-btn--soft vg-btn--sm vg-btn--block" type="button" :disabled="publisherMusicRandomizing" @click="applyRandomFavoriteMusic()">
+                <button class="vg-btn vg-btn--soft vg-btn--sm vg-btn--block" type="button" :disabled="publisherMusicRandomizing || !publisherRowSelection.length" @click="applyRandomFavoriteMusic()">
                   <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" /><Shuffle v-else :size="14" />{{ ut('k_da3c3e2dea48') }}
                   <span v-if="publisherFavoriteMusic.length" class="pub-muted">{{ ut('k_bd6f0d286367', [publisherFavoriteMusic.length]) }}</span>
                 </button>
@@ -3818,15 +3775,14 @@ onBeforeUnmount(() => {
 
           <footer class="pub-editor__foot">
             <div class="pub-apply">
-              <span class="pub-apply__label">{{ ut('k_af2c0ae69307') }}</span>
-              <div class="pub-seg pub-seg--full" role="radiogroup">
-                <button type="button" :class="{ 'is-on': publisherApplyMode === 'empty' }" @click="publisherApplyMode = 'empty'">{{ ut('k_6f5c4fd73b9a') }}</button>
-                <button type="button" :class="{ 'is-on': publisherApplyMode === 'all' }" @click="publisherApplyMode = 'all'">{{ ut('k_30482a712363') }}</button>
+              <span class="pub-apply__label">{{ ut('k_lay_publish_apply_label') }}</span>
+              <div class="vg-seg vg-seg--sm" role="radiogroup">
+                <button type="button" class="vg-seg__btn" role="radio" :aria-checked="publisherApplyMode === 'empty'" :class="{ 'is-active': publisherApplyMode === 'empty' }" @click="publisherApplyMode = 'empty'">{{ ut('k_lay_publish_keep') }}</button>
+                <button type="button" class="vg-seg__btn" role="radio" :aria-checked="publisherApplyMode === 'all'" :class="{ 'is-active': publisherApplyMode === 'all' }" @click="publisherApplyMode = 'all'">{{ ut('k_lay_publish_cover') }}</button>
               </div>
             </div>
             <div class="pub-editor__actions">
-              <button type="button" class="vg-btn" :disabled="!publisherRowSelection.length" @click="publisherRowSelection = []; publisherEditId = ''">{{ ut('k_f02e9439542f') }}</button>
-              <button type="button" class="vg-btn vg-btn--primary" :disabled="!publisherPendingTasks.length" @click="applyPublisherDefaults()"><Check :size="15" />{{ ut('k_df385b3b9f95') }}</button>
+              <button type="button" class="vg-btn vg-btn--primary vg-btn--block" :disabled="!publisherRowSelection.length" :title="publisherRowSelection.length ? undefined : ut('k_pub_pick_first')" @click="applyPublisherDefaults()"><Check :size="15" />{{ publisherRowSelection.length ? ut('k_lay_publish_apply', [publisherRowSelection.length]) : ut('k_df385b3b9f95') }}</button>
             </div>
           </footer>
         </aside>
@@ -3922,7 +3878,7 @@ onBeforeUnmount(() => {
               ><strong>{{ item.name || item.uid }}</strong
               ><small>{{ item.timezone || ut('k_4890a1d0cf34') }}</small></span
             ><CheckCircle2
-              v-if="publisherConnection === item.uid"
+              v-if="(publisherSelectorTarget === 'account' ? publisherBatchAccount : publisherConnection) === item.uid"
               class="publisher-option-check h-4 w-4"
             />
           </button>
@@ -4145,158 +4101,72 @@ onBeforeUnmount(() => {
         </footer>
       </section>
     </div>
-    <section v-if="activeTab === 'reference'" class="vg-scope ts-create">
-      <div class="ts-main">
-        <StyleReferenceCard v-model="styleReference" :uses-last-frame="generationMode === 'image_to_video'" />
+    <!-- 来回切换时表单一直留着：填了一半的内容、正在看的参考视频都不丢 -->
+    <template v-if="!props.publisherOnly">
+      <section v-show="activeTab === 'reference'" class="vg-scope ts-pane" data-testid="tiktok-create-pane">
+        <KmPageHead :title="ut('k_lay_publish_new_title')" :desc="ut('k_lay_publish_new_desc')" :icon="Sparkles" back @back="setActiveTab('library')" />
+        <div class="km-form">
+          <div class="ts-steps">
+            <StepCard :no="1" :title="tr('autoUi.k_2132324c5c89')" :note="!styleReference && referenceImagePaths.length ? ut('k_lay_video_picked', [referenceImagePaths.length]) : undefined">
+              <template v-if="!styleReference && referenceImagePaths.length" #actions>
+                <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="referenceImagePaths = []">{{ ut('k_84fcd70d4280') }}</button>
+              </template>
+              <RefImagePicker
+                v-if="!styleReference"
+                :paths="referenceImagePaths"
+                :remove-text="tr('autoUi.k_3755f56f2f83')"
+                pick-testid="tiktok-pick-reference"
+                scene-testid="tiktok-pick-scene"
+                @pick="pickReferenceImages"
+                @library="pickReferenceImagesFromAssetLibrary"
+                @scene="openMaterialPicker"
+                @remove="(path) => (referenceImagePaths = referenceImagePaths.filter((item) => item !== path))"
+                @dropped="dropReferenceImages"
+              />
+              <StyleReferenceCard v-model="styleReference" bare :class="{ 'ts-styleref': !styleReference }" :uses-last-frame="generationMode === 'image_to_video'" />
+            </StepCard>
 
-        <!-- reference images -->
-        <article v-if="!styleReference" class="ts-card ts-block">
-          <header class="ts-block__head">
-            <div class="ts-block__title">
-              <h2>{{ tr("autoUi.k_2132324c5c89") }}<em v-if="referenceImagePaths.length">{{ referenceImagePaths.length }}</em></h2>
-              <p>{{ tr("autoUi.k_4b7af20133a5") }}</p>
-            </div>
-            <div class="ts-block__tools">
-              <button class="vg-btn vg-btn--sm" type="button" data-testid="tiktok-pick-reference" @click="pickReferenceImages"><ImagePlus :size="14" />{{ tr("autoUi.k_f961c4d8b29f") }}</button>
-              <button class="vg-btn vg-btn--sm" type="button" @click="pickReferenceImagesFromAssetLibrary"><FolderOpen :size="14" />{{ ut('k_90b43791ce13') }}</button>
-              <button class="vg-btn vg-btn--sm" type="button" @click="openMaterialPicker"><LayoutGrid :size="14" />{{ tr("autoUi.k_f94d4eba3cbe") }}<em class="ts-btn-count">{{ materials.length }}</em></button>
-            </div>
-          </header>
+            <StepCard :no="2" :title="tr('autoUi.k_004922066efd')">
+              <div class="ts-pick">
+                <span class="ts-pick__thumb"><img v-if="!styleReference && selectedProduct?.coverImagePath" :src="previewSrc(selectedProduct.coverImagePath, 160)" alt="" /><Package v-else :size="20" /></span>
+                <span v-if="styleReference" class="ts-pick__text"><strong>{{ styleProductIds.length ? ut('k_eac420b43dbc', [styleProductIds.length]) : ut('k_9d148e2ce0e3') }}</strong><small>{{ ut('k_fa29ffbe12b3') }}</small></span>
+                <span v-else class="ts-pick__text"><strong>{{ selectedProduct?.name || ut('k_lay_video_product_lack') }}</strong><small v-if="selectedProduct">{{ ut('k_lay_publish_swap_hint') }}</small></span>
+                <button v-if="styleReference" class="vg-btn" type="button" @click="styleProductPickerOpen = true">{{ tr("autoUi.k_f4d8d03ce5b4") }}</button>
+                <button v-else class="vg-btn" type="button" data-testid="tiktok-pick-product" @click="productPickerOpen = true">{{ selectedProduct ? ut('k_lay_video_change_product') : tr("autoUi.k_f4d8d03ce5b4") }}</button>
+              </div>
+            </StepCard>
 
-          <div v-if="referenceImagePaths.length" class="ts-refs">
-            <figure v-for="path in referenceImagePaths" :key="path" class="ts-ref" :title="path">
-              <img :src="previewSrc(path)" alt="reference" />
-              <figcaption>{{ fileName(path) }}</figcaption>
-              <button type="button" class="ts-ref__remove" :title="tr('autoUi.k_3755f56f2f83')" @click="referenceImagePaths = referenceImagePaths.filter((item) => item !== path)"><X :size="12" /></button>
-            </figure>
-            <button type="button" class="ts-ref ts-ref--add" @click="pickReferenceImages">
-              <span><Plus :size="20" /></span>
-              <small>{{ tr("autoUi.k_f961c4d8b29f") }}</small>
-            </button>
-          </div>
-          <button v-else class="ts-dropzone" type="button" @click="pickReferenceImages">
-            <span class="ts-dropzone__icon"><ImagePlus :size="22" /></span>
-            <span class="ts-dropzone__copy">
-              <strong>{{ tr("autoUi.k_f961c4d8b29f") }}</strong>
-              <small>{{ ut('k_cc4acd86928c', [tr("autoUi.k_4b7af20133a5")]) }}</small>
-            </span>
-          </button>
-          <footer v-if="referenceImagePaths.length" class="ts-block__foot">
-            <span>{{ referenceImagePaths.length }} {{ tr("autoUi.k_279cc8e03fe0") }}</span>
-            <button type="button" class="ts-link" @click="referenceImagePaths = []"><Trash2 :size="12" />{{ ut('k_84fcd70d4280') }}</button>
-          </footer>
-        </article>
-
-        <!-- generation settings -->
-        <article class="ts-card ts-block">
-          <header class="ts-block__head">
-            <div class="ts-block__title"><h2>{{ ut('k_2baf02a01ee8') }}</h2><p>{{ tr("autoUi.k_e6f568ddd540") }}</p></div>
-          </header>
-          <div class="ts-form">
-            <div class="ts-form__row">
-              <span class="ts-form__label">{{ tr("tiktokCreative.generationMode.label") }}</span>
-              <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="tr('tiktokCreative.generationMode.label')">
-                  <button type="button" :class="{ 'is-on': generationMode === 'reference_to_video' }" @click="generationMode = 'reference_to_video'">{{ tr("tiktokCreative.generationMode.referenceToVideo") }}</button>
-                  <button type="button" :class="{ 'is-on': generationMode === 'image_to_video' }" @click="generationMode = 'image_to_video'">{{ tr("tiktokCreative.generationMode.imageToVideo") }}</button>
+            <StepCard :no="3" :title="ut('k_lay_publish_step_set')">
+              <div class="ts-set">
+                <label class="vg-field">
+                  <span class="vg-field__label">{{ tr("tiktokCreative.generationMode.label") }}</span>
+                  <select v-model="generationMode" class="vg-select" data-testid="tiktok-generation-mode">
+                    <option value="reference_to_video">{{ tr("tiktokCreative.generationMode.referenceToVideo") }}</option>
+                    <option value="image_to_video">{{ tr("tiktokCreative.generationMode.imageToVideo") }}</option>
+                  </select>
+                </label>
+                <div v-if="generationMode === 'image_to_video' && !styleReference" class="vg-field">
+                  <span class="vg-field__label">{{ ut('k_lay_publish_zoom') }}</span>
+                  <div class="vg-seg" role="radiogroup" :aria-label="ut('k_lay_publish_zoom')">
+                    <button v-for="option in zoomPercentOptions" :key="option" type="button" class="vg-seg__btn" role="radio" :aria-checked="zoomPercent === option" :class="{ 'is-active': zoomPercent === option }" @click="zoomPercent = option">{{ option }}%</button>
+                  </div>
+                  <small class="vg-field__hint">{{ tr("tiktokCreative.generationMode.imageToVideoHint", { p0: zoomPercent }) }}</small>
                 </div>
               </div>
-            </div>
-            <div v-if="generationMode === 'image_to_video' && !styleReference" class="ts-form__row">
-              <span class="ts-form__label">{{ tr("tiktokCreative.generationMode.zoomPercentLabel") }}</span>
-              <div class="ts-form__control">
-                <div class="ts-seg" role="group" :aria-label="tr('tiktokCreative.generationMode.zoomPercentLabel')">
-                  <button v-for="option in zoomPercentOptions" :key="option" type="button" :class="{ 'is-on': zoomPercent === option }" @click="zoomPercent = option">{{ option }}%</button>
-                </div>
-                <small class="ts-form__hint">{{ tr("tiktokCreative.generationMode.imageToVideoHint", { p0: zoomPercent }) }}</small>
-              </div>
-            </div>
-            <div class="ts-form__row">
-              <span class="ts-form__label">{{ tr("autoUi.k_004922066efd") }}</span>
-              <div v-if="styleReference" class="ts-form__control">
-                <button class="ts-product" type="button" @click="styleProductPickerOpen = true">
-                  <span class="ts-product__thumb"><Package :size="16" /></span>
-                  <span class="ts-product__name" :class="{ 'is-empty': !styleProductIds.length }">{{ styleProductIds.length ? ut('k_eac420b43dbc', [styleProductIds.length]) : ut('k_9d148e2ce0e3') }}</span>
-                  <ChevronDown :size="15" />
-                </button>
-                <small class="ts-form__hint">{{ ut('k_fa29ffbe12b3') }}</small>
-              </div>
-              <div v-else class="ts-form__control">
-                <button class="ts-product" type="button" @click="productPickerOpen = true">
-                  <span class="ts-product__thumb">
-                    <img v-if="selectedProduct?.coverImagePath" :src="previewSrc(selectedProduct.coverImagePath)" alt="product" />
-                    <Package v-else :size="16" />
-                  </span>
-                  <span class="ts-product__name" :class="{ 'is-empty': !selectedProduct }">{{ selectedProduct?.name || tr("autoUi.k_f4d8d03ce5b4") }}</span>
-                  <ChevronDown :size="15" />
-                </button>
-              </div>
-            </div>
+            </StepCard>
           </div>
-        </article>
 
-        <!-- sticky action bar -->
-        <div class="ts-actionbar">
-          <div class="ts-actionbar__summary">
-            <template v-if="styleReference">
-              <span class="is-ok"><Check :size="13" />{{ ut('k_f3ec0310a29e') }}</span>
-              <span :class="{ 'is-ok': styleProductIds.length }"><Check v-if="styleProductIds.length" :size="13" /><i v-else />{{ ut('k_9fccd6defd22', [styleProductIds.length]) }}</span>
-            </template>
-            <template v-else>
-            <span :class="{ 'is-ok': referenceImagePaths.length }"><Check v-if="referenceImagePaths.length" :size="13" /><i v-else />{{ tr("autoUi.k_2132324c5c89") }} {{ referenceImagePaths.length }}</span>
-            <span :class="{ 'is-ok': selectedProductId }"><Check v-if="selectedProductId" :size="13" /><i v-else />{{ selectedProduct?.name || tr("autoUi.k_004922066efd") }}</span>
-            </template>
-            <small><ShieldCheck :size="13" />{{ tr("autoUi.k_b8ef551f9203") }}</small>
-          </div>
-          <button
-            class="vg-btn vg-btn--primary vg-btn--lg ts-create-btn"
-            type="button"
-            data-testid="tiktok-create-reference"
-            :disabled="creating || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId)"
-            @click="createTasks"
-          >
-            <LoaderCircle v-if="creating" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />
-            {{ creating ? tr("autoUi.k_14b16d7121c1") : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : tr("autoUi.k_dbb37b794ab3", { p0: referenceImagePaths.length }) }}
-          </button>
-        </div>
-      </div>
-
-      <aside class="ts-side">
-        <section class="ts-card ts-block ts-block--compact">
-          <header class="ts-block__head">
-            <div class="ts-block__title">
-              <h2>{{ tr("autoUi.k_d0117a565ea2") }}</h2>
-              <p>{{ tr("autoUi.k_f25fdbd62c22") }}</p>
-            </div>
-            <button class="vg-btn vg-btn--sm" type="button" @click="accountDialogOpen = true"><KeyRound :size="13" />{{ tr("autoUi.k_9d4ca7f307e7") }}</button>
-          </header>
-          <div class="ts-stats">
-            <div><strong>{{ enabledAccounts.length }}<small>/{{ accounts.length }}</small></strong><span>{{ tr("autoUi.k_9d4ca7f307e7") }}</span></div>
-            <button type="button" @click="setActiveTab('library')"><strong :class="{ 'is-live': runningCount > 0 }">{{ runningCount }}</strong><span>{{ tr("autoUi.k_fcb979ef0b91") }}</span></button>
-            <button type="button" @click="retrySettingsOpen = true"><strong>{{ creativeSettings.imageRetryLimit }}</strong><span>{{ tr("tiktokCreative.retry.guard") }}</span></button>
-          </div>
-          <details class="ts-rules">
-            <summary>{{ tr("autoUi.k_491d668880f6") }}<ChevronDown :size="14" /></summary>
-            <p class="ts-note">{{ tr("autoUi.k_606d9a364dc7") }}</p>
-            <ul>
-              <li><Check :size="13" />{{ tr("autoUi.k_8d16eb3cd4d4") }}</li>
-              <li><Check :size="13" />{{ tr("autoUi.k_98daa93daba9") }}</li>
-              <li><Check :size="13" />{{ tr("autoUi.k_d6908a205702") }}</li>
-              <li><Check :size="13" />{{ tr("autoUi.k_9b8309e541c9") }}</li>
-            </ul>
-          </details>
-        </section>
-
-        <section class="ts-card ts-block ts-prompt">
-          <header class="ts-block__head">
-            <div class="ts-block__title">
-              <h2>{{ tr("autoUi.k_e81f36aaa278") }}</h2>
-              <p>{{ tr("autoUi.k_467d65d2340b") }}</p>
-            </div>
-          </header>
-          <div class="ts-seg ts-seg--full" role="tablist">
-            <button type="button" role="tab" :class="{ 'is-on': promptKind === 'image' }" :aria-selected="promptKind === 'image'" :disabled="promptVersionBusy" @click="switchPromptKind('image')">{{ tr("promptKind.image") }}</button>
-            <button type="button" role="tab" :class="{ 'is-on': promptKind === 'video' }" :aria-selected="promptKind === 'video'" :disabled="promptVersionBusy" @click="switchPromptKind('video')">{{ tr("promptKind.video") }}</button>
+          <aside class="ts-steps">
+            <section class="vg-card ts-accounts">
+              <KeyRound :size="18" />
+              <span class="ts-pick__text"><strong>{{ ut('k_lay_publish_accounts') }}</strong><small>{{ enabledAccounts.length ? ut('k_lay_publish_accounts_ok', [enabledAccounts.length]) : ut('k_lay_publish_accounts_none') }}</small></span>
+              <button class="vg-btn vg-btn--sm" type="button" @click="accountDialogOpen = true">{{ tr("autoUi.k_9d4ca7f307e7") }}</button>
+            </section>
+            <KmFold :title="ut('k_lay_publish_prompts')" :desc="ut('k_lay_publish_prompt_now', [promptInUse.image, promptInUse.video])" :icon="SlidersHorizontal" testid="tiktok-prompts">
+              <div class="ts-promptbox">
+          <div class="vg-seg vg-seg--sm" role="tablist">
+            <button type="button" role="tab" class="vg-seg__btn" :class="{ 'is-active': promptKind === 'image' }" :aria-selected="promptKind === 'image'" :disabled="promptVersionBusy" @click="switchPromptKind('image')">{{ tr("promptKind.image") }}</button>
+            <button type="button" role="tab" class="vg-seg__btn" :class="{ 'is-active': promptKind === 'video' }" :aria-selected="promptKind === 'video'" :disabled="promptVersionBusy" @click="switchPromptKind('video')">{{ tr("promptKind.video") }}</button>
           </div>
           <div class="ts-prompt__grid">
             <label class="vg-field">
@@ -4319,140 +4189,130 @@ onBeforeUnmount(() => {
             <span class="ts-prompt__spacer" />
             <button class="vg-btn vg-btn--sm" type="button" :disabled="promptVersionBusy" @click="savePrompt('copy')">{{ tr("autoUi.k_e13a96ddf104") }}</button>
             <button class="vg-btn vg-btn--sm" type="button" :disabled="promptVersionBusy" @click="savePrompt('activate')">{{ tr("autoUi.k_05bfda1ea7be") }}</button>
-            <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="promptVersionBusy" @click="savePrompt('update')">{{ tr("autoUi.k_f89efe3911d8") }}</button>
+            <button class="vg-btn vg-btn--sm vg-btn--soft" type="button" :disabled="promptVersionBusy" @click="savePrompt('update')">{{ tr("autoUi.k_f89efe3911d8") }}</button>
           </div>
-        </section>
-      </aside>
-    </section>
-
-    <section v-if="activeTab === 'library'" class="vg-scope ts-library">
-      <div class="ts-card ts-card--flush">
-        <header class="ts-toolbar">
-          <label class="ts-check ts-toolbar__all">
-            <input type="checkbox" :checked="Boolean(filteredItems.length) && selectedShotIds.length === filteredItems.length" :disabled="!filteredItems.length" :aria-label="tr('autoUi.k_3fca9c80cc8a')" :title="tr('autoUi.k_3fca9c80cc8a')" @change="selectAllFiltered" />
-          </label>
-          <nav class="ts-filters" :aria-label="tr('autoUi.k_21eb39d9da89')">
-            <button
-              v-for="option in libraryFilterOptions.filter((key) => key !== 'needs_you' || libraryFilterCounts.needs_you)"
-              :key="option"
-              type="button"
-              class="ts-filter"
-              :class="{ 'is-active': libraryFilter === option }"
-              :aria-pressed="libraryFilter === option"
-              @click="setLibraryFilter(option)"
-            >{{ libraryFilterLabel(option) }}<em>{{ libraryFilterCounts[option] }}</em></button>
-          </nav>
-          <div class="ts-viewtoggle" role="group">
-            <button type="button" :class="{ 'is-on': libraryViewMode === 'grid' }" :aria-label="tr('livePhoto.workspace.gridView')" :aria-pressed="libraryViewMode === 'grid'" @click="libraryViewMode = 'grid'"><Grid2x2 :size="14" /></button>
-            <button type="button" :class="{ 'is-on': libraryViewMode === 'list' }" :aria-label="tr('livePhoto.workspace.listView')" :aria-pressed="libraryViewMode === 'list'" @click="libraryViewMode = 'list'"><List :size="14" /></button>
-          </div>
-        </header>
-        <!-- 批量操作：选中后才出现 -->
-        <div v-if="selectedShotIds.length" class="ts-actionsbar">
-          <span>{{ tr('livePhoto.workspace.selected') }} <b class="vg-num">{{ selectedShotIds.length }}</b> / {{ filteredItems.length }}</span>
-          <span class="ts-actionsbar__spacer" />
-          <button class="vg-btn vg-btn--sm" type="button" @click="revertSelectedSubtitles"><Captions :size="13" />{{ tr("tiktokCreative.revertSubtitles") }}</button>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="!subtitleEligibleItems.length" @click="openSubtitleDialog"><Captions :size="13" />{{ tr("autoUi.k_4d25c03db6e0") }}{{ subtitleEligibleItems.length }})</button>
-          <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete"><Trash2 :size="13" />{{ tr("autoUi.k_4edb066d4627") }}{{ selectedShotIds.length }})</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click="exportSelected"><Download :size="13" />{{ tr("autoUi.k_6bd41d31e000") }}{{ selectedShotIds.length }})</button>
+              </div>
+            </KmFold>
+            <KmFold :title="tr('autoUi.k_491d668880f6')" :desc="ut('k_lay_publish_rules')" :icon="Info">
+              <ul class="ts-rulelist">
+                <li>{{ tr("autoUi.k_606d9a364dc7") }}</li>
+                <li>{{ tr("autoUi.k_8d16eb3cd4d4") }}</li>
+                <li>{{ tr("autoUi.k_98daa93daba9") }}</li>
+                <li>{{ tr("autoUi.k_d6908a205702") }}</li>
+                <li>{{ tr("autoUi.k_9b8309e541c9") }}</li>
+                <li>{{ tr("autoUi.k_b8ef551f9203") }}</li>
+              </ul>
+            </KmFold>
+          </aside>
         </div>
-
-        <div v-if="!pagedItems.length" class="ts-empty">
-          <span class="ts-empty__icon"><FileImage :size="26" /></span>
-          <strong>{{ tr("autoUi.k_15652e6de74c") }}</strong>
-          <p>{{ tr("autoUi.k_54226874b463") }}</p>
-          <button class="vg-btn vg-btn--primary" type="button" @click="setActiveTab('reference')"><Sparkles :size="15" />{{ tr("autoUi.k_3a73e3f67a57") }}</button>
+      </section>
+      <footer v-show="activeTab === 'reference'" class="vg-scope km-actionbar">
+        <template v-if="styleReference">
+          <span class="km-ok"><CheckCircle2 />{{ ut('k_f3ec0310a29e') }}</span>
+          <span v-if="styleProductIds.length" class="km-ok"><CheckCircle2 />{{ ut('k_9fccd6defd22', [styleProductIds.length]) }}</span>
+          <span v-else class="km-lack"><AlertTriangle />{{ ut('k_lay_video_product_lack') }}</span>
+        </template>
+        <template v-else>
+          <span v-if="referenceImagePaths.length" class="km-ok"><CheckCircle2 />{{ ut('k_lay_video_ref_ok', [referenceImagePaths.length]) }}</span>
+          <span v-else class="km-lack"><AlertTriangle />{{ ut('k_lay_video_ref_lack') }}</span>
+          <span v-if="selectedProduct" class="km-ok"><CheckCircle2 />{{ selectedProduct.name }}</span>
+          <span v-else class="km-lack"><AlertTriangle />{{ ut('k_lay_video_product_lack') }}</span>
+        </template>
+        <div class="km-actionbar__right">
+          <span v-if="createCount">{{ ut('k_lay_video_will', [createCount]) }}</span>
+          <button
+            class="vg-btn vg-btn--primary vg-btn--lg"
+            type="button"
+            data-testid="tiktok-create-reference"
+            :disabled="creating || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId)"
+            @click="createTasks"
+          >
+            <LoaderCircle v-if="creating" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />
+            {{ creating ? tr("autoUi.k_14b16d7121c1") : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : tr("autoUi.k_dbb37b794ab3", { p0: referenceImagePaths.length }) }}
+          </button>
         </div>
+      </footer>
+    </template>
 
-        <div v-else-if="libraryViewMode === 'grid'" class="ts-grid">
-          <article v-for="{ task, shot } in pagedItems" :key="shot.shotId" class="ts-item" :class="{ 'is-selected': selectedShotIds.includes(shot.shotId) }">
-            <div class="ts-item__media">
-              <button class="ts-item__preview" type="button" :disabled="shot.status !== 'completed' || !shot.resultVideoPath" @click="openVideo(shot.subtitleVideoPath || shot.resultVideoPath)">
-                <img v-if="shotPreviewPath(shot) && !brokenCovers.has(shotPreviewPath(shot))" :src="previewSrc(shotPreviewPath(shot), 480)" alt="poster" loading="lazy" decoding="async" @error="markBrokenCover(shotPreviewPath(shot))" />
-                <img v-else-if="productCover(task.productId)" :src="previewSrc(productCover(task.productId), 480)" alt="" loading="lazy" decoding="async" @error="markBrokenCover(productCover(task.productId))" />
-                <FileImage v-else :size="22" />
-                <span v-if="shot.status === 'completed'" class="ts-item__play"><Play :size="16" /></span>
-              </button>
-              <label class="ts-check ts-item__check"><input type="checkbox" :checked="selectedShotIds.includes(shot.shotId)" @change="toggleSelected(shot.shotId)" /></label>
-              <span class="ts-state ts-item__state" :class="shotStateClass(shot)"><i />{{ statusLabel(shot) }}</span>
-            </div>
-            <div class="ts-item__body">
-              <div class="ts-item__title">
-                <strong :title="task.productName || tr('autoUi.k_0c5cc87ef67f')">{{ task.productName || tr("autoUi.k_0c5cc87ef67f") }}</strong>
-              </div>
-              <div v-if="shot.exportedAt || publishedShotMap.has(shot.shotId)" class="ts-item__marks">
-                <span v-if="shot.exportedAt" class="ts-mark ts-mark--ok exported-badge" :title="formatTime(shot.exportedAt)"><Download :size="11" />{{ tr("autoUi.k_d3eaaf60ed1c") }}</span>
-                <span v-if="publishedShotMap.has(shot.shotId)" class="ts-mark ts-mark--ok">{{ ut('k_4d12b1483aec', [formatTime(publishedShotMap.get(shot.shotId).updatedAt)]) }}</span>
-              </div>
-              <div v-if="shot.lastError" class="ts-item__error" :title="shot.lastError"><AlertTriangle :size="12" /><span>{{ shot.lastError.replace(/^(\[[a-z_]+\]\s*)+/, "") || shot.lastError }}</span></div>
-              <div v-if="canContinueWithVideo(shot) || canRetryImageOnce(shot) || shot.awaitingStillPick || needsRetry(shot)" class="image-retry-decision ts-decision">
-                <button v-if="shot.awaitingStillPick" class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click.stop="stillPickTarget = { task, shot }"><Images :size="13" />{{ ut('k_919d5fc558d2') }}</button>
-                <button v-if="needsRetry(shot)" class="vg-btn vg-btn--sm" type="button" @click.stop="retryShot(task, shot)"><RefreshCcw :size="13" />{{ tr('autoUi.k_e2d53a6d3a6a') }}</button>
-                <button v-if="canRetryImageOnce(shot)" class="vg-btn vg-btn--sm" :title="tr('autoUi.k_031c7e12ddae')" type="button" @click.stop="retryShot(task, shot)"><RefreshCcw :size="13" />{{ tr('autoUi.k_031c7e12ddae') }}</button>
-                <button v-if="canContinueWithVideo(shot)" class="vg-btn vg-btn--sm vg-btn--primary" :title="tr('tiktokCreative.retry.continueWithVideo')" type="button" @click.stop="continueWithVideo(task, shot)"><Play :size="13" />{{ tr('tiktokCreative.retry.continueWithVideoShort') }}</button>
-              </div>
-            </div>
-            <footer class="ts-item__foot">
-              <button class="vg-btn vg-btn--sm" type="button" @click.stop="openDetail(task, shot)"><PanelBottomOpen :size="13" />{{ tr("autoUi.k_faea8c1db9cc") }}</button>
-              <span class="ts-item__spacer" />
-              <button class="vg-icon-btn vg-icon-btn--sm" :title="tr('autoUi.k_b923b26d335a')" type="button" @click.stop="openLogs(task, shot)"><Logs :size="14" /></button>
-              <button v-if="canCorrectRegion(shot)" class="vg-icon-btn vg-icon-btn--sm" :title="tr('autoUi.k_323968104a8c')" type="button" @click.stop="openRegionEditor(task, shot)"><ScanLine :size="14" /></button>
-              <button v-else-if="shot.status !== 'completed' && !canRetryImageOnce(shot) && !needsRetry(shot)" class="vg-icon-btn vg-icon-btn--sm" :title="tr('autoUi.k_e2d53a6d3a6a')" type="button" @click.stop="retryShot(task, shot)"><RefreshCcw :size="14" /></button>
-              <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="tr('autoUi.k_3755f56f2f83')" type="button" @click.stop="removeShot(task, shot)"><Trash2 :size="14" /></button>
-            </footer>
-          </article>
-        </div>
+    <section v-if="activeTab === 'library'" class="vg-scope ts-pane" data-testid="tiktok-task-list" :aria-label='tr("autoUi.k_21eb39d9da89")'>
+      <KmPageHead :title="tr('ai.nav.tabs.creative')" :desc="tr('autoUi.k_c5d1c075a08a')" :icon="Sparkles">
+        <button class="vg-btn km-icon-btn" type="button" :title="tr('autoUi.k_38108eaa1d32')" :aria-label="tr('autoUi.k_38108eaa1d32')" :disabled="loading" @click="refresh()"><RefreshCcw :size="16" :class="{ 'vg-spin': loading }" /></button>
+        <button class="vg-btn" type="button" @click="accountDialogOpen = true"><KeyRound :size="15" />{{ tr("autoUi.k_9d4ca7f307e7") }}<span class="vg-num">{{ accounts.length }}</span></button>
+        <button class="vg-btn" type="button" @click="retrySettingsOpen = true"><ShieldCheck :size="15" />{{ tr("tiktokCreative.retry.guard") }}<span class="vg-num">{{ creativeSettings.imageRetryLimit }}</span></button>
+        <button class="vg-btn vg-btn--primary" type="button" data-testid="tiktok-new" @click="setActiveTab('reference')"><Plus :size="16" />{{ ut('k_lay_video_new') }}</button>
+      </KmPageHead>
 
-        <div v-else class="ts-list">
-          <div class="ts-list__head">
-            <span />
-            <span>{{ tr("autoUi.k_0c5cc87ef67f") }}</span>
-            <span>{{ tr("autoUi.k_fcbd0932929e") }}</span>
-            <span class="is-end" />
-          </div>
-          <article v-for="{ task, shot } in pagedItems" :key="shot.shotId" class="ts-row" :class="{ 'is-selected': selectedShotIds.includes(shot.shotId) }">
-            <label class="ts-check"><input type="checkbox" :checked="selectedShotIds.includes(shot.shotId)" @change="toggleSelected(shot.shotId)" /></label>
-            <div class="ts-row__main">
-              <button class="ts-row__thumb" type="button" :disabled="shot.status !== 'completed' || !shot.resultVideoPath" @click="openVideo(shot.subtitleVideoPath || shot.resultVideoPath)">
-                <img v-if="shotPreviewPath(shot) && !brokenCovers.has(shotPreviewPath(shot))" :src="previewSrc(shotPreviewPath(shot), 160)" alt="poster" loading="lazy" decoding="async" @error="markBrokenCover(shotPreviewPath(shot))" /><img v-else-if="productCover(task.productId)" :src="previewSrc(productCover(task.productId), 160)" alt="" loading="lazy" decoding="async" @error="markBrokenCover(productCover(task.productId))" /><FileImage v-else :size="16" />
-              </button>
-              <div class="ts-row__copy">
-                <div class="ts-row__title">
-                  <strong>{{ task.productName || tr("autoUi.k_0c5cc87ef67f") }}</strong>
-                  <span class="ts-state" :class="shotStateClass(shot)"><i />{{ statusLabel(shot) }}</span>
-                </div>
-                <div v-if="shot.exportedAt" class="ts-item__marks">
-                  <span v-if="shot.exportedAt" class="ts-mark ts-mark--ok exported-badge" :title="formatTime(shot.exportedAt)"><Download :size="11" />{{ tr("autoUi.k_d3eaaf60ed1c") }}</span>
-                </div>
-                <div v-if="shot.lastError" class="ts-item__error" :title="shot.lastError"><AlertTriangle :size="12" /><span>{{ shot.lastError.replace(/^(\[[a-z_]+\]\s*)+/, "") || shot.lastError }}</span></div>
-              </div>
-            </div>
-            <span class="ts-row__time">{{ formatTime(shot.createdAt) }}</span>
-            <div class="ts-row__actions">
-              <div v-if="canContinueWithVideo(shot) || canRetryImageOnce(shot) || shot.awaitingStillPick || needsRetry(shot)" class="image-retry-decision ts-decision">
-                <button v-if="shot.awaitingStillPick" class="vg-btn vg-btn--sm vg-btn--primary" type="button" @click.stop="stillPickTarget = { task, shot }"><Images :size="13" />{{ ut('k_919d5fc558d2') }}</button>
-                <button v-if="needsRetry(shot)" class="vg-btn vg-btn--sm" type="button" @click.stop="retryShot(task, shot)"><RefreshCcw :size="13" />{{ tr('autoUi.k_e2d53a6d3a6a') }}</button>
-                <button v-if="canRetryImageOnce(shot)" class="vg-btn vg-btn--sm" :title="tr('autoUi.k_031c7e12ddae')" type="button" @click.stop="retryShot(task, shot)"><RefreshCcw :size="13" />{{ tr('autoUi.k_031c7e12ddae') }}</button>
-                <button v-if="canContinueWithVideo(shot)" class="vg-btn vg-btn--sm vg-btn--primary" :title="tr('tiktokCreative.retry.continueWithVideo')" type="button" @click.stop="continueWithVideo(task, shot)"><Play :size="13" />{{ tr('tiktokCreative.retry.continueWithVideoShort') }}</button>
-              </div>
-              <button class="vg-btn vg-btn--sm" type="button" @click="openDetail(task, shot)">{{ tr("autoUi.k_faea8c1db9cc") }}</button>
-              <button class="vg-icon-btn vg-icon-btn--sm" :title="tr('autoUi.k_b923b26d335a')" type="button" @click="openLogs(task, shot)"><Logs :size="14" /></button>
-              <button v-if="shot.resultVideoPath" class="vg-icon-btn vg-icon-btn--sm" :title="tr('autoUi.k_21925350deba')" type="button" @click="openVideo(shot.subtitleVideoPath || shot.resultVideoPath)"><Play :size="14" /></button>
-              <button v-if="canCorrectRegion(shot)" class="vg-icon-btn vg-icon-btn--sm" :title="tr('autoUi.k_323968104a8c')" type="button" @click="openRegionEditor(task, shot)"><ScanLine :size="14" /></button>
-              <button v-else-if="shot.status !== 'completed' && !canRetryImageOnce(shot) && !needsRetry(shot)" class="vg-icon-btn vg-icon-btn--sm" :title="tr('autoUi.k_e2d53a6d3a6a')" type="button" @click="retryShot(task, shot)"><RefreshCcw :size="14" /></button>
-              <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="tr('autoUi.k_3755f56f2f83')" type="button" @click="removeShot(task, shot)"><Trash2 :size="14" /></button>
-            </div>
-          </article>
-        </div>
+      <KmStatusFilter :model-value="libraryFilter" :items="libraryStatusItems" @update:model-value="setLibraryFilter">
+        <label class="ts-check" :title="tr('autoUi.k_3fca9c80cc8a')"><input type="checkbox" :checked="Boolean(filteredItems.length) && selectedShotIds.length === filteredItems.length" :disabled="!filteredItems.length" :aria-label="tr('autoUi.k_3fca9c80cc8a')" @change="selectAllFiltered" />{{ ut('k_lay_publish_all') }}</label>
+        <label class="vg-search"><Search :size="15" /><input v-model="librarySearch" class="vg-input" type="search" data-testid="tiktok-search" :placeholder="ut('k_lay_video_search')" /></label>
+        <select class="vg-select" data-testid="tiktok-clip-filter" :value="libraryClipFilter" :aria-label="ut('k_lay_publish_clip_all')" @change="setLibraryClipFilter(($event.target as HTMLSelectElement).value as typeof libraryClipFilter)">
+          <option value="all">{{ ut('k_lay_publish_clip_all') }}</option>
+          <option value="success_not_exported">{{ ut('k_lay_publish_not_exported') }}</option>
+          <option value="success_exported">{{ tr("autoUi.k_d3eaaf60ed1c") }}</option>
+          <option value="success_not_subtitled">{{ ut('k_lay_publish_no_caption') }}</option>
+        </select>
+        <KmViewSwitch v-model="libraryViewMode" />
+      </KmStatusFilter>
 
-        <footer v-if="pagedItems.length" class="ts-pager">
-          <span>{{ libraryPage }} / {{ totalPages }}</span>
-          <div>
-            <button :title="tr('uiHint.prev')" :aria-label="tr('uiHint.prev')" class="vg-icon-btn" type="button" :disabled="libraryPage <= 1" @click="libraryPage--"><ChevronLeft :size="16" /></button>
-            <button :title="tr('uiHint.next')" :aria-label="tr('uiHint.next')" class="vg-icon-btn" type="button" :disabled="libraryPage >= totalPages" @click="libraryPage++"><ChevronRight :size="16" /></button>
-          </div>
-        </footer>
+      <!-- 批量操作：选中后才出现 -->
+      <div v-if="selectedShotIds.length" class="ts-selbar">
+        <span>{{ tr('livePhoto.workspace.selected') }} <b class="vg-num">{{ selectedShotIds.length }}</b> / {{ filteredItems.length }}</span>
+        <button type="button" class="vg-link vg-link--muted" @click="selectedShotIds = []">{{ ut('k_f02e9439542f') }}</button>
+        <span class="vg-toolbar__spacer" />
+        <button class="vg-btn vg-btn--sm" type="button" @click="revertSelectedSubtitles"><Captions :size="13" />{{ tr("tiktokCreative.revertSubtitles") }}</button>
+        <button class="vg-btn vg-btn--sm" type="button" :disabled="!subtitleEligibleItems.length" @click="openSubtitleDialog"><Captions :size="13" />{{ tr("autoUi.k_4d25c03db6e0") }}{{ subtitleEligibleItems.length }})</button>
+        <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete"><Trash2 :size="13" />{{ tr("autoUi.k_4edb066d4627") }}{{ selectedShotIds.length }})</button>
+        <button class="vg-btn vg-btn--sm vg-btn--soft" type="button" @click="exportSelected"><Download :size="13" />{{ tr("autoUi.k_6bd41d31e000") }}{{ selectedShotIds.length }})</button>
       </div>
+
+      <div v-if="!filteredItems.length" class="vg-empty ts-none">
+        <span class="vg-empty__icon"><Sparkles :size="24" /></span>
+        <h3>{{ allShots.length ? ut('k_lay_video_not_found') : tr("autoUi.k_15652e6de74c") }}</h3>
+        <template v-if="!allShots.length">
+          <p>{{ tr("autoUi.k_54226874b463") }}</p>
+          <button class="vg-btn" type="button" @click="setActiveTab('reference')"><Plus :size="15" />{{ tr("autoUi.k_3a73e3f67a57") }}</button>
+        </template>
+        <button v-else class="vg-btn" type="button" @click="librarySearch = ''; setLibraryFilter('all')"><RefreshCcw :size="14" />{{ ut('k_ed2172fd7894') }}</button>
+      </div>
+
+      <VideoTaskGrid v-else class="ts-items" :list="libraryViewMode === 'list'" :picking="Boolean(selectedShotIds.length)">
+        <VideoTaskCard
+          v-for="{ task, shot } in pagedItems"
+          :key="shot.shotId"
+          :title="task.productName || tr('autoUi.k_0c5cc87ef67f')"
+          :sub="shotSub(shot)"
+          :thumb="shotThumb(task, shot)"
+          :playable="shot.status === 'completed' && Boolean(shot.resultVideoPath)"
+          :tone="shotTone(shot)"
+          :state="statusLabel(shot)"
+          :note="shotNote(shot)"
+          :line="shotErrorLine(shot)"
+          :line-tone="shot.lastError ? (shot.status === 'failed' ? 'danger' : 'warning') : undefined"
+          :line-tip="shot.lastError"
+          :action="shotAction(task, shot)"
+          :selected="selectedShotIds.includes(shot.shotId)"
+          :list="libraryViewMode === 'list'"
+          :labels="{ select: ut('k_lay_publish_select'), open: tr('autoUi.k_21925350deba'), detail: tr('autoUi.k_faea8c1db9cc') }"
+          @open="openShot(task, shot)"
+          @detail="openDetail(task, shot)"
+          @select="toggleSelected(shot.shotId)"
+          @action="shotAction(task, shot)?.run()"
+          @broken="markShotThumbBroken(task, shot)"
+        >
+          <template #menu>
+            <KmMenu sm up>
+              <button type="button" @click="openDetail(task, shot)"><Info :size="14" />{{ tr("autoUi.k_faea8c1db9cc") }}</button>
+              <button type="button" @click="openLogs(task, shot)"><Logs :size="14" />{{ tr("autoUi.k_b923b26d335a") }}</button>
+              <button v-if="canCorrectRegion(shot)" type="button" @click="openRegionEditor(task, shot)"><ScanLine :size="14" />{{ tr("autoUi.k_323968104a8c") }}</button>
+              <button v-if="canRetryImageOnce(shot)" type="button" class="image-retry-decision" @click="retryShot(task, shot)"><RefreshCcw :size="14" />{{ tr("autoUi.k_031c7e12ddae") }}</button>
+              <button v-else-if="shot.status !== 'completed' && !canCorrectRegion(shot)" type="button" @click="retryShot(task, shot)"><RefreshCcw :size="14" />{{ tr("autoUi.k_e2d53a6d3a6a") }}</button>
+              <button type="button" class="danger" @click="removeShot(task, shot)"><Trash2 :size="14" />{{ tr("autoUi.k_3755f56f2f83") }}</button>
+            </KmMenu>
+          </template>
+        </VideoTaskCard>
+      </VideoTaskGrid>
+
+      <KmPager v-model:page="libraryPage" :total="filteredItems.length" :page-size="libraryPageSize" />
     </section>
 
     <div v-if="accountDialogOpen" class="vg-scope vg-backdrop ts-acct-mask" @click.self="accountDialogOpen = false">
@@ -4923,7 +4783,7 @@ onBeforeUnmount(() => {
           <div class="video-dialog__head">
             <div class="live-subtitle-dialog__titleblock">
               <strong>{{ publisherVideoPreview.videoTitle || fileName(publisherVideoPreview.sourceVideoPath) }}</strong>
-              <p>{{ publisherStateLabel(publisherVideoPreview.state) }} · {{ formatPublisherSchedule(publisherVideoPreview.scheduleAt) }}</p>
+              <p>{{ publisherStateLabel(publisherShownState(publisherVideoPreview)) }} · {{ formatPublisherSchedule(publisherVideoPreview.scheduleAt) }}</p>
             </div>
             <button class="live-subtitle-dialog__close" type="button" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherVideoPreview = null">
               <X class="h-4 w-4" />
@@ -5309,7 +5169,7 @@ onBeforeUnmount(() => {
               <Clock3 v-else />
             </span>
             <div>
-              <h2 id="publisher-status-title">{{ publisherStateLabel(publisherStatusDetail.state) }}</h2>
+              <h2 id="publisher-status-title">{{ publisherStateLabel(publisherShownState(publisherStatusDetail)) }}</h2>
               <p>{{ publisherItemName(publisherStatusDetail) }}</p>
             </div>
           </div>

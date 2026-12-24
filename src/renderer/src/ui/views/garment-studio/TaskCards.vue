@@ -20,17 +20,17 @@ const ICONS = { tryon: [Shirt, UserRoundCheck], model: [UserRound, UserRoundChec
 </template>
 
 <style scoped>
-.tasks { display: grid; flex-shrink: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.task { display: flex; gap: 14px; align-items: center; min-width: 0; padding: 12px 14px; border: 1px solid var(--gs-line); border-radius: 12px; background: linear-gradient(135deg, var(--gs-well), var(--gs-panel)); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .15s; }
-.task:hover { border-color: var(--theme-text-muted); }
-.task.is-on { border-color: var(--vg-accent); background: var(--km-selected); }
-.task__icons { display: flex; flex-shrink: 0; gap: 4px; align-items: center; color: var(--theme-text-muted); }
-.task__icons i { display: grid; place-items: center; width: 38px; height: 46px; border-radius: 8px; background: var(--gs-hover); color: var(--theme-text-secondary); }
-.task__icons i.is-after { background: color-mix(in srgb, var(--vg-accent) 20%, transparent); color: var(--km-brand-text); }
+.tasks { display: grid; flex-shrink: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.task { display: flex; gap: 14px; align-items: center; min-width: 0; padding: 12px 14px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); color: var(--km-text); text-align: left; cursor: pointer; transition: border-color .15s; }
+.task:hover { border-color: var(--km-control); }
+.task.is-on { border-color: var(--km-brand); background: var(--km-selected); }
+.task__icons { display: flex; flex-shrink: 0; gap: 4px; align-items: center; color: var(--km-muted); }
+.task__icons i { display: grid; place-items: center; width: 38px; height: 46px; border-radius: 8px; background: var(--km-raised); color: var(--km-body); }
+.task__icons i.is-after { background: var(--km-selected); color: var(--km-brand-text); }
+.task.is-on .is-after { background: var(--km-panel); }
 .task__text { min-width: 0; }
 .task strong { display: block; font-size: 16px; font-weight: 600; }
-.task small { color: var(--theme-text-muted); font-size: 12px; line-height: 1.5; }
-.task:focus-visible { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
-@media (max-width: 1280px) { .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.task small { color: var(--km-muted); font-size: 12px; line-height: 1.5; }
+.task:focus-visible { outline: 2px solid var(--km-focus); outline-offset: 2px; }
 @media (max-width: 700px) { .tasks { grid-template-columns: 1fr; } }
 </style>

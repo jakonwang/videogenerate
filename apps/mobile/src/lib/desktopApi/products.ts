@@ -10,7 +10,7 @@
 import type { DesktopApi } from './contract'
 import { cloud } from '../session'
 import { toast } from '../toast'
-import { getPathForFile, pickFiles } from './files'
+import { getPathForFile, pickFiles, uploadDropped } from './files'
 
 type Products = DesktopApi['products']
 type ContentHub = DesktopApi['contentHub']
@@ -74,4 +74,5 @@ export default {
   contentHub,
   pickFiles,
   getPathForFile,
+  uploadDropped,
 }

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ChevronRight, ListTodo, Package, Store } from 'lucide-vue-next'
+import { ChevronRight, Package, Store } from 'lucide-vue-next'
 import type { AiManagerTopFix } from '../../../../../shared/aiManager'
 import { formatMoney, imgSrc, type useAiManager } from './useAiManager'
 
@@ -19,12 +19,9 @@ const hideBroken = (event: Event) => { (event.target as HTMLImageElement).style.
 </script>
 
 <template>
-  <div v-if="items.length" class="aim-card" data-testid="ai-manager-top-fixes">
-    <div class="aim-card__hd">
-      <h3><ListTodo :size="18" /> {{ t('aiManager.topFixes.title') }}</h3>
-      <span class="aim-card__meta">{{ t('aiManager.topFixes.meta') }}</span>
-    </div>
-    <ul class="aim-card__bd fixes">
+  <div v-if="items.length" data-testid="ai-manager-top-fixes">
+    <p class="fixes__meta">{{ t('aiManager.topFixes.meta') }}</p>
+    <ul class="fixes">
       <li v-for="item in items" :key="item.id" :data-testid="`ai-manager-top-fix-${item.kind}`">
         <span class="aim-thumb"><img v-if="item.imageUrl" :src="imgSrc(item.imageUrl)" alt="" loading="lazy" @error="hideBroken" /><component :is="isShop(item) ? Store : Package" v-else :size="18" /></span>
         <div class="fixes__what">
@@ -44,7 +41,8 @@ const hideBroken = (event: Event) => { (event.target as HTMLImageElement).style.
 
 <style scoped>
 /* 三行共用一套列宽：金额、按钮上下对齐 */
-.fixes { display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto auto; column-gap: 16px; margin: 0; list-style: none; }
+.fixes__meta { margin: 0 0 12px; color: var(--km-muted); font-size: 12px; }
+.fixes { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; column-gap: 16px; margin: 0; padding: 0; list-style: none; }
 .fixes li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; padding: 12px 0; border-top: 1px solid var(--km-line); }
 .fixes li:first-child { padding-top: 0; border-top: 0; }
 .fixes li:last-child { padding-bottom: 0; }
@@ -53,7 +51,7 @@ const hideBroken = (event: Event) => { (event.target as HTMLImageElement).style.
 .fixes__name .vg-pill { flex: none; }
 .fixes__name b { overflow: hidden; font-size: 14px; font-weight: 600; color: var(--km-text); white-space: nowrap; text-overflow: ellipsis; }
 .fixes__name small { flex: 0 1 auto; min-width: 60px; overflow: hidden; font-size: var(--km-size-caption); color: var(--km-muted); white-space: nowrap; text-overflow: ellipsis; }
-.fixes p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--km-body); }
+.fixes li p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--km-body); }
 .fixes__money { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
 .fixes__money small { font-size: var(--km-size-caption); color: var(--km-muted); }
 .fixes__money b { font-size: 14px; font-weight: 600; color: var(--km-text); }

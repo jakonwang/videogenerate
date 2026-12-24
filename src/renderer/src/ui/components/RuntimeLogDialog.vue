@@ -25,12 +25,15 @@ const props = withDefaults(
     emptyTitle?: string
     emptyDescription?: string
     showAll?: boolean
+    /** 页头已经放了日志按钮的页面不要右下角的悬浮按钮 */
+    noFab?: boolean
   }>(),
   {
     title: '',
     description: '',
     hint: '',
     showAll: false,
+    noFab: false,
     fabLabel: '',
     emptyTitle: '',
     emptyDescription: '',
@@ -258,7 +261,7 @@ function formatRuntimeMessage(message: string) {
 </script>
 
 <template>
-  <button class="runtime-fab" type="button" @click="openDialog">
+  <button v-if="!noFab" class="runtime-fab" type="button" @click="openDialog">
     <span class="runtime-fab__dot" :class="{ active: visibleLogs.length > 0, error: errorCount > 0 }"></span>
     <span>{{ resolvedFabLabel }}</span>
     <strong>{{ visibleLogs.length }}</strong>

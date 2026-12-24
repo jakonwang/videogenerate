@@ -5,10 +5,14 @@
  */
 import { useSpendText } from '../ai-manager/spendText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, CopyPlus, FileVideo, FolderOpen, Gem, Info, Layers, LoaderCircle, MoreHorizontal, Music, Play, Plus, RotateCcw, ScanSearch, Square, Trash2, Undo2, Video, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, CopyPlus, FileVideo, FolderOpen, Gem, Info, Layers, LoaderCircle, History, MoreHorizontal, Music, Play, Plus, RotateCcw, ScanSearch, Search, Square, Trash2, Undo2, Video, X } from 'lucide-vue-next'
 import type { ProductOption } from '../../components/ProductSelectDialog.vue'
 import ProductPickField from '../../components/ProductPickField.vue'
+import KmMenu from '../../components/km/KmMenu.vue'
+import KmPageHead from '../../components/km/KmPageHead.vue'
+import KmStatusFilter from '../../components/km/KmStatusFilter.vue'
 import NearCopyTag from './NearCopyTag.vue'
 import ViralJobRow from './ViralJobRow.vue'
 import VideoPreviewModal from '../../components/VideoPreviewModal.vue'
@@ -19,7 +23,14 @@ import { VIRAL_KIND_RULES, shootKindOf, type ViralKind } from '../../../../../sh
 import { isFirstImageFailure, PHOTO_UNCLEAR, viralFilms, viralShootEstimate, type ViralClipOutcome, type ViralShootJob } from '../../../../../shared/viralShoot'
 
 const { t, locale } = useI18n()
+const router = useRouter()
 const jobs = ref<ViralShootJob[]>([])
+const keyword = ref('')
+/** 搜索只在已读到的任务里找，下面几块和上面的数量都跟着变 */
+const found = computed(() => {
+  const word = keyword.value.trim().toLowerCase()
+  return word ? jobs.value.filter((job) => job.productName.toLowerCase().includes(word)) : jobs.value
+})
 const loaded = ref(false)
 const loadFailed = ref(false)
 const filter = ref<FilterKey>('all')
@@ -60,10 +71,10 @@ type FilterKey = 'all' | 'running' | 'look' | 'done' | 'failed'
 const busy = (job: ViralShootJob) => job.status === 'analyzing' || job.status === 'running'
 const styleOf = (job: ViralShootJob) => job.productId || job.productName
 /** 真正在做的在前，做得越靠后越靠前；排队的放后面 */
-const running = computed(() => jobs.value.filter(busy).sort((a, b) => Number(Boolean(a.queued)) - Number(Boolean(b.queued)) || stepIndex(b) - stepIndex(a)))
-const look = computed(() => jobs.value.filter((job) => job.status === 'ready' || (job.status === 'review' && !job.kept)))
-const done = computed(() => jobs.value.filter((job) => job.status === 'done' || (job.status === 'review' && job.kept)))
-const failed = computed(() => jobs.value.filter((job) => job.status === 'failed' || job.status === 'stopped'))
+const running = computed(() => found.value.filter(busy).sort((a, b) => Number(Boolean(a.queued)) - Number(Boolean(b.queued)) || stepIndex(b) - stepIndex(a)))
+const look = computed(() => found.value.filter((job) => job.status === 'ready' || (job.status === 'review' && !job.kept)))
+const done = computed(() => found.value.filter((job) => job.status === 'done' || (job.status === 'review' && job.kept)))
+const failed = computed(() => found.value.filter((job) => job.status === 'failed' || job.status === 'stopped'))
 /** 同一款后来做成过：旧的失败不用再管 */
 const lastDone = computed(() => {
   const last = new Map<string, number>()
@@ -82,19 +93,19 @@ const styles = computed(() => {
 const openStyle = computed(() => styles.value.find((item) => item.key === styleKey.value))
 const cards = computed(() => (openStyle.value ? openStyle.value.list.map((job) => ({ key: job.id, list: [job], top: job })) : styles.value.slice(0, doneShown.value)))
 const filters = computed(() => [
-  { key: 'all' as const, tone: '', label: ut('k_vs_all'), count: jobs.value.length },
-  { key: 'running' as const, tone: 'running', label: ut('k_vs_sec_running'), count: running.value.length },
-  { key: 'look' as const, tone: 'pending', label: ut('k_vs_sec_look'), count: look.value.length },
-  { key: 'done' as const, tone: 'done', label: ut('k_vs_sec_done'), count: done.value.length },
-  { key: 'failed' as const, tone: 'error', label: ut('k_vs_status_failed'), count: failed.value.length },
-])
+  { key: 'all', label: ut('k_vs_all'), count: found.value.length },
+  { key: 'look', tone: 'pending' as const, label: ut('k_vs_sec_look'), count: look.value.length },
+  { key: 'running', tone: 'running' as const, label: ut('k_vs_sec_running'), count: running.value.length },
+  { key: 'done', tone: 'done' as const, label: ut('k_vs_sec_done'), count: done.value.length },
+  { key: 'failed', tone: 'error' as const, label: ut('k_vs_status_failed'), count: failed.value.length },
+].map((item) => ({ ...item, testid: `viral-shoot-filter-${item.key}` })))
 const on = (key: FilterKey) => filter.value === 'all' || filter.value === key
 /** 只看没做成的、或者除了没做成的什么都没有，就不用再点一下展开 */
-const failedShown = computed(() => failedOpen.value || filter.value === 'failed' || failed.value.length === jobs.value.length)
+const failedShown = computed(() => failedOpen.value || filter.value === 'failed' || failed.value.length === found.value.length)
 const earlierShown = computed(() => earlierOpen.value || !failedNow.value.length)
 const nothing = computed(() => !(filters.value.find((item) => item.key === filter.value)?.count))
-function setFilter(key: FilterKey) {
-  filter.value = key
+function setFilter(key: string) {
+  filter.value = key as FilterKey
   styleKey.value = ''
 }
 const viewing = computed(() => jobs.value.find((job) => job.id === viewId.value))
@@ -293,65 +304,63 @@ const shellApi = window.api.shell
 
 <template>
   <div class="vg-scope vg-page vs" data-testid="viral-shoot-list">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><CopyPlus :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('ai.nav.tabs.clone') }}</h1>
-        <p>{{ ut('k_vs_new_desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button type="button" class="vg-btn vg-btn--primary" data-testid="viral-shoot-create" @click="openCreate"><Plus :size="16" />{{ ut('k_vs_new') }}</button>
-      </div>
-    </header>
+    <KmPageHead :icon="CopyPlus" :title="t('ai.nav.tabs.clone')" :desc="ut('k_vs_new_desc')">
+      <KmMenu :label="ut('k_km_more')" testid="viral-shoot-more">
+        <button type="button" data-testid="viral-shoot-old" @click="router.push('/clone-old')"><History :size="14" />{{ ut('k_vs_old') }}</button>
+      </KmMenu>
+      <button type="button" class="vg-btn vg-btn--primary" data-testid="viral-shoot-create" @click="openCreate"><Plus :size="16" />{{ ut('k_vs_new') }}</button>
+    </KmPageHead>
 
-    <div v-if="jobs.length" class="km-filter">
-      <button v-for="item in filters" :key="item.key" type="button" class="km-filter__item" :class="[item.tone, { 'is-on': filter === item.key, 'is-zero': !item.count }]" :data-testid="`viral-shoot-filter-${item.key}`" :aria-pressed="filter === item.key" @click="setFilter(item.key)">{{ item.label }} <b>{{ item.count }}</b></button>
-    </div>
+    <KmStatusFilter v-if="jobs.length" :model-value="filter" :items="filters" @update:model-value="setFilter">
+      <label class="vg-search"><Search :size="16" /><input v-model="keyword" class="vg-input" type="search" data-testid="viral-shoot-search" :placeholder="ut('k_lay_video_search')" :aria-label="ut('k_lay_video_search')" /></label>
+    </KmStatusFilter>
 
-    <section v-if="on('running') && running.length" class="vg-card vs__sec" data-testid="viral-shoot-running">
-      <header class="vs__head">
-        <h2>{{ ut('k_vs_sec_running') }}<span class="vg-count">{{ running.length }}</span></h2>
-        <button v-if="running.length > RUNNING_SHOWN" type="button" class="vg-link" data-testid="viral-shoot-running-all" @click="allRunning = !allRunning">{{ allRunning ? ut('k_vs_fold') : ut('k_vs_show_all', [running.length]) }}</button>
-      </header>
-      <div class="vs__rows">
-        <ViralJobRow v-for="job in allRunning ? running : running.slice(0, RUNNING_SHOWN)" :key="job.id" :name="job.productName" :images="pictures(job, true)" :data-job-id="job.id" :data-status="job.status">
-          <template #state><span class="vs__step" :class="{ 'is-wait': job.queued }">{{ progress(job) }}</span></template>
-          <ol class="vs__steps" :aria-label="progress(job)">
-            <li v-for="(step, i) in STEPS" :key="step" :title="ut(step)" :class="{ 'is-done': i < stepIndex(job), 'is-now': i === stepIndex(job) && !job.queued }" />
-          </ol>
-          <template #actions><button type="button" class="vg-icon-btn" :title="ut('k_vs_stop')" :aria-label="`${ut('k_vs_stop')} ${job.productName}`" @click="run(() => viralApi.stop(job.id))"><Square :size="14" /></button></template>
-        </ViralJobRow>
-      </div>
-    </section>
-
-    <section v-if="on('look') && look.length" class="vg-card vs__sec" data-testid="viral-shoot-look">
-      <header class="vs__head"><h2>{{ ut('k_vs_sec_look') }}<span class="vg-count">{{ look.length }}</span></h2></header>
-      <div class="vs__rows">
-        <ViralJobRow v-for="job in look" :key="job.id" :name="job.productName" :images="pictures(job, true)" :data-job-id="job.id" :data-status="job.status">
-          <template v-if="job.nearCopy" #state><NearCopyTag :why="job.nearCopy.why" :open="menuId === `near:${job.id}`" @toggle="toggleMenu(`near:${job.id}`)" /></template>
-          <button v-if="job.problems?.length" type="button" class="vs__why is-warn" :class="{ 'is-open': reasonId === job.id }" :aria-expanded="reasonId === job.id" :title="job.problems.join('\n')" @click="reasonId = reasonId === job.id ? '' : job.id">{{ job.problems.join('；') }}</button>
-          <span v-else class="vs__why">{{ ut(job.status === 'ready' ? 'k_vs_ready_line' : 'k_vs_status_review') }}</span>
-          <template #actions>
-            <button v-if="job.status === 'ready'" type="button" class="vg-btn vg-btn--sm" data-testid="viral-shoot-view" @click="openCard(job)">{{ ut('k_vs_view') }}</button>
-            <template v-else-if="job.finalPath">
-              <button type="button" class="vg-icon-btn" data-testid="viral-shoot-watch" :title="ut('k_vs_watch')" :aria-label="`${ut('k_vs_watch')} ${job.productName}`" @click="play(job)"><Play :size="16" /></button>
-              <button type="button" class="vg-btn vg-btn--sm" data-testid="viral-shoot-keep" @click="run(() => viralApi.keep(job.id))"><Check :size="14" />{{ ut('k_vs_keep') }}</button>
+    <div v-if="(on('look') && look.length) || (on('running') && running.length)" class="vs__two">
+      <section v-if="on('look') && look.length" class="vg-card vs__sec" data-testid="viral-shoot-look">
+        <header class="vs__head"><h2>{{ ut('k_vs_sec_look') }}<span class="vg-count">{{ look.length }}</span></h2></header>
+        <div class="vs__rows">
+          <ViralJobRow v-for="job in look" :key="job.id" :name="job.productName" :images="pictures(job, true)" :data-job-id="job.id" :data-status="job.status">
+            <template v-if="job.nearCopy" #state><NearCopyTag :why="job.nearCopy.why" :open="menuId === `near:${job.id}`" @toggle="toggleMenu(`near:${job.id}`)" /></template>
+            <button v-if="job.problems?.length" type="button" class="vs__why is-warn" :class="{ 'is-open': reasonId === job.id }" :aria-expanded="reasonId === job.id" :title="job.problems.join('\n')" @click="reasonId = reasonId === job.id ? '' : job.id">{{ job.problems.join('；') }}</button>
+            <span v-else class="vs__why">{{ ut(job.status === 'ready' ? 'k_vs_ready_line' : 'k_vs_status_review') }}</span>
+            <template #actions>
+              <button v-if="job.status === 'ready'" type="button" class="vg-btn vg-btn--sm" data-testid="viral-shoot-view" @click="openCard(job)">{{ ut('k_vs_view') }}</button>
+              <template v-else-if="job.finalPath">
+                <button type="button" class="vg-icon-btn" data-testid="viral-shoot-watch" :title="ut('k_vs_watch')" :aria-label="`${ut('k_vs_watch')} ${job.productName}`" @click="play(job)"><Play :size="16" /></button>
+                <button type="button" class="vg-btn vg-btn--sm" data-testid="viral-shoot-keep" @click="run(() => viralApi.keep(job.id))"><Check :size="14" />{{ ut('k_vs_keep') }}</button>
+              </template>
+              <button v-else type="button" class="vg-btn vg-btn--sm" :title="ut('k_vs_retry_hint')" @click="run(() => viralApi.retry(job.id))"><RotateCcw :size="14" />{{ ut('k_vs_retry') }}</button>
+              <span class="vg-menu-wrap">
+                <button type="button" class="vg-icon-btn" :title="ut('k_vs_more')" :aria-label="ut('k_vs_more')" :aria-expanded="menuId === job.id" @click="menuId = menuId === job.id ? '' : job.id"><MoreHorizontal :size="16" /></button>
+                <div v-if="menuId === job.id" class="vg-menu" @click="menuId = ''">
+                  <button v-if="job.status === 'review'" type="button" :title="ut('k_vs_retry_hint')" @click="run(() => viralApi.retry(job.id))"><RotateCcw :size="14" />{{ ut('k_vs_retry') }}</button>
+                  <button v-if="canReanalyze(job)" type="button" :title="ut('k_vs_reanalyze_hint')" @click="run(() => viralApi.reanalyze(job.id))"><ScanSearch :size="14" />{{ ut('k_vs_reanalyze') }}</button>
+                  <button v-if="job.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(job.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
+                  <button v-for="old in oldClips(job)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(job, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
+                  <button type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
+                </div>
+              </span>
             </template>
-            <button v-else type="button" class="vg-btn vg-btn--sm" :title="ut('k_vs_retry_hint')" @click="run(() => viralApi.retry(job.id))"><RotateCcw :size="14" />{{ ut('k_vs_retry') }}</button>
-            <span class="vg-menu-wrap">
-              <button type="button" class="vg-icon-btn" :title="ut('k_vs_more')" :aria-label="ut('k_vs_more')" :aria-expanded="menuId === job.id" @click="menuId = menuId === job.id ? '' : job.id"><MoreHorizontal :size="16" /></button>
-              <div v-if="menuId === job.id" class="vg-menu" @click="menuId = ''">
-                <button v-if="job.status === 'review'" type="button" :title="ut('k_vs_retry_hint')" @click="run(() => viralApi.retry(job.id))"><RotateCcw :size="14" />{{ ut('k_vs_retry') }}</button>
-                <button v-if="canReanalyze(job)" type="button" :title="ut('k_vs_reanalyze_hint')" @click="run(() => viralApi.reanalyze(job.id))"><ScanSearch :size="14" />{{ ut('k_vs_reanalyze') }}</button>
-                <button v-if="job.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(job.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
-                <button v-for="old in oldClips(job)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(job, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
-                <button type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
-              </div>
-            </span>
-          </template>
-        </ViralJobRow>
-      </div>
-    </section>
+          </ViralJobRow>
+        </div>
+      </section>
+
+      <section v-if="on('running') && running.length" class="vg-card vs__sec" data-testid="viral-shoot-running">
+        <header class="vs__head">
+          <h2>{{ ut('k_vs_sec_running') }}<span class="vg-count">{{ running.length }}</span></h2>
+          <button v-if="running.length > RUNNING_SHOWN" type="button" class="vg-link" data-testid="viral-shoot-running-all" @click="allRunning = !allRunning">{{ allRunning ? ut('k_vs_fold') : ut('k_vs_show_all', [running.length]) }}</button>
+        </header>
+        <div class="vs__rows">
+          <ViralJobRow v-for="job in allRunning ? running : running.slice(0, RUNNING_SHOWN)" :key="job.id" :name="job.productName" :images="pictures(job, true)" :data-job-id="job.id" :data-status="job.status">
+            <template #state><span class="vs__step" :class="{ 'is-wait': job.queued }">{{ progress(job) }}</span></template>
+            <ol class="vs__steps" :aria-label="progress(job)">
+              <li v-for="(step, i) in STEPS" :key="step" :title="ut(step)" :class="{ 'is-done': i < stepIndex(job), 'is-now': i === stepIndex(job) && !job.queued }" />
+            </ol>
+            <template #actions><button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" :title="ut('k_vs_stop')" :aria-label="`${ut('k_vs_stop')} ${job.productName}`" @click="run(() => viralApi.stop(job.id))"><Square :size="14" />{{ ut('k_vs_stop') }}</button></template>
+          </ViralJobRow>
+        </div>
+      </section>
+    </div>
 
     <section v-if="on('done') && done.length" class="vg-card vs__sec vs__made" data-testid="viral-shoot-done">
       <header class="vs__head">
@@ -427,7 +436,12 @@ const shellApi = window.api.shell
         <h3>{{ ut('k_vs_load_failed') }}</h3>
         <button type="button" class="vg-btn" @click="load">{{ ut('k_vs_reload') }}</button>
       </template>
-      <h3 v-else-if="loaded">{{ jobs.length ? ut('k_vs_none') : ut('k_vs_empty') }}</h3>
+      <h3 v-else-if="loaded && jobs.length">{{ ut(keyword.trim() ? 'k_lay_video_not_found' : 'k_vs_none') }}</h3>
+      <template v-else-if="loaded">
+        <h3>{{ ut('k_vs_empty') }}</h3>
+        <p>{{ ut('k_lay_video_clone_empty') }}</p>
+        <button type="button" class="vg-btn" @click="openCreate"><Plus :size="16" />{{ ut('k_vs_new') }}</button>
+      </template>
     </section>
   </div>
 
@@ -516,6 +530,9 @@ const shellApi = window.api.shell
 </template>
 
 <style scoped>
+/* 要看一眼和正在做并排；只有一块时占满，窗口窄了上下排 */
+.vs__two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 1400px) { .vs__two { grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); } }
 .vs__sec { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
 .vs__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 24px; }
 .vs__head h2 { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; line-height: 24px; color: var(--km-text); }
@@ -557,8 +574,8 @@ const shellApi = window.api.shell
 /* 叠着的几张：上边露出一条边 */
 .vs__item.is-stack::before { content: ''; position: absolute; top: -5px; right: 10px; left: 10px; height: 20px; border: 1px solid var(--km-control); border-radius: var(--km-radius-lg); background: var(--km-hover); }
 .vs__stack { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--km-radius-sm); background: var(--km-panel); color: var(--km-text); font-size: 12px; font-weight: 600; }
-.vs__play { position: absolute; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--km-brand); color: var(--km-ink); opacity: 0; transition: opacity var(--km-fast) var(--km-ease); }
-.vs__media:hover .vs__play, .vs__media:focus-visible .vs__play { opacity: 1; }
+.vs__play { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--km-canvas) 72%, transparent); color: var(--km-text); transition: background var(--km-fast) var(--km-ease); }
+.vs__media:hover .vs__play, .vs__media:focus-visible .vs__play { background: var(--km-panel); }
 .vs__body { display: flex; flex-direction: column; padding: 8px 2px 0; }
 .vs__title { display: flex; align-items: center; gap: 4px; min-width: 0; height: 28px; }
 .vs__title strong { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--km-text); }

@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
             </label>
           </div>
           <div class="vg-row">
-            <button type="submit" class="vg-btn vg-btn--primary" :disabled="Boolean(busy) || !appId || (!secret && !status.secretSet)"><RefreshCw v-if="busy === 'connect'" :size="14" class="vg-spin" /><Link2 v-else :size="14" /> {{ t('ai.phoneApproval.connect') }}</button>
+            <button type="submit" class="vg-btn vg-btn--soft" :disabled="Boolean(busy) || !appId || (!secret && !status.secretSet)"><RefreshCw v-if="busy === 'connect'" :size="14" class="vg-spin" /><Link2 v-else :size="14" /> {{ t('ai.phoneApproval.connect') }}</button>
             <button v-if="status.secretSet" type="button" class="vg-btn vg-btn--ghost" :disabled="Boolean(busy)" @click="disconnect">{{ t('ai.phoneApproval.disconnect') }}</button>
           </div>
         </form>
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
             <small class="phone__left">{{ t('ai.phoneApproval.codeLeft', { time: countdown }) }}</small>
           </div>
           <div class="vg-row">
-            <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !pairing }" :disabled="Boolean(busy)" @click="startPairing"><RefreshCw :size="14" :class="{ 'vg-spin': busy === 'pair' }" /> {{ t(pairing ? 'ai.phoneApproval.newCode' : 'ai.phoneApproval.getCode') }}</button>
+            <button type="button" class="vg-btn" :class="{ 'vg-btn--soft': !pairing }" :disabled="Boolean(busy)" @click="startPairing"><RefreshCw :size="14" :class="{ 'vg-spin': busy === 'pair' }" /> {{ t(pairing ? 'ai.phoneApproval.newCode' : 'ai.phoneApproval.getCode') }}</button>
             <button v-if="status.owner" type="button" class="vg-btn vg-btn--ghost" @click="rebindFrom = null">{{ t('ai.phoneApproval.back') }}</button>
             <button v-else type="button" class="vg-btn vg-btn--ghost" :disabled="Boolean(busy)" @click="disconnect">{{ t('ai.phoneApproval.disconnect') }}</button>
           </div>

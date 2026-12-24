@@ -155,7 +155,7 @@ async function main() {
 
     assert.equal(await page.locator('[data-testid="live-photo-tab-clone"]').count(), 0, 'Clone-shot creation entry must not be available')
     assert.equal(await page.locator('[data-testid="live-photo-tab-reference"]').count(), 1, 'Reference creation entry must remain available')
-    assert.equal(await page.locator('[data-testid="live-photo-tab-library"]').count(), 1, 'Library entry must remain available')
+    assert.equal(await page.locator('[data-testid="live-photo-filters"]').count(), 1, 'Library entry must remain available')
     await page.screenshot({ path: path.join(artifactDir, '01-create-entry-removed.png'), fullPage: true })
     report.steps.push({ step: 'clone-create-entry-removed', screenshot: path.join(artifactDir, '01-create-entry-removed.png') })
 
@@ -170,7 +170,6 @@ async function main() {
         motionTemplate: 'push_in',
       })
     }, project.id)
-    await page.click('[data-testid="live-photo-tab-library"]')
     await page.waitForFunction(() => document.querySelectorAll('[data-testid^="live-photo-item-"]').length >= 1, { timeout: 30000 })
     await page.screenshot({ path: path.join(artifactDir, '02-clone-item-created.png'), fullPage: true })
     report.steps.push({ step: 'clone-item-created', screenshot: path.join(artifactDir, '02-clone-item-created.png') })

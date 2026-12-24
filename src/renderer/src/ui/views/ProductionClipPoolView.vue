@@ -4,26 +4,13 @@ import { ut } from '@/lib/uiText'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  AlertTriangle,
-  Ban,
-  Bot,
-  EyeOff,
-  Camera,
-  Film,
-  FolderInput,
-  Layers,
-  Loader,
-  RefreshCw,
-  ScanSearch,
-  Sparkles,
-  Trash2,
-  Undo2,
-  X,
-} from 'lucide-vue-next'
+import { AlertTriangle, Ban, Bot, Camera, Check, Eye, EyeOff, Film, FolderInput, Loader, RefreshCw, ScanSearch, Sparkles, Trash2, Undo2, X } from 'lucide-vue-next'
 import ProductPickField from '../components/ProductPickField.vue'
 import ProductSelectDialog from '../components/ProductSelectDialog.vue'
-import ChPager from './creator-hub/ChPager.vue'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmTabs from '../components/km/KmTabs.vue'
 import {
   CLIP_ROLES,
   effectiveClipRole,
@@ -56,7 +43,10 @@ const roleFilter = ref<RoleFilter>('all')
 const originFilter = ref<OriginFilter>('all')
 const sortKey = ref<SortKey>('hook')
 const showDisabled = ref(false)
-const previewClip = ref<PoolClip | null>(null)
+const previewId = ref('')
+/** 按编号取最新的一份：在窗口里改了作用、停用后马上跟着变 */
+const previewClip = computed(() => overview.value?.clips.find((c) => c.id === previewId.value) ?? null)
+const tab = ref<'clips' | 'sources'>('clips')
 const previewVideo = ref<HTMLVideoElement | null>(null)
 
 const running = computed(() => Boolean(overview.value?.running) || (progress.value != null && progress.value.phase !== 'done'))
@@ -95,6 +85,19 @@ const visibleClips = computed(() => {
   return list
 })
 
+/** 常用的作用直接放在筛选行，其余收进「更多作用」 */
+const MAIN_ROLES: ClipRole[] = ['hook', 'wear', 'detail', 'demo', 'unboxing', 'comparison']
+const moreRoles = computed<RoleFilter[]>(() => [...CLIP_ROLES.filter((r) => !MAIN_ROLES.includes(r)), ...(roleCounts.value.get('untagged') ? (['untagged'] as const) : [])])
+const moreRoleOn = computed(() => moreRoles.value.includes(roleFilter.value))
+const roleFilterLabel = (r: RoleFilter) => (r === 'all' ? t('production.pool.filters.all') : roleLabel(r === 'untagged' ? null : r))
+const isMissing = (r: RoleFilter) => !onlyLivePhoto.value && Boolean(stats.value?.missingRoles.includes(r as ClipRole))
+const originOptions = computed<OriginFilter[]>(() => (stats.value?.livePhoto ? ['all', 'real', 'ai', 'livePhoto'] : ['all', 'real', 'ai']))
+const failedSources = computed(() => sources.value.filter((s) => s.status === 'failed').length)
+const tabItems = computed(() => [
+  { key: 'clips', label: t('production.pool.clipsTitle'), count: stats.value?.clipCount ?? 0 },
+  { key: 'sources', label: t('production.pool.sources.title'), count: stats.value?.sourceCount ?? 0, alert: failedSources.value ? ut('k_lay_mix_failed_n', [failedSources.value]) : '', testid: 'pool-tab-sources' },
+])
+
 const clipPage = ref(1)
 const clipPageSize = ref(48)
 const pagedClips = computed(() => visibleClips.value.slice((clipPage.value - 1) * clipPageSize.value, clipPage.value * clipPageSize.value))
@@ -103,6 +106,9 @@ const sourcePageSize = ref(20)
 const pagedSources = computed(() => sources.value.slice((sourcePage.value - 1) * sourcePageSize.value, sourcePage.value * sourcePageSize.value))
 watch([roleFilter, originFilter, sortKey, showDisabled, productId], () => (clipPage.value = 1))
 watch(productId, () => (sourcePage.value = 1))
+const lastPage = (total: number, size: number) => Math.max(1, Math.ceil(total / size))
+watch([() => visibleClips.value.length, clipPageSize], ([total, size]) => (clipPage.value = Math.min(clipPage.value, lastPage(total, size))))
+watch([() => sources.value.length, sourcePageSize], ([total, size]) => (sourcePage.value = Math.min(sourcePage.value, lastPage(total, size))))
 
 const clipCounts = computed(() => overview.value?.productClipCounts ?? {})
 /** 有镜头的商品排前面 */
@@ -141,10 +147,9 @@ function roleLabel(role: ClipRole | null | undefined) {
 function originLabel(origin: ClipOrigin) {
   return t(`production.pool.origin.${origin}`)
 }
-function scoreTone(n: number | undefined) {
-  if (n == null) return 'gray'
-  return n >= 70 ? 'green' : n >= 45 ? 'amber' : 'red'
-}
+/** 图生视频的镜头带原图，方便对比有没有变款 */
+const refImage = (clip: PoolClip) => (isLivePhotoClip(clip) && clipSource(clip)?.refImagePath) || ''
+const mismatchTitle = (clip: PoolClip) => (clipSource(clip)?.mismatchReason ? ut('k_bf03e3fc2fea', [clipSource(clip)!.mismatchReason!]) : ut('k_04e039c6a80c'))
 function secs(n: number | undefined) {
   return `${(Number(n) || 0).toFixed(1)}s`
 }
@@ -253,7 +258,7 @@ async function removeSource(source: PoolSource) {
 }
 
 function openPreview(clip: PoolClip) {
-  previewClip.value = clip
+  previewId.value = clip.id
 }
 function onPreviewLoaded() {
   const v = previewVideo.value
@@ -308,206 +313,115 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="vg-scope vg-page pool">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Film :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('production.pool.title') }}</h1>
-        <p>{{ t('production.pool.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <ProductPickField v-model="productId" class="pool__product" data-testid="pool-product-pick" :products="sortedProducts" :all-label="ut('k_4b2301945ea3')" :note="productNote" :aria-label="t('production.pool.product')" />
-      </div>
-    </header>
+    <KmPageHead :title="t('ai.nav.tabs.pool')" :desc="ut('k_lay_mix_pool_desc')" :icon="Film">
+      <ProductPickField v-model="productId" class="pool__product" data-testid="pool-product-pick" :products="sortedProducts" :all-label="ut('k_4b2301945ea3')" :note="productNote" :aria-label="t('production.pool.product')" />
+      <KmMenu :label="ut('k_lay_mix_add_clips')" testid="pool-add">
+        <button type="button" :disabled="!products.length || busy || running" data-testid="pool-sync" :title="t('production.pool.hint')" @click="withProduct(syncLinked)"><RefreshCw :size="15" /> {{ t('production.pool.sync') }}</button>
+        <button type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('real'))"><Camera :size="15" /> {{ t('production.pool.importReal') }}</button>
+        <button type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('ai'))"><Bot :size="15" /> {{ t('production.pool.importAi') }}</button>
+      </KmMenu>
+      <button class="vg-btn vg-btn--primary" type="button" :disabled="busy || running || !pendingCount" @click="startProcess">
+        <Loader v-if="running" :size="15" class="vg-spin" /><Sparkles v-else :size="15" />
+        {{ running ? t('production.pool.processing') : t('production.pool.process', { count: pendingCount }) }}
+      </button>
+    </KmPageHead>
 
-    <section class="vg-card pool__actions">
-      <div class="vg-toolbar">
-        <button class="vg-btn" type="button" :disabled="!products.length || busy || running" data-testid="pool-sync" @click="withProduct(syncLinked)">
-          <RefreshCw :size="15" /> {{ t('production.pool.sync') }}
-        </button>
-        <button class="vg-btn" type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('real'))">
-          <Camera :size="15" /> {{ t('production.pool.importReal') }}
-        </button>
-        <button class="vg-btn" type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('ai'))">
-          <Bot :size="15" /> {{ t('production.pool.importAi') }}
-        </button>
-        <span class="vg-toolbar__spacer" />
-        <button v-if="productId" class="vg-btn vg-btn--ghost" type="button" :disabled="!stats?.clipCount || busy || running" @click="retag()">
-          <ScanSearch :size="15" /> {{ t('production.pool.retagAll') }}
-        </button>
-        <button class="vg-btn vg-btn--primary" type="button" :disabled="busy || running || !pendingCount" @click="startProcess">
-          <Loader v-if="running" :size="15" class="vg-spin" /><Sparkles v-else :size="15" />
-          {{ running ? t('production.pool.processing') : t('production.pool.process', { count: pendingCount }) }}
-        </button>
-      </div>
-      <p class="vg-muted pool__hint">{{ t('production.pool.hint') }}</p>
-      <div v-if="progress && progress.phase !== 'done'" class="pool__progress">
-        <div class="vg-row">
-          <span>{{ t(`production.pool.progress.${progress.phase}`, { done: progress.done, total: progress.total }) }}</span>
-          <span v-if="progress.message" class="vg-muted vg-ellipsis">{{ progress.message }}</span>
-        </div>
-        <div class="vg-progress"><div class="vg-progress__bar"><div class="vg-progress__fill" :style="{ width: `${progressPercent}%` }" /></div></div>
-      </div>
-      <div v-if="notice" class="vg-notice" :class="`vg-notice--${notice.tone}`">{{ notice.text }}</div>
-    </section>
+    <KmTabs :model-value="tab" :items="tabItems" @update:model-value="tab = $event as typeof tab">
+      <span v-if="stats" class="vg-num">{{ ut('k_lay_mix_pool_line', [stats.taggedCount, stats.realCount, stats.aiCount]) }}</span>
+    </KmTabs>
 
-    <section class="vg-stats">
-      <div class="vg-stat">
-        <span class="vg-stat__icon"><Film :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.pool.stats.clips') }}</span><span class="vg-stat__value">{{ stats?.clipCount ?? 0 }}</span></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon vg-stat__icon--blue"><ScanSearch :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.pool.stats.tagged') }}</span><span class="vg-stat__value">{{ stats?.taggedCount ?? 0 }}</span></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon vg-stat__icon--amber"><Camera :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.pool.stats.realVsAi') }}</span><span class="vg-stat__value">{{ stats?.realCount ?? 0 }} / {{ stats?.aiCount ?? 0 }}</span></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon vg-stat__icon--violet"><Layers :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.pool.stats.sources') }}</span><span class="vg-stat__value">{{ stats?.sourceCount ?? 0 }}</span></span>
-      </div>
-    </section>
-
-    <div v-if="stats?.mismatchCount" class="vg-notice vg-notice--danger pool__gap">
-      <AlertTriangle :size="16" />
-      <span>{{ t('production.pool.mismatch.notice', { count: stats.mismatchCount }) }}</span>
+    <div v-if="progress && progress.phase !== 'done'" class="pool__progress">
+      <span>{{ t(`production.pool.progress.${progress.phase}`, { done: progress.done, total: progress.total }) }}</span>
+      <span class="vg-progress"><span class="vg-progress__bar"><span class="vg-progress__fill" :style="{ width: `${progressPercent}%` }" /></span><span>{{ progressPercent }}%</span></span>
+      <span v-if="progress.message" class="vg-muted vg-ellipsis">{{ progress.message }}</span>
     </div>
+    <div v-if="notice" class="vg-notice" :class="`vg-notice--${notice.tone}`">{{ notice.text }}</div>
 
-    <div v-if="stats?.missingRoles?.length && !onlyLivePhoto" class="vg-notice vg-notice--warning pool__gap">
-      <AlertTriangle :size="16" />
-      <span>
-        <strong>{{ t('production.pool.missing.title') }}</strong>
-        {{ stats.missingRoles.map((r) => roleLabel(r)).join('、') }} — {{ t('production.pool.missing.desc') }}
-      </span>
-    </div>
-
-    <section class="vg-card">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><Film :size="16" /> {{ t('production.pool.clipsTitle') }}</span>
-        <div class="vg-row">
-          <div class="vg-seg vg-seg--sm">
-            <button
-              v-for="o in ((stats?.livePhoto ? ['all', 'real', 'ai', 'livePhoto'] : ['all', 'real', 'ai']) as OriginFilter[])"
-              :key="o"
-              class="vg-seg__btn"
-              :class="{ 'is-active': originFilter === o }"
-              type="button"
-              @click="originFilter = o"
-            >
-              {{ o === 'all' ? t('production.pool.filters.all') : o === 'livePhoto' ? ut('k_7a36e3422a72') : originLabel(o) }}
+    <template v-if="tab === 'clips'">
+      <div class="km-filterrow">
+        <div class="vg-seg vg-seg--sm">
+          <button v-for="r in (['all', ...MAIN_ROLES] as RoleFilter[])" :key="r" class="vg-seg__btn" :class="{ 'is-active': roleFilter === r, 'is-missing': isMissing(r) }" type="button" @click="roleFilter = r">
+            {{ roleFilterLabel(r) }} <span class="vg-num pool__n">{{ roleCounts.get(r) ?? 0 }}</span>
+          </button>
+          <KmMenu :label="moreRoleOn ? `${roleFilterLabel(roleFilter)} ${roleCounts.get(roleFilter) ?? 0}` : ut('k_lay_mix_more_roles')" class="pool__more" :class="{ 'is-on': moreRoleOn }" sm left testid="pool-more-roles">
+            <button v-for="r in moreRoles" :key="r" type="button" :class="{ 'is-missing': isMissing(r) }" @click="roleFilter = r">
+              {{ roleFilterLabel(r) }} <span class="vg-num pool__n">{{ roleCounts.get(r) ?? 0 }}</span>
             </button>
-          </div>
-          <select v-model="sortKey" class="vg-select vg-select--sm" :aria-label="t('production.pool.sort.label')">
+          </KmMenu>
+        </div>
+        <div class="km-filterrow__right">
+          <select v-model="originFilter" class="vg-select" :aria-label="t('production.pool.sources.kind')">
+            <option v-for="o in originOptions" :key="o" :value="o">{{ o === 'all' ? ut('k_lay_mix_all_sources') : o === 'livePhoto' ? ut('k_7a36e3422a72') : originLabel(o) }}</option>
+          </select>
+          <select v-model="sortKey" class="vg-select" :aria-label="t('production.pool.sort.label')">
             <option value="hook">{{ t('production.pool.sort.hook') }}</option>
             <option value="quality">{{ t('production.pool.sort.quality') }}</option>
             <option value="time">{{ t('production.pool.sort.time') }}</option>
           </select>
-          <label class="vg-row pool__check"><input v-model="showDisabled" type="checkbox" /> {{ t('production.pool.showDisabled') }}</label>
+          <KmMenu sm testid="pool-more">
+            <button type="button" role="menuitemcheckbox" :aria-checked="showDisabled" @click="showDisabled = !showDisabled"><Check v-if="showDisabled" :size="15" /><EyeOff v-else :size="15" /> {{ t('production.pool.showDisabled') }}</button>
+            <button v-if="productId" type="button" :disabled="!stats?.clipCount || busy || running" @click="retag()"><ScanSearch :size="15" /> {{ t('production.pool.retagAll') }}</button>
+          </KmMenu>
         </div>
       </div>
 
-      <div class="vg-seg vg-seg--sm pool__roles">
-        <button class="vg-seg__btn" :class="{ 'is-active': roleFilter === 'all' }" type="button" @click="roleFilter = 'all'">
-          {{ t('production.pool.filters.all') }} <span class="vg-count">{{ roleCounts.get('all') ?? 0 }}</span>
-        </button>
-        <button
-          v-for="r in CLIP_ROLES"
-          :key="r"
-          class="vg-seg__btn"
-          :class="{ 'is-active': roleFilter === r, 'is-missing': !onlyLivePhoto && stats?.missingRoles.includes(r) }"
-          type="button"
-          @click="roleFilter = r"
-        >
-          {{ roleLabel(r) }} <span class="vg-count">{{ roleCounts.get(r) ?? 0 }}</span>
-        </button>
-        <button v-if="roleCounts.get('untagged')" class="vg-seg__btn" :class="{ 'is-active': roleFilter === 'untagged' }" type="button" @click="roleFilter = 'untagged'">
-          {{ t('production.pool.clip.untagged') }} <span class="vg-count">{{ roleCounts.get('untagged') }}</span>
-        </button>
+      <div v-if="stats?.mismatchCount" class="vg-notice vg-notice--danger">
+        <AlertTriangle :size="16" />
+        <span>{{ t('production.pool.mismatch.notice', { count: stats.mismatchCount }) }}</span>
+      </div>
+      <div v-if="overview?.clips.length && stats?.missingRoles?.length && !onlyLivePhoto" class="vg-notice vg-notice--warning">
+        <AlertTriangle :size="16" />
+        <span><b>{{ t('production.pool.missing.title') }}</b>{{ stats.missingRoles.map((r) => roleLabel(r)).join('、') }} — {{ t('production.pool.missing.desc') }}</span>
       </div>
 
       <div v-if="visibleClips.length" class="pool__grid">
         <article v-for="clip in pagedClips" :key="clip.id" class="pool-clip" :class="{ 'is-disabled': isOff(clip) }">
-          <button class="vg-media pool-clip__media" type="button" :title="t('production.pool.preview')" @click="openPreview(clip)">
+          <button class="pool-clip__media" type="button" :title="t('production.pool.preview')" @click="openPreview(clip)">
             <img :src="fileUrl(clip.thumbnailPath)" alt="" loading="lazy" />
-            <span class="vg-media__badge vg-row pool-clip__badges">
-              <span class="vg-pill vg-pill--solid" :class="clip.origin === 'ai' ? 'vg-pill--solid-blue' : clip.origin === 'real' ? '' : 'vg-pill--solid-amber'">
-                {{ originLabel(clip.origin) }}
-              </span>
-            </span>
+            <span v-if="clip.tags?.matchesProduct === false" class="km-tag danger pool-clip__flag" :title="t('production.pool.mismatch.hint')">{{ t('production.pool.mismatch.badge') }}</span>
+            <span v-else-if="clipSource(clip)?.mismatch" class="km-tag neutral pool-clip__flag" :title="mismatchTitle(clip)">{{ ut('k_37179ca8bb87') }}</span>
             <span class="pool-clip__dur vg-num">{{ secs(clip.durationSec) }}</span>
-            <span v-if="isLivePhotoClip(clip) && clipSource(clip)?.refImagePath" class="pool-clip__orig" :title="ut('k_cd0f3ad8ddd8')">
-              <img :src="fileUrl(clipSource(clip)!.refImagePath!)" alt="" loading="lazy" />
+            <span v-if="refImage(clip)" class="pool-clip__orig" :title="ut('k_cd0f3ad8ddd8')">
+              <img :src="fileUrl(refImage(clip))" alt="" loading="lazy" />
               <b>{{ ut('k_cd0f3ad8ddd8') }}</b>
             </span>
           </button>
           <div class="pool-clip__body">
+            <div class="pool-clip__head">
+              <strong class="vg-ellipsis" :title="clip.tags?.description">{{ roleLabel(effectiveClipRole(clip)) }}</strong>
+              <small v-if="clip.roleOverride">{{ t('production.pool.clip.manual') }}</small>
+              <small v-else-if="clip.tagProvider === 'heuristic'" :title="clip.tagError">{{ t('production.pool.clip.heuristic') }}</small>
+              <KmMenu sm up :testid="`pool-clip-menu-${clip.id}`">
+                <button type="button" @click="openPreview(clip)"><Eye :size="15" /> {{ ut('k_lay_mix_clip_open') }}</button>
+                <button type="button" :disabled="running" @click="retag([clip.id])"><ScanSearch :size="15" /> {{ t('production.pool.clip.retag') }}</button>
+                <button v-if="isLivePhotoClip(clip) && clipSource(clip)?.ref" type="button" :title="ut('k_04e039c6a80c')" :data-testid="`pool-mismatch-${clip.id}`" :disabled="busy" @click="toggleLivePhotoMismatch(clip)">
+                  <Undo2 v-if="clipSource(clip)?.mismatch" :size="15" /><EyeOff v-else :size="15" /> {{ clipSource(clip)?.mismatch ? ut('k_79748ca1c6e5') : ut('k_37179ca8bb87') }}
+                </button>
+                <button type="button" @click="toggleDisabled(clip)"><Undo2 v-if="clip.disabled" :size="15" /><Ban v-else :size="15" /> {{ clip.disabled ? t('production.pool.clip.enable') : t('production.pool.clip.disable') }}</button>
+              </KmMenu>
+            </div>
             <button v-if="!productId" class="pool-clip__product" type="button" :title="`${productName(clip.productId)} · ${ut('k_8ce72220c650')}`" :disabled="!productNames.has(clip.productId)" @click="productId = clip.productId">{{ productName(clip.productId) }}</button>
-            <div class="vg-row pool-clip__head">
-              <span class="vg-pill vg-pill--accent">{{ roleLabel(effectiveClipRole(clip)) }}</span>
-              <span v-if="clip.tags?.matchesProduct === false" class="vg-pill vg-pill--solid vg-pill--solid-red" :title="t('production.pool.mismatch.hint')">
-                {{ t('production.pool.mismatch.badge') }}
-              </span>
-              <span v-if="clipSource(clip)?.mismatch" class="vg-pill" :title="clipSource(clip)?.mismatchReason ? ut('k_bf03e3fc2fea', [clipSource(clip)!.mismatchReason!]) : ut('k_04e039c6a80c')">{{ ut('k_37179ca8bb87') }}</span>
-              <span v-if="clip.roleOverride" class="vg-muted pool-clip__tiny">{{ t('production.pool.clip.manual') }}</span>
-              <span v-else-if="clip.tagProvider === 'heuristic'" class="vg-muted pool-clip__tiny">{{ t('production.pool.clip.heuristic') }}</span>
-            </div>
-            <div v-if="clip.tags" class="vg-row pool-clip__scores">
-              <span class="vg-pill vg-pill--dot" :class="`vg-pill--${scoreTone(clip.tags.hookScore)}`">{{ t('production.pool.clip.hook') }} {{ clip.tags.hookScore }}</span>
-              <span class="vg-pill vg-pill--dot" :class="`vg-pill--${scoreTone(clip.tags.quality)}`">{{ t('production.pool.clip.quality') }} {{ clip.tags.quality }}</span>
-            </div>
-            <p v-if="clip.tags?.description" class="pool-clip__desc">{{ clip.tags.description }}</p>
-            <p v-if="clip.tags?.issues?.length" class="pool-clip__issues">{{ clip.tags.issues.join(' · ') }}</p>
-            <p v-if="clip.tagStatus === 'failed'" class="pool-clip__issues" :title="clip.tagError">{{ t('production.pool.clip.failed') }}</p>
-            <button
-              v-if="isLivePhotoClip(clip) && clipSource(clip)?.ref"
-              class="vg-btn vg-btn--xs"
-              :class="clipSource(clip)?.mismatch ? '' : 'vg-btn--ghost'"
-              type="button"
-              :title="ut('k_04e039c6a80c')"
-              :data-testid="`pool-mismatch-${clip.id}`"
-              :disabled="busy"
-              @click="toggleLivePhotoMismatch(clip)"
-            >
-              <Undo2 v-if="clipSource(clip)?.mismatch" :size="13" /><EyeOff v-else :size="13" />{{ clipSource(clip)?.mismatch ? ut('k_79748ca1c6e5') : ut('k_37179ca8bb87') }}
-            </button>
-            <div class="vg-row pool-clip__foot">
-              <select
-                class="vg-select vg-select--sm"
-                :value="clip.roleOverride ?? ''"
-                :aria-label="t('production.pool.clip.override')"
-                @change="setRole(clip, ($event.target as HTMLSelectElement).value)"
-              >
-                <option value="">{{ t('production.pool.clip.auto') }}</option>
-                <option v-for="r in CLIP_ROLES" :key="r" :value="r">{{ roleLabel(r) }}</option>
-              </select>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('production.pool.clip.retag')" :disabled="running" @click="retag([clip.id])">
-                <ScanSearch :size="14" />
-              </button>
-              <button
-                class="vg-icon-btn vg-icon-btn--sm"
-                type="button"
-                :title="clip.disabled ? t('production.pool.clip.enable') : t('production.pool.clip.disable')"
-                @click="toggleDisabled(clip)"
-              >
-                <Undo2 v-if="clip.disabled" :size="14" /><Ban v-else :size="14" />
-              </button>
+            <div class="pool-clip__line">
+              <span>{{ originLabel(clip.origin) }}</span>
+              <span v-if="clip.tagStatus === 'failed'" class="pool-clip__issues" :title="clip.tagError || t('production.pool.clip.failed')">{{ ut('k_lay_mix_tag_failed') }}</span>
+              <span v-else-if="clip.tags" class="vg-num" :title="`${t('production.pool.clip.quality')} ${clip.tags.quality}`">{{ sortKey === 'quality' ? `${t('production.pool.clip.quality')} ${clip.tags.quality}` : ut('k_lay_mix_hook_score', [clip.tags.hookScore]) }}</span>
             </div>
           </div>
         </article>
       </div>
-      <ChPager v-if="visibleClips.length > 24" v-model:page="clipPage" v-model:page-size="clipPageSize" class="pool__pager" :total="visibleClips.length" :page-sizes="[24, 48, 96]" />
-      <div v-if="!visibleClips.length" class="vg-empty">
-        <span class="vg-empty__icon"><Film :size="24" /></span>
-        <p>{{ overview?.clips.length ? t('production.pool.emptyFiltered') : t('production.pool.empty') }}</p>
+      <div v-else class="vg-card">
+        <div class="vg-empty">
+          <span class="vg-empty__icon"><Film :size="24" /></span>
+          <p>{{ overview?.clips.length ? t('production.pool.emptyFiltered') : t('production.pool.empty') }}</p>
+        </div>
       </div>
-    </section>
+      <KmPager v-model:page="clipPage" v-model:page-size="clipPageSize" :total="visibleClips.length" :sizes="[24, 48, 96]" />
+    </template>
 
-    <section class="vg-card">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><FolderInput :size="16" /> {{ t('production.pool.sources.title') }}</span>
-      </div>
-      <div v-if="sources.length" class="vg-table-wrap">
+    <template v-else>
+    <p class="vg-muted pool__hint">{{ t('production.pool.hint') }}</p>
+    <section class="vg-card vg-card--flush">
+      <div v-if="sources.length" class="pool__table">
         <table class="vg-table vg-table--compact">
           <thead>
             <tr>
@@ -516,7 +430,7 @@ onBeforeUnmount(() => {
               <th>{{ t('production.pool.sources.kind') }}</th>
               <th>{{ t('production.pool.sources.origin') }}</th>
               <th>{{ t('production.pool.sources.status') }}</th>
-              <th>{{ t('production.pool.sources.clips') }}</th>
+              <th class="num">{{ t('production.pool.sources.clips') }}</th>
               <th />
             </tr>
           </thead>
@@ -537,14 +451,14 @@ onBeforeUnmount(() => {
               </td>
               <td>
                 <span
-                  class="vg-pill vg-pill--dot"
+                  class="vg-pill"
                   :class="s.status === 'ready' ? 'vg-pill--green' : s.status === 'failed' ? 'vg-pill--red' : s.status === 'splitting' ? 'vg-pill--blue' : 'vg-pill--amber'"
                   :title="s.error"
                 >
                   {{ t(`production.pool.sourceStatus.${s.status}`) }}
                 </span>
               </td>
-              <td class="vg-num">{{ s.clipCount }}</td>
+              <td class="num">{{ s.clipCount }}</td>
               <td>
                 <div class="vg-row pool__row-actions">
                   <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('production.pool.sources.resplit')" :disabled="running" @click="resplit(s)">
@@ -559,26 +473,27 @@ onBeforeUnmount(() => {
           </tbody>
         </table>
       </div>
-      <ChPager v-if="sources.length > 20" v-model:page="sourcePage" v-model:page-size="sourcePageSize" class="pool__pager" :total="sources.length" />
-      <div v-if="!sources.length" class="vg-empty">
+      <div v-else class="vg-empty">
         <span class="vg-empty__icon"><FolderInput :size="24" /></span>
         <p>{{ t('production.pool.sources.empty') }}</p>
       </div>
     </section>
+    <KmPager v-model:page="sourcePage" v-model:page-size="sourcePageSize" :total="sources.length" :sizes="[20, 50, 100]" />
+    </template>
 
     <ProductSelectDialog :open="Boolean(pendingAction)" :products="sortedProducts" :note="productNote" @close="pendingAction = null" @select="onActionProduct" />
 
-    <div v-if="previewClip" class="vg-backdrop" @click.self="previewClip = null">
-      <div class="vg-dialog pool__dialog" :class="{ 'pool__dialog--cmp': isLivePhotoClip(previewClip) && clipSource(previewClip)?.refImagePath }" role="dialog" aria-modal="true">
+    <div v-if="previewClip" class="vg-backdrop" @click.self="previewId = ''">
+      <div class="vg-dialog pool__dialog" :class="{ 'pool__dialog--cmp': refImage(previewClip) }" role="dialog" aria-modal="true">
         <div class="vg-dialog__head">
-          <span class="vg-dialog__title">{{ roleLabel(effectiveClipRole(previewClip)) }} · {{ secs(previewClip.startSec) }}–{{ secs(previewClip.endSec) }}</span>
-          <button class="vg-icon-btn" type="button" :aria-label="t('production.pool.close')" @click="previewClip = null"><X :size="16" /></button>
+          <span class="vg-dialog__title">{{ roleLabel(effectiveClipRole(previewClip)) }} · {{ secs(previewClip.durationSec) }}</span>
+          <button class="vg-icon-btn" type="button" :aria-label="t('production.pool.close')" @click="previewId = ''"><X :size="16" /></button>
         </div>
         <div class="vg-dialog__body">
-          <template v-if="isLivePhotoClip(previewClip) && clipSource(previewClip)?.refImagePath">
+          <template v-if="refImage(previewClip)">
             <p class="pool__cmp-title"><ScanSearch :size="15" />{{ ut('k_5097abe789c6') }} <small class="vg-muted">{{ ut('k_172ee5e2c47b') }}</small></p>
             <div class="pool__cmp">
-              <figure><img :src="fileUrl(clipSource(previewClip)!.refImagePath!)" alt="" /><figcaption>{{ ut('k_cd0f3ad8ddd8') }}</figcaption></figure>
+              <figure><img :src="fileUrl(refImage(previewClip))" alt="" /><figcaption>{{ ut('k_cd0f3ad8ddd8') }}</figcaption></figure>
               <figure>
                 <video
                   ref="previewVideo"
@@ -597,7 +512,7 @@ onBeforeUnmount(() => {
                 <ScanSearch :size="13" />{{ ut('k_bf03e3fc2fea', [clipSource(previewClip)!.mismatchReason!]) }}
               </span>
               <span class="vg-toolbar__spacer" />
-              <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="previewClip = null">{{ t('production.pool.close') }}</button>
+              <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="previewId = ''">{{ t('production.pool.close') }}</button>
               <button class="vg-btn vg-btn--sm" :class="clipSource(previewClip)?.mismatch ? '' : 'vg-btn--primary'" type="button" :disabled="busy" @click="toggleLivePhotoMismatch(previewClip)">
                 <Undo2 v-if="clipSource(previewClip)?.mismatch" :size="13" /><EyeOff v-else :size="13" />{{ clipSource(previewClip)?.mismatch ? ut('k_946e6ca6c16f') : ut('k_9f52c7c8b3a9') }}
               </button>
@@ -614,8 +529,24 @@ onBeforeUnmount(() => {
             @loadedmetadata="onPreviewLoaded"
             @timeupdate="onPreviewTime"
           />
-          <p v-if="previewClip.tags?.description">{{ previewClip.tags.description }}</p>
-          <p class="vg-muted pool-clip__tiny">{{ sourceById.get(previewClip.sourceId)?.fileName }}</p>
+          <div class="pool__info">
+            <p v-if="previewClip.tags?.description">{{ previewClip.tags.description }}</p>
+            <p v-if="previewClip.tags?.issues?.length" class="pool-clip__issues">{{ previewClip.tags.issues.join(' · ') }}</p>
+            <p v-if="previewClip.tagStatus === 'failed'" class="pool-clip__issues">{{ previewClip.tagError || t('production.pool.clip.failed') }}</p>
+            <p class="vg-muted">{{ sourceById.get(previewClip.sourceId)?.fileName }} · {{ secs(previewClip.startSec) }}–{{ secs(previewClip.endSec) }}<template v-if="previewClip.tags"> · {{ ut('k_lay_mix_hook_score', [previewClip.tags.hookScore]) }} · {{ t('production.pool.clip.quality') }} {{ previewClip.tags.quality }}</template></p>
+          </div>
+        </div>
+        <div class="vg-dialog__foot pool__foot">
+          <label>{{ t('production.pool.clip.override') }}
+            <select class="vg-select" :value="previewClip.roleOverride ?? ''" @change="setRole(previewClip, ($event.target as HTMLSelectElement).value)">
+              <option value="">{{ t('production.pool.clip.auto') }}</option>
+              <option v-for="r in CLIP_ROLES" :key="r" :value="r">{{ roleLabel(r) }}</option>
+            </select>
+          </label>
+          <div class="vg-dialog__foot-actions">
+            <button class="vg-btn" type="button" :disabled="running" @click="retag([previewClip.id])"><ScanSearch :size="15" /> {{ t('production.pool.clip.retag') }}</button>
+            <button class="vg-btn" type="button" @click="toggleDisabled(previewClip)"><Undo2 v-if="previewClip.disabled" :size="15" /><Ban v-else :size="15" /> {{ previewClip.disabled ? t('production.pool.clip.enable') : t('production.pool.clip.disable') }}</button>
+          </div>
         </div>
       </div>
     </div>
@@ -623,49 +554,53 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.pool { width: min(1408px, 100%); margin: 0 auto; }
-.pool__product { width: min(320px, 100%); }
-.pool__pager { margin-top: 12px; }
-.pool-clip__product { padding: 0; border: 0; background: none; color: var(--km-muted); font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.pool-clip__product:hover:not(:disabled) { color: var(--km-brand-text); }
-.pool__actions { display: flex; flex-direction: column; gap: 10px; }
-.pool__hint { font-size: 12px; margin: 0; }
-.pool__progress { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
-.pool__gap { display: flex; align-items: center; gap: 8px; }
-.pool__roles { margin-bottom: 12px; }
-.pool__roles .vg-seg__btn.is-missing:not(.is-active) { border-color: color-mix(in srgb, var(--vg-amber) 50%, transparent); color: var(--vg-amber); }
-.pool__check { font-size: 12px; color: var(--theme-text-muted); gap: 6px; cursor: pointer; }
-.pool__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; }
-.pool__file { max-width: 280px; }
+.pool__product { width: 230px; }
+.pool__progress { display: flex; align-items: center; gap: 12px; color: var(--km-body); font-size: 13px; }
+.pool__progress .vg-progress { width: 220px; flex-shrink: 0; }
+.pool__hint { font-size: 13px; }
+.pool__n { color: var(--km-muted); font-weight: 400; }
+.is-active .pool__n { color: inherit; }
+.pool .is-missing { color: var(--km-warning); }
+.pool__more.is-on :deep(> .vg-btn) { border-color: var(--km-brand); background: var(--km-selected); color: var(--km-brand-text); }
+.pool__more:not(.is-on) :deep(> .vg-btn) { border-color: var(--km-border); color: var(--km-body); }
+.pool__more .vg-menu button { justify-content: space-between; }
+.pool__table { overflow: auto; }
+.pool__file { max-width: 320px; }
 .pool__file .vg-ellipsis { display: block; }
 .pool__row-actions { justify-content: flex-end; flex-wrap: nowrap; }
-.pool__dialog { width: min(440px, calc(100vw - 32px)); }
-.pool__dialog--cmp { width: min(760px, calc(100vw - 32px)); }
-.pool__cmp-title { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-weight: 600; }
-.pool__cmp-title small { font-weight: 400; font-size: 12px; }
+.pool__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; }
+.pool__dialog { max-width: 520px; }
+.pool__dialog--cmp { max-width: 760px; }
+.pool__cmp-title { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.pool__cmp-title small { font-weight: 400; }
 .pool__cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pool__cmp figure { margin: 0; position: relative; }
-.pool__cmp img, .pool__cmp video { width: 100%; height: 56vh; object-fit: contain; border-radius: var(--km-radius-md); background: #000; display: block; }
-.pool__cmp figcaption { position: absolute; left: 8px; top: 8px; padding: 1px 7px; border-radius: var(--km-radius-sm); background: rgb(0 0 0 / .6); color: #fff; font-size: 12px; }
-.pool__cmp-actions { margin-top: 12px; gap: 8px; }
-.pool__cmp-reason { display: inline-flex; align-items: center; gap: 6px; font-size: var(--km-font-12, 12px); color: var(--km-warning); }
-.pool__video { width: 100%; max-height: 62vh; border-radius: var(--vg-radius-sm); background: #000; display: block; margin-bottom: 10px; }
+.pool__cmp figure { position: relative; margin: 0; }
+.pool__cmp img, .pool__cmp video { display: block; width: 100%; height: 50vh; border-radius: var(--km-radius-md); background: var(--km-canvas); object-fit: contain; }
+.pool__cmp figcaption { position: absolute; left: 8px; top: 8px; padding: 1px 7px; border-radius: var(--km-radius-sm); background: var(--km-canvas); color: var(--km-text); font-size: 12px; }
+.pool__cmp-reason { display: inline-flex; align-items: center; gap: 6px; color: var(--km-warning); font-size: 12px; }
+.pool__video { display: block; width: 100%; max-height: 54vh; border-radius: var(--km-radius-md); background: var(--km-canvas); }
+.pool__info { display: flex; flex-direction: column; gap: 6px; color: var(--km-body); font-size: 13px; }
+.pool__foot label { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; }
 
-.pool-clip { display: flex; flex-direction: column; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); overflow: hidden; min-width: 0; }
-.pool-clip.is-disabled { opacity: 0.45; }
-.pool-clip__media { --vg-media-ratio: 9 / 16; border: 0; border-radius: 0; padding: 0; cursor: pointer; }
-.pool-clip__badges { gap: 4px; }
-.pool-clip__orig { position: absolute; left: 6px; bottom: 6px; width: 34%; aspect-ratio: 9 / 16; border-radius: var(--km-radius-sm); overflow: hidden; border: 1.5px solid rgb(255 255 255 / .85); box-shadow: var(--km-shadow); }
-.pool-clip__orig img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pool-clip__orig b { position: absolute; left: 0; right: 0; top: 0; font-size: 10px; text-align: center; background: rgb(0 0 0 / .6); color: #fff; }
-.pool-clip__dur { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; font-size: 12px; background: rgb(0 0 0 / 0.62); color: #fff; }
-.pool-clip__body { display: flex; flex-direction: column; gap: 6px; padding: 8px; flex: 1; }
-.pool-clip__head { gap: 6px; }
-.pool-clip__scores { gap: 4px; }
-.pool-clip__scores .vg-pill { font-size: 12px; }
-.pool-clip__tiny { font-size: 12px; }
-.pool-clip__desc { margin: 0; font-size: 12px; line-height: 1.45; color: var(--theme-text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pool-clip__issues { margin: 0; font-size: 12px; color: var(--vg-amber); }
-.pool-clip__foot { margin-top: auto; gap: 4px; flex-wrap: nowrap; }
-.pool-clip__foot .vg-select { flex: 1; min-width: 0; }
+/* 卡片不裁切：「更多」菜单要能盖到图片外面 */
+.pool-clip { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); }
+.pool-clip.is-disabled .pool-clip__media { opacity: .45; }
+.pool-clip__media { position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 5 / 6; padding: 0; border: 0; border-radius: 11px 11px 0 0; background: var(--km-raised); cursor: pointer; }
+.pool-clip__media:focus-visible { outline: 2px solid var(--km-focus); outline-offset: -2px; }
+.pool-clip__media > img { width: 100%; height: 100%; object-fit: cover; }
+.pool-clip__flag { position: absolute; left: 8px; top: 8px; }
+.pool-clip__orig { position: absolute; left: 6px; bottom: 6px; width: 30%; aspect-ratio: 9 / 16; overflow: hidden; border: 1px solid var(--km-control); border-radius: var(--km-radius-sm); }
+.pool-clip__orig img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pool-clip__orig b { position: absolute; inset: 0 0 auto; background: var(--km-canvas); color: var(--km-text); font-size: 11px; font-weight: 500; text-align: center; }
+.pool-clip__dur { position: absolute; right: 8px; bottom: 8px; padding: 0 6px; border-radius: var(--km-radius-sm); background: var(--km-canvas); color: var(--km-text); font-size: 12px; line-height: 20px; }
+.pool-clip__body { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px 10px 12px; }
+.pool-clip__head { display: flex; align-items: center; gap: 6px; }
+.pool-clip__head strong { font-size: 13px; }
+.pool-clip__head small { flex-shrink: 0; color: var(--km-muted); }
+.pool-clip__head .vg-menu-wrap { margin-left: auto; }
+.pool-clip__head .vg-menu-wrap :deep(> .vg-btn) { width: 28px; height: 26px; border-color: transparent; color: var(--km-muted); }
+.pool-clip__product { overflow: hidden; padding: 0; border: 0; background: none; color: var(--km-muted); font-size: 12px; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.pool-clip__product:hover:not(:disabled) { color: var(--km-brand-text); }
+.pool-clip__line { display: flex; justify-content: space-between; gap: 8px; padding-right: 6px; color: var(--km-muted); font-size: 12px; white-space: nowrap; }
+.pool-clip__issues { color: var(--km-warning); }
 </style>

@@ -6,15 +6,13 @@
 
 /* 卡片 */
 .aim .aim-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--km-border); border-radius: var(--aim-radius); background: var(--km-panel); box-shadow: none; }
-.aim .aim-card--glow { border-color: var(--km-border); box-shadow: none; }
 .aim .aim-card__hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 20px 0; }
 .aim .aim-card__hd h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--km-size-title); font-weight: var(--km-weight-title); line-height: var(--km-line-title); color: var(--km-text); }
 .aim .aim-card__hd h3 > svg { color: var(--km-brand-text); }
 .aim .aim-card__hd .aim-card__meta { color: var(--km-muted); font-size: var(--km-size-caption); }
 .aim .aim-card__hd .aim-card__right { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
-.aim .aim-card__hd span.aim-card__right { gap: 10px; color: var(--theme-text-muted); font-size: 13px; }
+.aim .aim-card__hd span.aim-card__right { gap: 10px; color: var(--km-muted); font-size: 13px; }
 .aim .aim-card__bd { display: flex; flex-direction: column; flex: 1; padding: 14px 20px 18px; min-width: 0; }
-.aim .aim-inset { border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-raised); }
 
 /* 数字计数徽标 */
 .aim .aim-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--km-radius-pill); background: var(--km-warning-bg); color: var(--km-warning); font-size: 12px; font-weight: 600; font-style: normal; font-variant-numeric: tabular-nums; }
@@ -31,20 +29,20 @@
 .aim .aim-tag--orange { background: var(--sem-orange-bg); color: var(--sem-orange); }
 
 /* 小指标块 */
-.aim .aim-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
-.aim .aim-chip b { font-size: 13px; color: var(--theme-text); font-variant-numeric: tabular-nums; }
-.aim .aim-chip b.is-good { color: var(--vg-green, var(--vg-accent)); }
-.aim .aim-chip b.is-bad { color: var(--vg-red); }
+.aim .aim-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--km-border); border-radius: 8px; background: var(--km-canvas); font-size: 12px; color: var(--km-muted); white-space: nowrap; }
+.aim .aim-chip b { font-size: 13px; color: var(--km-text); font-variant-numeric: tabular-nums; }
+.aim .aim-chip b.is-good { color: var(--km-success); }
+.aim .aim-chip b.is-bad { color: var(--km-danger); }
 
 /* 把握：4 格 */
 .aim .aim-conf { display: inline-flex; gap: 3px; vertical-align: middle; }
-.aim .aim-conf i { width: 11px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--theme-text) 14%, transparent); }
-.aim .aim-conf i.is-on { background: var(--vg-accent); }
+.aim .aim-conf i { width: 11px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--km-text) 14%, transparent); }
+.aim .aim-conf i.is-on { background: var(--km-brand); }
 
 /* 进度条 */
-.aim .aim-bar { position: relative; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--theme-text) 9%, transparent); }
-.aim .aim-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--vg-accent); }
-.aim .aim-bar > u { position: absolute; top: -4px; width: 2px; height: 14px; border-radius: 2px; background: var(--theme-text); opacity: .75; }
+.aim .aim-bar { position: relative; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--km-text) 9%, transparent); }
+.aim .aim-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--km-brand); }
+.aim .aim-bar > u { position: absolute; top: -4px; width: 2px; height: 14px; border-radius: 2px; background: var(--km-text); opacity: .75; }
 
 /* 表格：表头色带 */
 .aim .aim-table { width: 100%; border-collapse: collapse; }
@@ -68,7 +66,6 @@
 .aim .aim-pill-quad--stop { background: var(--km-danger-bg); color: var(--km-danger); }
 
 /* 窄屏：页头按钮换行，不撑破页面 */
-.aim .vg-page-head__actions { flex-wrap: wrap; }
 @media (max-width: 700px) {
   .aim .vg-page-head { flex-wrap: wrap; }
   .aim .vg-page-head__actions { width: 100%; }

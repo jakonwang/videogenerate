@@ -3,7 +3,7 @@ import { oldClonePath } from '@/ui/navigation/sectionTabs'
 import { ut } from '@/lib/uiText'
 import { askConfirm, askText } from '@/lib/askUser'
 import { thumbnailUrl } from '@/lib/localMedia'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
@@ -14,25 +14,22 @@ import {
   type ModelProfileOptionValue,
   type ModelProfileOptions,
 } from '../../../../shared/modelProfileOptions'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
+import KmViewSwitch from '../components/km/KmViewSwitch.vue'
 import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
   Copy,
-  AlertCircle,
-  Users,
-  Download,
-  Grid2x2,
   ImagePlus,
-  LayoutList,
   LoaderCircle,
-  MoreHorizontal,
   Search,
   Wand2,
   X,
   Pencil,
   Sparkles,
-  Trash2, UserRound
+  Trash2,
+  UserRound,
 } from 'lucide-vue-next'
 
 type CloneProject = {
@@ -76,9 +73,6 @@ type ModelIdentityLibraryItem = {
 
 type LibraryStatusFilter = 'all' | 'done' | 'generating' | 'failed'
 type ViewMode = 'grid' | 'list'
-type LibraryTab = 'all' | 'mine'
-type DropdownKey = 'status' | 'project' | 'productType' | 'pageSize' | null
-type ModelActionMenuKey = string | null
 type ModelDialogMode = 'rename' | 'delete' | null
 type ModelProfileSectionKey = 'identity' | 'appearance' | 'style' | 'scene'
 type ModelPromptPreview = {
@@ -130,11 +124,8 @@ const apifoxImageBaseUrl = ref('')
 const apifoxImageModel = ref('')
 
 const viewMode = ref<ViewMode>('grid')
-const activeTab = ref<LibraryTab>('all')
 const page = ref(1)
-const pageSize = ref(8)
-const openDropdown = ref<DropdownKey>(null)
-const openActionMenu = ref<ModelActionMenuKey>(null)
+const pageSize = ref(24)
 const dialogMode = ref<ModelDialogMode>(null)
 const createPanelOpen = ref(false)
 const activeProfileSection = ref<ModelProfileSectionKey>('identity')
@@ -157,38 +148,8 @@ const imageProviderReady = computed(() =>
         : Boolean(openaiKey.value.trim()),
 )
 
-const counts = computed(() => ({
-  all: library.value.length,
-  mine: library.value.filter((item) => item.status === 'done').length,
-}))
-
-const tabItems = computed(() => [
-  { key: 'all' as const, label: t('modelLibrary.tabs.all'), count: counts.value.all },
-  { key: 'mine' as const, label: t('modelLibrary.tabs.ready'), count: counts.value.mine },
-])
-
 const activeModelTask = computed(() => modelTasks.value.find((item) => item.id === modelTaskId.value) || null)
 
-const statusOptions = computed(() => [
-  { value: 'all' as const, label: t('modelLibrary.filters.allStatuses') },
-  { value: 'done' as const, label: t('modelLibrary.status.ready') },
-  { value: 'generating' as const, label: t('modelLibrary.status.generating') },
-  { value: 'failed' as const, label: t('modelLibrary.status.failed') },
-])
-
-const productTypeOptions = computed(() => [
-  { value: 'earrings' as const, label: t('modelLibrary.styles.all') },
-  { value: 'phone_case' as const, label: t('modelLibrary.styles.urban') },
-  { value: 'clothes' as const, label: t('modelLibrary.styles.fashion') },
-  { value: 'toy' as const, label: t('modelLibrary.styles.girl') },
-  { value: 'general' as const, label: t('modelLibrary.styles.general') },
-])
-
-const pageSizeOptions = computed(() => [8, 12, 16].map((value) => ({ value, label: t('modelLibrary.perPage', { count: value }) })))
-
-const statusFilterLabel = computed(() => statusOptions.value.find((item) => item.value === statusFilter.value)?.label ?? t('modelLibrary.filters.allStatuses'))
-const productTypeLabel = computed(() => productTypeOptions.value.find((item) => item.value === productType.value)?.label ?? t('modelLibrary.styles.all'))
-const pageSizeLabel = computed(() => pageSizeOptions.value.find((item) => item.value === pageSize.value)?.label ?? t('modelLibrary.perPage', { count: 8 }))
 const modelProfileGroups = getModelProfileOptionGroups()
 const modelProfileSummaryItems = computed(() =>
   modelProfileGroups
@@ -425,9 +386,8 @@ const uploadPreviewHero = computed(() => modelReferenceImages.value[0] || '')
 
 const filteredLibrary = computed(() => {
   const keyword = search.value.trim().toLowerCase()
-  return library.value.filter((item, index) => {
+  return library.value.filter((item) => {
     if (statusFilter.value !== 'all' && item.status !== statusFilter.value) return false
-    if (activeTab.value === 'mine' && item.status !== 'done') return false
     if (!keyword) return true
     const text = [
       item.name,
@@ -465,17 +425,16 @@ const pagedLibrary = computed(() => {
 })
 const allCurrentPageSelected = computed(() => pagedLibrary.value.length > 0 && pagedLibrary.value.every((item) => selectedSet.value.has(item.id)))
 
-const selectedModel = computed(() => {
-  return library.value.find((item) => item.id === selectedId.value) ?? pagedLibrary.value[0] ?? sortedLibrary.value[0] ?? null
-})
+/** 点了哪个模特才在右边打开详情 */
+const selectedModel = computed(() => library.value.find((item) => item.id === selectedId.value) ?? null)
 
-const statusStats = computed(() => {
-  const rows = library.value
+const statusItems = computed(() => {
+  const count = (status: string) => library.value.filter((item) => item.status === status).length
   return [
-    { key: 'all' as const, label: t('modelLibrary.spec.total'), value: rows.length, tone: 'total' },
-    { key: 'done' as const, label: t('modelLibrary.spec.ready'), value: rows.filter((item) => item.status === 'done').length, tone: 'ready' },
-    { key: 'generating' as const, label: t('modelLibrary.spec.generating'), value: rows.filter((item) => item.status === 'generating').length, tone: 'generating' },
-    { key: 'failed' as const, label: t('modelLibrary.spec.failed'), value: rows.filter((item) => item.status === 'failed').length, tone: 'failed' },
+    { key: 'all', label: t('ai.sceneSwap.category.全部'), count: library.value.length },
+    { key: 'done', label: t('modelLibrary.status.ready'), count: count('done'), tone: 'done' as const },
+    { key: 'generating', label: t('modelLibrary.status.generating'), count: count('generating'), tone: 'running' as const },
+    { key: 'failed', label: t('modelLibrary.status.failed'), count: count('failed'), tone: 'error' as const },
   ]
 })
 
@@ -505,11 +464,6 @@ const selectedSpecs = computed(() => {
   ].filter((row) => String(row.value || '').trim())
 })
 
-function setStatusFilter(value: LibraryStatusFilter) {
-  activeTab.value = 'all'
-  statusFilter.value = value
-}
-
 function cardMeta(item: ModelIdentityLibraryItem) {
   return [item.ageRange, item.market].map((v) => String(v || '').trim()).filter(Boolean).join(' · ') || productTypeTag(item.productType)
 }
@@ -518,8 +472,6 @@ function relativeDate(timestamp?: number) {
   if (!timestamp) return '--'
   return new Date(timestamp).toLocaleDateString(locale.value)
 }
-
-const pages = computed(() => Array.from({ length: Math.min(totalPages.value, 4) }, (_, index) => index + 1))
 
 watch([sortedLibrary, pageSize], () => {
   page.value = Math.min(page.value, totalPages.value)
@@ -559,13 +511,6 @@ function statusPill(status?: string) {
   return ''
 }
 
-function modelStatusTone(status?: string) {
-  if (status === 'done') return 'is-done'
-  if (status === 'generating') return 'is-generating'
-  if (status === 'failed') return 'is-failed'
-  return 'is-idle'
-}
-
 function modelTitle(item: ModelIdentityLibraryItem, index: number) {
   const name = String(item.name || '').trim()
   if (name) return name
@@ -587,29 +532,8 @@ function formatDate(timestamp?: number) {
   return new Date(timestamp).toLocaleString(locale.value)
 }
 
-function modelMetrics(item?: ModelIdentityLibraryItem | null) {
-  if (!item) return '--'
-  return [item.ageRange, item.market, item.outfitStyle].filter(Boolean).join(' | ') || '--'
-}
-
 function languageText(item?: ModelIdentityLibraryItem | null) {
   return String(item?.model || '').trim() || '--'
-}
-
-function toggleDropdown(key: Exclude<DropdownKey, null>) {
-  openDropdown.value = openDropdown.value === key ? null : key
-}
-
-function closeDropdown() {
-  openDropdown.value = null
-}
-
-function toggleActionMenu(key: string) {
-  openActionMenu.value = openActionMenu.value === key ? null : key
-}
-
-function closeActionMenu() {
-  openActionMenu.value = null
 }
 
 function toggleSelected(id: string) {
@@ -634,14 +558,12 @@ function toggleSelectCurrentPage() {
 }
 
 function openRenameDialog(item: ModelIdentityLibraryItem) {
-  closeActionMenu()
   dialogTarget.value = item
   renameDraft.value = String(item.name || '').trim()
   dialogMode.value = 'rename'
 }
 
 function openDeleteDialog(item: ModelIdentityLibraryItem) {
-  closeActionMenu()
   dialogTarget.value = item
   dialogMode.value = 'delete'
 }
@@ -665,13 +587,6 @@ function openCreatePanel() {
   productType.value = 'general'
   modelProfileOptions.value = getRecommendedModelProfileOptions('general')
   createPanelOpen.value = true
-}
-
-function handleDocumentClick(event: MouseEvent) {
-  const target = event.target as HTMLElement | null
-  if (target?.closest('.models-custom-select') || target?.closest('.models-action-menu')) return
-  closeDropdown()
-  closeActionMenu()
 }
 
 async function copyText(text: string, successMessage: string) {
@@ -767,7 +682,6 @@ async function deleteModelsBatch() {
 }
 
 async function assignModelToProject(item: ModelIdentityLibraryItem) {
-  closeActionMenu()
   const targetProjectId = projects.value[0]?.id
   if (!targetProjectId) {
     message.value = ut('k_10822f3133f4')
@@ -794,7 +708,6 @@ async function openCloneWithModel(item: ModelIdentityLibraryItem) {
       })
     } catch {}
   }
-  closeActionMenu()
   void router.push(oldClonePath())
 }
 
@@ -894,9 +807,8 @@ function currentImageProviderCredentials() {
 async function refreshLibrary() {
   const rows = await window.api.clone.listModelIdentityLibrary()
   library.value = Array.isArray(rows) ? (rows as ModelIdentityLibraryItem[]) : []
-  if (!selectedId.value && library.value[0]) selectedId.value = library.value[0].id
   if (selectedId.value && !library.value.some((item) => item.id === selectedId.value)) {
-    selectedId.value = library.value[0]?.id ?? ''
+    selectedId.value = ''
   }
 }
 
@@ -990,7 +902,6 @@ async function generateModel() {
       imageProviderCredentials: plainImageProviderCredentials,
     })
     await refreshLibrary()
-    activeTab.value = 'all'
     statusFilter.value = 'all'
     page.value = 1
     selectedId.value = sortedLibrary.value[0]?.id ?? library.value[0]?.id ?? ''
@@ -1070,7 +981,6 @@ async function generateModelsBatch() {
       results.push(...(await Promise.allSettled(chunk)))
     }
     await refreshLibrary()
-    activeTab.value = 'all'
     statusFilter.value = 'all'
     page.value = 1
     selectedId.value = sortedLibrary.value[0]?.id ?? library.value[0]?.id ?? ''
@@ -1137,26 +1047,9 @@ function closeMessage() {
   message.value = ''
 }
 
-function prevPage() {
-  page.value = Math.max(1, page.value - 1)
-}
-
-function nextPage() {
-  page.value = Math.min(totalPages.value, page.value + 1)
-}
-
-function setPage(value: number) {
-  page.value = Math.min(totalPages.value, Math.max(1, value))
-}
-
 onMounted(async () => {
-  document.addEventListener('click', handleDocumentClick)
   await loadCredentials()
   await Promise.all([refreshLibrary(), refreshProjects(), refreshModelTasks()])
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', handleDocumentClick)
 })
 
 watch(productType, (value) => {
@@ -1164,74 +1057,36 @@ watch(productType, (value) => {
   promptPreview.value = null
 })
 
-watch([activeTab, statusFilter, search], () => {
+watch([statusFilter, search], () => {
   page.value = 1
 })
 </script>
 
 <template>
   <div class="vg-scope vg-page ml" data-testid="models-library-page">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><UserRound :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('modelLibrary.title') }}</h1>
-        <p>{{ t('modelLibrary.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button type="button" class="vg-btn" @click="openCreatePanel"><Download :size="15" /> {{ t('modelLibrary.import') }}</button>
-        <button type="button" class="vg-btn vg-btn--primary" data-testid="models-open-create" @click="openCreatePanel">
-          <Wand2 :size="15" /> {{ t('modelLibrary.create') }}
-        </button>
-      </div>
-    </header>
+    <KmPageHead :title="t('ai.nav.tabs.models')" :desc="ut('k_lay_mix_models_desc')" :icon="UserRound">
+      <button type="button" class="vg-btn vg-btn--primary" data-testid="models-open-create" @click="openCreatePanel"><Wand2 :size="15" /> {{ t('modelLibrary.create') }}</button>
+    </KmPageHead>
 
-    <div class="ml-stats">
-      <button
-        v-for="stat in statusStats"
-        :key="stat.key"
-        type="button"
-        class="ml-stat"
-        :class="[`is-${stat.tone}`, { 'is-active': statusFilter === stat.key && activeTab === 'all' }]"
-        @click="setStatusFilter(stat.key)"
-      >
-        <span class="ml-stat__icon">
-          <Users v-if="stat.tone === 'total'" :size="16" />
-          <CheckCircle2 v-else-if="stat.tone === 'ready'" :size="16" />
-          <LoaderCircle v-else-if="stat.tone === 'generating'" :size="16" />
-          <AlertCircle v-else :size="16" />
-        </span>
-        <span class="ml-stat__body">
-          <b class="vg-num">{{ stat.value }}</b>
-          <small>{{ stat.label }}</small>
-        </span>
+    <KmStatusFilter :model-value="statusFilter" :items="statusItems" @update:model-value="statusFilter = $event as LibraryStatusFilter">
+      <template v-if="selectedIds.length">
+        <b class="ml-selected">{{ t('modelLibrary.selectedCount', { count: selectedIds.length }) }}</b>
+        <button type="button" class="vg-btn vg-btn--danger vg-btn--sm" :disabled="dialogBusy" @click="deleteModelsBatch">
+          <Trash2 :size="14" /> {{ dialogBusy ? t('modelLibrary.deleting') : t('modelLibrary.batchDelete', { count: selectedIds.length }) }}
+        </button>
+      </template>
+      <button v-if="pagedLibrary.length" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="toggleSelectCurrentPage">
+        {{ allCurrentPageSelected ? t('modelLibrary.unselectPage') : t('modelLibrary.selectPage') }}
       </button>
-    </div>
+      <label class="vg-search ml-search">
+        <Search :size="15" />
+        <input v-model="search" class="vg-input vg-input--sm" type="text" :placeholder="t('modelLibrary.searchPlaceholder')" />
+      </label>
+      <KmViewSwitch v-model="viewMode" />
+    </KmStatusFilter>
 
     <div class="ml-layout" :class="{ 'has-detail': selectedModel }">
-      <!-- Catalog -->
       <section class="ml-catalog">
-        <div class="ml-toolbar">
-          <label class="vg-search ml-search">
-            <Search :size="15" />
-            <input v-model="search" class="vg-input" type="text" :placeholder="t('modelLibrary.searchPlaceholder')" />
-          </label>
-          <span class="ml-toolbar__count"><b class="vg-num">{{ sortedLibrary.length }}</b> {{ t('modelLibrary.modelsUnit') }}</span>
-          <span class="vg-toolbar__spacer"></span>
-          <template v-if="selectedIds.length">
-            <span class="ml-toolbar__selected">{{ t('modelLibrary.selectedCount', { count: selectedIds.length }) }}</span>
-            <button type="button" class="vg-btn vg-btn--danger vg-btn--sm" :disabled="dialogBusy" @click="deleteModelsBatch">
-              <Trash2 :size="14" /> {{ dialogBusy ? t('modelLibrary.deleting') : t('modelLibrary.batchDelete', { count: selectedIds.length }) }}
-            </button>
-          </template>
-          <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="toggleSelectCurrentPage">
-            {{ allCurrentPageSelected ? t('modelLibrary.unselectPage') : t('modelLibrary.selectPage') }}
-          </button>
-          <div class="ml-view">
-            <button :title="t('uiHint.grid')" :aria-label="t('uiHint.grid')" type="button" class="ml-view__btn" :class="{ 'is-active': viewMode === 'grid' }" @click="viewMode = 'grid'"><Grid2x2 :size="15" /></button>
-            <button :title="t('uiHint.list')" :aria-label="t('uiHint.list')" type="button" class="ml-view__btn" :class="{ 'is-active': viewMode === 'list' }" @click="viewMode = 'list'"><LayoutList :size="15" /></button>
-          </div>
-        </div>
-
         <div v-if="pagedLibrary.length" class="ml-grid" :class="{ 'is-list': viewMode === 'list' }">
           <article
             v-for="(item, index) in pagedLibrary"
@@ -1242,11 +1097,7 @@ watch([activeTab, statusFilter, search], () => {
           >
             <div class="ml-card__media">
               <img v-if="item.coverImagePath || item.imagePaths?.[0]" :src="thumbnailUrl(item.coverImagePath || item.imagePaths?.[0], 360)" :alt="item.name" loading="lazy" decoding="async" />
-              <span v-else class="ml-card__fallback">AI</span>
-              <span v-if="item.status !== 'done'" class="ml-card__badge" :class="modelStatusTone(item.status)">
-                <LoaderCircle v-if="item.status === 'generating'" :size="12" class="vg-spin" />
-                {{ modelStatusText(item.status) }}
-              </span>
+              <span v-else class="ml-card__fallback"><LoaderCircle v-if="item.status === 'generating'" :size="22" class="vg-spin" /><UserRound v-else :size="26" /></span>
               <label class="ml-card__check" @click.stop>
                 <input type="checkbox" :checked="selectedSet.has(item.id)" @change="toggleSelected(item.id)" />
               </label>
@@ -1254,52 +1105,36 @@ watch([activeTab, statusFilter, search], () => {
 
             <div class="ml-card__body">
               <div class="ml-card__main">
-                <h3 :title="modelTitle(item, index)">
-                  <span class="ml-dot" :class="modelStatusTone(item.status)"></span>
-                  <span class="vg-ellipsis">{{ modelTitle(item, index) }}</span>
-                </h3>
-                <p class="ml-card__meta" :title="cardMeta(item)">{{ cardMeta(item) }}</p>
+                <h3 class="vg-ellipsis" :title="modelTitle(item, index)">{{ modelTitle(item, index) }}</h3>
+                <span v-if="item.status !== 'done'" class="vg-pill" :class="statusPill(item.status)" :title="item.error">{{ modelStatusText(item.status) }}</span>
+                <p v-else class="ml-card__meta" :title="cardMeta(item)">{{ cardMeta(item) }}</p>
               </div>
               <span v-if="viewMode === 'list'" class="ml-card__date vg-num">{{ relativeDate(item.updatedAt || item.createdAt) }}</span>
-              <div class="vg-menu-wrap">
-                <button :title="t('uiHint.more')" :aria-label="t('uiHint.more')" type="button" class="vg-icon-btn vg-icon-btn--sm" @click.stop="toggleActionMenu(item.id)"><MoreHorizontal :size="15" /></button>
-                <div v-if="openActionMenu === item.id" class="vg-menu" @click.stop>
-                  <button type="button" @click="assignModelToProject(item)">{{ t('modelLibrary.actions.assign') }}</button>
-                  <button type="button" @click="openRenameDialog(item)">{{ t('modelLibrary.actions.rename') }}</button>
-                  <button type="button" @click="copyText(item.name || modelTitle(item, index), t('modelLibrary.messages.nameCopied')); closeActionMenu()">{{ t('modelLibrary.actions.copyName') }}</button>
-                  <button type="button" @click="revealModelImage(item); closeActionMenu()">{{ t('modelLibrary.actions.revealCover') }}</button>
-                  <button type="button" class="danger" @click="openDeleteDialog(item)">{{ t('modelLibrary.actions.delete') }}</button>
-                </div>
-              </div>
+              <KmMenu sm up :testid="`models-menu-${item.id}`">
+                <button type="button" @click="assignModelToProject(item)">{{ t('modelLibrary.actions.assign') }}</button>
+                <button type="button" @click="openRenameDialog(item)">{{ t('modelLibrary.actions.rename') }}</button>
+                <button type="button" @click="copyText(item.name || modelTitle(item, index), t('modelLibrary.messages.nameCopied'))">{{ t('modelLibrary.actions.copyName') }}</button>
+                <button type="button" @click="revealModelImage(item)">{{ t('modelLibrary.actions.revealCover') }}</button>
+                <button type="button" class="danger" @click="openDeleteDialog(item)">{{ t('modelLibrary.actions.delete') }}</button>
+              </KmMenu>
             </div>
           </article>
         </div>
-        <div v-else class="vg-empty ml-empty">
-          <span class="vg-empty__icon"><Sparkles :size="24" /></span>
-          <p>{{ t('modelLibrary.empty') }}</p>
-          <button type="button" class="vg-btn" @click="openCreatePanel"><Wand2 :size="15" /> {{ t('modelLibrary.create') }}</button>
+        <div v-else class="vg-card">
+          <div class="vg-empty">
+            <span class="vg-empty__icon"><UserRound :size="24" /></span>
+            <p>{{ t('modelLibrary.empty') }}</p>
+          </div>
         </div>
 
-        <footer v-if="sortedLibrary.length" class="vg-pager ml-pager">
-          <div class="vg-pager__group">
-            <span>{{ t('modelLibrary.totalCount', { count: sortedLibrary.length }) }}</span>
-            <select v-model="pageSize" class="vg-select vg-select--sm" :aria-label="pageSizeLabel">
-              <option v-for="option in pageSizeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
-          </div>
-          <div class="vg-pager__group">
-            <button :title="t('uiHint.prev')" :aria-label="t('uiHint.prev')" type="button" class="vg-pg" :disabled="page <= 1" @click="prevPage"><ArrowLeft :size="14" /></button>
-            <button v-for="n in pages" :key="n" type="button" class="vg-pg" :class="{ 'is-active': page === n }" @click="setPage(n)">{{ n }}</button>
-            <button :title="t('uiHint.next')" :aria-label="t('uiHint.next')" type="button" class="vg-pg" :disabled="page >= totalPages" @click="nextPage"><ArrowRight :size="14" /></button>
-          </div>
-        </footer>
+        <KmPager v-model:page="page" v-model:page-size="pageSize" :total="sortedLibrary.length" :sizes="[24, 48]" />
       </section>
 
       <!-- Detail -->
       <aside v-if="selectedModel" class="ml-detail">
         <div class="ml-detail__hero">
           <img v-if="selectedHeroImage" :src="thumbnailUrl(selectedHeroImage, 720)" :alt="selectedModel.name" decoding="async" @dblclick="openModelImage(selectedModel)" />
-          <span v-else class="ml-card__fallback">AI</span>
+          <span v-else class="ml-card__fallback"><UserRound :size="32" /></span>
           <button type="button" class="ml-detail__close" :aria-label="t('common.cancel')" @click="selectedId = ''"><X :size="15" /></button>
         </div>
         <div v-if="selectedImages.length > 1" class="ml-detail__thumbs">
@@ -1318,23 +1153,20 @@ watch([activeTab, statusFilter, search], () => {
         <div class="ml-detail__title">
           <div class="ml-detail__name">
             <h2>{{ selectedModel.name || t('modelLibrary.unnamed') }}</h2>
-            <span class="vg-pill vg-pill--dot" :class="statusPill(selectedModel.status)">{{ modelStatusText(selectedModel.status) }}</span>
+            <span class="vg-pill" :class="statusPill(selectedModel.status)">{{ modelStatusText(selectedModel.status) }}</span>
           </div>
           <p>{{ t('modelLibrary.spec.updated', { time: formatDate(selectedModel.updatedAt || selectedModel.createdAt) }) }}</p>
         </div>
 
         <div class="ml-detail__actions">
-          <button type="button" class="vg-btn vg-btn--primary" @click="openCloneWithModel(selectedModel)">{{ t('modelLibrary.actions.use') }}</button>
+          <button type="button" class="vg-btn vg-btn--soft" @click="openCloneWithModel(selectedModel)">{{ t('modelLibrary.actions.use') }}</button>
           <button type="button" class="vg-btn" @click="openRenameDialog(selectedModel)"><Pencil :size="14" /> {{ t('modelLibrary.actions.edit') }}</button>
-          <div class="vg-menu-wrap">
-            <button :title="t('uiHint.more')" :aria-label="t('uiHint.more')" type="button" class="vg-btn ml-detail__more" @click.stop="toggleActionMenu(`detail:${selectedModel.id}`)"><MoreHorizontal :size="16" /></button>
-            <div v-if="openActionMenu === `detail:${selectedModel.id}`" class="vg-menu" @click.stop>
-              <button type="button" @click="assignModelToProject(selectedModel)">{{ t('modelLibrary.actions.assign') }}</button>
-              <button type="button" @click="openModelImage(selectedModel); closeActionMenu()">{{ t('modelLibrary.actions.openCover') }}</button>
-              <button type="button" @click="revealModelImage(selectedModel); closeActionMenu()">{{ t('modelLibrary.actions.revealCover') }}</button>
-              <button type="button" class="danger" @click="openDeleteDialog(selectedModel)">{{ t('modelLibrary.actions.delete') }}</button>
-            </div>
-          </div>
+          <KmMenu>
+            <button type="button" @click="assignModelToProject(selectedModel)">{{ t('modelLibrary.actions.assign') }}</button>
+            <button type="button" @click="openModelImage(selectedModel)">{{ t('modelLibrary.actions.openCover') }}</button>
+            <button type="button" @click="revealModelImage(selectedModel)">{{ t('modelLibrary.actions.revealCover') }}</button>
+            <button type="button" class="danger" @click="openDeleteDialog(selectedModel)">{{ t('modelLibrary.actions.delete') }}</button>
+          </KmMenu>
         </div>
 
         <div v-if="selectedModel.error" class="vg-notice vg-notice--danger"><span>{{ selectedModel.error }}</span></div>
@@ -1588,125 +1420,75 @@ watch([activeTab, statusFilter, search], () => {
 </template>
 
 <style scoped>
-.ml { width: min(1560px, 100%); margin: 0 auto; gap: 18px; padding-top: 22px; }
+.ml-search { width: 220px; }
+.ml-selected { color: var(--km-text); font-size: 13px; }
+.ml-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.ml-layout.has-detail { grid-template-columns: minmax(0, 1fr) 340px; }
+.ml-catalog { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
-/* Header */
-.ml-head { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
-.ml-head__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ml-head__eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--km-brand-text); }
-.ml-head h1 { font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--theme-text); }
-.ml-head p { font-size: 13px; color: var(--theme-text-muted); }
-.ml-head__actions { margin-left: auto; display: inline-flex; gap: 10px; }
-.ml-head__actions .vg-btn { height: 38px; padding: 0 18px; border-radius: 8px; }
+/* 卡片不裁切：「更多」菜单要能盖到图片外面 */
+.ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; }
+.ml-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); cursor: pointer; }
+.ml-card:hover { border-color: var(--km-control); }
+.ml-card.is-active, .ml-card.is-checked { border-color: var(--km-brand); }
+.ml-card__media { position: relative; overflow: hidden; aspect-ratio: 5 / 6; border-radius: 11px 11px 0 0; background: var(--km-raised); }
+.ml-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ml-card__fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--km-muted); }
+.ml-card__check { position: absolute; top: 0; left: 0; display: grid; padding: 8px 12px 12px 8px; cursor: pointer; }
+.ml-card__check input { width: 18px; height: 18px; margin: 0; accent-color: var(--km-brand); cursor: pointer; }
+.ml-card__body { display: flex; align-items: flex-end; gap: 6px; min-width: 0; padding: 9px 6px 8px 12px; }
+.ml-card__main { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.ml-card__main h3 { max-width: 100%; margin: 0; color: var(--km-text); font-size: 13px; font-weight: 600; }
+.ml-card__meta { max-width: 100%; margin: 0; overflow: hidden; color: var(--km-muted); font-size: 12px; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
+.ml-card__date { color: var(--km-muted); font-size: 12px; white-space: nowrap; }
+.ml-card__body .vg-menu-wrap :deep(> .vg-btn) { width: 28px; height: 26px; border-color: transparent; color: var(--km-muted); }
 
-/* Stats */
-.ml-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.ml-stat { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .15s, background .15s; --tone: var(--theme-text-secondary); }
-.ml-stat.is-total { --tone: var(--vg-accent); }
-.ml-stat.is-ready { --tone: var(--vg-green); }
-.ml-stat.is-generating { --tone: var(--vg-blue); }
-.ml-stat.is-failed { --tone: var(--vg-red); }
-.ml-stat:hover { border-color: var(--theme-border-control); }
-.ml-stat.is-active { border-color: color-mix(in srgb, var(--tone) 55%, transparent); background: color-mix(in srgb, var(--tone) 7%, var(--theme-panel)); }
-.ml-stat__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); flex-shrink: 0; }
-.ml-stat__body { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
-.ml-stat__body b { font-size: 20px; font-weight: 700; }
-.ml-stat__body small { font-size: 12px; color: var(--theme-text-muted); margin-top: 3px; }
-
-/* Layout */
-.ml-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-.ml-layout.has-detail { grid-template-columns: minmax(0, 1fr) 360px; }
-
-/* Catalog */
-.ml-catalog { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.ml-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ml-search { width: 300px; }
-.ml-search .vg-input { height: 36px; border-radius: 8px; background: var(--theme-panel); }
-.ml-toolbar__count { font-size: 12px; color: var(--theme-text-muted); }
-.ml-toolbar__count b { font-size: 14px; color: var(--theme-text); margin-right: 2px; }
-.ml-toolbar__selected { font-size: 12px; color: var(--km-brand-text); font-weight: 600; }
-.ml-view { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel); }
-.ml-view__btn { display: grid; place-items: center; width: 28px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
-.ml-view__btn:hover { color: var(--theme-text); }
-.ml-view__btn.is-active { background: var(--theme-panel-soft); color: var(--theme-text); box-shadow: inset 0 0 0 1px var(--theme-border); }
-
-/* Grid cards */
-.ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px 18px; }
-.ml-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; cursor: pointer; }
-.ml-card__media { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--theme-panel-soft); outline: 1px solid var(--theme-border); outline-offset: -1px; transition: box-shadow .2s, outline-color .2s; }
-.ml-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
-.ml-card:hover .ml-card__media img { transform: scale(1.03); }
-.ml-card:hover .ml-card__media { box-shadow: var(--theme-shadow-float); }
-.ml-card.is-active .ml-card__media { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
-.ml-card__fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: var(--km-brand-text); background: var(--vg-accent-soft); }
-.ml-card__badge { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; background: rgba(15, 18, 24, .62); backdrop-filter: blur(8px); }
-.ml-card__badge.is-failed { background: color-mix(in srgb, var(--vg-red) 82%, #000); }
-.ml-card__check { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: rgba(15, 18, 24, .5); backdrop-filter: blur(8px); cursor: pointer; opacity: 0; transition: opacity .15s; }
-.ml-card:hover .ml-card__check, .ml-card.is-checked .ml-card__check { opacity: 1; }
-.ml-card.is-checked .ml-card__media { outline: 2px solid var(--vg-accent); outline-offset: 2px; }
-.ml-card__body { display: flex; align-items: flex-start; gap: 8px; padding: 0 2px; min-width: 0; }
-.ml-card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.ml-card__main h3 { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--theme-text); min-width: 0; }
-.ml-card__meta { font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ml-card__date { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
-.ml-card .vg-menu-wrap .vg-icon-btn { margin-top: -3px; }
-.ml-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--vg-gray); }
-.ml-dot.is-done { background: var(--vg-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--vg-green) 18%, transparent); }
-.ml-dot.is-generating { background: var(--vg-blue); }
-.ml-dot.is-failed { background: var(--vg-red); }
-
-/* List view */
-.ml-grid.is-list { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); overflow: visible; }
-.ml-grid.is-list .ml-card { flex-direction: row; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--theme-divider); }
+.ml-grid.is-list { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); }
+.ml-grid.is-list .ml-card { flex-direction: row; align-items: center; gap: 4px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--km-line); border-radius: 0; background: none; }
 .ml-grid.is-list .ml-card:last-child { border-bottom: 0; }
-.ml-grid.is-list .ml-card:hover { background: var(--theme-panel-soft); }
-.ml-grid.is-list .ml-card.is-active { background: var(--vg-accent-soft); }
-.ml-grid.is-list .ml-card__media { width: 48px; border-radius: 8px; flex-shrink: 0; }
-.ml-grid.is-list .ml-card.is-active .ml-card__media { outline-width: 1px; outline-offset: -1px; }
-.ml-grid.is-list .ml-card__badge, .ml-grid.is-list .ml-card__check { display: none; }
-.ml-grid.is-list .ml-card__body { flex: 1; align-items: center; }
-
-.ml-empty { border: 1px dashed var(--theme-border-control); border-radius: 12px; padding: 60px 16px; }
-.ml-pager { padding-top: 14px; border-top: 1px solid var(--theme-divider); }
+.ml-grid.is-list .ml-card:hover { background: var(--km-raised); }
+.ml-grid.is-list .ml-card.is-active { background: var(--km-selected); }
+.ml-grid.is-list .ml-card__media { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; overflow: visible; aspect-ratio: auto; background: none; }
+.ml-grid.is-list .ml-card__media img, .ml-grid.is-list .ml-card__fallback { position: static; width: 48px; height: 48px; border-radius: var(--km-radius-md); background: var(--km-raised); }
+.ml-grid.is-list .ml-card__check { position: static; padding: 6px 0; }
+.ml-grid.is-list .ml-card__body { flex: 1; align-items: center; gap: 14px; }
 
 /* Detail */
-.ml-detail { position: sticky; top: 0; display: flex; flex-direction: column; gap: 16px; padding: 14px; border: 1px solid var(--theme-border); border-radius: 16px; background: var(--theme-panel); max-height: calc(100vh - var(--app-titlebar-height) - 40px); overflow-y: auto; }
+.ml-detail { position: sticky; top: 0; display: flex; flex-direction: column; gap: 16px; padding: 14px; border: 1px solid var(--km-border); border-radius: 16px; background: var(--km-panel); max-height: calc(100vh - var(--app-titlebar-height) - 40px); overflow-y: auto; }
 .ml-detail > * { flex-shrink: 0; }
-.ml-detail__hero { position: relative; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--theme-panel-soft); }
+.ml-detail__hero { position: relative; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--km-raised); }
 .ml-detail__hero img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
-.ml-detail__close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; color: #fff; background: rgba(15, 18, 24, .5); backdrop-filter: blur(8px); cursor: pointer; }
-.ml-detail__close:hover { background: rgba(15, 18, 24, .75); }
+.ml-detail__close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; color: var(--km-text); background: var(--km-canvas); cursor: pointer; }
+.ml-detail__close:hover { background: var(--km-hover); }
 .ml-detail__thumbs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: -6px; }
-.ml-detail__thumb { padding: 0; aspect-ratio: 1; border: 0; border-radius: 6px; overflow: hidden; background: var(--theme-panel-soft); cursor: pointer; opacity: .6; outline: 1px solid var(--theme-border); outline-offset: -1px; transition: opacity .15s; }
+.ml-detail__thumb { padding: 0; aspect-ratio: 1; border: 0; border-radius: 6px; overflow: hidden; background: var(--km-raised); cursor: pointer; opacity: .6; outline: 1px solid var(--km-border); outline-offset: -1px; transition: opacity .15s; }
 .ml-detail__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ml-detail__thumb:hover { opacity: 1; }
-.ml-detail__thumb.is-active { opacity: 1; outline: 2px solid var(--vg-accent); }
+.ml-detail__thumb.is-active { opacity: 1; outline: 2px solid var(--km-brand); }
 .ml-detail__title { display: flex; flex-direction: column; gap: 4px; padding: 0 2px; }
 .ml-detail__name { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ml-detail__name h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ml-detail__title p { font-size: 12px; color: var(--theme-text-muted); }
+.ml-detail__title p { font-size: 12px; color: var(--km-muted); }
 .ml-detail__actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
-.ml-detail__actions .vg-btn { height: 38px; border-radius: 8px; }
-.ml-detail__more { width: 38px; padding: 0; }
-.ml-detail__section { display: flex; flex-direction: column; gap: 10px; padding: 14px 2px 0; border-top: 1px solid var(--theme-divider); }
-.ml-detail__section h4 { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--theme-text-muted); }
+.ml-detail__section { display: flex; flex-direction: column; gap: 10px; padding: 14px 2px 0; border-top: 1px solid var(--km-line); }
+.ml-detail__section h4 { font-size: 12px; font-weight: 600; color: var(--km-muted); }
 .ml-spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
-.ml-spec__item { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 8px; background: var(--theme-panel-soft); min-width: 0; }
-.ml-spec__item dt { font-size: 12px; color: var(--theme-text-muted); }
-.ml-spec__item dd { margin: 0; font-size: 13px; font-weight: 500; color: var(--theme-text); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ml-detail__desc { font-size: 13px; line-height: 1.7; color: var(--theme-text-secondary); }
+.ml-spec__item { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 8px; background: var(--km-raised); min-width: 0; }
+.ml-spec__item dt { font-size: 12px; color: var(--km-muted); }
+.ml-spec__item dd { margin: 0; font-size: 13px; font-weight: 500; color: var(--km-text); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ml-detail__desc { font-size: 13px; line-height: 1.7; color: var(--km-body); }
 .ml-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px 16px; margin: 0; font-size: 13px; }
-.ml-meta dt { color: var(--theme-text-muted); }
-.ml-meta dd { margin: 0; text-align: right; color: var(--theme-text); min-width: 0; }
+.ml-meta dt { color: var(--km-muted); }
+.ml-meta dd { margin: 0; text-align: right; color: var(--km-text); min-width: 0; }
 .ml-meta__id { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
-.ml-meta__id code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--theme-text-secondary); }
+.ml-meta__id code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--km-body); }
 .ml-meta__id .vg-icon-btn { margin: -4px -4px -4px 0; }
 
 /* Create dialog */
 .ml-create { max-height: 92vh; }
 .ml-create__body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ml-create__hint { font-size: 12px; margin-top: 2px; }
-.ml-create__summary p { margin-top: 4px; color: var(--theme-text); }
+.ml-create__summary p { margin-top: 4px; color: var(--km-text); }
 .ml-create__chips { gap: 4px; margin-top: 6px; }
 .ml-group { display: flex; flex-direction: column; gap: 8px; }
 .ml-group__head strong { font-size: 13px; }
@@ -1714,18 +1496,18 @@ watch([activeTab, statusFilter, search], () => {
 .ml-group__options { gap: 6px; }
 .ml-create__side { gap: 12px; }
 .ml-upload { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; }
-.ml-upload__preview { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; border: 1px dashed var(--theme-border-control); border-radius: var(--vg-radius-sm); background: var(--theme-panel); overflow: hidden; padding: 6px; text-align: center; font-size: 12px; }
+.ml-upload__preview { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; border: 1px dashed var(--km-control); border-radius: var(--km-radius-md); background: var(--km-panel); overflow: hidden; padding: 6px; text-align: center; font-size: 12px; }
 .ml-upload__preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
 .ml-upload__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .ml-upload__copy p { font-size: 12px; }
-.ml-prompt { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--theme-divider); }
+.ml-prompt { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--km-line); }
 .ml-prompt__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ml-prompt__head strong { display: block; font-size: 13px; }
 .ml-prompt__head small { font-size: 12px; }
 .ml-prompt__summary { font-size: 12px; }
 .ml-prompt__text { min-height: 140px; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .ml-prompt__empty { font-size: 12px; }
-.ml-danger-icon { background: color-mix(in srgb, var(--vg-red) 14%, transparent); border-color: color-mix(in srgb, var(--vg-red) 40%, transparent); color: var(--vg-red); }
+.ml-danger-icon { background: color-mix(in srgb, var(--km-danger) 14%, transparent); border-color: color-mix(in srgb, var(--km-danger) 40%, transparent); color: var(--km-danger); }
 
 .fade-enter-active, .fade-leave-active { transition: opacity .18s; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
@@ -1733,7 +1515,6 @@ watch([activeTab, statusFilter, search], () => {
 @media (max-width: 1180px) {
   .ml-layout.has-detail { grid-template-columns: minmax(0, 1fr); }
   .ml-detail { position: static; max-height: none; }
-  .ml-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ml-create__body { grid-template-columns: 1fr; }
 }
 </style>

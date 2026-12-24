@@ -2,8 +2,9 @@
 // 达人投入和回报：给达人花了多少（样品、运费、佣金、广告），收回多少（成交扣掉商品成本和平台扣费），到底赚不赚。
 // 口径见 shared/creatorMoney.ts；和达人库、一本账是同一份账。没填进价的绝不当 0，在这里直接补。
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { AlertTriangle, ArrowDownRight, ArrowDownUp, ArrowUpRight, HandCoins, Info, Package, RefreshCw, Save, Search } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDownRight, ArrowDownUp, ArrowUpRight, ChevronDown, Package, RefreshCw, Save, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
+import { ut } from '@/lib/uiText'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { MONEY_DAYS, type CreatorMoneyOnly, type CreatorMoneyPage, type CreatorMoneyQuery, type CreatorMoneyReport, type CreatorMoneyRow, type CreatorMoneySort, type Money, type MoneyMissing } from '../../../../../shared/creatorMoney'
 import { recallPage, rememberPage, usePageLoader } from '../../../lib/pageCache'
@@ -158,6 +159,8 @@ const notes = computed(() => {
   return out
 })
 const notesOpen = ref(false)
+const warningsOpen = ref(false)
+const missingOpen = ref(false)
 
 /* ---------- 缺成本的商品：在这里直接填 */
 const MISSING_FIRST = 5
@@ -218,10 +221,9 @@ async function setRepeat(key: string, repeat: boolean) {
 <template>
   <section class="vg-card vg-card--flush cm" data-testid="creator-hub-money">
     <div class="vg-card__head cm-head">
-      <span class="vg-card__title"><HandCoins :size="16" />{{ t('creatorHub.money.title') }}</span>
+      <span class="vg-card__title">{{ t('creatorHub.money.title') }}</span>
       <span v-if="range" class="vg-muted cm-range">{{ formatDate(range.start) }} – {{ formatDate(range.end) }}</span>
       <RefreshCw v-if="loading && report" :size="13" class="vg-spin cm-spin" />
-      <span class="cm-gap" />
       <div class="vg-seg vg-seg--sm" role="tablist">
         <button v-for="item in MONEY_DAYS" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': days === item }" :data-testid="`creator-hub-money-days-${item}`" @click="days = item">{{ t('creatorHub.money.days', { n: item }) }}</button>
       </div>
@@ -237,34 +239,12 @@ async function setRepeat(key: string, repeat: boolean) {
           <small>{{ card.sub }}<span v-if="card.delta != null" class="cm-delta" :title="t('creatorHub.money.vsPrevious')"><ArrowUpRight v-if="card.delta >= 0" :size="12" /><ArrowDownRight v-else :size="12" />{{ formatPercent(Math.abs(card.delta)) }}</span></small>
         </div>
       </div>
-      <p class="cm-rule"><Info :size="14" /><span>{{ t('creatorHub.money.rule') }}</span></p>
-
-      <div class="cm-split">
-        <div class="cm-lines">
-          <h4>{{ t('creatorHub.money.investTitle') }}</h4>
-          <div v-for="line in investLines" :key="line.label" class="cm-line"><span>{{ line.label }}</span><small :class="{ 'is-warn': line.warn }">{{ line.sub }}</small><b>{{ line.value == null ? '—' : cash(line.value) }}</b></div>
-          <div class="cm-line is-sum"><span>{{ t('creatorHub.money.invest') }}</span><small /><b>{{ cash(m.invest) }}</b></div>
-        </div>
-        <div class="cm-lines">
-          <h4>{{ t('creatorHub.money.backTitle') }}</h4>
-          <div v-for="line in backLines" :key="line.label" class="cm-line"><span>{{ line.label }}</span><small :class="{ 'is-warn': line.warn }">{{ line.sub }}</small><b>{{ cash(line.value) }}</b></div>
-          <div class="cm-line is-sum"><span>= {{ t('creatorHub.money.back') }}</span><small /><b>{{ cash(m.back) }}</b></div>
-          <div class="cm-line"><span>− {{ t('creatorHub.money.invest') }}</span><small /><b>{{ cash(m.invest) }}</b></div>
-          <div class="cm-line is-sum"><span>= {{ t(m.complete ? 'creatorHub.money.net' : 'creatorHub.money.netMost') }}</span><small /><b :class="{ 'is-bad': m.net < 0 }">{{ cash(m.net) }}</b></div>
-        </div>
+      <div v-if="missing.length" class="km-todo cm-attn">
+        <AlertTriangle :size="16" />
+        <span class="vg-list__main"><span class="vg-list__title">{{ t('creatorHub.money.missing.title', { n: missing.length }) }}</span><span class="vg-list__sub">{{ t('creatorHub.money.missing.desc', { money: cash(m.missingGmv) }) }}</span></span>
+        <button type="button" class="vg-btn vg-btn--sm" :aria-expanded="missingOpen" data-testid="creator-hub-money-missing-toggle" @click="missingOpen = !missingOpen">{{ ut('k_lay_shops_hub_fill') }}<ChevronDown :size="14" :class="{ 'is-open': missingOpen }" /></button>
       </div>
-
-      <div class="cm-notes">
-        <p v-for="text in warnings" :key="text" class="is-warn"><AlertTriangle :size="13" /><span>{{ text }}</span></p>
-        <button type="button" class="vg-link" data-testid="creator-hub-money-notes" @click="notesOpen = !notesOpen">{{ t(notesOpen ? 'creatorHub.money.notesClose' : 'creatorHub.money.notesOpen') }}</button>
-        <ul v-if="notesOpen"><li v-for="text in notes" :key="text">{{ text }}</li></ul>
-      </div>
-
-      <div v-if="missing.length" class="cm-missing" data-testid="creator-hub-money-missing">
-        <div class="cm-missing__head">
-          <AlertTriangle :size="15" />
-          <div><b>{{ t('creatorHub.money.missing.title', { n: missing.length }) }}</b><small>{{ t('creatorHub.money.missing.desc', { money: cash(m.missingGmv) }) }}</small></div>
-        </div>
+      <div v-if="missing.length && missingOpen" class="cm-missing" data-testid="creator-hub-money-missing">
         <div v-for="row in shownMissing" :key="missingKey(row)" class="cm-miss">
           <img v-if="row.thumb && !brokenAvatars.has(row.thumb)" class="vg-thumb vg-thumb--sm" :src="row.thumb" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.thumb)" />
           <span v-else class="vg-thumb vg-thumb--sm cm-noimg"><Package :size="15" /></span>
@@ -281,18 +261,24 @@ async function setRepeat(key: string, repeat: boolean) {
         <button v-if="missing.length > MISSING_FIRST" type="button" class="vg-link" @click="showAll = !showAll">{{ showAll ? t('creatorHub.money.missing.less') : t('creatorHub.money.missing.more', { n: missing.length - MISSING_FIRST }) }}</button>
       </div>
 
-      <div class="cm-tools">
+      <div v-if="warnings.length" class="km-todo cm-attn">
+        <AlertTriangle :size="16" />
+        <span class="vg-list__main"><span class="vg-list__title">{{ ut('k_lay_shops_warn_count', [warnings.length]) }}</span><span v-if="!warningsOpen" class="vg-list__sub" :title="warnings[0]">{{ warnings[0] }}</span></span>
+        <button type="button" class="vg-btn vg-btn--sm" :aria-expanded="warningsOpen" data-testid="creator-hub-money-warnings-toggle" @click="warningsOpen = !warningsOpen">{{ ut('k_lay_shops_look') }}<ChevronDown :size="14" :class="{ 'is-open': warningsOpen }" /></button>
+      </div>
+      <ul v-if="warnings.length && warningsOpen" class="cm-list" data-testid="creator-hub-money-warnings"><li v-for="text in warnings" :key="text">{{ text }}</li></ul>
+
+      <div class="km-filterrow cm-tools">
         <div class="vg-seg vg-seg--sm">
           <button v-for="item in views" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': by === item }" :data-testid="`creator-hub-money-by-${item}`" @click="by = item">{{ t(`creatorHub.money.by.${item}`) }}</button>
         </div>
-        <template v-if="by !== 'shop'">
-          <select v-model="only" class="vg-select vg-select--sm" :aria-label="t('creatorHub.money.only.all')">
+        <div v-if="by !== 'shop'" class="km-filterrow__right">
+          <span class="cm-count">{{ t('creatorHub.money.creatorsLine', { n: formatCount(report.creators), lose: formatCount(report.losing) }) }}</span>
+          <select v-model="only" class="vg-select" :aria-label="t('creatorHub.money.only.all')">
             <option v-for="item in ['all', 'earn', 'lose', 'unsure']" :key="item" :value="item">{{ t(`creatorHub.money.only.${item}`) }}</option>
           </select>
-          <div class="vg-search cm-search"><Search :size="14" /><input v-model="q" class="vg-input vg-input--sm" :placeholder="t(`creatorHub.money.search.${by}`)" /></div>
-          <span class="cm-gap" />
-          <span class="vg-muted cm-count">{{ t('creatorHub.money.creatorsLine', { n: formatCount(report.creators), lose: formatCount(report.losing) }) }}</span>
-        </template>
+          <div class="vg-search"><Search :size="14" /><input v-model="q" class="vg-input" :placeholder="t(`creatorHub.money.search.${by}`)" /></div>
+        </div>
       </div>
       <div class="ch-table-scroll" :class="{ 'is-busy': rowsBusy && rows }">
         <table class="vg-table vg-table--compact cm-table" data-testid="creator-hub-money-table">
@@ -334,6 +320,27 @@ async function setRepeat(key: string, repeat: boolean) {
         </table>
       </div>
       <div v-if="by !== 'shop' && rows && rows.total > 10" class="ch-pager-wrap"><ChPager v-model:page="page" v-model:page-size="pageSize" :total="rows.total" :page-sizes="[10, 20, 50, 100]" /></div>
+      <div class="cm-how">
+        <button type="button" class="vg-link" :aria-expanded="notesOpen" data-testid="creator-hub-money-notes" @click="notesOpen = !notesOpen">{{ t(notesOpen ? 'creatorHub.money.notesClose' : 'creatorHub.money.notesOpen') }}<ChevronDown :size="14" :class="{ 'is-open': notesOpen }" /></button>
+        <template v-if="notesOpen">
+          <p>{{ t('creatorHub.money.rule') }}</p>
+          <div class="cm-split">
+            <div class="cm-lines">
+              <h4>{{ t('creatorHub.money.investTitle') }}</h4>
+              <div v-for="line in investLines" :key="line.label" class="cm-line"><span>{{ line.label }}</span><small :class="{ 'is-warn': line.warn }">{{ line.sub }}</small><b>{{ line.value == null ? '—' : cash(line.value) }}</b></div>
+              <div class="cm-line is-sum"><span>{{ t('creatorHub.money.invest') }}</span><small /><b>{{ cash(m.invest) }}</b></div>
+            </div>
+            <div class="cm-lines">
+              <h4>{{ t('creatorHub.money.backTitle') }}</h4>
+              <div v-for="line in backLines" :key="line.label" class="cm-line"><span>{{ line.label }}</span><small :class="{ 'is-warn': line.warn }">{{ line.sub }}</small><b>{{ cash(line.value) }}</b></div>
+              <div class="cm-line is-sum"><span>= {{ t('creatorHub.money.back') }}</span><small /><b>{{ cash(m.back) }}</b></div>
+              <div class="cm-line"><span>− {{ t('creatorHub.money.invest') }}</span><small /><b>{{ cash(m.invest) }}</b></div>
+              <div class="cm-line is-sum"><span>= {{ t(m.complete ? 'creatorHub.money.net' : 'creatorHub.money.netMost') }}</span><small /><b :class="{ 'is-bad': m.net < 0 }">{{ cash(m.net) }}</b></div>
+            </div>
+          </div>
+          <ul class="cm-list"><li v-for="text in notes" :key="text">{{ text }}</li></ul>
+        </template>
+      </div>
     </template>
 
     <ChLedgerDialog :row-key="bookKey" :shop-id="shopId" :shops="shops" plain @close="bookKey = null" @repeat="(row, on) => setRepeat(row.key, on)" @notify="(text, tone) => emit('notify', text, tone)" />

@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
       <template v-if="product">
         <button type="button" class="vg-btn" @click="openEditor"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
         <button v-if="platform?.capabilities.copy && shops.length > 1 && product.status !== 'draft'" type="button" class="vg-btn" data-testid="detail-copy" @click="emit('copy', [product.id])"><CopyPlus :size="14" />{{ k('copy.title') }}</button>
-        <button v-if="platform?.capabilities.editImages" type="button" class="vg-btn vg-btn--primary" :disabled="product.status !== 'live'" :title="product.status === 'live' ? '' : k('swapNone')" @click="emit('swap', [product.id])"><ImagePlus :size="14" />{{ k('swap') }}</button>
+        <button v-if="platform?.capabilities.editImages" type="button" class="vg-btn" :disabled="product.status !== 'live'" :title="product.status === 'live' ? '' : k('swapNone')" @click="emit('swap', [product.id])"><ImagePlus :size="14" />{{ k('swap') }}</button>
       </template>
     </header>
     <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span></div>
@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
 .sd__facts dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sd__facts small { margin-left: 7px; color: var(--theme-text-muted); font-size: 12px; font-weight: 400; }
 .sd__missing { color: var(--theme-text-secondary); font-size: 13px; line-height: 1.6; }
-.sd__missing::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: #e0a83a; vertical-align: 2px; }
+.sd__missing::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--km-warning); vertical-align: 2px; }
 .sd h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .sd h4 { margin: 8px 0 2px; color: var(--theme-text-muted); font-size: 13px; font-weight: 400; }
 .sd__table { max-height: 264px; overflow-y: auto; }

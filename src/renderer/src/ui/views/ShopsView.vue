@@ -2,8 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bell, Building2, CheckCircle2, ChevronRight, ClipboardList, Coins, LoaderCircle, RefreshCcw, TrendingUp, User } from 'lucide-vue-next'
+import { AlertTriangle, Bell, Building2, CheckCircle2, ChevronRight, ClipboardList, Coins, LoaderCircle, RefreshCcw, TrendingUp, User } from 'lucide-vue-next'
 import { usePageLoader } from '@/lib/pageCache'
+import { ut } from '@/lib/uiText'
+import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import KmTabs, { type KmTab } from '@/ui/components/km/KmTabs.vue'
 import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import type { ShopCard, ShopsOverview, SiSyncProgress, SiSyncStage } from '../../../../shared/sellerInventory'
 import ShopAccountsPanel from './shops/ShopAccountsPanel.vue'
@@ -36,6 +39,12 @@ function tabOf(value: unknown): ShopsTab {
 /** 电脑上商品分析已经搬到「商品管理」；网页版没有店铺商品，还留在这里 */
 const productsMoved = Boolean(window.api.storeProducts)
 const tab = ref<ShopsTab>(tabOf(route.query.tab))
+const tabs = computed<KmTab[]>(() => [
+  { key: 'business', label: t('shops.tabBusiness'), testid: 'shops-tab-business' },
+  ...(productsMoved ? [] : [{ key: 'products', label: t('shops.tabProducts'), testid: 'shops-tab-products' }]),
+  ...(hasLive ? [{ key: 'live', label: t('shops.live.tab'), testid: 'shops-tab-live' }] : []),
+  { key: 'accounts', label: t('shops.tabAccounts'), testid: 'shops-tab-accounts' },
+])
 watch(() => [route.path, route.query.tab], ([path, value]) => {
   if (productsMoved && path === '/shops' && value === 'products') void router.replace('/launch?pane=analysis')
 }, { immediate: true })
@@ -118,33 +127,32 @@ function trend(current: number, previous: number) {
 /** Everything that needs a look, most serious first; the card shows the first and a +N for the rest. */
 function issues(card: ShopCard) {
   const list = visibleAlerts(card).map((alert) => ({
-    tone: alertTone(alert) === 'vg-pill--red' ? 'danger' : 'warn',
+    tone: alert.kind === 'stock' || alert.kind === 'noData' ? 'warning' : 'danger',
     text: alertText(alert),
     title: alert.kind === 'syncFailed' ? friendlySyncError(card.shop.state.lastSyncError, locale.value) : '',
   }))
   for (const [stage, error] of Object.entries(card.shop.state.stageErrors || {})) {
     if (isSyncing(card.shop.shopKey)) break
-    list.push({ tone: 'warn', text: friendlyStageError(stage as SiSyncStage, error, locale.value, true), title: friendlyStageError(stage as SiSyncStage, error, locale.value) })
+    list.push({ tone: 'warning', text: friendlyStageError(stage as SiSyncStage, error, locale.value, true), title: friendlyStageError(stage as SiSyncStage, error, locale.value) })
   }
   return list.sort((a, b) => Number(b.tone === 'danger') - Number(a.tone === 'danger'))
 }
 
 const LINE = String.fromCharCode(10)
 
-/** Footer lines: problems first, then the top analysis finding, or a single "all good". */
+/** 卡片底部的标签：先是问题，再是分析里最要紧的一条；都没有就是「运行正常」。最多露 3 个，分析是整句话，有问题标签时收进 +N */
 function notes(card: ShopCard) {
-  const list: Array<{ tone: string; text: string; title: string }> = issues(card)
-  if (card.topFinding && card.topFinding.level !== 'ok') list.push({ tone: card.topFinding.level === 'growth' ? 'ok' : card.topFinding.level === 'error' ? 'danger' : 'warn', text: findingText(card.topFinding, locale.value), title: '' })
-  return list.length ? list : [{ tone: 'ok', text: t('shops.allClear'), title: '' }]
+  const found = issues(card)
+  const list = [...found]
+  if (card.topFinding && card.topFinding.level !== 'ok') list.push({ tone: card.topFinding.level === 'growth' ? 'success' : card.topFinding.level === 'error' ? 'danger' : 'warning', text: findingText(card.topFinding, locale.value), title: '' })
+  if (!list.length) list.push({ tone: 'success', text: t('shops.allClear'), title: '' })
+  const shown = Math.min(3, found.length || 1)
+  return { shown: list.slice(0, shown), rest: list.slice(shown) }
 }
 
 function visibleAlerts(card: ShopCard) {
   // While a shop is syncing, "not synced yet" is just noise.
   return card.alerts.filter((alert) => !(alert.kind === 'noData' && isSyncing(card.shop.shopKey)))
-}
-
-function alertTone(alert: ShopCard['alerts'][number]) {
-  return alert.kind === 'stock' || alert.kind === 'noData' ? 'vg-pill--amber' : 'vg-pill--red'
 }
 
 async function load() {
@@ -178,33 +186,29 @@ onBeforeUnmount(() => clearInterval(clock))
 </script>
 
 <template>
-  <main class="vg-scope vg-page vg-dash shops-view" data-testid="shops">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Building2 :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('shops.hubTitle') }}</h1>
-        <p>{{ t('shops.hubSubtitle') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <span v-if="syncing" class="vg-muted shops-view__sync"><LoaderCircle :size="14" class="vg-spin" />{{ runningText }}</span>
-        <button type="button" class="vg-btn" :disabled="!overview?.cards.length" data-testid="shops-report" @click="reportOpen = true"><Bell :size="15" />{{ t('shops.report.button') }}</button>
-        <button type="button" class="vg-btn vg-btn--primary" :disabled="syncing || !overview?.cards.length" data-testid="shops-sync" @click="syncAll"><RefreshCcw :size="15" :class="{ 'vg-spin': syncing }" />{{ t('shops.syncAll') }}</button>
-      </div>
-    </header>
+  <main class="vg-scope vg-page shops-view" data-testid="shops">
+    <KmPageHead :title="t('shops.hubTitle')" :desc="ut('k_lay_shops_desc')" :icon="Building2">
+      <span v-if="syncing" class="vg-muted shops-view__sync"><LoaderCircle :size="14" class="vg-spin" /><span class="vg-ellipsis" :title="runningText">{{ runningText }}</span></span>
+      <button type="button" class="vg-btn" :disabled="!overview?.cards.length" data-testid="shops-report" @click="reportOpen = true"><Bell :size="15" />{{ t('shops.report.button') }}</button>
+      <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': tab !== 'accounts' && tab !== 'live' && (!overview || overview.cards.length) }" :disabled="syncing || !overview?.cards.length" data-testid="shops-sync" @click="syncAll"><RefreshCcw :size="15" :class="{ 'vg-spin': syncing }" />{{ t('shops.syncAll') }}</button>
+    </KmPageHead>
 
-    <nav class="vg-tabs shops-view__tabs">
-      <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'business' }" data-testid="shops-tab-business" @click="tab = 'business'">{{ t('shops.tabBusiness') }}</button>
-      <button v-if="!productsMoved" type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'products' }" data-testid="shops-tab-products" @click="tab = 'products'">{{ t('shops.tabProducts') }}</button>
-      <button v-if="hasLive" type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'live' }" data-testid="shops-tab-live" @click="tab = 'live'">{{ t('shops.live.tab') }}</button>
-      <button type="button" class="vg-tabs__btn" :class="{ 'is-active': tab === 'accounts' }" data-testid="shops-tab-accounts" @click="tab = 'accounts'">{{ t('shops.tabAccounts') }}</button>
-    </nav>
+    <KmTabs :model-value="tab" :items="tabs" @update:model-value="tab = $event as ShopsTab">
+      <span v-if="tab === 'business'" class="shops-view__note" :title="t('shops.dataNote')">{{ ut('k_lay_shops_data_note') }}</span>
+    </KmTabs>
 
+    <!-- 同步的进度（在页头）和结果：每个分栏都看得到 -->
+    <div v-if="errorText" class="vg-notice vg-notice--danger"><AlertTriangle :size="16" /><span>{{ errorText }}</span></div>
+    <div v-if="notice" class="vg-notice shops-view__notice" :class="`vg-notice--${notice.tone}`" data-testid="shops-notice">
+      <CheckCircle2 v-if="notice.tone === 'accent'" :size="16" /><AlertTriangle v-else :size="16" /><span>{{ notice.text }}</span>
+      <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" @click="notice = null">{{ t('shops.dismiss') }}</button>
+    </div>
     <template v-if="tab === 'accounts'">
       <ShopAccountsPanel />
       <LiveAccountsSection v-if="hasLive" />
     </template>
     <LiveSessionsPanel v-else-if="tab === 'live'" @accounts="tab = 'accounts'" />
-    <div v-else-if="tab === 'products'" class="shops-view__products">
+    <div v-else-if="tab === 'products'" class="vg-dash shops-view__products">
       <div v-if="hasStyles" class="vg-seg vg-seg--sm">
         <button type="button" class="vg-seg__btn" :class="{ 'is-active': productView === 'styles' }" data-testid="product-view-styles" @click="productView = 'styles'">{{ t('shops.sb.byStyle') }}</button>
         <button type="button" class="vg-seg__btn" :class="{ 'is-active': productView === 'links' }" data-testid="product-view-links" @click="productView = 'links'">{{ t('shops.sb.byLink') }}</button>
@@ -214,11 +218,6 @@ onBeforeUnmount(() => clearInterval(clock))
     </div>
 
     <template v-else>
-      <div v-if="errorText" class="vg-notice vg-notice--danger"><AlertTriangle :size="16" /><span>{{ errorText }}</span></div>
-      <div v-if="notice" class="vg-notice shops-view__notice" :class="`vg-notice--${notice.tone}`" data-testid="shops-notice">
-        <CheckCircle2 v-if="notice.tone === 'accent'" :size="16" /><AlertTriangle v-else :size="16" /><span>{{ notice.text }}</span>
-        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" @click="notice = null">{{ t('shops.dismiss') }}</button>
-      </div>
       <section v-if="overview && !overview.cards.length" class="vg-card vg-empty">
         <span class="vg-empty__icon"><Building2 :size="26" /></span>
         <h3>{{ t('shops.emptyTitle') }}</h3>
@@ -227,30 +226,26 @@ onBeforeUnmount(() => clearInterval(clock))
       </section>
 
       <template v-else-if="overview">
-        <section class="shops-sum" data-testid="shops-totals">
-          <div class="shops-sum__item shops-sum__item--lead">
-            <span class="shops-sum__label"><Coins :size="20" class="shops-sum__icon" />{{ t('shops.total.todayGmv') }}</span>
-            <strong class="shops-sum__value">{{ totalMoney(overview.total.todayGmv, false) }}</strong>
-            <small>{{ t('shops.vsYesterday', { value: totalMoney(overview.total.yesterdayGmv) }) }}</small>
+        <section class="vg-stats shops-stats" data-testid="shops-totals">
+          <div class="vg-stat">
+            <span class="vg-stat__icon"><Coins :size="17" /></span>
+            <span class="vg-stat__body"><span class="vg-stat__label">{{ t('shops.total.todayGmv') }}</span><span class="shops-stats__line"><span class="vg-stat__value">{{ totalMoney(overview.total.todayGmv, false) }}</span><small>{{ t('shops.vsYesterday', { value: totalMoney(overview.total.yesterdayGmv) }) }}</small></span></span>
           </div>
-          <div class="shops-sum__item">
-            <span class="shops-sum__label"><ClipboardList :size="20" class="shops-sum__icon" />{{ t('shops.total.todayOrders') }}</span>
-            <strong class="shops-sum__value">{{ fmtNumber(overview.total.todayOrders, locale) }}</strong>
+          <div class="vg-stat">
+            <span class="vg-stat__icon"><ClipboardList :size="17" /></span>
+            <span class="vg-stat__body"><span class="vg-stat__label">{{ t('shops.total.todayOrders') }}</span><span class="vg-stat__value">{{ fmtNumber(overview.total.todayOrders, locale) }}</span></span>
           </div>
-          <div class="shops-sum__item">
-            <span class="shops-sum__label"><User :size="20" class="shops-sum__icon" />{{ t('shops.total.todayVisitors') }}</span>
-            <strong class="shops-sum__value">{{ fmtNumber(overview.total.todayVisitors, locale) }}</strong>
+          <div class="vg-stat">
+            <span class="vg-stat__icon"><User :size="17" /></span>
+            <span class="vg-stat__body"><span class="vg-stat__label">{{ t('shops.total.todayVisitors') }}</span><span class="vg-stat__value">{{ fmtNumber(overview.total.todayVisitors, locale) }}</span></span>
           </div>
-          <div class="shops-sum__item">
-            <span class="shops-sum__label"><TrendingUp :size="20" class="shops-sum__icon" />{{ t('shops.total.gmv7') }}</span>
-            <strong class="shops-sum__value">{{ totalMoney(overview.total.gmv7, false) }}</strong>
-            <small v-if="change(overview.total.gmv7, overview.total.gmvPrev7) !== undefined" class="shops-chg" :class="trend(overview.total.gmv7, overview.total.gmvPrev7)">
-              <ArrowUpRight v-if="trend(overview.total.gmv7, overview.total.gmvPrev7) === 'up'" :size="12" /><ArrowDownRight v-else-if="trend(overview.total.gmv7, overview.total.gmvPrev7) === 'down'" :size="12" />{{ fmtChange(change(overview.total.gmv7, overview.total.gmvPrev7)) }} <span>{{ t('shops.vsPrevPeriod') }}</span>
-            </small>
+          <div class="vg-stat">
+            <span class="vg-stat__icon"><TrendingUp :size="17" /></span>
+            <span class="vg-stat__body"><span class="vg-stat__label">{{ t('shops.total.gmv7') }}</span><span class="shops-stats__line"><span class="vg-stat__value" :title="totalMoney(overview.total.gmv7, false)">{{ totalMoney(overview.total.gmv7) }}</span>
+              <small v-if="change(overview.total.gmv7, overview.total.gmvPrev7) !== undefined">{{ t('shops.vsPrevPeriod') }} <span class="shops-chg" :class="trend(overview.total.gmv7, overview.total.gmvPrev7)">{{ fmtChange(change(overview.total.gmv7, overview.total.gmvPrev7)) }}</span></small>
+            </span></span>
           </div>
         </section>
-
-        <RealProfitPanel :stamp="profitStamp" />
 
         <section class="shops-view__grid">
           <button v-for="card in overview.cards" :key="card.shop.shopKey" type="button" class="vg-card shop-biz" :data-testid="`shop-biz-${card.shop.shopKey}`" @click="router.push(`/shops/${encodeURIComponent(card.shop.shopKey)}`)">
@@ -259,7 +254,7 @@ onBeforeUnmount(() => clearInterval(clock))
               <span class="shop-biz__name">
                 <strong class="vg-ellipsis">{{ card.shop.name }}</strong>
                 <small v-if="isSyncing(card.shop.shopKey)" class="shop-biz__fresh is-syncing"><LoaderCircle :size="11" class="vg-spin" />{{ t('shops.syncingShop') }}</small>
-                <small v-else class="shop-biz__fresh" :class="{ 'is-stale': freshness(card).stale }" :data-testid="`shop-fresh-${card.shop.shopKey}`"><span class="shop-biz__region">{{ card.shop.region }}</span>{{ freshness(card).text }}</small>
+                <small v-else class="shop-biz__fresh" :class="{ 'is-stale': freshness(card).stale }" :data-testid="`shop-fresh-${card.shop.shopKey}`">{{ card.shop.region }} · {{ freshness(card).text }}</small>
               </span>
               <ChevronRight :size="16" class="shop-biz__chevron" />
             </header>
@@ -271,8 +266,6 @@ onBeforeUnmount(() => clearInterval(clock))
                 <span class="shop-biz__vs">{{ t('shops.vsYesterday', { value: money(card.yesterday?.gmv, true, card.shop.region) }) }}</span>
               </div>
               <svg viewBox="0 0 100 32" preserveAspectRatio="none" class="shop-biz__spark" aria-hidden="true">
-                <defs><linearGradient :id="`spark-${card.shop.shopKey}`" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--vg-accent)" stop-opacity="0.28" /><stop offset="1" stop-color="var(--vg-accent)" stop-opacity="0" /></linearGradient></defs>
-                <path :d="`${sparkPath(card)} L100,32 L0,32 Z`" :fill="`url(#spark-${card.shop.shopKey})`" stroke="none" />
                 <path :d="sparkPath(card)" class="shop-biz__spark-line" />
               </svg>
             </div>
@@ -300,14 +293,15 @@ onBeforeUnmount(() => clearInterval(clock))
 
             <ShopGoodsLine :shop="goods.get(card.shop.shopKey)" />
             <footer class="shop-biz__foot">
-              <span v-for="(item, index) in notes(card).slice(0, 3)" :key="index" class="shop-biz__issue" :class="`is-${item.tone}`" :title="item.title || item.text">
-                <i></i><span class="vg-ellipsis">{{ item.text }}</span>
-                <span v-if="index === 2 && notes(card).length > 3" class="shop-biz__more" :title="notes(card).slice(3).map((rest) => rest.title || rest.text).join(LINE)">+{{ notes(card).length - 3 }}</span>
-              </span>
+              <template v-for="note in [notes(card)]" :key="card.shop.shopKey">
+                <span v-for="(item, index) in note.shown" :key="index" class="km-tag" :class="item.tone" :title="item.title || item.text"><span class="vg-ellipsis">{{ item.text }}</span></span>
+                <span v-if="note.rest.length" class="km-tag neutral" :title="note.rest.map((item) => item.title || item.text).join(LINE)">+{{ note.rest.length }}</span>
+              </template>
             </footer>
           </button>
         </section>
-        <p class="shops-view__note">{{ t('shops.dataNote') }}</p>
+
+        <RealProfitPanel :stamp="profitStamp" />
       </template>
       <section v-else-if="!errorText" class="shops-view__loading">
         <UiSkeleton variant="kpis" :count="4" style="--skel-cols: 4" />
@@ -322,72 +316,51 @@ onBeforeUnmount(() => clearInterval(clock))
 .shops-view { display: flex; flex-direction: column; gap: 16px; }
 .shops-view__products { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .shops-view__products > .vg-seg { align-self: flex-start; }
-.shops-view__tabs { overflow-y: hidden; flex-shrink: 0; }
-.shops-view__sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-.shops-view__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+.shops-view__sync { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 420px; font-size: 13px; }
+.shops-view__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
 .shops-view__loading { display: flex; flex-direction: column; gap: 16px; }
-.shops-view__note { font-size: 12px; line-height: 1.6; margin: 0; color: var(--theme-text-muted); }
+.shops-view__note { font-size: 13px; }
 .shops-view__notice > span { flex: 1; white-space: pre-line; }
 
-/* 统计卡：全系统统一规范（变量见 design-system/theme-flat.css 的 --stat-*） */
-.shops-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.shops-sum__item { --tone: var(--stat-c-green); display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 12px; background: var(--stat-bg); box-shadow: var(--stat-shadow); color: var(--stat-text); }
-.shops-sum__item:nth-child(1) { --tone: var(--stat-c-green); }
-.shops-sum__item:nth-child(2) { --tone: var(--stat-c-violet); }
-.shops-sum__item:nth-child(3) { --tone: var(--stat-c-violet); }
-.shops-sum__item:nth-child(4) { --tone: var(--stat-c-green); }
-.shops-sum__icon { flex: none; color: var(--tone); }
-.shops-sum__label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--stat-muted); white-space: nowrap; }
-.shops-sum__value { font-size: clamp(24px, 2vw, 32px); font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shops-sum__item small { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--stat-muted); }
-.shops-sum .shops-chg.up { color: var(--stat-up) !important; font-weight: 650; }
-.shops-sum .shops-chg.down { color: var(--stat-down) !important; font-weight: 650; }
-.shops-sum .shops-chg > span { margin-left: 4px; font-weight: 400; color: var(--stat-muted); }
+.shops-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shops-stats__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.shops-stats small { color: var(--km-muted); font-size: 12px; }
 
-.shops-chg { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.shops-chg > span { font-weight: 400; color: var(--theme-text-muted); margin-left: 2px; }
-.shops-chg.up { color: var(--vg-green, #16a34a) !important; }
-.shops-chg.down { color: var(--vg-red) !important; }
-.shops-chg.flat { color: var(--theme-text-muted) !important; }
+.shops-chg { color: var(--km-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.shops-chg.up { color: var(--km-success); }
+.shops-chg.down { color: var(--km-danger); }
 
-.shop-biz { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 16px; padding: 18px 18px 0; text-align: left; font: inherit; color: inherit; cursor: pointer; overflow: hidden; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.shop-biz { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 12px; padding: 18px; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s; }
 .shop-biz > * { align-self: stretch; }
-.shop-biz:hover { border-color: color-mix(in srgb, var(--vg-accent) 45%, var(--theme-border)); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
+.shop-biz:hover { border-color: var(--km-control); }
 .shop-biz:hover .shop-biz__chevron { color: var(--km-brand-text); transform: translateX(2px); }
 .shop-biz__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .shop-biz__avatar { width: 36px; height: 36px; border-radius: var(--km-radius-md); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; font-weight: 600; background: var(--km-selected); color: var(--km-brand-text); }
 .shop-biz__name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.shop-biz__name strong { font-size: 16px; font-weight: 800; letter-spacing: .01em; }
-.shop-biz__chevron { color: var(--theme-text-muted); transition: transform .15s, color .15s; flex-shrink: 0; }
-.shop-biz__fresh { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-muted); }
-.shop-biz__fresh.is-stale { color: var(--vg-amber); }
+.shop-biz__name strong { font-size: 16px; font-weight: 600; }
+.shop-biz__chevron { color: var(--km-muted); transition: transform .15s, color .15s; flex-shrink: 0; }
+.shop-biz__fresh { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--km-muted); }
+.shop-biz__fresh.is-stale { color: var(--km-warning); }
 .shop-biz__fresh.is-syncing { color: var(--km-brand-text); }
-.shop-biz__region { padding: 0 5px; border-radius: 4px; border: 1px solid var(--theme-border); font-size: 12px; font-weight: 600; line-height: 15px; color: var(--theme-text-secondary); }
 .shop-biz__main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 42%); align-items: end; gap: 12px; }
 .shop-biz__headline { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.shop-biz__label { font-size: 12px; color: var(--theme-text-muted); }
-.shop-biz__gmv { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
-.shop-biz__vs { font-size: 12px; color: var(--theme-text-muted); }
+.shop-biz__label { font-size: 12px; color: var(--km-muted); }
+.shop-biz__gmv { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.shop-biz__vs { font-size: 12px; color: var(--km-muted); }
 .shop-biz__spark { width: 100%; height: 44px; overflow: visible; }
-.shop-biz__spark-line { fill: none; stroke: color-mix(in srgb, var(--km-chart-1) 70%, var(--km-muted)); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.shop-biz__facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 12px 0; border-top: 1px solid var(--theme-divider); }
-.shop-biz__facts > div { min-width: 0; padding: 0 10px; border-left: 1px solid var(--theme-divider); }
+.shop-biz__spark-line { fill: none; stroke: var(--km-chart-1); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.shop-biz__facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding-top: 12px; border-top: 1px solid var(--km-line); }
+.shop-biz__facts > div { min-width: 0; padding: 0 10px; border-left: 1px solid var(--km-line); }
 .shop-biz__facts > div:first-child { padding-left: 0; border-left: 0; }
-.shop-biz__facts dt { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
+.shop-biz__facts dt { font-size: 12px; color: var(--km-muted); white-space: nowrap; }
 .shop-biz__facts dd { margin: 3px 0 0; display: flex; flex-direction: column; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.shop-biz__facts dd.is-neg { color: var(--vg-red); }
+.shop-biz__facts dd.is-neg { color: var(--km-danger); }
 .shop-biz__facts .shops-chg, .shop-biz__margin { font-size: 12px; }
-.shop-biz__margin { font-weight: 500; color: var(--theme-text-muted); }
+.shop-biz__margin { font-weight: 500; color: var(--km-muted); }
 .shop-biz__margin.is-partial { color: var(--km-warning); }
-.shop-biz__foot { display: flex; flex-direction: column; gap: 6px; margin: 0 -18px; padding: 10px 18px; border-top: 1px solid var(--theme-divider); background: color-mix(in srgb, var(--theme-panel-soft) 60%, transparent); }
-.shop-biz__issue { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--theme-text-secondary); }
-.shop-biz__issue > .vg-ellipsis { flex: 1; min-width: 0; }
-.shop-biz__issue i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--vg-green, #16a34a); }
-.shop-biz__issue.is-warn i { background: var(--vg-amber); }
-.shop-biz__issue.is-danger i { background: var(--vg-red); }
-.shop-biz__issue.is-danger { color: var(--theme-text); }
-.shop-biz__more { flex-shrink: 0; padding: 1px 7px; border-radius: 8px; border: 1px solid var(--theme-border); font-size: 12px; color: var(--theme-text-muted); }
+.shop-biz__foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.shop-biz__foot .km-tag { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 @media (max-width: 960px) {
-  .shops-sum { grid-template-columns: 1fr 1fr; }
+  .shops-stats { grid-template-columns: 1fr 1fr; }
 }
 </style>

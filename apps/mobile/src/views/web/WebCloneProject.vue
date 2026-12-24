@@ -10,7 +10,6 @@ import { useRoute } from 'vue-router'
 import { LoaderCircle } from 'lucide-vue-next'
 import { SYNC_COLLECTIONS } from '@shared/cloud/sync'
 import PhoneBar from '@/components/PhoneBar.vue'
-import CloneStepBar from '@/components/web/CloneStepBar.vue'
 import DesktopPage from '@/components/web/DesktopPage.vue'
 import DesktopPickerHost from '@/components/web/DesktopPickerHost.vue'
 import { useInWebShell } from '@/lib/layout'
@@ -36,7 +35,6 @@ onMounted(async () => {
   <CloneProjectView v-else-if="kind === 'legacy'" />
   <template v-else>
     <PhoneBar v-if="!inWebShell" title="复刻项目" back="/clone" />
-    <CloneStepBar />
     <DesktopPage :load="load" />
     <DesktopPickerHost />
   </template>

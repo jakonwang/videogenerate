@@ -120,11 +120,16 @@ async function main() {
     assert.match(await page.locator('[data-kpi="gmv"] .gmv-kpistrip__change').textContent(), /▲|▼|0%/, 'GMV shows a period change')
     assert.ok(!(await page.locator('.gmv-dtable').textContent()).includes('等待自动汇率'), 'amounts fall back to store currency')
     await page.screenshot({ path: join(shots, 'gmv-06-campaign-table.png') })
+    // 日期收在页头一个按钮里，先点开再选
+    await page.locator('[data-testid="gmv-range-open"]').click()
     await page.locator('[data-testid="gmv-range-30"]').click()
+    // 选好就收起，再点开看选中的是不是 30 天
+    await page.locator('[data-testid="gmv-range-open"]').click()
     await page.waitForFunction(() => document.querySelector('[data-testid="gmv-range-30"]')?.classList.contains('is-active'))
     await page.locator('[data-testid="gmv-range-compare"]').uncheck()
     assert.equal(await page.locator('[data-testid="gmv-campaign-kpis"] .gmv-kpistrip__change').count(), 0, 'compare can be switched off')
     await page.locator('[data-testid="gmv-range-compare"]').check()
+    await page.locator('[data-testid="gmv-range-open"]').click()
 
     // 9. Ads manager editing: bulk preview with risk notes, inline edit through the confirm dialog
     const rowBoxes = page.locator('[data-testid="gmv-select-row"]')

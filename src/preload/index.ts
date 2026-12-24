@@ -1556,6 +1556,8 @@ const api = {
     trendingMusic: (connection: string) => ipcRenderer.invoke('plugin:tiktokPublisher:trendingMusic', connection),
     music: (query: string, connection?: string) => ipcRenderer.invoke('plugin:tiktokPublisher:music', query, connection),
     listTasks: () => ipcRenderer.invoke('plugin:tiktokPublisher:listTasks'),
+    /** 排好时间、到点会自己发的任务编号 */
+    autoQueue: () => ipcRenderer.invoke('plugin:tiktokPublisher:autoQueue') as Promise<string[]>,
     removeTask: (id: string) => ipcRenderer.invoke('plugin:tiktokPublisher:removeTask', id),
     updateTask: (id: string, patch: Record<string, unknown>) => ipcRenderer.invoke('plugin:tiktokPublisher:updateTask', id, patch),
     createDrafts: (payload: { items: Array<{ taskId: string; shotId: string }>; defaults?: Record<string, unknown> }) => ipcRenderer.invoke('plugin:tiktokPublisher:createDrafts', payload),

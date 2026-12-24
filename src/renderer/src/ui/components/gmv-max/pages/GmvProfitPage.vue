@@ -2,7 +2,7 @@
 // 利润与成本页（GMV MAX → 利润）。数据和操作都由 TiktokGmvMaxOptimizerView 通过 provide/inject 提供。
 // 版式照 docs/mockups/gmv-profit-v1.html：4 张统计卡 → 店铺利润表 → 商品成本表；店铺默认成本在抽屉里填。
 import { defineComponent } from "vue";
-import { Upload, Download, Store, CircleDollarSign, Plus, Maximize2, ImageOff, Pencil, Trash2, TrendingUp, ShieldCheck, Package, AlertTriangle, Search, Info } from "lucide-vue-next";
+import { Upload, Download, Store, Plus, Maximize2, ImageOff, Pencil, Trash2, TrendingUp, ShieldCheck, Package, AlertTriangle, Search, Info } from "lucide-vue-next";
 import UiSkeleton from "../../UiSkeleton.vue";
 import { useGmvWorkspace } from "./workspaceContext";
 
@@ -10,7 +10,7 @@ const STORE_TONES = ["var(--gpf-acc)", "var(--gpf-violet)", "var(--gpf-blue)", "
 
 export default defineComponent({
   name: "GmvProfitPage",
-  components: { Upload, Download, Store, CircleDollarSign, Plus, Maximize2, ImageOff, Pencil, Trash2, TrendingUp, ShieldCheck, Package, AlertTriangle, Search, Info, UiSkeleton },
+  components: { Upload, Download, Store, Plus, Maximize2, ImageOff, Pencil, Trash2, TrendingUp, ShieldCheck, Package, AlertTriangle, Search, Info, UiSkeleton },
   setup() {
     const workspace = useGmvWorkspace();
     const w = workspace as any;
@@ -33,22 +33,6 @@ export default defineComponent({
 
 <template>
 <section class="gmv-section gmv-profit-task-page gpf" data-testid="gmv-profit-page">
-  <!-- 页头 -->
-  <header class="gpf-head">
-    <span class="gpf-head__icon"><CircleDollarSign :size="24" :stroke-width="1.8" /></span>
-    <div class="gpf-head__copy">
-      <h2>{{ t("gmvProfit.title") }}</h2>
-      <p>{{ t("gmvProfit.subtitle") }}</p>
-    </div>
-    <div class="gpf-head__actions">
-      <label :class="['gpf-btn', 'gpf-btn--ghost', { 'is-disabled': !!busyAction }]">
-        <Upload />{{ t("gmvMaxAdvanced.actions.import") }}
-        <input class="gmv-file" data-testid="gmv-import-product-costs" type="file" accept=".csv,text/csv" :disabled="!!busyAction" @change="importCosts" />
-      </label>
-      <button type="button" class="gpf-btn gpf-btn--ghost" :disabled="!!busyAction" @click="exportCosts"><Download />{{ t("gmvMaxAdvanced.actions.export") }}</button>
-    </div>
-  </header>
-
   <!-- 4 张统计卡 -->
   <UiSkeleton v-if="!dashboardReady" variant="kpis" :count="4" />
   <div v-else class="gpf-kpis">
@@ -147,9 +131,16 @@ export default defineComponent({
   <section class="gpf-card" data-testid="gmv-product-cost-page">
     <header class="gpf-card__head">
       <h3><Package />{{ t("gmvProfit.productsTitle") }}<small>{{ t("gmvProfit.productsCount", { count: productCostPage.total.toLocaleString() }) }}</small></h3>
-      <button type="button" class="gpf-btn gpf-btn--primary gpf-btn--sm" data-testid="gmv-add-product-cost" @click="openProduct()"><Plus />{{ t("gmvMaxConsole.addProductCost") }}</button>
+      <div class="gpf-card__actions">
+        <label :class="['gpf-btn', 'gpf-btn--sm', { 'is-disabled': !!busyAction }]">
+          <Upload />{{ t("gmvMaxAdvanced.actions.import") }}
+          <input class="gmv-file" data-testid="gmv-import-product-costs" type="file" accept=".csv,text/csv" :disabled="!!busyAction" @change="importCosts" />
+        </label>
+        <button type="button" class="gpf-btn gpf-btn--sm" :disabled="!!busyAction" @click="exportCosts"><Download />{{ t("gmvMaxAdvanced.actions.export") }}</button>
+        <button type="button" class="gpf-btn gpf-btn--sm" data-testid="gmv-add-product-cost" @click="openProduct()"><Plus />{{ t("gmvMaxConsole.addProductCost") }}</button>
+      </div>
     </header>
-    <div class="gpf-tools gmv-filter-panel--cost">
+    <div class="vg-scope gpf-tools gmv-filter-panel--cost">
       <div class="gpf-chips" role="group" data-testid="gmv-product-cost-completeness">
         <button type="button" :class="['gpf-chip', { 'is-active': productCostCompleteness === 'all' }]" data-value="all" @click="setProductCostCompleteness('all')">{{ t("gmvProfit.chipAll") }} <b>{{ (productCostPage.summary.complete + productCostPage.summary.incomplete).toLocaleString() }}</b></button>
         <button type="button" :class="['gpf-chip', 'is-warn', { 'is-active': productCostCompleteness === 'incomplete' }]" data-value="incomplete" @click="setProductCostCompleteness('incomplete')">{{ t("gmvProfit.chipIncomplete") }} <b>{{ productCostPage.summary.incomplete.toLocaleString() }}</b></button>
@@ -263,17 +254,12 @@ export default defineComponent({
 .is-negative { color: var(--gpf-red); }
 
 /* 页头 */
-.gpf-head { display: flex; align-items: center; gap: 14px; }
-.gpf-head__icon { width: 24px; height: 24px; display: grid; place-items: center; color: var(--km-brand-text); background: none; }
-.gpf-head__icon svg { width: 22px; height: 22px; }
-.gpf-head__copy h2 { margin: 0; font-size: 21px; font-weight: 800; color: var(--theme-text); }
-.gpf-head__copy p { margin: 2px 0 0; font-size: 13px; color: var(--theme-text-muted); }
-.gpf-head__actions { margin-left: auto; display: flex; gap: 8px; }
 
 /* 按钮 */
 .gpf-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--theme-border-control); background: var(--theme-panel-soft); color: var(--theme-text); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .gpf-btn:hover:not(:disabled) { background: var(--theme-control-hover); }
 .gpf-btn:disabled, .gpf-btn.is-disabled { opacity: 0.5; cursor: default; }
+.gpf-card__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .gpf-btn--ghost { background: transparent; }
 .gpf-btn--primary { border-color: transparent; color: var(--km-ink); background: var(--km-brand); box-shadow: none; }
 .gpf-btn--primary:hover:not(:disabled) { background: var(--km-brand-hover); }

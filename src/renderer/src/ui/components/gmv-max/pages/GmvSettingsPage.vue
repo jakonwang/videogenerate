@@ -19,12 +19,6 @@ export default defineComponent({
   class="gmv-section gmv-v2-settings"
   data-testid="gmv-settings-workspace"
 >
-  <div class="gmv-section__heading">
-    <div>
-      <h2>{{ t("gmvMaxV2.navigation.settings") }}</h2>
-      <p>{{ t("gmvMaxV2.settings.subtitle") }}</p>
-    </div>
-  </div>
   <!-- 连接状态没读回来前先显示骨架，不先报「待配置」 -->
   <UiSkeleton v-if="!dashboardReady" variant="grid" :count="6" />
   <div v-else class="gmv-v2-settings-grid">

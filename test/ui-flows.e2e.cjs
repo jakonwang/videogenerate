@@ -41,13 +41,15 @@ async function main() {
     await page.locator('[data-testid="product-create-open"]').click()
     await page.locator('[data-testid="product-create-name-input"]').fill('测试耳环')
     await page.locator('[data-testid="product-create-submit"]').click()
+    // 新款还没填款号和尺寸，先开的是「商品资料」
+    await page.locator('[data-testid="product-tab-space"]').click()
     await page.waitForSelector('[data-testid="product-space"]', { timeout: 15000 })
     const productId = await page.evaluate(() => decodeURIComponent(window.location.hash.split('/products/')[1] || ''))
     assert.ok(productId, 'navigated to the new product')
 
     // 2. Product memory saves and persists
     await page.locator('[data-testid="product-space"] textarea').first().fill('淡水珍珠，手工挑选')
-    await page.locator('[data-testid="product-space"] .vg-btn--primary.vg-btn--sm').last().click()
+    await page.locator('[data-testid="product-memory-save"]').click()
     await page.waitForTimeout(500)
     const memory = await page.evaluate(async (id) => await window.api.contentHub.getProductMemory(id), productId)
     assert.equal(memory.sellingPoints, '淡水珍珠，手工挑选')

@@ -125,9 +125,11 @@ async function main() {
     // Overview: GMV 1.2M (vs 950k), funnel and to-dos.
     const overview = page.locator('[data-testid="creator-hub-overview"]')
     await overview.waitFor({ state: 'visible' })
-    const overviewText = await overview.innerText()
-    assert.match(overviewText, /1\.200\.000/, 'creator GMV total')
-    assert.match(overviewText, /26\.3%/, 'GMV change vs previous period')
+    // 卡片上是缩写，鼠标停上去看全数
+    const gmvCard = overview.locator('.cm-kpis .vg-stat__value').first()
+    await gmvCard.waitFor()
+    assert.match(await gmvCard.getAttribute('title'), /1\.200\.000/, 'creator GMV total')
+    assert.match(await gmvCard.locator('.ch-delta').getAttribute('title'), /26\.3%/, 'GMV change vs previous period')
     await page.screenshot({ path: path.join(artifacts, 'overview-dark-teal.png') })
 
     // Videos: 3 videos; the sample-video filter keeps the two alice posted after receiving samples.
@@ -245,7 +247,8 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 2)
     await page.screenshot({ path: path.join(artifacts, 'orders-dark-teal.png') })
 
-    await page.locator('[data-testid="creator-hub-tab-fulfillment"]').click()
+    await page.locator('[data-testid="creator-hub-tab-samples"]').click()
+    await page.locator('[data-testid="creator-hub-samples-sub-fulfillment"]').click()
     await page.locator('[data-testid="creator-hub-fulfillment"]').waitFor({ state: 'visible' })
 
     // Fulfilment: C1 = 1 fulfilled + 1 overdue (45d) + 1 pending, C2 = 1 fulfilled => 2 / 3.
@@ -269,7 +272,8 @@ async function main() {
     await page.screenshot({ path: path.join(artifacts, 'samples-dark-teal.png') })
 
     // Costs tab needs a single shop; switch shop, then save a cost for P2.
-    await page.locator('[data-testid="creator-hub-tab-costs"]').click()
+    await page.locator('[data-testid="creator-hub-tab-samples"]').click()
+    await page.locator('[data-testid="creator-hub-samples-sub-costs"]').click()
     assert.equal(await page.locator('[data-testid="creator-hub-costs"]').count(), 0)
     await page.locator('[data-testid="creator-hub-shop-switch"]').selectOption(SHOP)
     const costs = page.locator('[data-testid="creator-hub-costs"]')
@@ -282,12 +286,13 @@ async function main() {
     await page.screenshot({ path: path.join(artifacts, 'costs-dark-teal.png') })
 
     // Fulfilment cost total now includes P2: C1 shipped P1 x2 (45000) + P2 x1 (30000).
-    await page.locator('[data-testid="creator-hub-tab-fulfillment"]').click()
+    await page.locator('[data-testid="creator-hub-tab-samples"]').click()
+    await page.locator('[data-testid="creator-hub-samples-sub-fulfillment"]').click()
     await page.locator('[data-testid="creator-hub-fulfillment"]').waitFor({ state: 'visible' })
     assert.match(await page.locator('[data-testid="creator-hub-fulfillment"] tbody tr', { hasText: 'Alice' }).innerText(), /120\.000/)
 
-    // Shops tab + cookie dialog validation (local errors only, nothing is sent to TikTok).
-    await page.locator('[data-testid="creator-hub-tab-shops"]').click()
+    // Shops live in the settings dialog + cookie dialog validation (local errors only, nothing is sent to TikTok).
+    await page.locator('[data-testid="creator-hub-settings"]').click()
     await page.locator('[data-testid="creator-hub-shops"]').waitFor({ state: 'visible' })
     assert.match(await page.locator('[data-testid="creator-hub-shops"] tbody').innerText(), /E2E Jewelry VN/)
     await page.locator('[data-testid="creator-hub-add-shop"]').click()
@@ -324,6 +329,14 @@ async function main() {
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'detached' })
     assert.equal(await ask.count(), 0)
+
+    // 以前指向被并掉的标签的链接，要落到新位置
+    await page.keyboard.press('Escape')
+    await page.locator('[data-testid="creator-hub-settings-dialog"]').waitFor({ state: 'detached' })
+    for (const [old, target] of [['fulfillment', 'creator-hub-fulfillment'], ['costs', 'creator-hub-costs'], ['shops', 'creator-hub-settings-dialog']]) {
+      await page.evaluate((key) => { window.location.hash = `#/plugins/tiktok-creator-hub?tab=${key}` }, old)
+      await page.locator(`[data-testid="${target}"]`).waitFor({ state: 'visible' })
+    }
 
     // Themes: the page must follow the theme tokens.
     for (const theme of ['light-teal', 'mono', 'dark-teal']) {

@@ -77,7 +77,7 @@ async function save(value: string) {
       <button v-if="siblings.length" type="button" class="vg-btn vg-btn--sm sp__more" data-testid="goods-siblings" @click="emit('more', siblings)">{{ k('addSiblings', { count: siblings.length }) }}</button>
 
       <section>
-        <button type="button" class="vg-btn vg-btn--primary sp__main" :disabled="!swappable.length || swappable.length > BRAND_MAX_ITEMS" data-testid="goods-swap" @click="emit('swap', swappable)"><ImagePlus :size="15" />{{ k('swapTitle') }}</button>
+        <button type="button" class="vg-btn sp__main" :disabled="!swappable.length || swappable.length > BRAND_MAX_ITEMS" data-testid="goods-swap" @click="emit('swap', swappable)"><ImagePlus :size="15" />{{ k('swapTitle') }}</button>
         <p>{{ swapHint }}</p>
       </section>
 

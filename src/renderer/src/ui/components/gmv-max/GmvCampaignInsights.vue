@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// 「推广系列」页指标卡下面的一排：近 7 天投放趋势 | ROI 达标分布 | 优化建议。
+// 「推广系列」页最下面收起的一块：近 7 天投放趋势 | ROI 达标分布 | 优化建议。
 // 数据全部来自工作区已有的 dailyFlow / dailyMetrics / commandCenter，不另外请求，也不造数。
 import { computed, ref } from "vue";
-import { ArrowUpRight } from "lucide-vue-next";
+import { ArrowUpRight, ChartLine } from "lucide-vue-next";
+import { ut } from "@/lib/uiText";
+import KmFold from "../km/KmFold.vue";
 import { useGmvWorkspace } from "./pages/workspaceContext";
 
 type Day = { date: string; cost: number; revenue: number; orders: number; roi: number };
@@ -35,10 +37,10 @@ const linePath = computed(() => points.value.map((point) => `${point.x},${point.
 
 /** 在投的系列里，近 7 天实际 ROI 有没有达到各自设的目标 ROI */
 const SPLIT = [
-  { key: "met", color: "#34d399" },
-  { key: "below", color: "#f87171" },
-  { key: "idle", color: "#fbbf24" },
-  { key: "paused", color: "#64748b" },
+  { key: "met", color: "var(--km-success)" },
+  { key: "below", color: "var(--km-danger)" },
+  { key: "idle", color: "var(--km-warning)" },
+  { key: "paused", color: "var(--km-neutral)" },
 ] as const;
 const split = computed(() => {
   const dates = new Set(days.value.map((day) => day.date));
@@ -74,12 +76,14 @@ const split = computed(() => {
 
 const actions = computed(() => (ws.commandCenter.value.topActions as Action[]).slice(0, 3));
 const actionTotal = computed(() => Number(ws.commandCenter.value.actionSummary.total) || 0);
+const summary = computed(() => ut("k_lay_ads_insight_desc", [...split.value.rows.map((row) => row.count), actionTotal.value]));
 const actionTone = (category: string) => (category === "high_risk" ? "is-danger" : category === "high_opportunity" ? "is-success" : category === "observing" ? "is-blue" : "is-warning");
 </script>
 
 <template>
+  <KmFold :title="ut('k_lay_ads_insight')" :desc="summary" :icon="ChartLine" testid="gmv-campaign-insights-open">
   <div class="gci" data-testid="gmv-campaign-insights">
-    <section class="gmv-panel gci__trend">
+    <section class="gci__trend">
       <div class="gmv-panel__heading">
         <div><h2>{{ t("gmvV2.dash.camp.trendTitle") }}<small>{{ t("gmvV2.dash.camp.last7") }}</small></h2></div>
         <div class="gmv-am__seg" role="group">
@@ -111,7 +115,7 @@ const actionTone = (category: string) => (category === "high_risk" ? "is-danger"
       <div v-else class="gmv-empty gmv-empty--small">{{ t("gmvMaxConsole.noFlowData") }}</div>
     </section>
 
-    <section class="gmv-panel gci__split">
+    <section class="gci__split">
       <div class="gmv-panel__heading">
         <div><h2>{{ t("gmvV2.dash.camp.splitTitle") }}<small>{{ t("gmvV2.dash.camp.last7") }}</small></h2></div>
       </div>
@@ -126,7 +130,7 @@ const actionTone = (category: string) => (category === "high_risk" ? "is-danger"
       <p class="gci__note">{{ t("gmvV2.dash.camp.splitHint") }}</p>
     </section>
 
-    <section class="gmv-panel gci__advice">
+    <section class="gci__advice">
       <div class="gmv-panel__heading">
         <div><h2>{{ t("gmvV2.dash.camp.adviceTitle") }}<small v-if="actionTotal">（{{ actionTotal }}）</small></h2></div>
         <button class="gmv-button gmv-button--ghost" type="button" @click="ws.activeTab.value = 'actions'">{{ t("gmvMaxConsole.viewAll") }}<ArrowUpRight class="gmv-icon" /></button>
@@ -144,11 +148,13 @@ const actionTone = (category: string) => (category === "high_risk" ? "is-danger"
       <div v-else class="gmv-empty gmv-empty--small">{{ t("gmvV2.dash.camp.noAdvice") }}</div>
     </section>
   </div>
+  </KmFold>
 </template>
 
 <style scoped>
-.gci { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3.2fr) minmax(0, 3.4fr); gap: 14px; align-items: stretch; }
-.gci > .gmv-panel { margin: 0 !important; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.gci { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3.2fr) minmax(0, 3.4fr); gap: 20px; align-items: stretch; }
+.gci > section { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.gci > section + section { padding-left: 20px; border-left: 1px solid var(--km-line); }
 .gci h2 small { margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
 
 .gci__legend { display: flex; justify-content: center; gap: 18px; font-size: 12px; color: var(--text-muted); }
@@ -189,8 +195,10 @@ const actionTone = (category: string) => (category === "high_risk" ? "is-danger"
 @media (max-width: 1280px) {
   .gci { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .gci__trend { grid-column: 1 / -1; }
+  .gci > .gci__split { padding-left: 0; border-left: 0; }
 }
 @media (max-width: 760px) {
   .gci { grid-template-columns: minmax(0, 1fr); }
+  .gci > section + section { padding-left: 0; border-left: 0; }
 }
 </style>

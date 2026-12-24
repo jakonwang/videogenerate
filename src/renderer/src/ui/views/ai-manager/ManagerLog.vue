@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, ChevronRight, Hourglass, ListChecks, Loader2,
 import { aiManagerDayKey, type AiManagerAction } from '../../../../../shared/aiManager'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import { AI_MANAGER_TOOL_ICONS } from './toolIcons'
+import KmStatusFilter from '../../components/km/KmStatusFilter.vue'
 import ManagerClaudeWork from './ManagerClaudeWork.vue'
 import { problemText, readableIds, type useAiManager } from './useAiManager'
 
@@ -18,9 +19,9 @@ const { state, busy, undo } = props.manager
 
 type Filter = 'today' | 'week' | 'blocked' | 'all'
 const FILTERS: Filter[] = ['today', 'week', 'blocked', 'all']
-const filter = ref<Filter>('today')
+const filter = ref<string>('today')
 const now = Date.now()
-const match = (item: AiManagerAction, key: Filter) => {
+const match = (item: AiManagerAction, key: string) => {
   if (key === 'today') return aiManagerDayKey(item.at) === aiManagerDayKey(now)
   if (key === 'week') return item.at > now - 7 * 86_400_000
   if (key === 'blocked') return item.by === 'blocked'
@@ -28,7 +29,7 @@ const match = (item: AiManagerAction, key: Filter) => {
 }
 const actions = computed(() => state.value?.actions || [])
 const list = computed(() => actions.value.filter((item) => match(item, filter.value)))
-const count = (key: Filter) => actions.value.filter((item) => match(item, key)).length
+const filters = computed(() => FILTERS.map((key) => ({ key, label: t(`aiManager.log.${key}`), count: actions.value.filter((item) => match(item, key)).length })))
 
 const canUndo = (item: AiManagerAction) => Boolean(item.undo && !item.undoneAt && item.status === 'done' && item.undo.until > Date.now())
 const watching = (item: AiManagerAction) => !item.outcome && Boolean(item.target) && item.status === 'done' && item.by !== 'blocked'
@@ -76,12 +77,7 @@ function openRun(item: AiManagerAction) {
   <section class="aim-log" data-testid="ai-manager-log">
     <div class="aim-card aim-log__main">
       <div class="aim-log__hd">
-        <div class="aim-log__chips">
-          <button v-for="key in FILTERS" :key="key" type="button" class="aim-log__chip" :class="{ 'is-active': filter === key }" @click="filter = key">
-            {{ t(`aiManager.log.${key}`) }} <i class="vg-num">{{ count(key) }}</i>
-          </button>
-        </div>
-        <span class="aim-log__hint">{{ t('aiManager.log.hint') }}</span>
+        <KmStatusFilter v-model="filter" :items="filters">{{ t('aiManager.log.hint') }}</KmStatusFilter>
       </div>
 
       <template v-if="list.length">
@@ -166,46 +162,41 @@ function openRun(item: AiManagerAction) {
 </template>
 
 <style scoped>
-.aim-log { --by-approved: var(--vg-blue, #60a5fa); --by-auto: var(--vg-accent); --by-blocked: var(--vg-red); display: grid; grid-template-columns: minmax(0, 8fr) minmax(260px, 3fr); gap: 16px; align-items: start; }
+.aim-log { --by-approved: var(--km-info); --by-auto: var(--km-brand); --by-blocked: var(--km-danger); display: grid; grid-template-columns: minmax(0, 8fr) minmax(260px, 3fr); gap: 16px; align-items: start; }
 .aim-log__main { overflow: hidden; }
-.aim-log__hd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); }
-.aim-log__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.aim-log__chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--theme-border-control); border-radius: 999px; background: none; color: var(--theme-text-muted); font: inherit; font-size: 13px; cursor: pointer; }
-.aim-log__chip i { font-style: normal; }
-.aim-log__chip.is-active { border-color: color-mix(in srgb, var(--vg-accent) 55%, transparent); background: var(--vg-accent-soft); color: var(--theme-control-selected-text, var(--vg-accent)); font-weight: 600; }
-.aim-log__hint { margin-left: auto; font-size: 13px; color: var(--theme-text-muted); }
+.aim-log__hd { padding: 12px 18px; border-bottom: 1px solid var(--km-line); color: var(--km-muted); font-size: 13px; }
 
-.aim-log__band { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--theme-divider); background: transparent; font-size: 13px; font-weight: 700; color: var(--theme-text-secondary); }
-.aim-log__band i { width: 8px; height: 8px; border-radius: 50%; background: var(--vg-accent); }
+.aim-log__band { display: flex; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--km-line); background: transparent; font-size: 13px; font-weight: 700; color: var(--km-body); }
+.aim-log__band i { width: 8px; height: 8px; border-radius: 50%; background: var(--km-brand); }
 
 /* 一行一件：时间 | 图标 | 做了什么 | 谁定的 | 结果 | 操作 */
-.aim-log__row { display: grid; grid-template-columns: 44px 36px minmax(0, 1fr) 96px 230px 100px; gap: 14px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--theme-divider); transition: background .15s; }
+.aim-log__row { display: grid; grid-template-columns: 44px 36px minmax(0, 1fr) 96px 230px 100px; gap: 14px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--km-line); transition: background .15s; }
 .aim-log__row:last-child { border-bottom: 0; }
-.aim-log__row:hover { background: color-mix(in srgb, var(--vg-accent) 4%, transparent); }
-.aim-log__row.is-blocked { background: color-mix(in srgb, var(--vg-red) 4%, transparent); }
-.aim-log__row time { font-size: 13px; color: var(--theme-text-muted); }
-.aim-log__icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--theme-border); border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 10%, var(--theme-panel)); color: var(--km-brand-text); }
-.aim-log__row.is-blocked .aim-log__icon { background: color-mix(in srgb, var(--vg-red) 10%, var(--theme-panel)); color: var(--vg-red); }
+.aim-log__row:hover { background: color-mix(in srgb, var(--km-brand) 4%, transparent); }
+.aim-log__row.is-blocked { background: color-mix(in srgb, var(--km-danger) 4%, transparent); }
+.aim-log__row time { font-size: 13px; color: var(--km-muted); }
+.aim-log__icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--km-border); border-radius: 8px; background: color-mix(in srgb, var(--km-brand) 10%, var(--km-panel)); color: var(--km-brand-text); }
+.aim-log__row.is-blocked .aim-log__icon { background: color-mix(in srgb, var(--km-danger) 10%, var(--km-panel)); color: var(--km-danger); }
 .aim-log__what { min-width: 0; }
-.aim-log__what b { display: block; overflow: hidden; font-size: 14px; font-weight: 700; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
-.aim-log__what p { margin: 2px 0 0; overflow: hidden; font-size: 13px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
-.aim-log__change { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; color: var(--theme-text-secondary); font-weight: 600; }
-.aim-log__change s { color: var(--theme-text-muted); font-weight: 400; }
+.aim-log__what b { display: block; overflow: hidden; font-size: 14px; font-weight: 700; color: var(--km-text); white-space: nowrap; text-overflow: ellipsis; }
+.aim-log__what p { margin: 2px 0 0; overflow: hidden; font-size: 13px; color: var(--km-muted); white-space: nowrap; text-overflow: ellipsis; }
+.aim-log__change { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; color: var(--km-body); font-weight: 600; }
+.aim-log__change s { color: var(--km-muted); font-weight: 400; }
 /* 谁定的：浅底小字，不用实心色块 */
 .aim-log__by { justify-self: start; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .aim-log__by.is-approved { background: color-mix(in srgb, var(--by-approved) 14%, transparent); color: var(--by-approved); }
 .aim-log__by.is-auto { background: color-mix(in srgb, var(--by-auto) 14%, transparent); color: var(--by-auto); }
 .aim-log__by.is-blocked { background: color-mix(in srgb, var(--by-blocked) 14%, transparent); color: var(--by-blocked); }
 .aim-log__result { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.aim-log__status { --s: var(--theme-text-muted); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--s); }
+.aim-log__status { --s: var(--km-muted); display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--s); }
 .aim-log__status i { width: 7px; height: 7px; border-radius: 50%; background: var(--s); }
-.aim-log__status.is-done { --s: var(--vg-green, var(--vg-accent)); }
-.aim-log__status.is-running { --s: var(--vg-amber, #f59e0b); }
-.aim-log__status.is-failed { --s: var(--vg-red); }
-.aim-log__result small { display: flex; align-items: center; gap: 4px; overflow: hidden; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; }
+.aim-log__status.is-done { --s: var(--km-success); }
+.aim-log__status.is-running { --s: var(--km-warning); }
+.aim-log__status.is-failed { --s: var(--km-danger); }
+.aim-log__result small { display: flex; align-items: center; gap: 4px; overflow: hidden; font-size: 12px; color: var(--km-muted); white-space: nowrap; text-overflow: ellipsis; }
 .aim-log__result small svg { flex: none; }
-.is-up { color: var(--vg-green, var(--vg-accent)) !important; }
-.is-down { color: var(--vg-red) !important; }
+.aim-log .is-up { color: var(--km-success); }
+.aim-log .is-down { color: var(--km-danger); }
 .aim-log__ops { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .aim-log__link { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: var(--km-brand-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .aim-log__link:hover { text-decoration: underline; }
@@ -214,24 +205,24 @@ function openRun(item: AiManagerAction) {
 /* 右侧 */
 .aim-log__side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 16px; }
 .aim-log__sum { padding: 18px; }
-.aim-log__label { font-size: 13px; color: var(--theme-text-muted); }
-.aim-log__big { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 30px; font-weight: 800; line-height: 1.15; color: var(--theme-text); }
-.aim-log__big small { font-size: 14px; font-weight: 500; color: var(--theme-text-muted); }
-.aim-log__stack { display: flex; gap: 2px; height: 6px; margin: 12px 0 4px; overflow: hidden; border-radius: 3px; background: var(--theme-panel-soft); }
+.aim-log__label { font-size: 13px; color: var(--km-muted); }
+.aim-log__big { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 30px; font-weight: 800; line-height: 1.15; color: var(--km-text); }
+.aim-log__big small { font-size: 14px; font-weight: 500; color: var(--km-muted); }
+.aim-log__stack { display: flex; gap: 2px; height: 6px; margin: 12px 0 4px; overflow: hidden; border-radius: 3px; background: var(--km-raised); }
 .aim-log__stack i.is-approved { background: var(--by-approved); }
 .aim-log__stack i.is-auto { background: var(--by-auto); }
 .aim-log__stack i.is-blocked { background: var(--by-blocked); }
 .aim-log__kv { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; margin: 12px 0 0; font-size: 13px; }
 .aim-log__kv--pad { margin: 0; padding: 12px 18px 16px; }
-.aim-log__kv dt { display: flex; align-items: center; gap: 8px; color: var(--theme-text-muted); }
-.aim-log__kv dd { margin: 0; text-align: right; font-weight: 700; color: var(--theme-text); }
-.aim-log__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--theme-text-muted); }
+.aim-log__kv dt { display: flex; align-items: center; gap: 8px; color: var(--km-muted); }
+.aim-log__kv dd { margin: 0; text-align: right; font-weight: 700; color: var(--km-text); }
+.aim-log__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--km-muted); }
 .aim-log__dot.is-approved { background: var(--by-approved); }
-.aim-log__dot.is-auto, .aim-log__dot.is-done { background: var(--vg-accent); }
-.aim-log__dot.is-blocked, .aim-log__dot.is-failed { background: var(--vg-red); }
-.aim-log__dot.is-running { background: var(--vg-amber, #f59e0b); }
-.aim-log__side-hd { padding: 14px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 14px; font-weight: 800; color: var(--theme-text); }
-.aim-log__undo > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 18px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); }
+.aim-log__dot.is-auto, .aim-log__dot.is-done { background: var(--km-brand); }
+.aim-log__dot.is-blocked, .aim-log__dot.is-failed { background: var(--km-danger); }
+.aim-log__dot.is-running { background: var(--km-warning); }
+.aim-log__side-hd { padding: 14px 18px; border-bottom: 1px solid var(--km-line); font-size: 14px; font-weight: 800; color: var(--km-text); }
+.aim-log__undo > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 18px; border-bottom: 1px solid var(--km-line); font-size: 13px; color: var(--km-body); }
 .aim-log__undo > div:last-child { border-bottom: 0; }
 .aim-log__undo span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 1200px) {
@@ -242,6 +233,5 @@ function openRun(item: AiManagerAction) {
   .aim-log__row { grid-template-columns: 44px minmax(0, 1fr); }
   .aim-log__icon { display: none; }
   .aim-log__by, .aim-log__result, .aim-log__ops { grid-column: 2; align-items: flex-start; }
-  .aim-log__hint { margin-left: 0; width: 100%; }
 }
 </style>

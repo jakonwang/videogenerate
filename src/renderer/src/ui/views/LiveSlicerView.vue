@@ -6,11 +6,11 @@ import {
   AlertTriangle,
   AudioLines,
   CheckCircle2,
+  ChevronDown,
   ChevronsLeftRight,
   ClipboardCopy,
   CloudUpload,
   Combine,
-  Crop,
   FileVideo,
   Film,
   Flag,
@@ -24,7 +24,6 @@ import {
   Plus,
   Repeat,
   RotateCcw,
-  Rows3,
   Scissors,
   SkipBack,
   SkipForward,
@@ -38,6 +37,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-vue-next'
+import { ut } from '@/lib/uiText'
+import KmMenu from '@/ui/components/km/KmMenu.vue'
+import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import ToolActionBar from '@/ui/components/tools/ToolActionBar.vue'
 import LiveSlicerTimeline from '@/ui/components/live-slicer/LiveSlicerTimeline.vue'
 // The page brings its own stylesheet so the web version (which reuses this page) gets it too.
 import '@/design-system/live-slicer.css'
@@ -180,13 +183,26 @@ const exportOk = computed(() => exportResults.value.filter((r) => r.ok))
 const exportFailed = computed(() => exportResults.value.filter((r) => !r.ok))
 
 const statusPill = computed(() => {
-  if (exporting.value) return { tone: 'vg-pill--blue', text: t('slicer.status.exporting', { n: exportProgress.index + 1, total: exportProgress.total }) }
-  if (analyzing.value) return { tone: 'vg-pill--blue', text: t('slicer.status.analyzing', { pct: Math.round(analyzeProgress.value * 100) }) }
-  if (!source.value) return { tone: '', text: t('slicer.status.idle') }
-  if (segments.value.length) return { tone: 'vg-pill--green', text: t('slicer.status.clips', { n: segments.value.length }) }
-  if (analysis.value) return { tone: 'vg-pill--green', text: t('slicer.status.analyzed') }
-  return { tone: 'vg-pill--amber', text: t('slicer.status.ready') }
+  if (exporting.value) return { tone: 'info', text: t('slicer.status.exporting', { n: exportProgress.index + 1, total: exportProgress.total }) }
+  if (analyzing.value) return { tone: 'info', text: t('slicer.status.analyzing', { pct: Math.round(analyzeProgress.value * 100) }) }
+  if (!source.value) return { tone: 'neutral', text: t('slicer.status.idle') }
+  if (segments.value.length) return { tone: 'success', text: t('slicer.status.clips', { n: segments.value.length }) }
+  if (analysis.value) return { tone: 'success', text: t('slicer.status.analyzed') }
+  return { tone: 'warning', text: t('slicer.status.ready') }
 })
+
+/** 做完的步骤收成一行：有片段后识别设置自动收起，片段清空又展开 */
+const showFacts = ref(false)
+const showDetect = ref(true)
+const showNaming = ref(false)
+watch(() => segments.value.length > 0, (has) => { showDetect.value = !has })
+const detectSummary = computed(() => {
+  const name = modeCards.value.find((item) => item.id === mode.value)?.title || ''
+  if (mode.value === 'interval') return `${name} · ${params.intervalSec}s`
+  return mode.value === 'manual' ? name : `${name} · ${params.minSec}–${params.maxSec}s`
+})
+const doneText = computed(() => [selectedSegments.value.length && ut('k_lay_tools_ls_clips_n', [selectedSegments.value.length]), exportOpts.outputDir && ut('k_lay_tools_out_ok')].filter((item): item is string => Boolean(item)))
+const lackText = computed(() => [!selectedSegments.value.length && t('slicer.timeline.clip'), !exportOpts.outputDir && t('slicer.export.outputDir')].filter((item): item is string => Boolean(item)))
 
 const modeCards = computed(() => [
   { id: 'highlight' as const, icon: Sparkles, title: t('slicer.mode.highlight'), desc: t('slicer.mode.highlightDesc') },
@@ -785,20 +801,12 @@ watch(activeId, async (id) => {
 <template>
   <div class="live-slicer-page ls" data-testid="live-slicer-page">
     <div class="vg-scope ls-main">
-      <!-- ============ head ============ -->
-      <header class="ls-head">
-        <div class="ls-head__icon"><Scissors :size="20" /></div>
-        <div class="ls-head__text">
-          <h1>{{ t('slicer.title') }}</h1>
-          <p>{{ t('slicer.desc') }}</p>
-        </div>
-        <div class="ls-head__actions">
-          <span class="vg-pill vg-pill--dot" :class="statusPill.tone" data-testid="live-slicer-status">{{ statusPill.text }}</span>
-          <button v-if="source" class="vg-btn" type="button" :disabled="loadingSource || exporting" @click="pickVideo">
-            <Upload :size="14" />{{ t('slicer.actions.changeVideo') }}
-          </button>
-        </div>
-      </header>
+      <KmPageHead back :icon="Scissors" :title="t('slicer.title')" :desc="ut('k_lay_tools_ls_desc')" @back="router.push('/plugins')">
+        <span class="km-tag" :class="statusPill.tone" data-testid="live-slicer-status">{{ statusPill.text }}</span>
+        <button v-if="source" class="vg-btn" type="button" :disabled="loadingSource || exporting" @click="pickVideo">
+          <Upload :size="14" />{{ t('slicer.actions.changeVideo') }}
+        </button>
+      </KmPageHead>
 
       <!-- ============ empty state: import ============ -->
       <section
@@ -812,8 +820,8 @@ watch(activeId, async (id) => {
         @drop.prevent="onDrop"
       >
         <div class="ls-drop__icon">
-          <Loader2 v-if="loadingSource" :size="34" class="vg-spin" />
-          <CloudUpload v-else :size="34" />
+          <Loader2 v-if="loadingSource" :size="28" class="vg-spin" />
+          <CloudUpload v-else :size="28" />
         </div>
         <h2>{{ t('slicer.upload.title') }}</h2>
         <p>{{ t('slicer.upload.formats') }}</p>
@@ -821,26 +829,18 @@ watch(activeId, async (id) => {
           <FileVideo :size="16" />{{ t('slicer.upload.choose') }}
         </button>
         <div class="ls-steps">
-          <div class="ls-step">
-            <span class="ls-step__num">1</span>
-            <div><b>{{ t('slicer.steps.analyzeTitle') }}</b><small>{{ t('slicer.steps.analyzeDesc') }}</small></div>
-          </div>
-          <div class="ls-step">
-            <span class="ls-step__num">2</span>
-            <div><b>{{ t('slicer.steps.editTitle') }}</b><small>{{ t('slicer.steps.editDesc') }}</small></div>
-          </div>
-          <div class="ls-step">
-            <span class="ls-step__num">3</span>
-            <div><b>{{ t('slicer.steps.exportTitle') }}</b><small>{{ t('slicer.steps.exportDesc') }}</small></div>
-          </div>
+          <div class="ls-step"><b>1 {{ t('slicer.steps.analyzeTitle') }}</b><small>{{ t('slicer.steps.analyzeDesc') }}</small></div>
+          <div class="ls-step"><b>2 {{ t('slicer.steps.editTitle') }}</b><small>{{ t('slicer.steps.editDesc') }}</small></div>
+          <div class="ls-step"><b>3 {{ t('slicer.steps.exportTitle') }}</b><small>{{ t('slicer.steps.exportDesc') }}</small></div>
         </div>
       </section>
 
       <!-- ============ workspace ============ -->
-      <div v-else class="ls-grid">
+      <div v-else class="km-form">
         <div class="ls-col">
-          <!-- player -->
-          <article class="ls-box ls-player">
+          <div class="ls-top">
+            <!-- player -->
+            <article class="vg-card vg-card--flush ls-player">
             <div class="ls-video" @click="togglePlay">
               <video
                 ref="videoEl"
@@ -857,49 +857,119 @@ watch(activeId, async (id) => {
             </div>
 
             <div class="ls-transport">
-              <div class="ls-transport__group">
-                <button class="vg-icon-btn" type="button" :title="t('slicer.player.back5')" @click="nudge(-5)"><SkipBack :size="16" /></button>
-                <button class="ls-play" type="button" :title="t('slicer.player.playPause')" data-testid="live-slicer-play" @click="togglePlay">
-                  <Pause v-if="playing" :size="18" /><Play v-else :size="18" />
-                </button>
-                <button class="vg-icon-btn" type="button" :title="t('slicer.player.fwd5')" @click="nudge(5)"><SkipForward :size="16" /></button>
-                <span class="ls-time vg-num">{{ formatTime(currentTime, true) }} <em>/ {{ formatTime(duration) }}</em></span>
-              </div>
+              <button class="vg-icon-btn" type="button" :title="t('slicer.player.back5')" @click="nudge(-5)"><SkipBack :size="16" /></button>
+              <button class="ls-play" type="button" :title="t('slicer.player.playPause')" data-testid="live-slicer-play" @click="togglePlay">
+                <Pause v-if="playing" :size="17" /><Play v-else :size="17" />
+              </button>
+              <button class="vg-icon-btn" type="button" :title="t('slicer.player.fwd5')" @click="nudge(5)"><SkipForward :size="16" /></button>
+              <span class="ls-time vg-num">{{ formatTime(currentTime, true) }} <em>/ {{ formatTime(duration) }}</em></span>
+              <span class="vg-toolbar__spacer" />
+              <button class="vg-icon-btn" :class="{ 'is-active': loopClip }" type="button" :title="t('slicer.player.loop')" :aria-pressed="loopClip" @click="loopClip = !loopClip"><Repeat :size="15" /></button>
+              <select v-model.number="playbackRate" class="vg-select vg-select--sm ls-rate" :title="t('slicer.player.speed')">
+                <option v-for="r in [0.5, 1, 1.5, 2, 4]" :key="r" :value="r">{{ r }}×</option>
+              </select>
+            </div>
+            </article>
 
-              <div class="ls-transport__group">
+            <!-- clip list -->
+            <article class="vg-card vg-card--flush ls-clips" data-testid="live-slicer-clips">
+            <div class="ls-bar">
+              <input v-if="segments.length" type="checkbox" :checked="allSelected" :title="t('slicer.clips.selectAll')" :aria-label="t('slicer.clips.selectAll')" @change="toggleAll" />
+              <h3 class="vg-card__title">{{ t('slicer.clips.title') }} <small class="vg-num">{{ segments.length }}<template v-if="segments.length"> · {{ t('slicer.clips.selectedMeta', { n: selectedSegments.length, dur: formatDuration(selectedDuration) }) }}</template></small></h3>
+              <div v-if="segments.length" class="ls-bar__actions">
+                <select v-model="sortBy" class="vg-select vg-select--sm" :aria-label="t('slicer.clips.sortTime')">
+                  <option value="time">{{ t('slicer.clips.sortTime') }}</option>
+                  <option value="score">{{ t('slicer.clips.sortScore') }}</option>
+                </select>
+                <KmMenu sm>
+                  <button type="button" :disabled="selectedSegments.length < 2" @click="mergeSelected"><Merge :size="14" />{{ t('slicer.clips.merge') }}</button>
+                  <button type="button" :disabled="!selectedSegments.length" @click="copyTimecodes"><ClipboardCopy :size="14" />{{ t('slicer.clips.copyTimecodes') }}</button>
+                  <button type="button" class="danger" :disabled="!selectedSegments.length" @click="removeSelected"><Trash2 :size="14" />{{ t('slicer.clips.removeSelected') }}</button>
+                  <button type="button" class="danger" @click="clearAll"><X :size="14" />{{ t('slicer.clips.clear') }}</button>
+                </KmMenu>
+              </div>
+            </div>
+
+            <div v-if="!segments.length" class="vg-empty">
+              <div class="vg-empty__icon"><Combine :size="24" /></div>
+              <h3>{{ t('slicer.clips.emptyTitle') }}</h3>
+              <p>{{ t('slicer.clips.emptyDesc') }}</p>
+            </div>
+            <div v-else class="ls-rows">
+              <div
+                v-for="seg in listed"
+                :key="seg.id"
+                class="ls-row"
+                :class="{ 'is-active': seg.id === activeId, 'is-off': !seg.selected }"
+                :data-seg-row="seg.id"
+                @click="selectSegment(seg.id); seek(seg.start)"
+              >
+                <input v-model="seg.selected" type="checkbox" @click.stop />
+                <button type="button" class="ls-thumb" :title="t('slicer.editor.preview')" :aria-label="t('slicer.editor.preview')" @click.stop="playSegment(seg)">
+                  <img v-if="thumbOf(seg)" :src="thumbOf(seg)" alt="" loading="lazy" />
+                  <Film v-else :size="16" />
+                  <span class="ls-thumb__play"><Play :size="14" /></span>
+                  <span class="ls-thumb__dur vg-num">{{ formatDuration(seg.end - seg.start) }}</span>
+                </button>
+                <div class="ls-row__main">
+                  <div class="ls-row__title">
+                    <span class="ls-row__idx">{{ indexOf[seg.id] }}</span>
+                    <input v-model="seg.title" class="ls-row__name" @click.stop />
+                    <span v-if="seg.origin === 'manual'" class="km-tag neutral">{{ t('slicer.clips.manual') }}</span>
+                  </div>
+                  <div class="ls-row__sub vg-num">
+                    {{ formatTime(seg.start, true) }} → {{ formatTime(seg.end, true) }}
+                    <template v-if="resultFor(seg.id)">
+                      <span v-if="resultFor(seg.id)?.ok" class="ls-row__done"><CheckCircle2 :size="12" />{{ t('slicer.clips.exported') }}</span>
+                      <span v-else class="ls-row__fail" :title="resultFor(seg.id)?.error"><AlertTriangle :size="12" />{{ t('slicer.clips.failed') }}</span>
+                    </template>
+                  </div>
+                </div>
+                <div v-if="seg.score != null" class="ls-score" :title="t('slicer.clips.scoreHint')">
+                  <div class="ls-score__bar"><i :style="{ width: `${seg.score}%` }" /></div>
+                  <b class="vg-num">{{ seg.score }}</b>
+                </div>
+                <div class="ls-row__actions">
+                  <button v-if="resultFor(seg.id)?.ok" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('slicer.clips.openFile')" @click.stop="openPath(resultFor(seg.id)?.outputPath || '')"><FolderOpen :size="14" /></button>
+                  <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="t('slicer.editor.delete')" @click.stop="removeSegment(seg.id)"><Trash2 :size="14" /></button>
+                </div>
+              </div>
+            </div>
+            </article>
+          </div>
+
+          <!-- timeline + active clip editor -->
+          <article class="vg-card vg-card--flush">
+            <div class="ls-bar">
+              <h3 class="vg-card__title">{{ t('slicer.timeline.title') }}</h3>
+              <div class="ls-legend">
+                <span><i class="ls-legend__energy" />{{ t('slicer.timeline.energy') }}</span>
+                <span><i class="ls-legend__scene" />{{ t('slicer.timeline.scene') }}</span>
+              </div>
+              <div class="ls-bar__actions">
                 <button class="vg-btn vg-btn--sm" :class="{ 'is-active': inPoint != null }" type="button" :title="t('slicer.player.markInKey')" @click="markIn">
                   <Flag :size="13" />{{ t('slicer.player.markIn') }}<em v-if="inPoint != null" class="ls-kbd-val">{{ formatTime(inPoint, true) }}</em>
                 </button>
                 <button class="vg-btn vg-btn--sm" :class="{ 'is-active': outPoint != null }" type="button" :title="t('slicer.player.markOutKey')" @click="markOut">
                   <Flag :size="13" />{{ t('slicer.player.markOut') }}<em v-if="outPoint != null" class="ls-kbd-val">{{ formatTime(outPoint, true) }}</em>
                 </button>
-                <button class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="!canAddFromMarks && inPoint == null" data-testid="live-slicer-add-marks" @click="addFromMarks">
+                <button class="vg-btn vg-btn--sm" type="button" :disabled="!canAddFromMarks && inPoint == null" data-testid="live-slicer-add-marks" @click="addFromMarks">
                   <Plus :size="13" />{{ t('slicer.player.addClip') }}
                 </button>
                 <button class="vg-btn vg-btn--sm" type="button" :title="t('slicer.player.addAtPlayheadHint')" @click="addAtPlayhead">
                   <Plus :size="13" />{{ t('slicer.player.addAtPlayhead') }}
                 </button>
-              </div>
-
-              <div class="ls-transport__group">
-                <button class="vg-icon-btn" :class="{ 'is-active': loopClip }" type="button" :title="t('slicer.player.loop')" @click="loopClip = !loopClip"><Repeat :size="15" /></button>
-                <select v-model.number="playbackRate" class="vg-select vg-select--sm ls-rate" :title="t('slicer.player.speed')">
-                  <option v-for="r in [0.5, 1, 1.5, 2, 4]" :key="r" :value="r">{{ r }}×</option>
-                </select>
-              </div>
+                <KmMenu sm :label="ut('k_lay_tools_ls_keys')">
+            <div class="ls-shortcuts">
+              <span><kbd>Space</kbd>{{ t('slicer.keys.play') }}</span>
+              <span><kbd>←</kbd><kbd>→</kbd>{{ t('slicer.keys.seek') }}</span>
+              <span><kbd>I</kbd><kbd>O</kbd>{{ t('slicer.keys.mark') }}</span>
+              <span><kbd>Enter</kbd>{{ t('slicer.keys.add') }}</span>
+              <span><kbd>S</kbd>{{ t('slicer.keys.split') }}</span>
+              <span><kbd>Del</kbd>{{ t('slicer.keys.delete') }}</span>
+              <span><kbd>+</kbd><kbd>-</kbd>{{ t('slicer.keys.zoom') }}</span>
             </div>
-          </article>
-
-          <!-- timeline -->
-          <article class="ls-box ls-box--flush">
-            <div class="ls-bar">
-              <h3><Rows3 :size="15" />{{ t('slicer.timeline.title') }}</h3>
-              <div class="ls-legend">
-                <span><i class="ls-legend__energy" />{{ t('slicer.timeline.energy') }}</span>
-                <span><i class="ls-legend__scene" />{{ t('slicer.timeline.scene') }}</span>
-                <span><i class="ls-legend__clip" />{{ t('slicer.timeline.clip') }}</span>
-              </div>
-              <div class="ls-bar__actions">
+                </KmMenu>
                 <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="zoom <= 1" :title="t('slicer.timeline.zoomOut')" @click="zoom = Math.max(1, zoom / 2)"><ZoomOut :size="14" /></button>
                 <span class="ls-zoom vg-num">{{ zoom }}×</span>
                 <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="zoom >= 32" :title="t('slicer.timeline.zoomIn')" @click="zoom = Math.min(32, zoom * 2)"><ZoomIn :size="14" /></button>
@@ -926,19 +996,7 @@ watch(activeId, async (id) => {
                 <Wand2 :size="14" />{{ t('slicer.timeline.noAnalysis') }}
               </div>
             </div>
-            <div class="ls-shortcuts">
-              <span><kbd>Space</kbd>{{ t('slicer.keys.play') }}</span>
-              <span><kbd>←</kbd><kbd>→</kbd>{{ t('slicer.keys.seek') }}</span>
-              <span><kbd>I</kbd><kbd>O</kbd>{{ t('slicer.keys.mark') }}</span>
-              <span><kbd>Enter</kbd>{{ t('slicer.keys.add') }}</span>
-              <span><kbd>S</kbd>{{ t('slicer.keys.split') }}</span>
-              <span><kbd>Del</kbd>{{ t('slicer.keys.delete') }}</span>
-              <span><kbd>+</kbd><kbd>-</kbd>{{ t('slicer.keys.zoom') }}</span>
-            </div>
-          </article>
-
-          <!-- active clip editor -->
-          <article v-if="activeSegment" class="ls-box ls-editor" data-testid="live-slicer-editor">
+            <div v-if="activeSegment" class="ls-editor" data-testid="live-slicer-editor">
             <span class="ls-editor__idx">{{ indexOf[activeSegment.id] }}</span>
             <input v-model="activeSegment.title" class="vg-input ls-editor__title" :placeholder="t('slicer.editor.titlePlaceholder')" />
             <div class="ls-edge">
@@ -955,116 +1013,47 @@ watch(activeId, async (id) => {
               <button class="vg-icon-btn vg-icon-btn--sm" type="button" @click="setActiveEdge('end', activeSegment.end + 0.5)">+</button>
               <button class="vg-btn vg-btn--xs" type="button" :title="t('slicer.editor.fromPlayhead')" @click="setActiveEdge('end', currentTime)"><ChevronsLeftRight :size="12" />{{ t('slicer.editor.playhead') }}</button>
             </div>
-            <span class="vg-chip vg-num">{{ formatDuration(activeSegment.end - activeSegment.start) }}</span>
+            <span class="km-tag neutral vg-num">{{ formatDuration(activeSegment.end - activeSegment.start) }}</span>
             <div class="ls-editor__actions">
               <button class="vg-btn vg-btn--sm" type="button" @click="playSegment(activeSegment)"><Play :size="13" />{{ t('slicer.editor.preview') }}</button>
               <button class="vg-btn vg-btn--sm" type="button" :title="t('slicer.keys.split')" @click="splitActive"><SplitSquareHorizontal :size="13" />{{ t('slicer.editor.split') }}</button>
               <button class="vg-icon-btn vg-icon-btn--danger" type="button" :title="t('slicer.editor.delete')" @click="removeSegment(activeSegment.id)"><Trash2 :size="15" /></button>
             </div>
-          </article>
-
-          <!-- clip list -->
-          <article class="ls-box ls-box--flush" data-testid="live-slicer-clips">
-            <div class="ls-bar">
-              <h3>
-                <Film :size="15" />{{ t('slicer.clips.title') }}<em>{{ segments.length }}</em>
-              </h3>
-              <span class="ls-bar__meta vg-num">{{ t('slicer.clips.selectedMeta', { n: selectedSegments.length, dur: formatDuration(selectedDuration) }) }}</span>
-              <div class="ls-bar__actions">
-                <div class="ls-seg">
-                  <button type="button" :class="{ 'is-active': sortBy === 'time' }" @click="sortBy = 'time'">{{ t('slicer.clips.sortTime') }}</button>
-                  <button type="button" :class="{ 'is-active': sortBy === 'score' }" @click="sortBy = 'score'">{{ t('slicer.clips.sortScore') }}</button>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="segments.length" class="ls-listbar">
-              <label class="ls-check">
-                <input type="checkbox" :checked="allSelected" @change="toggleAll" />{{ t('slicer.clips.selectAll') }}
-              </label>
-              <span class="vg-toolbar__spacer" />
-              <button class="vg-btn vg-btn--xs" type="button" :disabled="selectedSegments.length < 2" @click="mergeSelected"><Merge :size="12" />{{ t('slicer.clips.merge') }}</button>
-              <button class="vg-btn vg-btn--xs" type="button" :disabled="!selectedSegments.length" @click="copyTimecodes"><ClipboardCopy :size="12" />{{ t('slicer.clips.copyTimecodes') }}</button>
-              <button class="vg-btn vg-btn--xs vg-btn--danger" type="button" :disabled="!selectedSegments.length" @click="removeSelected"><Trash2 :size="12" />{{ t('slicer.clips.removeSelected') }}</button>
-              <button class="vg-btn vg-btn--xs vg-btn--ghost" type="button" @click="clearAll"><X :size="12" />{{ t('slicer.clips.clear') }}</button>
-            </div>
-
-            <div v-if="!segments.length" class="vg-empty">
-              <div class="vg-empty__icon"><Combine :size="24" /></div>
-              <h3>{{ t('slicer.clips.emptyTitle') }}</h3>
-              <p>{{ t('slicer.clips.emptyDesc') }}</p>
-            </div>
-            <div v-else class="ls-rows">
-              <div
-                v-for="seg in listed"
-                :key="seg.id"
-                class="ls-row"
-                :class="{ 'is-active': seg.id === activeId, 'is-off': !seg.selected }"
-                :data-seg-row="seg.id"
-                @click="selectSegment(seg.id); seek(seg.start)"
-              >
-                <input v-model="seg.selected" type="checkbox" @click.stop />
-                <div class="ls-thumb" @click.stop="playSegment(seg)">
-                  <img v-if="thumbOf(seg)" :src="thumbOf(seg)" alt="" loading="lazy" />
-                  <Film v-else :size="16" />
-                  <span class="ls-thumb__play"><Play :size="14" /></span>
-                  <span class="ls-thumb__dur vg-num">{{ formatDuration(seg.end - seg.start) }}</span>
-                </div>
-                <div class="ls-row__main">
-                  <div class="ls-row__title">
-                    <span class="ls-row__idx">{{ indexOf[seg.id] }}</span>
-                    <input v-model="seg.title" class="ls-row__name" @click.stop />
-                    <span v-if="seg.origin === 'manual'" class="vg-pill vg-pill--violet ls-row__origin">{{ t('slicer.clips.manual') }}</span>
-                  </div>
-                  <div class="ls-row__sub vg-num">
-                    {{ formatTime(seg.start, true) }} → {{ formatTime(seg.end, true) }}
-                    <template v-if="resultFor(seg.id)">
-                      <span v-if="resultFor(seg.id)?.ok" class="ls-row__done"><CheckCircle2 :size="12" />{{ t('slicer.clips.exported') }}</span>
-                      <span v-else class="ls-row__fail" :title="resultFor(seg.id)?.error"><AlertTriangle :size="12" />{{ t('slicer.clips.failed') }}</span>
-                    </template>
-                  </div>
-                </div>
-                <div v-if="seg.score != null" class="ls-score" :title="t('slicer.clips.scoreHint')">
-                  <div class="ls-score__bar"><i :style="{ width: `${seg.score}%` }" /></div>
-                  <b class="vg-num">{{ seg.score }}</b>
-                </div>
-                <div class="ls-row__actions">
-                  <button v-if="resultFor(seg.id)?.ok" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('slicer.clips.openFile')" @click.stop="openPath(resultFor(seg.id)?.outputPath || '')"><FolderOpen :size="14" /></button>
-                  <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('slicer.editor.preview')" @click.stop="playSegment(seg)"><Play :size="14" /></button>
-                  <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="t('slicer.editor.delete')" @click.stop="removeSegment(seg.id)"><Trash2 :size="14" /></button>
-                </div>
-              </div>
             </div>
           </article>
         </div>
 
-        <!-- ============ sidebar ============ -->
-        <aside class="ls-col ls-side">
-          <!-- source -->
-          <article class="ls-box">
-            <div class="ls-box__head">
-              <h2><FileVideo :size="16" />{{ t('slicer.source.title') }}</h2>
-              <button class="vg-link" type="button" @click="openPath(source.path)">{{ t('slicer.source.open') }}</button>
-            </div>
-            <div class="ls-file" :title="source.path">{{ source.fileName }}</div>
-            <dl class="ls-facts">
-              <template v-for="f in sourceFacts" :key="f.k">
-                <dt>{{ f.k }}</dt>
-                <dd class="vg-num">{{ f.v }}</dd>
-              </template>
-            </dl>
-            <div v-if="!source.hasAudio" class="vg-notice vg-notice--warning">
-              <AlertTriangle :size="14" /><span>{{ t('slicer.source.noAudioHint') }}</span>
-            </div>
-          </article>
+        <!-- ============ steps ============ -->
+        <aside class="ls-side">
+          <div class="ls-col">
+            <article class="vg-card">
+              <div class="ls-stephead">
+                <span class="vg-card__title">1 {{ t('slicer.source.title') }}</span>
+                <button class="vg-link" type="button" @click="openPath(source.path)">{{ t('slicer.source.open') }}</button>
+                <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-expanded="showFacts" :aria-label="t('slicer.source.title')" @click="showFacts = !showFacts"><ChevronDown class="ls-arrow" :class="{ 'is-open': showFacts }" :size="16" /></button>
+              </div>
+              <div class="ls-file" :title="source.path"><span class="vg-ellipsis">{{ source.fileName }}</span><span class="vg-num">{{ formatTime(source.durationSec) }}</span></div>
+              <dl v-if="showFacts" class="ls-facts">
+                <template v-for="f in sourceFacts" :key="f.k">
+                  <dt>{{ f.k }}</dt>
+                  <dd class="vg-num">{{ f.v }}</dd>
+                </template>
+              </dl>
+              <div v-if="!source.hasAudio" class="vg-notice vg-notice--warning">
+                <AlertTriangle :size="14" /><span>{{ t('slicer.source.noAudioHint') }}</span>
+              </div>
+            </article>
 
-          <!-- detection -->
-          <article class="ls-box">
-            <div class="ls-box__head">
-              <h2><Sparkles :size="16" />{{ t('slicer.analysis.title') }}</h2>
-              <button class="vg-link vg-link--muted" type="button" @click="resetParams"><RotateCcw :size="11" />{{ t('slicer.analysis.reset') }}</button>
-            </div>
+            <!-- detection -->
+            <article class="vg-card ls-form">
+              <div class="ls-stephead">
+                <span class="vg-card__title">2 {{ t('slicer.analysis.title') }} <small v-if="!showDetect">{{ detectSummary }}</small></span>
+                <button v-if="showDetect" class="vg-link vg-link--muted" type="button" @click="resetParams">{{ t('slicer.analysis.reset') }}</button>
+                <button v-else-if="mode !== 'manual' && !analyzing" class="vg-btn vg-btn--sm" type="button" @click="generate">{{ ut('k_lay_tools_ls_regen') }}</button>
+                <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-expanded="showDetect" :aria-label="t('slicer.analysis.title')" data-testid="live-slicer-detect-toggle" @click="showDetect = !showDetect"><ChevronDown class="ls-arrow" :class="{ 'is-open': showDetect }" :size="16" /></button>
+              </div>
 
+              <template v-if="showDetect">
             <div class="ls-modes">
               <button
                 v-for="m in modeCards"
@@ -1125,42 +1114,49 @@ watch(activeId, async (id) => {
               <Hand :size="14" /><span>{{ t('slicer.analysis.manualTip') }}</span>
             </div>
 
-            <div v-if="analyzing" class="ls-analyzing">
-              <div class="vg-progress">
-                <div class="vg-progress__bar"><div class="vg-progress__fill" :style="{ width: `${Math.round(analyzeProgress * 100)}%` }" /></div>
-                <span>{{ Math.round(analyzeProgress * 100) }}%</span>
+              </template>
+
+              <div v-if="analyzing" class="ls-analyzing">
+                <div class="vg-progress">
+                  <div class="vg-progress__bar"><div class="vg-progress__fill" :style="{ width: `${Math.round(analyzeProgress * 100)}%` }" /></div>
+                  <span>{{ Math.round(analyzeProgress * 100) }}%</span>
+                </div>
+                <small>{{ t('slicer.analysis.analyzingHint') }}</small>
+                <button class="vg-btn vg-btn--sm vg-btn--block" type="button" @click="cancelAnalyze"><X :size="13" />{{ t('slicer.actions.cancel') }}</button>
               </div>
-              <small>{{ t('slicer.analysis.analyzingHint') }}</small>
-              <button class="vg-btn vg-btn--sm vg-btn--block" type="button" @click="cancelAnalyze"><X :size="13" />{{ t('slicer.actions.cancel') }}</button>
-            </div>
-            <template v-else>
-              <button
-                v-if="mode !== 'manual'"
-                class="vg-btn vg-btn--primary vg-btn--block"
-                type="button"
-                data-testid="live-slicer-generate"
-                @click="generate"
-              >
-                <Wand2 :size="15" />{{ analysis || mode === 'interval' ? t('slicer.analysis.generate') : t('slicer.analysis.start') }}
-              </button>
-              <button v-if="analysis && mode !== 'interval'" class="vg-link vg-link--muted ls-reanalyze" type="button" @click="runAnalyze(false)">
-                <RotateCcw :size="11" /> {{ t('slicer.analysis.reanalyze') }}
-              </button>
-              <small v-if="segments.some((s) => s.origin === 'manual') && mode !== 'manual'" class="vg-field__hint">{{ t('slicer.analysis.keepManual') }}</small>
-            </template>
-          </article>
+              <template v-else-if="showDetect">
+                <button v-if="mode !== 'manual'" class="vg-btn vg-btn--block" :class="{ 'vg-btn--primary': !segments.length }" type="button" data-testid="live-slicer-generate" @click="generate">
+                  <Wand2 :size="15" />{{ analysis || mode === 'interval' ? t('slicer.analysis.generate') : t('slicer.analysis.start') }}
+                </button>
+                <button v-if="analysis && mode !== 'interval'" class="vg-link vg-link--muted ls-reanalyze" type="button" @click="runAnalyze(false)">
+                  <RotateCcw :size="11" /> {{ t('slicer.analysis.reanalyze') }}
+                </button>
+                <small v-if="segments.some((s) => s.origin === 'manual') && mode !== 'manual'" class="vg-field__hint">{{ t('slicer.analysis.keepManual') }}</small>
+              </template>
+            </article>
+          </div>
 
           <!-- export -->
-          <article class="ls-box" data-testid="live-slicer-export">
-            <div class="ls-box__head">
-              <h2><Crop :size="16" />{{ t('slicer.export.title') }}</h2>
+          <article class="vg-card ls-form" data-testid="live-slicer-export">
+            <div class="ls-stephead"><span class="vg-card__title">3 {{ t('slicer.export.title') }}</span></div>
+
+            <div v-if="exportDir && !exporting" class="ls-result">
+              <div class="ls-result__line">
+                <CheckCircle2 :size="15" />
+                <span>{{ t('slicer.export.resultLine', { ok: exportOk.length, failed: exportFailed.length }) }}</span>
+              </div>
+              <div class="ls-result__path" :title="exportDir">{{ basename(exportDir) }}</div>
+              <button v-if="exportOk.length" class="vg-btn vg-btn--sm vg-btn--soft vg-btn--block" type="button" :title="t('slicer.export.sendToPublishHint')" :disabled="sendingToPublish" data-testid="live-slicer-send-publish" @click="sendClipsToPublish">
+                <Loader2 v-if="sendingToPublish" :size="13" class="vg-spin" /><CloudUpload v-else :size="13" />{{ t('slicer.export.sendToPublish', { n: exportOk.length }) }}
+              </button>
+              <button class="vg-btn vg-btn--sm vg-btn--block" type="button" @click="openPath(exportDir)"><FolderOpen :size="13" />{{ t('slicer.export.openDir') }}</button>
             </div>
 
             <div class="vg-field">
               <label>{{ t('slicer.export.cutMode') }}</label>
-              <div class="ls-seg ls-seg--fill">
-                <button type="button" :class="{ 'is-active': exportOpts.cutMode === 'precise' }" @click="exportOpts.cutMode = 'precise'">{{ t('slicer.export.precise') }}</button>
-                <button type="button" :class="{ 'is-active': exportOpts.cutMode === 'fast' }" @click="exportOpts.cutMode = 'fast'">{{ t('slicer.export.fast') }}</button>
+              <div class="vg-seg vg-seg--sm ls-seg">
+                <button type="button" class="vg-seg__btn" :class="{ 'is-active': exportOpts.cutMode === 'precise' }" @click="exportOpts.cutMode = 'precise'">{{ t('slicer.export.precise') }}</button>
+                <button type="button" class="vg-seg__btn" :class="{ 'is-active': exportOpts.cutMode === 'fast' }" @click="exportOpts.cutMode = 'fast'">{{ t('slicer.export.fast') }}</button>
               </div>
               <span class="vg-field__hint">{{ fastMode ? t('slicer.export.fastHint') : t('slicer.export.preciseHint') }}</span>
             </div>
@@ -1201,57 +1197,39 @@ watch(activeId, async (id) => {
             </template>
 
             <div class="vg-field">
-              <label>{{ t('slicer.export.namePrefix') }}</label>
-              <input v-model="exportOpts.namePrefix" class="vg-input" :placeholder="source.fileName.replace(/\.[^.]+$/, '')" />
-            </div>
-
-            <div class="vg-field">
               <label>{{ t('slicer.export.outputDir') }}</label>
               <div class="ls-dir">
                 <input v-model="exportOpts.outputDir" class="vg-input" />
-                <button class="vg-btn" type="button" :title="t('slicer.pickers.outputDir')" @click="pickOutputDir"><Folder :size="14" /></button>
+                <button class="vg-btn km-icon-btn" type="button" :title="t('slicer.pickers.outputDir')" :aria-label="t('slicer.pickers.outputDir')" @click="pickOutputDir"><Folder :size="14" /></button>
+              </div>
+            </div>
+
+            <button type="button" class="ls-more" :aria-expanded="showNaming" @click="showNaming = !showNaming">{{ ut('k_lay_tools_ls_name_more') }}<ChevronDown class="ls-arrow" :class="{ 'is-open': showNaming }" :size="16" /></button>
+            <template v-if="showNaming">
+              <div class="vg-field">
+                <label>{{ t('slicer.export.namePrefix') }}</label>
+                <input v-model="exportOpts.namePrefix" class="vg-input" :placeholder="source.fileName.replace(/\.[^.]+$/, '')" />
               </div>
               <label class="vg-switch" :class="{ 'is-on': exportOpts.subFolder }" @click.prevent="exportOpts.subFolder = !exportOpts.subFolder">
-                <span class="vg-switch__track" /><small>{{ t('slicer.export.subFolder') }}</small>
+                <span class="vg-switch__track" />{{ t('slicer.export.subFolder') }}
               </label>
-            </div>
-
-            <div v-if="exporting" class="ls-analyzing">
-              <div class="ls-progress-head vg-num">
-                <span>{{ t('slicer.export.progress', { n: exportProgress.index + 1, total: exportProgress.total }) }}</span>
-                <b>{{ exportOverall }}%</b>
-              </div>
-              <div class="vg-progress">
-                <div class="vg-progress__bar"><div class="vg-progress__fill" :style="{ width: `${exportOverall}%` }" /></div>
-              </div>
-              <button class="vg-btn vg-btn--sm vg-btn--block" type="button" @click="cancelExport"><X :size="13" />{{ t('slicer.actions.cancel') }}</button>
-            </div>
-            <button
-              v-else
-              class="vg-btn vg-btn--primary vg-btn--block vg-btn--lg"
-              type="button"
-              data-testid="live-slicer-export-btn"
-              :disabled="!selectedSegments.length"
-              @click="startExport"
-            >
-              <Scissors :size="16" />{{ t('slicer.export.start', { n: selectedSegments.length }) }}
-            </button>
-
-            <div v-if="exportDir && !exporting" class="ls-result">
-              <div class="ls-result__line">
-                <CheckCircle2 :size="15" />
-                <span>{{ t('slicer.export.resultLine', { ok: exportOk.length, failed: exportFailed.length }) }}</span>
-              </div>
-              <div class="ls-result__path" :title="exportDir">{{ basename(exportDir) }}</div>
-              <button class="vg-btn vg-btn--sm vg-btn--block" type="button" @click="openPath(exportDir)"><FolderOpen :size="13" />{{ t('slicer.export.openDir') }}</button>
-              <button v-if="exportOk.length" class="vg-btn vg-btn--sm vg-btn--primary vg-btn--block" type="button" :disabled="sendingToPublish" data-testid="live-slicer-send-publish" @click="sendClipsToPublish">
-                <Loader2 v-if="sendingToPublish" :size="13" class="ls-spin" /><CloudUpload v-else :size="13" />{{ t('slicer.export.sendToPublish', { n: exportOk.length }) }}
-              </button>
-              <small class="ls-result__hint">{{ t('slicer.export.sendToPublishHint') }}</small>
-            </div>
+            </template>
           </article>
         </aside>
       </div>
+
+      <ToolActionBar v-if="source" :ok="doneText" :lack="lackText" :note="exporting ? t('slicer.export.progress', { n: exportProgress.index + 1, total: exportProgress.total }) : ''">
+        <template v-if="exporting">
+          <div class="vg-progress ls-exporting">
+            <div class="vg-progress__bar"><div class="vg-progress__fill" :style="{ width: `${exportOverall}%` }" /></div>
+            <span>{{ exportOverall }}%</span>
+          </div>
+          <button class="vg-btn" type="button" @click="cancelExport"><X :size="14" />{{ t('slicer.actions.cancel') }}</button>
+        </template>
+        <button v-else class="vg-btn vg-btn--lg" :class="{ 'vg-btn--primary': segments.length }" type="button" data-testid="live-slicer-export-btn" :disabled="lackText.length > 0" @click="startExport">
+          <Scissors :size="16" />{{ t('slicer.export.start', { n: selectedSegments.length }) }}
+        </button>
+      </ToolActionBar>
     </div>
 
     <transition name="vg-toast">

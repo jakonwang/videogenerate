@@ -7,15 +7,9 @@ import { useI18n } from 'vue-i18n'
 import {
   AlertTriangle,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Download,
-  Dna,
   FileImage,
   FolderOpen,
-  LayoutGrid,
-  List,
-  MoreHorizontal,
   Plus,
   RefreshCw,
   Search,
@@ -31,6 +25,12 @@ import ProductCodesDialog from '../components/product/ProductCodesDialog.vue'
 import ProductCodeSyncDialog from '../components/product/ProductCodeSyncDialog.vue'
 import CategorySelect from '../components/product/CategorySelect.vue'
 import { productCategoryLabel, productCategoryOptions } from '../../../../shared/productCategories'
+import { ut } from '@/lib/uiText'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter, { type KmStatus } from '../components/km/KmStatusFilter.vue'
+import KmViewSwitch from '../components/km/KmViewSwitch.vue'
 import { productCodeError } from '../components/product/productCodeText'
 
 type ProductType = string
@@ -87,7 +87,8 @@ const typeFilter = ref<'all' | ProductType>('all')
 const statusFilter = ref<ProductStatusFilter>('all')
 const viewMode = ref<ViewMode>('grid')
 const currentPage = ref(1)
-const pageSize = ref(12)
+const PAGE_SIZES = [12, 24, 48]
+const pageSize = ref(PAGE_SIZES[0])
 /** 网格按窗口宽度自动排列，每页条数凑成整行，最后一行不留空位 */
 const gridRef = ref<HTMLElement | null>(null)
 const gridColumns = ref(1)
@@ -110,7 +111,6 @@ const creating = reactive({ name: '', code: '', type: 'general' as ProductType }
 const createError = ref('')
 const codesOpen = ref(false)
 const syncOpen = ref(false)
-const codeMenuOpen = ref(false)
 const codeMessage = ref('')
 const importPreview = ref<CodeImportPreview | null>(null)
 const hotFilter = ref('all')
@@ -125,7 +125,6 @@ async function loadCodeStats() {
   if (result) codeStats.value = new Map(result.items.map((item) => [item.code, item]))
 }
 async function runCodeAction(action: () => Promise<string>) {
-  codeMenuOpen.value = false
   codeMessage.value = ''
   try {
     codeMessage.value = await action()
@@ -144,7 +143,6 @@ const exportSheet = () => runCodeAction(async () => {
   return result.path ? t('productLibrary.sheet.exported', { count: result.count }) : ''
 })
 const hasCodes = Boolean(window.api.productCodes)
-const actionMenuOpenId = ref('')
 const createOpen = ref(false)
 const createNameInput = ref<HTMLInputElement | null>(null)
 const promptDialogOpen = ref(false)
@@ -175,12 +173,13 @@ const pendingCount = computed(
     list.value.filter((item) => productImageCount(item) > 0 && !(item.analysisBoardStatus || item.canonicalSourceStatus)).length +
     list.value.filter((item) => productImageCount(item) > 0 && (item.analysisBoardStatus || item.canonicalSourceStatus) === 'idle').length,
 )
-const statusTabs = computed(() => [
-  { key: 'all' as ProductStatusFilter, label: t('common.all'), count: list.value.length },
-  { key: 'pending' as ProductStatusFilter, label: t('productLibrary.status.pending'), count: pendingCount.value },
-  { key: 'processing' as ProductStatusFilter, label: t('productLibrary.status.processing'), count: processingCount.value },
-  { key: 'done' as ProductStatusFilter, label: t('productLibrary.status.done'), count: readyCount.value },
-  { key: 'failed' as ProductStatusFilter, label: t('productLibrary.status.failed'), count: issueOnlyCount.value },
+const STATUS_TAGS: Record<string, string> = { pending: 'warning', processing: 'info', failed: 'danger' }
+const statusTabs = computed<KmStatus[]>(() => [
+  { key: 'all', label: t('common.all'), count: list.value.length, testid: 'product-library-total' },
+  { key: 'pending', label: t('productLibrary.status.pending'), count: pendingCount.value, tone: 'pending' },
+  { key: 'processing', label: t('productLibrary.status.processing'), count: processingCount.value, tone: 'running' },
+  { key: 'done', label: t('productLibrary.status.done'), count: readyCount.value, tone: 'done' },
+  { key: 'failed', label: t('productLibrary.status.failed'), count: issueOnlyCount.value, tone: 'error' },
 ])
 
 const filteredProducts = computed(() => {
@@ -225,20 +224,6 @@ const pagedProducts = computed(() => {
   return filteredProducts.value.slice(start, start + perPage.value)
 })
 
-const visiblePages = computed(() => {
-  const total = totalPages.value
-  if (total <= 5) return Array.from({ length: total }, (_, index) => index + 1)
-
-  let start = Math.max(1, currentPage.value - 2)
-  let end = Math.min(total, start + 4)
-
-  if (end - start < 4) {
-    start = Math.max(1, end - 4)
-  }
-
-  return Array.from({ length: end - start + 1 }, (_, index) => start + index)
-})
-
 watch([query, sortMode, typeFilter, hotFilter, statusFilter, pageSize], () => {
   currentPage.value = 1
 })
@@ -277,19 +262,7 @@ function productTypeLabelV2(type: ProductType) {
   return productCategoryLabel(type, locale.value)
 }
 
-function formatDateTime(ts?: number) {
-  if (!ts) return '-'
-  try {
-    return new Date(ts).toLocaleString(locale.value, {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return '-'
-  }
-}
+const formatDay = (ts?: number) => (ts ? new Date(ts).toLocaleDateString(locale.value, { month: '2-digit', day: '2-digit' }) : '-')
 
 function productBusinessStatusKey(product: Product): ProductStatusFilter {
   const status = product.analysisBoardStatus || product.canonicalSourceStatus
@@ -312,10 +285,6 @@ function matchStatusFilter(product: Product, filter: ProductStatusFilter) {
 
 function productAnalysisSummary(product: Product) {
   return String(product.productAnalysis?.summary || product.productAnalysis?.coreSubject || '').trim()
-}
-
-function productAnalysisStatusLabel(product: Product) {
-  return productAnalysisSummary(product) ? t('productLibrary.dna.done') : t('productLibrary.dna.pending')
 }
 
 function productUpdatedAt(product: Product) {
@@ -429,28 +398,15 @@ function openDetail(productId: string) {
   void router.push(`/products/${productId}`)
 }
 
-function setPage(page: number) {
-  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
-}
-
-function prevPage() {
-  setPage(currentPage.value - 1)
-}
-
-function nextPage() {
-  setPage(currentPage.value + 1)
+function setPageSize(size: number) {
+  pageSize.value = PAGE_SIZES.find((item) => fitPageSize(item) === size) || PAGE_SIZES[0]
 }
 
 async function removeProduct(product: Product) {
   const confirmed = await askConfirm(t('productLibrary.confirmDelete', { name: product.name }), { danger: true })
   if (!confirmed) return
   await window.api.products.remove(product.id)
-  actionMenuOpenId.value = ''
   await refresh()
-}
-
-function toggleActionMenu(productId: string) {
-  actionMenuOpenId.value = actionMenuOpenId.value === productId ? '' : productId
 }
 
 function openCreate() {
@@ -461,9 +417,6 @@ function openCreate() {
 function handleDocumentClick(event: MouseEvent) {
   const target = event.target as HTMLElement | null
   if (!target?.closest('.pl-create')) createOpen.value = false
-  if (target?.closest('.pl-card__more')) return
-  actionMenuOpenId.value = ''
-  codeMenuOpen.value = false
 }
 
 onMounted(() => {
@@ -479,104 +432,69 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="vg-scope vg-page pl" data-testid="product-library-page">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Boxes :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>
-          {{ t('productLibrary.title') }}
-          <span class="pl-head__count vg-num" data-testid="product-library-total">{{ list.length }}</span>
-        </h1>
-        <p>{{ t('productLibrary.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button v-if="hasCodes" class="vg-btn vg-btn--ghost" data-testid="product-sync-open" type="button" @click="syncOpen = true"><RefreshCw :size="15" /> {{ t('productLibrary.sync.button') }}</button>
-        <div v-if="hasCodes" class="vg-menu-wrap pl-codes" @click.stop>
-          <button class="vg-btn vg-btn--ghost" data-testid="product-codes-menu" type="button" :aria-expanded="codeMenuOpen" @click="codeMenuOpen = !codeMenuOpen"><Tag :size="15" /> {{ t('productLibrary.sheet.menu') }}</button>
-          <div v-if="codeMenuOpen" class="vg-menu">
-            <button type="button" data-testid="product-codes-open" @click="codeMenuOpen = false; codesOpen = true"><Tag :size="14" /> {{ t('productLibrary.code.check') }}</button>
-            <button type="button" data-testid="product-codes-import" @click="pickImport"><Upload :size="14" /> {{ t('productLibrary.sheet.import') }}</button>
-            <button type="button" data-testid="product-codes-export" @click="exportSheet"><Download :size="14" /> {{ t('productLibrary.sheet.export') }}</button>
-          </div>
-        </div>
-        <button class="vg-btn vg-btn--ghost" data-testid="product-prompt-settings" type="button" @click="openPromptDialog">
-          <SlidersHorizontal :size="15" /> {{ t('productLibrary.promptSettings.button') }}
-        </button>
-        <div class="pl-create">
-          <button class="vg-btn vg-btn--primary" data-testid="product-create-open" type="button" :aria-expanded="createOpen" @click="openCreate">
-            <Plus :size="15" /> {{ t('productLibrary.create') }}
+    <KmPageHead :icon="Boxes" :title="t('productLibrary.title')" :desc="ut('k_lay_goods_style_desc')">
+      <button v-if="hasCodes" class="vg-btn" data-testid="product-sync-open" type="button" @click="syncOpen = true"><RefreshCw :size="15" /> {{ t('productLibrary.sync.button') }}</button>
+      <KmMenu v-if="hasCodes" :label="t('productLibrary.sheet.menu')" testid="product-codes-menu">
+        <button type="button" data-testid="product-codes-open" @click="codesOpen = true"><Tag :size="14" /> {{ t('productLibrary.code.check') }}</button>
+        <button type="button" data-testid="product-codes-import" @click="pickImport"><Upload :size="14" /> {{ t('productLibrary.sheet.import') }}</button>
+        <button type="button" data-testid="product-codes-export" @click="exportSheet"><Download :size="14" /> {{ t('productLibrary.sheet.export') }}</button>
+      </KmMenu>
+      <KmMenu testid="product-library-more">
+        <button data-testid="product-prompt-settings" type="button" @click="openPromptDialog"><SlidersHorizontal :size="14" /> {{ t('productLibrary.promptSettings.button') }}</button>
+      </KmMenu>
+      <div class="pl-create">
+        <button class="vg-btn vg-btn--primary" data-testid="product-create-open" type="button" :aria-expanded="createOpen" @click="openCreate"><Plus :size="15" /> {{ ut('k_lay_goods_style_new') }}</button>
+        <form v-show="createOpen" class="pl-create__pop" @submit.prevent="createProduct">
+          <label class="vg-field">
+            <span class="vg-field__label">{{ t('productLibrary.namePlaceholder') }}</span>
+            <input
+              ref="createNameInput"
+              v-model="creating.name"
+              class="vg-input"
+              data-testid="product-create-name-input"
+              type="text"
+              maxlength="80"
+              :placeholder="t('productLibrary.unnamed')"
+              @keydown.esc="createOpen = false"
+            />
+          </label>
+          <label class="vg-field">
+            <span class="vg-field__label">{{ t('productLibrary.code.optional') }}</span>
+            <input v-model="creating.code" class="vg-input" type="text" maxlength="80" :placeholder="t('productLibrary.code.placeholder')" data-testid="product-create-code-input" />
+          </label>
+          <p v-if="createError" class="pl-create__error" role="alert">{{ createError }}</p>
+          <label class="vg-field">
+            <span class="vg-field__label">{{ t('productLibrary.productType') }}</span>
+            <CategorySelect v-model="creating.type" :used="usedTypes" data-testid="product-create-type-select" />
+          </label>
+          <button class="vg-btn vg-btn--block" data-testid="product-create-submit" type="submit">
+            {{ ut('k_lay_goods_style_new') }} <ArrowRight :size="14" />
           </button>
-          <form v-show="createOpen" class="pl-create__pop" @submit.prevent="createProduct">
-            <label class="vg-field">
-              <span class="vg-field__label">{{ t('productLibrary.namePlaceholder') }}</span>
-              <input
-                ref="createNameInput"
-                v-model="creating.name"
-                class="vg-input"
-                data-testid="product-create-name-input"
-                type="text"
-                maxlength="80"
-                :placeholder="t('productLibrary.unnamed')"
-                @keydown.esc="createOpen = false"
-              />
-            </label>
-            <label class="vg-field">
-              <span class="vg-field__label">{{ t('productLibrary.code.optional') }}</span>
-              <input v-model="creating.code" class="vg-input" type="text" maxlength="80" :placeholder="t('productLibrary.code.placeholder')" data-testid="product-create-code-input" />
-            </label>
-            <p v-if="createError" class="pl-create__error" role="alert">{{ createError }}</p>
-            <label class="vg-field">
-              <span class="vg-field__label">{{ t('productLibrary.productType') }}</span>
-              <CategorySelect v-model="creating.type" :used="usedTypes" data-testid="product-create-type-select" />
-            </label>
-            <button class="vg-btn vg-btn--primary vg-btn--block" data-testid="product-create-submit" type="submit">
-              {{ t('productLibrary.create') }} <ArrowRight :size="14" />
-            </button>
-          </form>
-        </div>
+        </form>
       </div>
-    </header>
+    </KmPageHead>
 
-    <div class="pl-bar">
-      <nav class="pl-tabs" role="tablist">
-        <button
-          v-for="tab in statusTabs"
-          :key="tab.key"
-          class="pl-tab"
-          :class="{ 'is-active': statusFilter === tab.key }"
-          type="button"
-          role="tab"
-          :aria-selected="statusFilter === tab.key"
-          @click="statusFilter = tab.key"
-        >
-          <span v-if="tab.key !== 'all'" class="pl-dot" :class="`pl-dot--${tab.key}`"></span>
-          {{ tab.label }}
-          <span class="pl-tab__count vg-num">{{ tab.count }}</span>
-        </button>
-      </nav>
-      <span class="vg-toolbar__spacer"></span>
-      <label class="vg-search pl-search">
+    <KmStatusFilter :model-value="statusFilter" :items="statusTabs" @update:model-value="statusFilter = $event as ProductStatusFilter">
+      <label class="vg-search">
         <Search :size="14" />
-        <input v-model="query" class="vg-input vg-input--sm" :placeholder="t('productLibrary.searchPlaceholder')" data-testid="product-library-search-input" />
+        <input v-model="query" class="vg-input" :placeholder="t('productLibrary.searchPlaceholder')" data-testid="product-library-search-input" />
       </label>
-      <select v-model="typeFilter" class="vg-select vg-select--sm" :title="t('productLibrary.productType')" data-testid="product-library-type-filter-select">
+      <select v-model="typeFilter" class="vg-select pl-select" :title="t('productLibrary.productType')" data-testid="product-library-type-filter-select">
         <option value="all">{{ t('productLibrary.allTypes') }}</option>
         <option v-for="option in productTypeOptionsV2" :key="option.value" :value="option.value">{{ option.label }}</option>
       </select>
-      <select v-if="hotTypes.length" v-model="hotFilter" class="vg-select vg-select--sm" :title="t('productLibrary.hot.label')" data-testid="product-library-hot-filter">
+      <select v-if="hotTypes.length" v-model="hotFilter" class="vg-select pl-select" :title="t('productLibrary.hot.label')" data-testid="product-library-hot-filter">
         <option value="all">{{ t('productLibrary.hot.all') }}</option>
         <option v-for="item in hotTypes" :key="item" :value="item">{{ item }}</option>
       </select>
-      <select v-model="sortMode" class="vg-select vg-select--sm" data-testid="product-library-sort-select">
+      <select v-model="sortMode" class="vg-select pl-select" data-testid="product-library-sort-select">
         <option value="updated_desc">{{ t('productLibrary.sort.updated') }}</option>
         <option v-if="codeStats.size" value="sales_desc">{{ t('productLibrary.hot.sales') }}</option>
         <option value="name_asc">{{ t('productLibrary.sort.name') }}</option>
         <option value="analysis_board_status">{{ t('productLibrary.sort.analysis') }}</option>
       </select>
-      <div class="pl-view">
-        <button :title="t('uiHint.grid')" :aria-label="t('uiHint.grid')" type="button" :class="{ 'is-active': viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" @click="viewMode = 'grid'"><LayoutGrid :size="15" /></button>
-        <button :title="t('uiHint.list')" :aria-label="t('uiHint.list')" type="button" :class="{ 'is-active': viewMode === 'list' }" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'"><List :size="15" /></button>
-      </div>
-    </div>
+      <KmViewSwitch v-model="viewMode" />
+    </KmStatusFilter>
 
     <div
       v-if="filteredProducts.length"
@@ -589,7 +507,6 @@ onBeforeUnmount(() => {
         v-for="product in pagedProducts"
         :key="product.id"
         class="pl-card"
-        :class="{ 'is-menu-open': actionMenuOpenId === product.id }"
         tabindex="0"
         :data-testid="`product-library-item-${product.id}`"
         @click="openDetail(product.id)"
@@ -604,39 +521,27 @@ onBeforeUnmount(() => {
             decoding="async"
           />
           <FileImage v-else :size="26" />
-          <span class="pl-status" :class="`pl-status--${productBusinessStatusKey(product)}`">
-            <span class="pl-dot" :class="`pl-dot--${productBusinessStatusKey(product)}`"></span>{{ productBusinessStatusLabel(product) }}
-          </span>
         </div>
 
         <div class="pl-card__body">
           <div class="pl-card__title">
-            <strong :title="product.name">{{ product.name }}</strong>
+            <strong :title="`${product.name} · ${productTypeLabelV2(product.type)}`">{{ product.name }}</strong>
             <span v-if="product.code" class="pl-card__code vg-num">{{ product.code }}</span>
-            <span class="pl-card__type">{{ productTypeLabelV2(product.type) }}</span>
           </div>
-          <p v-if="hotOf(product) || statOf(product)" class="pl-card__sales">
-            <span v-if="hotOf(product)" class="pl-card__hot" :class="{ 'is-suggested': !product.hotType }" :title="product.hotType ? '' : statOf(product)?.reason">{{ hotOf(product) }}</span>
-            <template v-if="statOf(product)"><span class="vg-num">{{ t('productLibrary.style.units7') }} {{ statOf(product)!.units7 }}</span><span v-if="statOf(product)!.stock !== undefined" class="vg-num">{{ t('productLibrary.style.stock') }} {{ statOf(product)!.stock }}</span></template>
-          </p>
+          <p v-if="statOf(product)" class="pl-card__sales vg-num"><span>{{ t('productLibrary.style.units7') }} <b>{{ statOf(product)!.units7 }}</b></span><span v-if="statOf(product)!.stock !== undefined">{{ t('productLibrary.style.stock') }} <b>{{ statOf(product)!.stock }}</b></span></p>
           <p class="pl-card__summary" :class="{ 'is-empty': !productAnalysisSummary(product) }" :title="productAnalysisSummary(product)">
             {{ productAnalysisSummary(product) || t('productLibrary.dna.pending') }}
           </p>
           <div class="pl-card__foot">
-            <span class="pl-card__state"><span class="pl-dot" :class="`pl-dot--${productBusinessStatusKey(product)}`"></span>{{ productBusinessStatusLabel(product) }}</span>
-            <span class="pl-card__dna" :class="{ 'is-done': productAnalysisSummary(product) }" :title="productAnalysisStatusLabel(product)"><Dna :size="13" /></span>
-            <span class="vg-num"><FileImage :size="12" /> {{ productImageCount(product) }}</span>
-            <span class="vg-num">{{ formatDateTime(productUpdatedAt(product)) }}</span>
-            <span class="pl-card__id vg-num">#{{ product.id.slice(0, 8) }}</span>
-            <div class="vg-menu-wrap pl-card__more" @click.stop>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :aria-label="t('productLibrary.moreActions')" @click="toggleActionMenu(product.id)">
-                <MoreHorizontal :size="15" />
-              </button>
-              <div v-if="actionMenuOpenId === product.id" class="vg-menu vg-menu--up">
-                <button type="button" @click="openDetail(product.id)"><ArrowRight :size="14" /> {{ t('productLibrary.openDetail') }}</button>
-                <button type="button" class="danger" @click="removeProduct(product)"><Trash2 :size="14" /> {{ t('productLibrary.delete') }}</button>
-              </div>
-            </div>
+            <span v-if="productBusinessStatusKey(product) !== 'done'" class="km-tag" :class="STATUS_TAGS[productBusinessStatusKey(product)]">{{ productBusinessStatusLabel(product) }}</span>
+            <span v-else-if="hotOf(product)" class="km-tag neutral" :title="product.hotType ? '' : statOf(product)?.reason">{{ hotOf(product) }}</span>
+            <span v-else class="pl-card__type">{{ productTypeLabelV2(product.type) }}</span>
+            <span class="pl-card__fact vg-num"><FileImage :size="13" /> {{ productImageCount(product) }}</span>
+            <span class="pl-card__fact vg-num" :title="`#${product.id.slice(0, 8)}`">{{ formatDay(productUpdatedAt(product)) }}</span>
+            <KmMenu class="pl-card__more" sm up>
+              <button type="button" @click="openDetail(product.id)"><ArrowRight :size="14" /> {{ t('productLibrary.openDetail') }}</button>
+              <button type="button" class="danger" @click="removeProduct(product)"><Trash2 :size="14" /> {{ t('productLibrary.delete') }}</button>
+            </KmMenu>
           </div>
         </div>
       </article>
@@ -644,33 +549,12 @@ onBeforeUnmount(() => {
 
     <div v-else class="vg-empty pl-empty" data-testid="product-library-empty">
       <span class="vg-empty__icon"><FolderOpen :size="24" /></span>
-      <h3>{{ query ? t('productLibrary.empty.noMatch') : t('productLibrary.empty.title') }}</h3>
+      <h3>{{ query ? t('productLibrary.empty.noMatch') : ut('k_lay_goods_style_empty') }}</h3>
       <p>{{ query ? t('productLibrary.empty.noMatchDesc') : t('productLibrary.empty.desc') }}</p>
-      <button class="vg-btn" type="button" @click.stop="openCreate"><Plus :size="15" /> {{ t('productLibrary.create') }}</button>
+      <button class="vg-btn" type="button" @click.stop="openCreate"><Plus :size="15" /> {{ ut('k_lay_goods_style_new') }}</button>
     </div>
 
-    <footer v-if="filteredProducts.length > fitPageSize(12)" class="vg-pager pl-pager">
-      <div class="vg-pager__group">
-        <select v-model.number="pageSize" class="vg-select vg-select--sm">
-          <option v-for="size in [12, 24, 48]" :key="size" :value="size">{{ fitPageSize(size) }}</option>
-        </select>
-        <span>{{ t('productLibrary.perPage') }}</span>
-      </div>
-      <div class="vg-pager__group">
-        <button class="vg-pg" type="button" :disabled="currentPage <= 1" :aria-label="t('productLibrary.previous')" @click="prevPage"><ChevronLeft :size="15" /></button>
-        <button
-          v-for="page in visiblePages"
-          :key="page"
-          class="vg-pg"
-          :class="{ 'is-active': currentPage === page }"
-          type="button"
-          @click="setPage(page)"
-        >
-          {{ page }}
-        </button>
-        <button class="vg-pg" type="button" :disabled="currentPage >= totalPages" :aria-label="t('productLibrary.next')" @click="nextPage"><ChevronRight :size="15" /></button>
-      </div>
-    </footer>
+    <KmPager v-model:page="currentPage" :total="filteredProducts.length" :page-size="perPage" :sizes="PAGE_SIZES.map(fitPageSize)" @update:page-size="setPageSize" />
 
     <p v-if="codeMessage" class="pl-toast" role="status">{{ codeMessage }}</p>
     <ProductCodeImportDialog :preview="importPreview" @close="importPreview = null" @done="refresh" />
@@ -726,101 +610,53 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.pl-card__sales { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 12px; color: var(--theme-text-secondary); }
-.pl-card__hot { flex: none; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #1b1206; background: #ffc48a; }
-.pl-card__hot.is-suggested { color: var(--theme-tone-amber); background: transparent; box-shadow: inset 0 0 0 1px var(--theme-tone-amber); }
-.pl-toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 2000; margin: 0; padding: 10px 18px; border-radius: 8px; font-size: 13px; background: var(--theme-panel); border: 1px solid var(--vg-accent-line); box-shadow: var(--theme-shadow-float, 0 10px 30px rgba(0, 0, 0, .35)); }
-.pl-card__code { flex: none; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: var(--km-brand-text); background: var(--vg-accent-soft); }
-.pl-create__error { margin: 0; font-size: 12px; color: var(--theme-tone-red); }
-.pl { width: min(1440px, 100%); margin: 0 auto; gap: 16px; padding-top: 18px; }
+.pl { gap: 14px; }
+.pl-toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 2000; margin: 0; padding: 10px 18px; border-radius: var(--km-radius-md); font-size: 13px; background: var(--km-raised); border: 1px solid var(--km-control); box-shadow: var(--km-shadow); }
+.pl-select { width: auto; max-width: 150px; }
 
-/* Header */
-.pl-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.pl-head__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.pl-head h1 { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
-.pl-head__count { height: 20px; padding: 0 7px; border-radius: 6px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; color: var(--theme-text-secondary); background: var(--theme-panel-soft); border: 1px solid var(--theme-border); }
-.pl-head p { font-size: 13px; color: var(--theme-text-muted); }
-.pl-head__actions { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
-
-/* Create popover */
+/* 新建款式的小窗 */
 .pl-create { position: relative; }
-.pl-create__pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 280px; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--vg-radius); background: var(--theme-panel); border: 1px solid var(--theme-border-control); box-shadow: var(--theme-shadow-float); }
-
-/* Filter bar */
-.pl-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--theme-divider); }
-.pl-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); }
-.pl-tab { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: color .15s, background .15s; }
-.pl-tab:hover { color: var(--theme-text); }
-.pl-tab.is-active { background: var(--theme-panel); color: var(--theme-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--theme-border-control); }
-.pl-tab__count { font-size: 12px; color: var(--theme-text-muted); font-weight: 500; }
-.pl-tab.is-active .pl-tab__count { color: var(--km-brand-text); }
-.pl-search { flex: 0 1 260px; }
-.pl-view { display: inline-flex; padding: 2px; border-radius: 8px; border: 1px solid var(--theme-border); background: var(--theme-panel-soft); }
-.pl-view button { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
-.pl-view button:hover { color: var(--theme-text); }
-.pl-view button.is-active { background: var(--theme-panel); color: var(--km-brand-text); box-shadow: inset 0 0 0 1px var(--theme-border-control); }
-
-/* Status dots */
-.pl-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--vg-gray); }
-.pl-dot--done { background: var(--vg-green); }
-.pl-dot--processing { background: var(--vg-blue); }
-.pl-dot--pending { background: var(--vg-amber); }
-.pl-dot--failed { background: var(--vg-red); }
+.pl-create__pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 280px; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--km-radius-lg); background: var(--km-raised); border: 1px solid var(--km-control); box-shadow: var(--km-shadow); text-align: left; }
+.pl-create__error { margin: 0; font-size: 12px; color: var(--km-danger); }
 
 /* Grid */
-.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; }
-.pl-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); cursor: pointer; outline: none; transition: border-color .15s, box-shadow .15s; }
-.pl-card:hover, .pl-card:focus-visible { border-color: var(--vg-accent-line); box-shadow: var(--theme-shadow-float); }
-.pl-card.is-menu-open { z-index: 5; }
-.pl-card__media { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; border-radius: calc(var(--vg-radius) - 1px) calc(var(--vg-radius) - 1px) 0 0; background: var(--theme-panel-soft); color: var(--theme-text-muted); overflow: hidden; }
-.pl-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
-.pl-card:hover .pl-card__media img { transform: scale(1.03); }
-.pl-status { position: absolute; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #fff; background: rgb(10 12 16 / .62); backdrop-filter: blur(6px); }
-/* "Done" is the normal state: only surface it on hover so problems stand out. */
-.pl-status--done { opacity: 0; transition: opacity .15s; }
-.pl-card:hover .pl-status--done { opacity: 1; }
-
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.pl-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); cursor: pointer; transition: border-color var(--km-fast) var(--km-ease); }
+.pl-card:hover { border-color: var(--km-control); }
+.pl-card__media { display: flex; align-items: center; justify-content: center; aspect-ratio: 6 / 5; border-radius: calc(var(--km-radius-lg) - 1px) calc(var(--km-radius-lg) - 1px) 0 0; background: var(--km-raised); color: var(--km-muted); overflow: hidden; }
+.pl-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pl-card__body { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 8px; flex: 1; min-width: 0; }
 .pl-card__title { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.pl-card__title strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl-card__type { flex-shrink: 0; font-size: 12px; color: var(--theme-text-muted); }
-.pl-card__summary { font-size: 12px; line-height: 1.5; color: var(--theme-text-secondary); min-height: 36px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pl-card__summary.is-empty { color: var(--theme-text-muted); }
-.pl-card__foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 7px; border-top: 1px solid var(--theme-divider); font-size: 12px; color: var(--theme-text-muted); }
-.pl-card__foot > span { display: inline-flex; align-items: center; gap: 3px; }
-.pl-card__foot > .pl-card__state { display: none; width: 64px; gap: 6px; color: var(--theme-text-secondary); }
-.pl-card__dna { opacity: .5; }
-.pl-card__dna.is-done { color: var(--km-brand-text); opacity: 1; }
-.pl-card__id { opacity: 0; transition: opacity .15s; }
-.pl-card:hover .pl-card__id { opacity: .8; }
+.pl-card__title strong { font-size: 14px; font-weight: 600; color: var(--km-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-card__code { flex: none; color: var(--km-brand-text); font-size: 12px; font-weight: 600; }
+.pl-card__sales { display: flex; justify-content: space-between; gap: 10px; margin: 0; color: var(--km-muted); font-size: 12px; }
+.pl-card__sales b { color: var(--km-text); font-weight: 600; }
+.pl-card__summary { margin: 0; overflow: hidden; color: var(--km-muted); font-size: 12px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.pl-card__foot { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-top: auto; color: var(--km-muted); font-size: 12px; }
+.pl-card__type { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.pl-card__fact { display: inline-flex; flex: none; align-items: center; gap: 4px; }
 .pl-card__more { margin-left: auto; }
-.pl-card__more .vg-icon-btn { opacity: .55; }
-.pl-card:hover .pl-card__more .vg-icon-btn, .pl-card.is-menu-open .pl-card__more .vg-icon-btn { opacity: 1; }
+.pl-card__more :deep(.km-icon-btn) { border-color: transparent; background: transparent; color: var(--km-muted); }
+.pl-card__more :deep(.km-icon-btn:hover) { background: var(--km-hover); color: var(--km-text); }
 
 /* List view */
-.pl-grid--list { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); }
-.pl-grid--list .pl-card { flex-direction: row; align-items: center; gap: 14px; padding: 8px 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.pl-grid--list .pl-card + .pl-card { border-top: 1px solid var(--theme-divider); }
-.pl-grid--list .pl-card:hover { background: var(--theme-panel-soft); }
-.pl-grid--list .pl-card:first-child { border-radius: var(--vg-radius) var(--vg-radius) 0 0; }
-.pl-grid--list .pl-card:last-child { border-radius: 0 0 var(--vg-radius) var(--vg-radius); }
-.pl-grid--list .pl-card__media { width: 44px; height: 44px; aspect-ratio: auto; border-radius: 8px; flex-shrink: 0; }
-.pl-grid--list .pl-card:hover .pl-card__media img { transform: none; }
-.pl-grid--list .pl-status { display: none; }
-.pl-grid--list .pl-card__body { flex-direction: row; align-items: center; gap: 16px; padding: 0; }
+.pl-grid--list { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); }
+.pl-grid--list .pl-card { flex-direction: row; align-items: center; gap: 14px; min-height: 64px; padding: 8px 14px; border: 0; border-radius: 0; background: transparent; }
+.pl-grid--list .pl-card + .pl-card { border-top: 1px solid var(--km-line); }
+.pl-grid--list .pl-card:hover { background: var(--km-hover); }
+.pl-grid--list .pl-card__media { width: 48px; height: 48px; aspect-ratio: auto; border-radius: var(--km-radius-md); flex-shrink: 0; }
+.pl-grid--list .pl-card__body { flex-direction: row; align-items: center; gap: 18px; padding: 0; }
 .pl-grid--list .pl-card__title { flex: 0 0 200px; flex-direction: column; align-items: flex-start; gap: 1px; }
-.pl-grid--list .pl-card__summary { flex: 1 1 auto; min-height: 0; -webkit-line-clamp: 1; }
-.pl-grid--list .pl-card__foot { flex: 0 0 auto; margin: 0; padding: 0; border: 0; }
-.pl-grid--list .pl-card__id { opacity: .8; }
-.pl-grid--list .pl-card__foot > .pl-card__state { display: inline-flex; }
+.pl-grid--list .pl-card__title strong { max-width: 100%; }
+.pl-grid--list .pl-card__sales { flex: 0 0 170px; }
+.pl-grid--list .pl-card__summary { flex: 1 1 0; }
+.pl-grid--list .pl-card__foot { flex: 0 0 240px; margin: 0; }
 
-.pl-pager { padding-top: 4px; }
-.pl-empty { padding: 56px 20px; border: 1px dashed var(--theme-border); border-radius: var(--vg-radius); }
+.pl-empty { padding: 56px 20px; border: 1px dashed var(--km-border); border-radius: var(--km-radius-lg); }
 .pl-prompt__text { min-height: 280px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
 
 @media (max-width: 900px) {
-  .pl-search { flex: 1 1 100%; order: 10; }
   .pl-grid--list .pl-card__title { flex-basis: 140px; }
-  .pl-grid--list .pl-card__summary { display: none; }
+  .pl-grid--list .pl-card__summary, .pl-grid--list .pl-card__sales { display: none; }
 }
 </style>

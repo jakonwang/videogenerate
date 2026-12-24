@@ -86,30 +86,31 @@ function stateTone(state: string) {
       <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--red"><RotateCcw :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.refunded') }}</span><span class="vg-stat__value">{{ formatCount(summary.refunded) }}<small>{{ formatPercent(summary.orders ? summary.refunded / summary.orders : undefined) }}</small></span></div></div>
     </div>
 
-    <div class="vg-toolbar">
+    <div class="km-filterrow">
       <div class="vg-seg vg-seg--sm">
         <button class="vg-seg__btn" :class="{ 'is-active': view === 'orders' }" @click="view = 'orders'">{{ t('creatorHub.orders.viewOrders') }}</button>
         <button class="vg-seg__btn" :class="{ 'is-active': view === 'creators' }" @click="view = 'creators'">{{ t('creatorHub.orders.viewCreators') }}</button>
       </div>
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.orders.search')" />
+      <span class="vg-muted ch-small-inline">{{ t('creatorHub.orders.windowHint', { days: windowDays }) }}</span>
+      <div class="km-filterrow__right">
+        <select v-model="filters.content" class="vg-select" :aria-label="t('creatorHub.orders.colContent')">
+          <option value="all">{{ t('creatorHub.orders.allContent') }}</option>
+          <option value="video">{{ t('creatorHub.orders.content.video') }}</option>
+          <option value="live">{{ t('creatorHub.orders.content.live') }}</option>
+          <option value="showcase">{{ t('creatorHub.orders.content.showcase') }}</option>
+          <option value="other">{{ t('creatorHub.orders.content.other') }}</option>
+        </select>
+        <select v-model="filters.state" class="vg-select" :aria-label="t('creatorHub.orders.colState')">
+          <option value="all">{{ t('creatorHub.orders.allStates') }}</option>
+          <option value="unsettled">{{ t('creatorHub.orders.state.unsettled') }}</option>
+          <option value="settled">{{ t('creatorHub.orders.state.settled') }}</option>
+          <option value="refunded">{{ t('creatorHub.orders.state.refunded') }}</option>
+        </select>
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.orders.search')" />
+        </div>
       </div>
-      <select v-model="filters.content" class="vg-select" :aria-label="t('creatorHub.orders.colContent')">
-        <option value="all">{{ t('creatorHub.orders.allContent') }}</option>
-        <option value="video">{{ t('creatorHub.orders.content.video') }}</option>
-        <option value="live">{{ t('creatorHub.orders.content.live') }}</option>
-        <option value="showcase">{{ t('creatorHub.orders.content.showcase') }}</option>
-        <option value="other">{{ t('creatorHub.orders.content.other') }}</option>
-      </select>
-      <select v-model="filters.state" class="vg-select" :aria-label="t('creatorHub.orders.colState')">
-        <option value="all">{{ t('creatorHub.orders.allStates') }}</option>
-        <option value="unsettled">{{ t('creatorHub.orders.state.unsettled') }}</option>
-        <option value="settled">{{ t('creatorHub.orders.state.settled') }}</option>
-        <option value="refunded">{{ t('creatorHub.orders.state.refunded') }}</option>
-      </select>
-      <span class="vg-toolbar__spacer" />
-      <span class="vg-muted">{{ t('creatorHub.orders.windowHint', { days: windowDays }) }}</span>
     </div>
 
     <section class="vg-card vg-card--flush">

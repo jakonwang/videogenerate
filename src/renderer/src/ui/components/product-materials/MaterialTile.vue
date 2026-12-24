@@ -9,8 +9,6 @@ defineProps<{
   src: string
   title: string
   selected: boolean
-  flag?: string
-  flagTone?: 'ok' | 'warn' | 'muted'
 }>()
 
 defineEmits<{
@@ -28,7 +26,6 @@ defineEmits<{
       <button :title="t('uiHint.select')" :aria-label="t('uiHint.select')" class="pm-tile__check" type="button" :aria-pressed="selected" @click.stop="$emit('toggle')">
         <Check v-if="selected" :size="12" :stroke-width="3" />
       </button>
-      <span v-if="flag" class="pm-tile__flag" :class="`pm-tile__flag--${flagTone || 'ok'}`">{{ flag }}</span>
       <div class="pm-tile__tools"><slot name="tools" /></div>
     </div>
     <div class="pm-tile__body">

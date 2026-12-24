@@ -98,6 +98,7 @@ async function main() {
     assert.equal((await readProduct(page, productId)).remark, REMARK, '备注应成功持久化')
     await page.screenshot({ path: path.join(shots, '04-remark-saved.png') })
 
+    await page.click(`[data-testid="product-image-menu-${afterUpload.firstImageId}"]`)
     await page.click(`[data-testid="product-delete-image-${afterUpload.firstImageId}"]`)
     await page.waitForSelector('[data-testid="product-images-empty"]', { timeout: 30000 })
     const afterDelete = await readProduct(page, productId)
@@ -107,7 +108,7 @@ async function main() {
     await page.screenshot({ path: path.join(shots, '05-image-deleted.png') })
 
     // 回到列表能看到这件商品
-    await page.click('[data-testid="product-detail-back"]')
+    await page.click('[data-testid="page-back"]')
     await page.waitForSelector(`[data-testid="product-library-item-${productId}"]`, { timeout: 15000 })
 
     assert.deepEqual(errors, [], `renderer errors: ${errors.join('\n')}`)

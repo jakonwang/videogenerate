@@ -1412,7 +1412,7 @@ export const FILTER_STORAGE_KEY = "videogenerate:gmv-max:filters:v1";
 
 export const SOP_SELECTION_STORAGE_KEY = "videogenerate:gmv-max:sop-selection:v1";
 
-export const DECISION_PAGE_SIZE = 4;
+export const DECISION_PAGE_SIZE = 10;
 
 export type CoordinatedRequestResult<T> =
   | { status: "success"; value: T; current: boolean }
@@ -1493,6 +1493,9 @@ export function readCompare() {
 }
 
 /** Pages whose numbers follow the shared date range. */
+/** 商品测试阶段，按「先放量、后处理」的顺序显示 */
+export const PRODUCT_STATES: ProductInsight["state"][] = ["scale_ready", "winner", "stable", "testing", "cold_start", "declining", "losing", "blocked"];
+
 export const DATE_RANGE_TABS: TabId[] = ["overview", "campaigns", "growth", "creatives", "profit"];
 
 export const campaignWorkspaceTabs = [

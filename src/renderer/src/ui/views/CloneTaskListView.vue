@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { askConfirm, askText, notify } from '@/lib/askUser'
+import { askConfirm, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useFullRowPaging } from '@/lib/fullRowPage'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, ArrowDownWideNarrow, ArrowUpNarrowWide, Captions, CheckCircle2, CirclePlay, ChevronDown, ChevronLeft, ChevronRight, Clock3, Copy, Download, ExternalLink, FileText, FileVideo, FolderInput, FolderOpen, Hand, Image as ImageIcon, Layers, LayoutGrid, List, LoaderCircle, MoreHorizontal, Pencil, Play, Plus, Search, Sparkles, Trash2, Video, Wand2, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDownWideNarrow, ArrowUpNarrowWide, Captions, CheckCircle2, ChevronDown, Copy, Download, ExternalLink, FolderInput, FolderOpen, Hand, LoaderCircle, Pencil, Play, Plus, ScrollText, Search, Sparkles, Trash2, Video, Wand2, X } from 'lucide-vue-next'
 import RuntimeLogDialog from '../components/RuntimeLogDialog.vue'
+import VideoTaskCard from '../components/VideoTaskCard.vue'
+import VideoTaskGrid from '../components/VideoTaskGrid.vue'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
+import KmViewSwitch from '../components/km/KmViewSwitch.vue'
 import { ut } from '@/lib/uiText'
 
 type CloneProjectSummary = {
@@ -100,19 +107,15 @@ const editingGroupId = ref('')
 const movingProjectIds = ref<string[]>([])
 const moveTargetGroupId = ref<'__ungrouped__' | string>('')
 const savingGroup = ref(false)
-const groupMenuOpenId = ref('')
-const rowMoveMenuOpenId = ref('')
-const assigningProjectId = ref('')
-const rowActionMenuOpenId = ref('')
 const batchExportMessage = ref('')
 const createRunMode = ref<'auto' | 'manual' | ''>('')
 const statusFilter = ref<'all' | 'draft' | 'running' | 'ready_for_review' | 'completed' | 'failed'>('all')
 const sortOrder = ref<'created_desc' | 'created_asc'>('created_desc')
 const currentPage = ref(1)
-const pageSizeMenuOpen = ref(false)
 const createMenuOpen = ref(false)
 const viewMode = ref<'list' | 'grid'>('list')
 const cardGrid = ref<HTMLElement | null>(null)
+const setCardGrid = (el: unknown) => { cardGrid.value = (el as { $el?: HTMLElement } | null)?.$el ?? null }
 const { pageSize, sizes: pageSizeOptions } = useFullRowPaging({ grid: cardGrid, page: currentPage, base: ref(10), choices: [10, 20, 50, 100], active: () => viewMode.value === 'grid' })
 const runtimeLogs = ref<RuntimeLogItem[]>([])
 const runtimeDialogOpen = ref(false)
@@ -273,6 +276,7 @@ const filteredRows = computed(() => {
 })
 
 const stats = computed(() => ({
+  review: rows.value.filter((item) => String(item.status || '').toLowerCase() === 'ready_for_review').length,
   all: rows.value.length,
   draft: rows.value.filter((item) => String(item.status || '').toLowerCase() === 'draft').length,
   running: rows.value.filter((item) => {
@@ -290,14 +294,16 @@ const stats = computed(() => ({
   pendingOutput: rows.value.filter((item) => !String(item.finalOutputPath || '').trim()).length,
 }))
 
-const overviewCards = computed(() => [
-  { key: 'all', label: t('cloneTasks.stats.all'), helper: t('cloneTasks.stats.allDesc'), value: stats.value.all, tone: 'all', icon: Layers },
-  { key: 'draft', label: t('cloneTasks.stats.draft'), helper: t('cloneTasks.stats.draftDesc'), value: stats.value.draft, tone: 'muted', icon: FileText },
-  { key: 'running', label: t('cloneTasks.stats.running'), helper: t('cloneTasks.stats.runningDesc'), value: stats.value.running, tone: 'running', icon: CirclePlay },
-  { key: 'completed', label: t('cloneTasks.stats.completed'), helper: t('cloneTasks.stats.completedDesc'), value: stats.value.completed, tone: 'success', icon: CheckCircle2 },
-  { key: 'failed', label: t('cloneTasks.stats.failed'), helper: t('cloneTasks.stats.failedDesc'), value: stats.value.failed, tone: 'danger', icon: X },
-  { key: 'pending-output', label: t('cloneTasks.stats.pendingOutput'), helper: t('cloneTasks.stats.pendingOutputDesc'), value: stats.value.pendingOutput, tone: 'pending', icon: Clock3 },
+const statusItems = computed(() => [
+  { key: 'all', label: ut('k_778fc8f99453'), count: stats.value.all },
+  { key: 'draft', label: t('cloneTasks.stats.draft'), count: stats.value.draft, tone: 'paused' as const },
+  { key: 'running', label: t('cloneTasks.stats.running'), count: stats.value.running, tone: 'running' as const },
+  // 平时没有这种任务，有了才多出一格
+  ...(stats.value.review || statusFilter.value === 'ready_for_review' ? [{ key: 'ready_for_review', label: t('cloneTasks.status.review'), count: stats.value.review, tone: 'pending' as const }] : []),
+  { key: 'completed', label: t('cloneTasks.stats.completed'), count: stats.value.completed, tone: 'done' as const },
+  { key: 'failed', label: t('cloneTasks.status.failed'), count: stats.value.failed, tone: 'error' as const },
 ])
+const pageDesc = computed(() => [ut('k_lay_video_old_desc'), stats.value.pendingOutput ? ut('k_lay_video_no_final', [stats.value.pendingOutput]) : ''].filter(Boolean).join(' '))
 
 const groupSidebarItems = computed(() => {
   const ungroupedCount = rows.value.filter((item) => !String(item.groupId || '').trim()).length
@@ -308,11 +314,8 @@ const groupSidebarItems = computed(() => {
     ...dynamicGroups.map((item) => ({ id: item.id, name: item.name, taskCount: item.taskCount, system: false })),
   ]
 })
-const visibleGroupLimit = 4
-const visibleGroupItems = computed(() => groupSidebarItems.value.slice(0, visibleGroupLimit))
-const overflowGroupItems = computed(() => groupSidebarItems.value.slice(visibleGroupLimit))
-const hasOverflowGroups = computed(() => overflowGroupItems.value.length > 0)
-const activeOverflowGroup = computed(() => overflowGroupItems.value.find((item) => item.id === activeGroupId.value) || null)
+/** 正在看的是自己建的分组时，菜单里才有改名和删除 */
+const activeOwnGroup = computed(() => groups.value.find((item) => item.id === activeGroupId.value && item.id !== '__ungrouped__') || null)
 
 const activeGroupLabel = computed(() => {
   const current = groupSidebarItems.value.find((item) => item.id === activeGroupId.value)
@@ -332,20 +335,6 @@ const pagedRows = computed(() => {
   return filteredRows.value.slice(start, start + pageSize.value)
 })
 const allCurrentPageSelected = computed(() => pagedRows.value.length > 0 && pagedRows.value.every((item) => selectedSet.value.has(item.id)))
-const currentPageStart = computed(() => {
-  if (!filteredRows.value.length) return 0
-  return (currentPage.value - 1) * pageSize.value + 1
-})
-const currentPageEnd = computed(() => Math.min(currentPage.value * pageSize.value, filteredRows.value.length))
-const visiblePageNumbers = computed(() => {
-  const total = pageCount.value
-  const page = Math.max(1, Math.min(currentPage.value, total))
-  if (total <= 5) return Array.from({ length: total }, (_, index) => index + 1)
-  if (page <= 3) return [1, 2, 3, 4, 5]
-  if (page >= total - 2) return [total - 4, total - 3, total - 2, total - 1, total]
-  return [page - 2, page - 1, page, page + 1, page + 2]
-})
-
 function humanStep(step?: string) {
   if (step === 'reference_analysis') return t('cloneTasks.steps.reference')
   if (step === 'script_generation') return t('cloneTasks.steps.script')
@@ -372,20 +361,11 @@ function humanRunMode(runMode?: 'auto' | 'manual') {
 
 function statusTone(status?: string) {
   const text = String(status || '').toLowerCase()
-  if (text.includes('done') || text.includes('complete')) return 'is-success'
-  if (text.includes('fail') || text.includes('error')) return 'is-danger'
-  if (text === 'draft') return 'is-draft'
-  return 'is-running'
-}
-
-function stepTone(step?: string) {
-  if (step === 'reference_analysis') return 'tone-analyze'
-  if (step === 'script_generation') return 'tone-script'
-  if (step === 'identity_grid') return 'tone-storyboard'
-  if (step === 'storyboard_design') return 'tone-storyboard'
-  if (step === 'storyboard_videos') return 'tone-video'
-  if (step === 'final_compose') return 'tone-compose'
-  return 'tone-neutral'
+  if (text.includes('done') || text.includes('complete')) return 'success'
+  if (text.includes('fail') || text.includes('error')) return 'danger'
+  if (text === 'draft') return 'neutral'
+  if (text === 'ready_for_review') return 'warning'
+  return 'info'
 }
 
 function shortPath(input?: string) {
@@ -396,12 +376,6 @@ function shortPath(input?: string) {
 }
 
 function compactError(input?: string, max = 44) {
-  const text = String(input || '').replace(/\s+/g, ' ').trim()
-  if (!text) return ''
-  return text.length > max ? `${text.slice(0, max)}...` : text
-}
-
-function compactDescription(input?: string, max = 40) {
   const text = String(input || '').replace(/\s+/g, ' ').trim()
   if (!text) return ''
   return text.length > max ? `${text.slice(0, max)}...` : text
@@ -441,20 +415,13 @@ function formatTime(value?: number) {
   return new Date(value).toLocaleString(locale.value)
 }
 
-function formatDateOnly(value?: number) {
+/** 今天的只写钟点，更早的写日期 */
+function shortTime(value?: number) {
   if (!value) return '--'
-  return new Date(value).toLocaleDateString(locale.value)
-}
-
-function formatClockOnly(value?: number) {
-  if (!value) return '--'
-  const d = new Date(value)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
-function pseudoDurationLabel(item: CloneProjectSummary) {
-  const basis = Math.max(4, Math.min(12, Number(item.generatedVideoCount || item.shotCount || 0) + 2))
-  return `00:0${Math.min(9, basis)}`
+  const date = new Date(value)
+  return date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString(locale.value)
 }
 
 function stepIndex(step?: string) {
@@ -466,6 +433,13 @@ function stepIndex(step?: string) {
   if (step === 'final_compose') return 5
   return 0
 }
+
+const STEPS = ['reference_analysis', 'script_generation', 'identity_grid', 'storyboard_design', 'storyboard_videos', 'final_compose']
+const stepState = (item: CloneProjectSummary, index: number) => (index < stepIndex(item.currentStep) || item.progressPercent >= 100 ? 'done' : index === stepIndex(item.currentStep) ? 'active' : 'waiting')
+const progressText = (item: CloneProjectSummary) => (statusTone(item.status) === 'success' ? ut('k_lay_video_all_steps') : `${t('cloneUi.stepOf', { n: Math.min(6, stepIndex(item.currentStep) + 1) })} · ${humanStep(item.currentStep)}`)
+const taskSub = (item: CloneProjectSummary) => [humanRunMode(item.runMode), item.selectedModelIdentityName].filter(Boolean).join(' · ')
+const taskTip = (item: CloneProjectSummary) => [item.title, taskSub(item), shortPath(item.referenceVideoName || item.referenceVideoPath)].filter((text) => text && text !== '--').join('\n')
+const canSubtitle = (item: CloneProjectSummary) => subtitleFeatureReady.value && Boolean(item.finalOutputPath) && !itemHasAppliedSubtitle(item)
 
 function toggleSortOrder() {
   sortOrder.value = sortOrder.value === 'created_desc' ? 'created_asc' : 'created_desc'
@@ -500,23 +474,6 @@ function toggleSelectCurrentPage() {
 
 function goToPage(page: number) {
   currentPage.value = Math.max(1, Math.min(page, pageCount.value))
-}
-
-function goToPrevPage() {
-  goToPage(currentPage.value - 1)
-}
-
-function goToNextPage() {
-  goToPage(currentPage.value + 1)
-}
-
-function togglePageSizeMenu() {
-  pageSizeMenuOpen.value = !pageSizeMenuOpen.value
-}
-
-function selectPageSize(nextSize: number) {
-  pageSize.value = nextSize
-  pageSizeMenuOpen.value = false
 }
 
 async function exportSelectedFinalVideos() {
@@ -791,7 +748,6 @@ async function revertSubtitleFromPreview() {
 
 watch([query, statusFilter], () => {
   currentPage.value = 1
-  pageSizeMenuOpen.value = false
 })
 
 watch(filteredRows, () => {
@@ -833,10 +789,6 @@ async function createTask(runModeOverride?: 'auto' | 'manual') {
   } finally {
     creating.value = false
   }
-}
-
-async function removeTask(id: string) {
-  await removeTaskWithMode(id, false)
 }
 
 async function removeTaskWithMode(id: string, force = false) {
@@ -930,7 +882,6 @@ async function submitRename() {
 
 function openCreateGroupDialog() {
   if (!cloneGroupCreateReady.value) return
-  groupMenuOpenId.value = ''
   groupDialogMode.value = 'create'
   groupDraft.value = ''
   editingGroupId.value = ''
@@ -939,22 +890,8 @@ function openCreateGroupDialog() {
   groupDialogOpen.value = true
 }
 
-async function renameGroupByPrompt(group: CloneTaskGroup) {
-  if (!group?.id || group.id === '__ungrouped__' || !cloneGroupRenameReady.value) return
-  const name = String((await askText(t('autoUi.k_e877b7afbc3e'), String(group.name || '').trim())) || '').trim()
-  if (!name) return
-  try {
-    groupMenuOpenId.value = ''
-    await cloneApi.renameCloneGroup({ groupId: group.id, name })
-    await refresh()
-  } catch (error: any) {
-    notify(String(error?.message ?? error ?? t('autoUi.k_e007e1f404fc')), 'error')
-  }
-}
-
 function openRenameGroupDialog(group: CloneTaskGroup) {
   if (!group?.id || group.id === '__ungrouped__' || !cloneGroupRenameReady.value) return
-  groupMenuOpenId.value = ''
   groupDialogMode.value = 'rename'
   groupDraft.value = String(group.name || '').trim()
   editingGroupId.value = group.id
@@ -966,7 +903,6 @@ function openRenameGroupDialog(group: CloneTaskGroup) {
 function openMoveSingleDialog(item: CloneProjectSummary) {
   if (!item?.id) return
   if (!hasCloneGroupApi('assignCloneProjectsToGroup')) return
-  rowMoveMenuOpenId.value = item.id
   groupDialogMode.value = 'move_single'
   movingProjectIds.value = [item.id]
   moveTargetGroupId.value = String(item.groupId || '').trim() || '__ungrouped__'
@@ -997,41 +933,6 @@ function closeGroupDialog() {
   editingGroupId.value = ''
   movingProjectIds.value = []
   moveTargetGroupId.value = ''
-}
-
-function toggleGroupMenu(groupId: string) {
-  if (!groupId) return
-  groupMenuOpenId.value = groupMenuOpenId.value === groupId ? '' : groupId
-}
-
-function toggleRowMoveMenu(projectId: string) {
-  if (!projectId) return
-  rowMoveMenuOpenId.value = rowMoveMenuOpenId.value === projectId ? '' : projectId
-}
-
-function toggleRowActionMenu(projectId: string) {
-  if (!projectId) return
-  rowActionMenuOpenId.value = rowActionMenuOpenId.value === projectId ? '' : projectId
-}
-
-async function assignProjectToGroup(projectId: string, groupId?: string) {
-  const cloneProjectId = String(projectId || '').trim()
-  if (!cloneProjectId || assigningProjectId.value) return
-  if (!hasCloneGroupApi('assignCloneProjectsToGroup')) return
-  assigningProjectId.value = cloneProjectId
-  try {
-    await cloneApi.assignCloneProjectsToGroup({
-      cloneProjectIds: [cloneProjectId],
-      groupId: groupId ? String(groupId).trim() : undefined,
-    })
-    rowMoveMenuOpenId.value = ''
-    rowActionMenuOpenId.value = ''
-    await refresh()
-  } catch (error: any) {
-    notify(String(error?.message ?? error ?? t('autoUi.k_4f0a25b5ebe5')), 'error')
-  } finally {
-    assigningProjectId.value = ''
-  }
 }
 
 async function submitGroupDialog() {
@@ -1079,7 +980,6 @@ async function confirmRemoveGroup(group: CloneTaskGroup) {
   const ok = await askConfirm(t('autoUi.k_c751ada771d4', { p0: group.name }), { danger: true })
   if (!ok) return
   try {
-    groupMenuOpenId.value = ''
     await cloneApi.removeCloneGroup({ groupId: group.id })
     if (activeGroupId.value === group.id) activeGroupId.value = '__ungrouped__'
     await refresh()
@@ -1152,11 +1052,7 @@ function closeErrorDialog() {
 
 function handlePointerDown(event: Event) {
   const target = event.target as HTMLElement | null
-  if (!target?.closest('.clone-group-menu')) groupMenuOpenId.value = ''
-  if (!target?.closest('.clone-row-move-menu')) rowMoveMenuOpenId.value = ''
-  if (!target?.closest('.clone-row-action-menu')) rowActionMenuOpenId.value = ''
   if (!target?.closest('.ctl-create')) createMenuOpen.value = false
-  if (!target?.closest('.clone-list-page-size-wrap')) pageSizeMenuOpen.value = false
 }
 
 /** 电脑端的「爆款复刻」是新拍法，这里是旧版；网页没有新拍法，这里就是复刻 */
@@ -1167,15 +1063,10 @@ function startTask(mode: 'auto' | 'manual') {
   void createTask(mode)
 }
 
-const activeStatusCard = computed(() => overviewCards.value.find((card) => card.key === statusFilter.value && card.key !== 'all') || null)
-
 function clearFilters() {
   statusFilter.value = 'all'
   query.value = ''
-}
-
-function statusDotTone(status?: string) {
-  return statusTone(status).replace('is-', '')
+  activeGroupId.value = '__all__'
 }
 
 const brokenCovers = ref(new Set<string>())
@@ -1194,7 +1085,7 @@ function markCoverBroken(id: string) {
 }
 
 function onRowDblClick(event: MouseEvent, id: string) {
-  if ((event.target as HTMLElement | null)?.closest('button, input, label, .clone-row-move-menu')) return
+  if ((event.target as HTMLElement | null)?.closest('button, input, label')) return
   openTask(id)
 }
 
@@ -1218,332 +1109,180 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="vg-scope ctl-page">
-    <!-- ============ Head ============ -->
-    <header class="ctl-head">
-      <div class="ctl-head__icon"><Copy :size="22" /></div>
-      <div class="ctl-head__text">
-        <h1>{{ isOldTool ? ut('k_vs_old') : t('cloneTasks.title') }}</h1>
-        <p>{{ t('cloneTasks.desc') }}</p>
-      </div>
-      <div class="ctl-head__actions">
-        <div class="ctl-create">
-          <button type="button" class="vg-btn vg-btn--primary ctl-create-btn" data-testid="clone-create-task" :disabled="creating" @click="startTask('auto')">
-            <LoaderCircle v-if="creating" :size="16" class="vg-spin" /><Plus v-else :size="16" />
-            {{ creating ? t('cloneTasks.actions.creating') : t('cloneTasks.actions.create') }}
-            <span class="ctl-create-btn__more" role="button" tabindex="0" data-testid="clone-create-task-more" :title="t('cloneUi.createTitle')" :aria-label="t('cloneUi.createTitle')" @click.stop="createMenuOpen = !createMenuOpen" @keydown.enter.stop.prevent="createMenuOpen = !createMenuOpen">
-              <ChevronDown :size="14" class="ctl-create-btn__caret" />
-            </span>
+  <div class="vg-scope vg-page ctl-page">
+    <KmPageHead :title="isOldTool ? ut('k_vs_old') : t('cloneTasks.title')" :desc="pageDesc" :icon="Copy" :back="isOldTool" @back="router.push('/clone')">
+      <button type="button" class="vg-btn km-icon-btn" data-testid="clone-list-logs" :title="t('cloneUi.runLog')" :aria-label="t('cloneUi.runLog')" @click="runtimeDialogOpen = true"><ScrollText :size="16" /></button>
+      <div class="ctl-create">
+        <button type="button" class="vg-btn vg-btn--primary ctl-create-btn" data-testid="clone-create-task" :disabled="creating" @click="startTask('auto')">
+          <LoaderCircle v-if="creating" :size="16" class="vg-spin" /><Plus v-else :size="16" />
+          {{ creating ? t('cloneTasks.actions.creating') : t('cloneTasks.actions.create') }}
+          <span class="ctl-create-btn__more" role="button" tabindex="0" data-testid="clone-create-task-more" :title="t('cloneUi.createTitle')" :aria-label="t('cloneUi.createTitle')" @click.stop="createMenuOpen = !createMenuOpen" @keydown.enter.stop.prevent="createMenuOpen = !createMenuOpen">
+            <ChevronDown :size="14" />
+          </span>
+        </button>
+        <div v-if="createMenuOpen" class="ctl-create__menu" role="menu">
+          <div class="ctl-create__title">{{ t('cloneUi.createTitle') }}</div>
+          <button type="button" class="ctl-create__option" role="menuitem" data-testid="clone-create-auto" @click="startTask('auto')">
+            <Sparkles :size="18" />
+            <span class="ctl-create__copy"><strong>{{ t('cloneTasks.runMode.auto') }}</strong><small>{{ t('cloneUi.autoDesc') }}</small></span>
           </button>
-          <div v-if="createMenuOpen" class="ctl-create__menu" role="menu">
-            <div class="ctl-create__title">{{ t('cloneUi.createTitle') }}</div>
-            <button type="button" class="ctl-create__option" role="menuitem" data-testid="clone-create-auto" @click="startTask('auto')">
-              <span class="ctl-create__icon is-auto"><Sparkles :size="18" /></span>
-              <span class="ctl-create__copy"><strong>{{ t('cloneTasks.runMode.auto') }}</strong><small>{{ t('cloneUi.autoDesc') }}</small></span>
-            </button>
-            <button type="button" class="ctl-create__option" role="menuitem" @click="startTask('manual')">
-              <span class="ctl-create__icon is-manual"><Hand :size="18" /></span>
-              <span class="ctl-create__copy"><strong>{{ t('cloneTasks.runMode.manual') }}</strong><small>{{ t('cloneUi.manualDesc') }}</small></span>
-            </button>
-          </div>
+          <button type="button" class="ctl-create__option" role="menuitem" @click="startTask('manual')">
+            <Hand :size="18" />
+            <span class="ctl-create__copy"><strong>{{ t('cloneTasks.runMode.manual') }}</strong><small>{{ t('cloneUi.manualDesc') }}</small></span>
+          </button>
         </div>
       </div>
-    </header>
+    </KmPageHead>
 
-    <!-- ============ Stats ============ -->
-    <section class="ctl-stats" aria-label="overview">
-      <button
-        v-for="card in overviewCards"
-        :key="card.key"
-        type="button"
-        class="ctl-stat"
-        :class="[`tone-${card.tone}`, { 'is-active': card.key !== 'pending-output' && statusFilter === card.key }]"
-        :disabled="card.key === 'pending-output'"
-        @click="statusFilter = card.key as typeof statusFilter"
-      >
-        <span class="ctl-stat__icon"><component :is="card.icon" :size="20" :stroke-width="1.8" /></span>
-        <span class="ctl-stat__label">{{ card.label }}</span>
-        <b class="ctl-stat__value">{{ card.value }}</b>
-        <small class="ctl-stat__helper">{{ card.helper }}</small>
+    <KmStatusFilter :model-value="statusFilter" :items="statusItems" @update:model-value="statusFilter = $event as typeof statusFilter">
+      <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" type="search" data-testid="clone-list-search" :placeholder="t('cloneUi.search')" :aria-label="t('cloneUi.search')" /></label>
+      <KmMenu :label="activeGroupLabel" testid="clone-list-groups">
+        <button v-for="group in groupSidebarItems" :key="group.id" type="button" role="menuitem" :class="{ 'is-checked': activeGroupId === group.id }" @click="activeGroupId = group.id"><FolderOpen :size="14" /><span class="ctl-menu__label">{{ group.name }}</span><em>{{ group.taskCount }}</em></button>
+        <hr v-if="cloneGroupCreateReady || activeOwnGroup" class="ctl-menu__line" />
+        <button v-if="cloneGroupCreateReady" type="button" role="menuitem" @click="openCreateGroupDialog"><Plus :size="14" />{{ t('cloneTasks.groups.create') }}</button>
+        <template v-if="activeOwnGroup">
+          <button v-if="cloneGroupRenameReady" type="button" role="menuitem" @click="openRenameGroupDialog(activeOwnGroup)"><Pencil :size="14" />{{ t('cloneTasks.actions.rename') }} · {{ activeOwnGroup.name }}</button>
+          <button v-if="cloneGroupRemoveReady" type="button" role="menuitem" class="danger" @click="confirmRemoveGroup(activeOwnGroup)"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }} · {{ activeOwnGroup.name }}</button>
+        </template>
+      </KmMenu>
+      <button class="vg-btn" type="button" @click="toggleSortOrder">
+        <ArrowDownWideNarrow v-if="sortOrder === 'created_desc'" :size="15" /><ArrowUpNarrowWide v-else :size="15" />
+        {{ sortOrder === 'created_desc' ? t('cloneTasks.sort.newest') : t('cloneTasks.sort.oldest') }}
       </button>
-    </section>
+      <KmViewSwitch v-model="viewMode" />
+    </KmStatusFilter>
 
-    <!-- ============ Workbench ============ -->
-    <section class="ctl-bench">
-      <div class="ctl-toolbar">
-        <nav class="ctl-tabs" aria-label="groups">
-          <div v-for="group in visibleGroupItems" :key="group.id" class="ctl-tab clone-group-menu" :class="{ 'is-active': activeGroupId === group.id }">
-            <button type="button" class="ctl-tab__main" @click="activeGroupId = group.id as any">
-              <span>{{ group.name }}</span><em>{{ group.taskCount }}</em>
-            </button>
-            <button v-if="!group.system && (cloneGroupRenameReady || cloneGroupRemoveReady)" type="button" class="ctl-tab__more" :aria-label="t('cloneTasks.actions.more')" @click.stop="toggleGroupMenu(group.id)">
-              <MoreHorizontal :size="14" />
-            </button>
-            <div v-if="groupMenuOpenId === group.id" class="vg-menu vg-menu--left ctl-menu">
-              <button v-if="cloneGroupRenameReady" type="button" @click.stop="openRenameGroupDialog(group as CloneTaskGroup); groupMenuOpenId = ''"><Pencil :size="14" />{{ t('cloneTasks.actions.rename') }}</button>
-              <button v-if="cloneGroupRemoveReady" type="button" class="danger" @click.stop="confirmRemoveGroup(group as CloneTaskGroup); groupMenuOpenId = ''"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
-            </div>
-          </div>
-          <div v-if="hasOverflowGroups" class="ctl-tab clone-group-menu" :class="{ 'is-active': Boolean(activeOverflowGroup) }">
-            <button type="button" class="ctl-tab__main" @click.stop="toggleGroupMenu('__overflow__')">
-              <span>{{ activeOverflowGroup ? activeOverflowGroup.name : t('cloneTasks.groups.more') }}</span>
-              <em>{{ activeOverflowGroup ? activeOverflowGroup.taskCount : overflowGroupItems.length }}</em>
-              <ChevronDown :size="13" />
-            </button>
-            <div v-if="groupMenuOpenId === '__overflow__'" class="vg-menu vg-menu--left ctl-menu ctl-menu--groups">
-              <button
-                v-for="group in overflowGroupItems"
-                :key="`overflow-${group.id}`"
-                type="button"
-                :class="{ 'is-checked': activeGroupId === group.id }"
-                @click.stop="activeGroupId = group.id as any; groupMenuOpenId = ''"
-              >
-                <FolderOpen :size="14" /><span class="ctl-menu__label">{{ group.name }}</span><em>{{ group.taskCount }}</em>
-              </button>
-            </div>
-          </div>
-          <button v-if="cloneGroupCreateReady" type="button" class="ctl-tab-add" :title="t('cloneTasks.groups.create')" @click="openCreateGroupDialog">
-            <Plus :size="14" /><span>{{ t('cloneTasks.groups.create') }}</span>
-          </button>
-        </nav>
+    <div v-if="selectedIds.length" class="ctl-selbar" data-testid="clone-list-selection">
+      <span>{{ t('cloneTasks.selectedCount', { count: selectedIds.length }) }}</span>
+      <button type="button" class="vg-link" @click="selectedIds = []">{{ t('cloneUi.clearSelection') }}</button>
+      <span class="ctl-selbar__gap" />
+      <button type="button" class="vg-btn vg-btn--sm" :disabled="exporting || !exportableSelectedCount" @click="exportSelectedFinalVideos"><Download :size="14" />{{ exporting ? t('cloneTasks.actions.exporting') : t('cloneUi.exportFinals') }} ({{ exportableSelectedCount }})</button>
+      <button v-if="cloneGroupAssignReady" type="button" class="vg-btn vg-btn--sm" @click="openMoveBatchDialog"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
+      <button v-if="subtitleFeatureReady" type="button" class="vg-btn vg-btn--sm" :disabled="!subtitleEligibleSelectedCount" @click="openBatchSubtitleDialog"><Captions :size="14" />{{ t('cloneUi.subtitle') }} ({{ subtitleEligibleSelectedCount }})</button>
+      <button type="button" class="vg-btn vg-btn--sm vg-btn--danger" :disabled="Boolean(removingId)" @click="confirmBatchRemoveTasks"><Trash2 :size="14" />{{ removingId ? t('cloneTasks.actions.deleting') : t('cloneUi.delete') }}</button>
+    </div>
 
-        <div class="ctl-toolbar__tools">
-          <label class="vg-search ctl-search">
-            <Search :size="15" />
-            <input v-model="query" class="vg-input vg-input--sm" :placeholder="t('cloneUi.search')" />
-            <button v-if="query" type="button" class="ctl-search__clear" :aria-label="t('cloneUi.clearFilter')" @click="query = ''"><X :size="12" /></button>
-          </label>
-          <button class="vg-btn vg-btn--sm" type="button" @click="toggleSortOrder">
-            <ArrowDownWideNarrow v-if="sortOrder === 'created_desc'" :size="14" /><ArrowUpNarrowWide v-else :size="14" />
-            {{ sortOrder === 'created_desc' ? t('cloneTasks.sort.newest') : t('cloneTasks.sort.oldest') }}
-          </button>
-          <div class="ctl-viewtoggle" role="group">
-            <button type="button" :class="{ active: viewMode === 'list' }" :title="t('cloneUi.listView')" :aria-label="t('cloneUi.listView')" @click="viewMode = 'list'"><List :size="15" /></button>
-            <button type="button" data-view="grid" :class="{ active: viewMode === 'grid' }" :title="t('cloneUi.gridView')" :aria-label="t('cloneUi.gridView')" @click="viewMode = 'grid'"><LayoutGrid :size="15" /></button>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="activeStatusCard || query" class="ctl-filterbar">
-        <span>{{ t('cloneUi.filtering', { name: [activeStatusCard?.label, query ? `“${query}”` : ''].filter(Boolean).join(' · ') }) }}</span>
-        <button type="button" class="vg-link" @click="clearFilters">{{ t('cloneUi.clearFilter') }}</button>
-      </div>
-
-      <!-- ---------- List ---------- -->
-      <div v-if="filteredRows.length && viewMode === 'list'" class="ctl-table">
-        <div class="ctl-table__head ctl-grid-cols">
-          <label class="ctl-check" :title="t('cloneUi.selectPage')">
-            <input type="checkbox" :checked="allCurrentPageSelected" @change="toggleSelectCurrentPage" /><span />
-          </label>
-          <span>{{ t('cloneTasks.columns.task') }}</span>
-          <span>{{ t('cloneTasks.columns.stage') }}</span>
-          <span>{{ t('cloneTasks.columns.progress') }}</span>
-          <span>{{ t('cloneTasks.columns.materials') }}</span>
-          <span>{{ t('cloneTasks.columns.updated') }}</span>
-          <span class="ctl-right">{{ t('cloneTasks.columns.actions') }}</span>
-        </div>
-
-        <article
-          v-for="item in pagedRows"
-          :key="item.id"
-          :data-project-id="item.id"
-          class="ctl-row ctl-grid-cols"
-          :class="{ 'is-selected': selectedSet.has(item.id), 'is-failed': statusTone(item.status) === 'is-danger' }"
-          @dblclick="onRowDblClick($event, item.id)"
-        >
-          <label class="ctl-check">
-            <input type="checkbox" :checked="selectedSet.has(item.id)" @change="toggleSelected(item.id)" /><span />
-          </label>
-
-          <div class="ctl-task">
-            <button type="button" class="ctl-thumb" :title="t('cloneUi.play')" @click="openVideoPreview(item)">
-              <img v-if="coverKind(item) === 'image'" :src="itemCoverSrc(item)" alt="" loading="lazy" decoding="async" @error="markCoverBroken(item.id)" />
-              <video v-else-if="coverKind(item) === 'video'" :src="`${itemCoverSrc(item)}#t=0.5`" muted preload="metadata" @error="markCoverBroken(item.id)" />
-              <Video v-else :size="18" />
-              <span v-if="itemPlayableVideoPath(item)" class="ctl-thumb__play"><Play :size="14" /></span>
-            </button>
-            <div class="ctl-task__copy">
-              <div class="ctl-task__title">
-                <button type="button" class="ctl-task__name" :title="item.title" @click="openTask(item.id)">{{ item.title }}</button>
-                <button type="button" class="ctl-task__rename" :aria-label="t('cloneTasks.actions.rename')" @click="openRenameDialog(item)"><Pencil :size="13" /></button>
-              </div>
-              <div class="ctl-task__meta">
-                <span class="ctl-mode" :class="item.runMode === 'auto' ? 'is-auto' : 'is-manual'">
-                  <Sparkles v-if="item.runMode === 'auto'" :size="11" /><Hand v-else :size="11" />{{ humanRunMode(item.runMode) }}
-                </span>
-                <span v-if="item.selectedModelIdentityName" class="ctl-task__chip">{{ item.selectedModelIdentityName }}</span>
-                <span class="ctl-task__ref" :title="item.referenceVideoName || item.referenceVideoPath"><FileVideo :size="12" />{{ shortPath(item.referenceVideoName || item.referenceVideoPath) }}</span>
-              </div>
-              <div v-if="item.lastError" class="ctl-task__error">
-                <AlertTriangle :size="12" /><span>{{ compactError(item.lastError, 64) }}</span>
-                <button type="button" @click.stop="openErrorDialog(item)">{{ t('cloneTasks.actions.viewError') }}</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="ctl-stage">
-            <span class="ctl-status" :class="`tone-${statusDotTone(item.status)}`"><i />{{ humanStatus(item.status) }}</span>
-            <div v-if="cloneGroupAssignReady" class="clone-row-move-menu ctl-groupmove">
-              <button type="button" class="ctl-groupchip" @click.stop="toggleRowMoveMenu(item.id)">
-                <FolderOpen :size="12" /><span>{{ item.groupName || t('cloneTasks.groups.ungrouped') }}</span><ChevronDown :size="12" />
-              </button>
-              <div v-if="rowMoveMenuOpenId === item.id" class="vg-menu vg-menu--left ctl-menu ctl-menu--groups">
-                <button type="button" :class="{ 'is-checked': !item.groupId }" :disabled="assigningProjectId === item.id" @click.stop="assignProjectToGroup(item.id)">
-                  <FolderOpen :size="14" /><span class="ctl-menu__label">{{ t('cloneTasks.groups.ungrouped') }}</span>
+    <!-- ---------- List ---------- -->
+    <div v-if="filteredRows.length && viewMode === 'list'" class="vg-table-wrap ctl-table">
+      <table class="vg-table">
+        <thead>
+          <tr>
+            <th class="chk"><input type="checkbox" :checked="allCurrentPageSelected" :title="t('cloneUi.selectPage')" :aria-label="t('cloneUi.selectPage')" @change="toggleSelectCurrentPage" /></th>
+            <th>{{ ut('k_3172b317f9fc') }}</th>
+            <th>{{ ut('k_62e951a692ff') }}</th>
+            <th>{{ t('cloneTasks.columns.progress') }}</th>
+            <th class="is-extra">{{ t('cloneUi.group') }}</th>
+            <th class="num is-extra">{{ t('cloneTasks.steps.videos') }}</th>
+            <th class="is-extra">{{ ut('k_lay_video_final') }}</th>
+            <th class="is-extra">{{ t('cloneTasks.columns.updated') }}</th>
+            <th class="num">{{ t('cloneTasks.columns.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in pagedRows" :key="item.id" :data-project-id="item.id" :class="{ 'is-selected': selectedSet.has(item.id) }" @dblclick="onRowDblClick($event, item.id)">
+            <td class="chk"><input type="checkbox" :checked="selectedSet.has(item.id)" :aria-label="item.title" @change="toggleSelected(item.id)" /></td>
+            <td>
+              <div class="ctl-task">
+                <button type="button" class="ctl-thumb" :title="itemPlayableVideoPath(item) ? t('cloneUi.play') : t('cloneUi.open')" :aria-label="itemPlayableVideoPath(item) ? t('cloneUi.play') : t('cloneUi.open')" @click="openVideoPreview(item)">
+                  <img v-if="coverKind(item) === 'image'" :src="itemCoverSrc(item)" alt="" loading="lazy" decoding="async" @error="markCoverBroken(item.id)" />
+                  <video v-else-if="coverKind(item) === 'video'" :src="`${itemCoverSrc(item)}#t=0.5`" muted preload="metadata" @error="markCoverBroken(item.id)" />
+                  <Video v-else :size="18" />
                 </button>
-                <button
-                  v-for="group in groups.filter((entry) => entry.id !== '__ungrouped__')"
-                  :key="`${item.id}-${group.id}`"
-                  type="button"
-                  :class="{ 'is-checked': item.groupId === group.id }"
-                  :disabled="assigningProjectId === item.id"
-                  @click.stop="assignProjectToGroup(item.id, group.id)"
-                >
-                  <FolderOpen :size="14" /><span class="ctl-menu__label">{{ group.name }}</span>
-                </button>
+                <div class="ctl-task__copy">
+                  <button type="button" class="ctl-task__name" :title="taskTip(item)" @click="openTask(item.id)">{{ item.title }}</button>
+                  <small>{{ taskSub(item) }}</small>
+                </div>
               </div>
-            </div>
-          </div>
+            </td>
+            <td><span class="km-tag" :class="statusTone(item.status)">{{ humanStatus(item.status) }}</span></td>
+            <td>
+              <span class="ctl-progress">
+                <span :class="{ 'vg-muted': statusTone(item.status) === 'success' }">{{ progressText(item) }}</span>
+                <span v-if="statusTone(item.status) === 'info'" class="ctl-steps" :title="`${item.progressPercent}%`"><i v-for="index in 6" :key="index" :class="`is-${stepState(item, index - 1)}`" /></span>
+                <button v-if="item.lastError" type="button" class="vg-link" :title="compactError(item.lastError, 120)" @click="openErrorDialog(item)">{{ t('cloneTasks.actions.viewError') }}</button>
+              </span>
+            </td>
+            <td class="is-extra"><span class="vg-ellipsis ctl-group">{{ item.groupName || t('cloneTasks.groups.ungrouped') }}</span></td>
+            <td class="num is-extra" :title="t('cloneTasks.materialCount', { images: item.productReferenceImageCount || 0, videos: item.generatedVideoCount || 0 })">{{ item.shotCount ? `${item.generatedVideoCount || 0}/${item.shotCount}` : '—' }}</td>
+            <td class="is-extra" :class="{ 'vg-muted': !item.finalOutputPath }">{{ item.finalOutputPath ? ut('k_79c74f41ca9e') : ut('k_aef4104370ae') }}</td>
+            <td class="is-extra" :title="formatTime(item.updatedAt)">{{ shortTime(item.updatedAt) }}</td>
+            <td class="num">
+              <span class="ctl-actions">
+                <button type="button" class="vg-btn vg-btn--sm" @click="openTask(item.id)">{{ ut('k_65fc81e16119') }}</button>
+                <KmMenu sm testid="clone-row-more">
+                  <button v-if="itemPlayableVideoPath(item)" type="button" role="menuitem" @click="openVideoPreview(item)"><Play :size="14" />{{ t('cloneUi.play') }}</button>
+                  <button type="button" role="menuitem" @click="openRenameDialog(item)"><Pencil :size="14" />{{ t('cloneTasks.actions.rename') }}</button>
+                  <button v-if="cloneGroupAssignReady" type="button" role="menuitem" @click="openMoveSingleDialog(item)"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
+                  <button v-if="canSubtitle(item)" type="button" role="menuitem" @click="openSingleSubtitleDialog(item)"><Captions :size="14" />{{ t('cloneUi.subtitle') }}</button>
+                  <button type="button" role="menuitem" class="danger" :disabled="removingId === item.id" @click="confirmRemoveTask(item)"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
+                </KmMenu>
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-          <div class="ctl-progress">
-            <div class="ctl-progress__top">
-              <strong>{{ item.progressPercent }}%</strong>
-              <span>{{ t('cloneUi.stepOf', { n: Math.min(6, stepIndex(item.currentStep) + 1) }) }} · {{ humanStep(item.currentStep) }}</span>
-            </div>
-            <div class="ctl-steps" :class="`tone-${statusDotTone(item.status)}`">
-              <i
-                v-for="index in 6"
-                :key="`${item.id}-${index}`"
-                :class="{ 'is-done': index - 1 < stepIndex(item.currentStep) || item.progressPercent >= 100, 'is-current': index - 1 === stepIndex(item.currentStep) && item.progressPercent < 100 }"
-              />
-            </div>
-          </div>
-
-          <div class="ctl-assets">
-            <span class="ctl-assets__counts"><ImageIcon :size="12" />{{ item.productReferenceImageCount || 0 }}<Video :size="12" />{{ item.generatedVideoCount || 0 }}</span>
-            <span class="ctl-assets__output" :class="{ 'is-ready': item.finalOutputPath }">
-              <CheckCircle2 v-if="item.finalOutputPath" :size="12" /><Clock3 v-else :size="12" />
-              {{ item.finalOutputPath ? t('cloneUi.outputReady') : t('cloneUi.outputPending') }}
-            </span>
-          </div>
-
-          <div class="ctl-updated" :title="formatTime(item.updatedAt)">
-            <strong>{{ formatClockOnly(item.updatedAt) }}</strong>
-            <span>{{ formatDateOnly(item.updatedAt) }}</span>
-          </div>
-
-          <div class="ctl-actions">
-            <button type="button" class="vg-btn vg-btn--sm ctl-open" @click="openTask(item.id)">{{ t('cloneUi.open') }}<ChevronRight :size="14" /></button>
-            <button type="button" class="vg-icon-btn" :title="t('cloneUi.play')" :disabled="!itemPlayableVideoPath(item)" @click="openVideoPreview(item)"><Play :size="15" /></button>
-            <div class="clone-row-action-menu ctl-more">
-              <button type="button" class="vg-icon-btn" :aria-label="t('cloneTasks.actions.more')" @click.stop="toggleRowActionMenu(item.id)"><MoreHorizontal :size="16" /></button>
-              <div v-if="rowActionMenuOpenId === item.id" class="vg-menu ctl-menu">
-                <button type="button" @click.stop="openRenameDialog(item); rowActionMenuOpenId = ''"><Pencil :size="14" />{{ t('cloneTasks.actions.rename') }}</button>
-                <button v-if="cloneGroupAssignReady" type="button" @click.stop="openMoveSingleDialog(item); rowActionMenuOpenId = ''"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
-                <button v-if="subtitleFeatureReady && item.finalOutputPath && !itemHasAppliedSubtitle(item)" type="button" @click.stop="openSingleSubtitleDialog(item); rowActionMenuOpenId = ''"><Captions :size="14" />{{ t('cloneUi.subtitle') }}</button>
-                <div class="ctl-menu__divider" />
-                <button type="button" class="danger" :disabled="removingId === item.id" @click.stop="confirmRemoveTask(item); rowActionMenuOpenId = ''"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
-              </div>
-            </div>
-          </div>
-        </article>
-      </div>
-
-      <!-- ---------- Grid ---------- -->
-      <div v-else-if="filteredRows.length && viewMode === 'grid'" ref="cardGrid" class="ctl-cards">
-        <article
-          v-for="item in pagedRows"
-          :key="item.id"
-          :data-project-id="item.id"
-          class="ctl-card"
-          :class="{ 'is-selected': selectedSet.has(item.id) }"
-          @dblclick="onRowDblClick($event, item.id)"
-        >
-          <div class="ctl-card__media">
-            <img v-if="coverKind(item) === 'image'" :src="itemCoverSrc(item)" alt="" loading="lazy" decoding="async" @error="markCoverBroken(item.id)" />
-            <video v-else-if="coverKind(item) === 'video'" :src="`${itemCoverSrc(item)}#t=0.5`" muted preload="metadata" @error="markCoverBroken(item.id)" />
-            <Video v-else :size="26" />
-            <label class="ctl-check ctl-card__check"><input type="checkbox" :checked="selectedSet.has(item.id)" @change="toggleSelected(item.id)" /><span /></label>
-            <span class="ctl-status ctl-card__status" :class="`tone-${statusDotTone(item.status)}`"><i />{{ humanStatus(item.status) }}</span>
-            <button v-if="itemPlayableVideoPath(item)" type="button" class="ctl-card__play" :title="t('cloneUi.play')" @click="openVideoPreview(item)"><Play :size="18" /></button>
-          </div>
-          <div class="ctl-card__body">
-            <div class="ctl-task__title">
-              <button type="button" class="ctl-task__name" :title="item.title" @click="openTask(item.id)">{{ item.title }}</button>
-            </div>
-            <div class="ctl-task__meta">
-              <span class="ctl-mode" :class="item.runMode === 'auto' ? 'is-auto' : 'is-manual'">{{ humanRunMode(item.runMode) }}</span>
-              <span v-if="item.selectedModelIdentityName" class="ctl-task__chip">{{ item.selectedModelIdentityName }}</span>
-            </div>
-            <div class="ctl-progress">
-              <div class="ctl-progress__top"><strong>{{ item.progressPercent }}%</strong><span>{{ humanStep(item.currentStep) }}</span></div>
-              <div class="ctl-steps" :class="`tone-${statusDotTone(item.status)}`">
-                <i v-for="index in 6" :key="`${item.id}-g-${index}`" :class="{ 'is-done': index - 1 < stepIndex(item.currentStep) || item.progressPercent >= 100, 'is-current': index - 1 === stepIndex(item.currentStep) && item.progressPercent < 100 }" />
-              </div>
-            </div>
-            <div v-if="item.lastError" class="ctl-task__error">
-              <AlertTriangle :size="12" /><span>{{ compactError(item.lastError, 40) }}</span>
-              <button type="button" @click.stop="openErrorDialog(item)">{{ t('cloneTasks.actions.viewError') }}</button>
-            </div>
-          </div>
-          <footer class="ctl-card__foot">
-            <span class="ctl-card__time"><Clock3 :size="12" />{{ formatDateOnly(item.updatedAt) }} {{ formatClockOnly(item.updatedAt) }}</span>
-            <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('cloneTasks.actions.rename')" @click="openRenameDialog(item)"><Pencil :size="14" /></button>
-            <button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="t('cloneTasks.actions.delete')" :disabled="removingId === item.id" @click="confirmRemoveTask(item)"><Trash2 :size="14" /></button>
-            <button type="button" class="vg-btn vg-btn--sm" @click="openTask(item.id)">{{ t('cloneUi.open') }}</button>
-          </footer>
-        </article>
-      </div>
-
-      <!-- ---------- Empty ---------- -->
-      <div v-else class="ctl-empty">
-        <div class="ctl-empty__art"><LoaderCircle v-if="loading" :size="26" class="vg-spin" /><Wand2 v-else :size="26" /></div>
-        <template v-if="loading">
-          <strong>{{ t('cloneTasks.empty.loading') }}</strong><span>{{ t('cloneTasks.empty.wait') }}</span>
+    <!-- ---------- Grid ---------- -->
+    <VideoTaskGrid v-else-if="filteredRows.length" :ref="setCardGrid" class="ctl-cards" :list="false" :picking="selectedIds.length > 0">
+      <VideoTaskCard
+        v-for="item in pagedRows"
+        :key="item.id"
+        :data-project-id="item.id"
+        :title="item.title"
+        :sub="taskTip(item).split('\n').slice(1).join('\n')"
+        :thumb="coverKind(item) === 'none' ? '' : itemCoverSrc(item)"
+        :thumb-video="coverKind(item) === 'video'"
+        :playable="Boolean(itemPlayableVideoPath(item))"
+        :tone="statusTone(item.status)"
+        :state="humanStatus(item.status)"
+        :note="shortTime(item.updatedAt)"
+        :note-tip="formatTime(item.updatedAt)"
+        :line="item.lastError ? compactError(item.lastError, 60) : progressText(item)"
+        :line-tone="item.lastError ? 'danger' : undefined"
+        :steps="statusTone(item.status) === 'info' ? STEPS.map((step, index) => ({ state: stepState(item, index), title: humanStep(step) })) : undefined"
+        :action="item.lastError ? { label: t('cloneTasks.actions.viewError') } : undefined"
+        :selected="selectedSet.has(item.id)"
+        :labels="{ select: ut('k_70b208202ce5'), open: itemPlayableVideoPath(item) ? t('cloneUi.play') : t('cloneUi.open'), detail: t('cloneUi.open') }"
+        @open="openVideoPreview(item)"
+        @detail="openTask(item.id)"
+        @select="toggleSelected(item.id)"
+        @action="openErrorDialog(item)"
+        @broken="markCoverBroken(item.id)"
+        @dblclick="onRowDblClick($event, item.id)"
+      >
+        <template #menu>
+          <KmMenu sm up>
+            <button type="button" role="menuitem" @click="openTask(item.id)"><ExternalLink :size="14" />{{ t('cloneUi.open') }}</button>
+            <button v-if="itemPlayableVideoPath(item)" type="button" role="menuitem" @click="openVideoPreview(item)"><Play :size="14" />{{ t('cloneUi.play') }}</button>
+            <button type="button" role="menuitem" @click="openRenameDialog(item)"><Pencil :size="14" />{{ t('cloneTasks.actions.rename') }}</button>
+            <button v-if="cloneGroupAssignReady" type="button" role="menuitem" @click="openMoveSingleDialog(item)"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
+            <button v-if="canSubtitle(item)" type="button" role="menuitem" @click="openSingleSubtitleDialog(item)"><Captions :size="14" />{{ t('cloneUi.subtitle') }}</button>
+            <button type="button" role="menuitem" class="danger" :disabled="removingId === item.id" @click="confirmRemoveTask(item)"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
+          </KmMenu>
         </template>
-        <template v-else-if="rows.length">
-          <strong>{{ t('cloneUi.noMatch') }}</strong><span>{{ t('cloneUi.noMatchDesc') }}</span>
-          <button type="button" class="vg-btn vg-btn--sm" @click="clearFilters(); activeGroupId = '__all__'">{{ t('cloneUi.clearFilter') }}</button>
-        </template>
-        <template v-else>
-          <strong>{{ t('cloneTasks.empty.title') }}</strong><span>{{ t('cloneTasks.empty.desc') }}</span>
-          <div class="ctl-empty__actions">
-            <button type="button" class="vg-btn" :disabled="creating" @click="startTask('auto')"><Sparkles :size="16" />{{ t('cloneTasks.runMode.auto') }}</button>
-            <button type="button" class="vg-btn" :disabled="creating" @click="startTask('manual')"><Hand :size="16" />{{ t('cloneTasks.runMode.manual') }}</button>
-          </div>
-        </template>
-      </div>
+      </VideoTaskCard>
+    </VideoTaskGrid>
 
-      <!-- ---------- Footer / pagination ---------- -->
-      <footer v-if="filteredRows.length" class="ctl-pager">
-        <span class="ctl-pager__summary">{{ t('cloneTasks.pagination.summary', { count: filteredRows.length, start: currentPageStart, end: currentPageEnd }) }}</span>
-        <div class="ctl-pager__controls">
-          <button :title="t('uiHint.prev')" :aria-label="t('uiHint.prev')" type="button" class="ctl-pagebtn" :disabled="currentPage <= 1" @click="goToPrevPage"><ChevronLeft :size="15" /></button>
-          <button v-for="page in visiblePageNumbers" :key="page" type="button" class="ctl-pagebtn" :class="{ 'is-active': currentPage === page }" @click="goToPage(page)">{{ page }}</button>
-          <button :title="t('uiHint.next')" :aria-label="t('uiHint.next')" type="button" class="ctl-pagebtn" :disabled="currentPage >= pageCount" @click="goToNextPage"><ChevronRight :size="15" /></button>
-          <div class="clone-list-page-size-wrap ctl-pagesize">
-            <button type="button" class="vg-btn vg-btn--sm" :aria-expanded="pageSizeMenuOpen" @click="togglePageSizeMenu">{{ t('cloneUi.perPage', { n: pageSize }) }}<ChevronDown :size="13" /></button>
-            <div v-if="pageSizeMenuOpen" class="vg-menu vg-menu--up ctl-menu">
-              <button v-for="option in pageSizeOptions" :key="option" type="button" :class="{ 'is-checked': pageSize === option }" @click="selectPageSize(option)">{{ t('cloneUi.perPage', { n: option }) }}</button>
-            </div>
-          </div>
+    <!-- ---------- Empty ---------- -->
+    <div v-else class="vg-card vg-empty ctl-empty">
+      <span class="vg-empty__icon"><LoaderCircle v-if="loading" :size="24" class="vg-spin" /><Wand2 v-else :size="24" /></span>
+      <template v-if="loading"><h3>{{ t('cloneTasks.empty.loading') }}</h3><p>{{ t('cloneTasks.empty.wait') }}</p></template>
+      <template v-else-if="rows.length">
+        <h3>{{ t('cloneUi.noMatch') }}</h3><p>{{ t('cloneUi.noMatchDesc') }}</p>
+        <button type="button" class="vg-btn" @click="clearFilters">{{ t('cloneUi.clearFilter') }}</button>
+      </template>
+      <template v-else>
+        <h3>{{ t('cloneTasks.empty.title') }}</h3><p>{{ t('cloneTasks.empty.desc') }}</p>
+        <div class="ctl-empty__actions">
+          <button type="button" class="vg-btn" :disabled="creating" @click="startTask('auto')"><Sparkles :size="16" />{{ t('cloneTasks.runMode.auto') }}</button>
+          <button type="button" class="vg-btn" :disabled="creating" @click="startTask('manual')"><Hand :size="16" />{{ t('cloneTasks.runMode.manual') }}</button>
         </div>
-      </footer>
-    </section>
+      </template>
+    </div>
 
-    <!-- ============ Floating selection bar ============ -->
-    <transition name="ctl-bar">
-      <div v-if="selectedIds.length" class="ctl-selbar">
-        <span class="ctl-selbar__count"><b>{{ selectedIds.length }}</b>{{ t('cloneTasks.selectedCount', { count: selectedIds.length }) }}</span>
-        <span class="ctl-selbar__meta">{{ t('cloneTasks.selection.exportable') }} {{ exportableSelectedCount }} · {{ t('cloneTasks.selection.subtitleReady') }} {{ subtitleEligibleSelectedCount }}</span>
-        <span class="ctl-selbar__sep" />
-        <button type="button" :disabled="exporting || !exportableSelectedCount" @click="exportSelectedFinalVideos"><Download :size="14" />{{ exporting ? t('cloneTasks.actions.exporting') : t('cloneUi.exportFinals') }}</button>
-        <button v-if="cloneGroupAssignReady" type="button" @click="openMoveBatchDialog"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
-        <button v-if="subtitleFeatureReady" type="button" :disabled="!subtitleEligibleSelectedCount" @click="openBatchSubtitleDialog"><Captions :size="14" />{{ t('cloneUi.subtitle') }}</button>
-        <button type="button" class="danger" :disabled="Boolean(removingId)" @click="confirmBatchRemoveTasks"><Trash2 :size="14" />{{ removingId ? t('cloneTasks.actions.deleting') : t('cloneUi.delete') }}</button>
-        <button type="button" class="ctl-selbar__close" :title="t('cloneUi.clearSelection')" @click="selectedIds = []"><X :size="15" /></button>
-      </div>
-    </transition>
+    <KmPager v-model:page="currentPage" v-model:page-size="pageSize" :total="filteredRows.length" :sizes="pageSizeOptions" />
+
     <transition name="vg-toast">
       <div v-if="batchExportMessage && !selectedIds.length" class="vg-toast vg-toast--success ctl-toast">
         <CheckCircle2 :size="16" /><span>{{ batchExportMessage }}</span>
@@ -1591,7 +1330,7 @@ onBeforeUnmount(() => {
           </div>
           <aside class="ctl-preview__side">
             <dl class="ctl-kv">
-              <div><dt>{{ t('cloneTasks.columns.stage') }}</dt><dd><span class="ctl-status" :class="`tone-${statusDotTone(videoPreviewItem.status)}`"><i />{{ humanStatus(videoPreviewItem.status) }}</span></dd></div>
+              <div><dt>{{ t('cloneTasks.columns.stage') }}</dt><dd><span class="km-tag" :class="statusTone(videoPreviewItem.status)">{{ humanStatus(videoPreviewItem.status) }}</span></dd></div>
               <div><dt>{{ t('autoUi.k_2b43bab7b2d0').replace(/[:：]\s*$/, '') }}</dt><dd>{{ videoPreviewItem.selectedModelIdentityName || t('autoUi.k_9e035909e964') }}</dd></div>
               <div><dt>{{ t('cloneUi.updated') }}</dt><dd>{{ formatTime(videoPreviewItem.updatedAt) }}</dd></div>
             </dl>
@@ -1657,285 +1396,76 @@ onBeforeUnmount(() => {
       :description="t('autoUi.k_ae7c05c666c4')"
       :hint="t('autoUi.k_cae376183ef8')"
       :empty-description="t('autoUi.k_f8ea28d7b865')"
+      no-fab
     />
   </div>
 </template>
 
 <style scoped>
-/* Clone task list — vg design language, theme tokens only. */
-.ctl-page { display: flex; flex-direction: column; gap: 14px; min-height: 100%; padding: 16px 20px 80px; }
-
-/* ---------- head ---------- */
-.ctl-head { position: relative; z-index: 30; isolation: isolate; display: flex; align-items: center; gap: 13px; }
-@media (max-width: 1100px) { html[data-app-theme='dark-teal'] .ctl-head::before { display: none; } }
-.ctl-head__icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--vg-accent) 30%, transparent); border-radius: 12px; background: var(--km-panel); color: color-mix(in srgb, var(--vg-accent) 80%, #fff); }
-.ctl-head__icon svg { width: 20px; height: 20px; stroke-width: 1.7; }
-.ctl-head__text { flex: 1; min-width: 0; }
-.ctl-head__text h1 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; }
-.ctl-head__text p { margin-top: 2px; font-size: 13px; color: var(--theme-text-muted); }
-.ctl-head__actions { display: flex; align-items: center; gap: 8px; }
-.ctl-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; background: var(--vg-accent-soft); color: var(--km-brand-text); font-size: 12px; font-weight: 700; }
 .ctl-create { position: relative; }
-.ctl-create-btn__more { display: inline-flex; align-items: center; align-self: stretch; margin: 0 -6px 0 0; padding: 0 2px; cursor: pointer; }
-.ctl-create-btn__caret { margin-left: 2px; padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--theme-on-accent) 35%, transparent); box-sizing: content-box; }
-.ctl-create__menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 320px; padding: 6px; border: 1px solid var(--theme-border-control); border-radius: 12px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); }
-.ctl-create__title { padding: 6px 10px 6px; font-size: 12px; font-weight: 600; color: var(--theme-text-muted); }
-.ctl-create__option { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--theme-text); text-align: left; cursor: pointer; transition: background .12s, border-color .12s; }
-.ctl-create__option:hover { background: var(--theme-panel-soft); border-color: var(--theme-border); }
-.ctl-create__icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; }
-.ctl-create__icon.is-auto { background: var(--vg-accent-soft); color: var(--km-brand-text); }
-.ctl-create__icon.is-manual { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
+.ctl-create-btn__more { display: inline-flex; align-items: center; align-self: stretch; margin-right: -6px; padding: 0 2px 0 8px; border-left: 1px solid color-mix(in srgb, var(--km-ink) 30%, transparent); cursor: pointer; }
+.ctl-create__menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--km-z-dropdown); width: 320px; padding: 6px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-raised); box-shadow: var(--km-shadow); }
+.ctl-create__title { padding: 6px 10px; color: var(--km-muted); font-size: 12px; font-weight: 600; }
+.ctl-create__option { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: var(--km-radius-md); background: none; color: var(--km-text); text-align: left; cursor: pointer; }
+.ctl-create__option:hover { background: var(--km-hover); }
+.ctl-create__option > svg { flex-shrink: 0; margin-top: 2px; color: var(--km-brand-text); }
 .ctl-create__copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ctl-create__copy strong { font-size: 13px; }
-.ctl-create__copy small { font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
+.ctl-create__copy small { color: var(--km-muted); font-size: 12px; line-height: 1.5; }
+.is-checked { color: var(--km-brand-text); }
+.ctl-menu__label { flex: 1; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.vg-menu em { color: var(--km-muted); font-style: normal; font-variant-numeric: tabular-nums; }
+.ctl-menu__line { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--km-line); }
+.ctl-selbar { position: sticky; top: 0; z-index: var(--km-z-sticky); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; padding: 7px 10px 7px 16px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-body); font-size: 13px; }
+.ctl-selbar__gap { flex: 1; }
 
-/* ---------- stats ---------- */
-.ctl-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-/* 状态卡：标准指标卡（规范 07）——线条图标 + 标题同一行，数字白色，选中只用品牌描边 */
-.ctl-stat { --stat-color: var(--km-muted); display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-areas: "icon label" "value value" "helper helper"; column-gap: 8px; row-gap: 4px; align-content: center; min-height: 84px; padding: 14px 16px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); color: var(--km-text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--km-fast) var(--km-ease); }
-.ctl-stat:hover:not(:disabled) { border-color: var(--km-control); }
-.ctl-stat:disabled { cursor: default; }
-.ctl-stat__icon { grid-area: icon; display: grid; place-items: center; width: 20px; height: 20px; color: var(--stat-color); background: none; border-radius: 0; }
-.ctl-stat__label { grid-area: label; align-self: center; overflow: hidden; font-size: 14px; font-weight: 500; color: var(--km-muted); text-overflow: ellipsis; white-space: nowrap; }
-.ctl-stat__value { grid-area: value; font-size: 24px; font-weight: var(--km-weight-metric); line-height: 1.2; color: var(--km-text); font-variant-numeric: tabular-nums; }
-.ctl-stat__helper { grid-area: helper; overflow: hidden; color: var(--km-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.ctl-stat.tone-all { --stat-color: var(--km-brand); }
-.ctl-stat.tone-running { --stat-color: var(--km-info); }
-.ctl-stat.tone-success { --stat-color: var(--km-success); }
-.ctl-stat.tone-danger { --stat-color: var(--km-danger); }
-.ctl-stat.tone-pending { --stat-color: var(--km-warning); }
-.ctl-stat.is-active { border-color: var(--km-brand); background: color-mix(in srgb, var(--km-brand) 6%, var(--km-panel)); box-shadow: none; }
-
-/* ---------- workbench ---------- */
-.ctl-bench { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); }
-.ctl-toolbar { display: flex; align-items: center; gap: 12px; padding: 0 14px; min-height: 48px; border-bottom: 1px solid var(--theme-divider); }
-.ctl-tabs { display: flex; align-items: stretch; align-self: stretch; gap: 2px; flex: 1; min-width: 0; }
-.ctl-tab { position: relative; display: flex; align-items: center; }
-.ctl-tab::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 2px; background: transparent; }
-.ctl-tab.is-active::after { background: var(--vg-accent); }
-.ctl-tab__main { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px; border: 0; background: transparent; color: var(--theme-text-secondary); font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-.ctl-tab__main:hover { color: var(--theme-text); }
-.ctl-tab.is-active .ctl-tab__main { color: var(--theme-text); font-weight: 700; }
-.ctl-tab__main em { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); font-style: normal; font-size: 12px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
-.ctl-tab.is-active .ctl-tab__main em { background: color-mix(in srgb, var(--vg-accent) 45%, var(--theme-panel)); color: var(--theme-text); }
-.ctl-tab__main span { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-.ctl-tab__more { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -6px; margin-right: 2px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; opacity: 0; transition: opacity .12s; }
-.ctl-tab:hover .ctl-tab__more, .ctl-tab.is-active .ctl-tab__more { opacity: 1; }
-.ctl-tab__more:hover { background: var(--theme-panel-soft); color: var(--theme-text); }
-.ctl-tab-add { display: inline-flex; align-items: center; gap: 4px; align-self: center; height: 28px; margin-left: 6px; padding: 0 10px; border: 1px dashed var(--theme-border-control); border-radius: 6px; background: transparent; color: var(--theme-text-muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
-.ctl-tab-add:hover { border-color: var(--vg-accent); color: var(--km-brand-text); }
-.ctl-toolbar__tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.ctl-search { width: 240px; }
-.ctl-search .vg-input { padding-right: 26px; }
-.ctl-search__clear { position: absolute; right: 6px; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: var(--theme-control); color: var(--theme-text-muted); cursor: pointer; }
-.ctl-viewtoggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
-.ctl-viewtoggle button { display: grid; place-items: center; width: 30px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
-.ctl-viewtoggle button:hover { color: var(--theme-text); }
-.ctl-viewtoggle button.active { background: color-mix(in srgb, var(--vg-accent) 28%, var(--theme-panel)); color: var(--theme-text); box-shadow: 0 0 0 1px var(--vg-accent-line); }
-.ctl-filterbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--theme-divider); background: color-mix(in srgb, var(--vg-accent) 5%, transparent); font-size: 12px; color: var(--theme-text-secondary); }
-
-/* menus */
-.ctl-menu { z-index: 45; min-width: 180px; }
-.ctl-menu--groups { max-height: 320px; overflow-y: auto; }
-.ctl-menu button svg { color: var(--theme-text-muted); }
-.ctl-menu button.is-checked { color: var(--km-brand-text); font-weight: 600; }
-.ctl-menu button.is-checked svg { color: var(--km-brand-text); }
-.ctl-menu button.danger svg { color: var(--vg-red); }
-.ctl-menu__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ctl-menu em { font-style: normal; font-size: 12px; color: var(--theme-text-muted); }
-.ctl-menu__divider { height: 1px; margin: 4px 6px; background: var(--theme-divider); }
-
-/* ---------- table ---------- */
-.ctl-grid-cols { display: grid; grid-template-columns: 32px minmax(260px, 2.4fr) minmax(120px, .9fr) minmax(170px, 1.2fr) minmax(110px, .8fr) 92px 168px; align-items: center; gap: 16px; }
-.ctl-table { display: flex; flex-direction: column; padding: 0 0 4px; }
-.ctl-table__head { height: 36px; padding: 0 16px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; }
-.ctl-right { text-align: right; }
-.ctl-row { position: relative; min-height: 72px; padding: 8px 16px; transition: background .12s, border-color .12s; }
-.ctl-row + .ctl-row::before { content: ''; position: absolute; left: 16px; right: 16px; top: -1px; height: 1px; background: var(--theme-divider); }
-.ctl-row:hover, .ctl-row:hover + .ctl-row { --row-divider: transparent; }
-.ctl-row:hover { background: var(--theme-panel-soft); }
-.ctl-row:hover::before, .ctl-row:hover + .ctl-row::before, .ctl-row.is-selected::before, .ctl-row.is-selected + .ctl-row::before { background: transparent; }
-.ctl-row.is-selected { background: var(--vg-accent-soft); }
-
-.ctl-check { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; cursor: pointer; }
-.ctl-check input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.ctl-check span { width: 16px; height: 16px; border: 1.5px solid var(--theme-border-control); border-radius: 4px; background: var(--theme-input); transition: background .12s, border-color .12s; }
-.ctl-check input:checked + span { border-color: var(--vg-accent); background: var(--vg-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 12px no-repeat; }
-.ctl-check input:focus-visible + span { box-shadow: 0 0 0 3px var(--vg-accent-soft); }
-
+/* 更多菜单要能伸出表格 */
+.ctl-table { overflow: visible; background: var(--km-panel); }
+.ctl-table th { white-space: nowrap; }
+.ctl-table th:first-child { border-top-left-radius: var(--km-radius-lg); }
+.ctl-table th:last-child { border-top-right-radius: var(--km-radius-lg); }
 .ctl-task { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.ctl-thumb { position: relative; display: grid; place-items: center; width: 42px; height: 54px; flex-shrink: 0; overflow: hidden; padding: 0; border: 0; border-radius: 6px; background: var(--theme-panel-soft); color: var(--theme-text-muted); box-shadow: inset 0 0 0 1px var(--theme-border); cursor: pointer; }
-.ctl-thumb img, .ctl-thumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.ctl-thumb__play { position: absolute; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; opacity: 0; transition: opacity .15s; }
-.ctl-thumb__play svg { margin-left: 2px; fill: currentColor; }
-.ctl-thumb:hover .ctl-thumb__play { opacity: 1; }
-.ctl-task__copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ctl-task__title { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.ctl-task__name { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--theme-text); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.ctl-task__copy { display: flex; flex-direction: column; min-width: 0; }
+.ctl-task__copy small { overflow: hidden; max-width: 320px; color: var(--km-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ctl-task__name { max-width: 320px; padding: 0; overflow: hidden; border: 0; background: none; color: var(--km-text); font-size: 14px; font-weight: 600; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .ctl-task__name:hover { color: var(--km-brand-text); }
-.ctl-task__rename { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; opacity: 0; transition: opacity .12s; }
-.ctl-row:hover .ctl-task__rename { opacity: 1; }
-.ctl-task__rename:hover { background: var(--theme-control-hover); color: var(--theme-text); }
-.ctl-task__meta { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; font-size: 12px; color: var(--theme-text-muted); }
-.ctl-mode { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-.ctl-mode.is-auto { background: var(--vg-accent-soft); color: var(--km-brand-text); }
-.ctl-mode.is-manual { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
-.ctl-task__chip { height: 20px; padding: 0 7px; border: 1px solid var(--theme-border); border-radius: 6px; color: var(--theme-text-secondary); font-size: 12px; line-height: 18px; white-space: nowrap; }
-.ctl-task__ref { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctl-task__ref svg { flex-shrink: 0; }
-.ctl-task__error { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--vg-red); }
-.ctl-task__error svg { flex-shrink: 0; }
-.ctl-task__error span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctl-task__error button { flex-shrink: 0; padding: 0; border: 0; background: transparent; color: var(--vg-red); font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; }
-
-.ctl-stage { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
-.ctl-status { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--st) 14%, transparent); color: var(--st); font-size: 12px; font-weight: 600; white-space: nowrap; --st: var(--theme-text-muted); }
-.ctl-status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.ctl-status.tone-success { --st: var(--vg-green, var(--vg-accent)); }
-.ctl-status.tone-running { --st: var(--vg-blue); }
-.ctl-status.tone-running i { animation: ctl-pulse 1.4s ease-in-out infinite; }
-.ctl-status.tone-danger { --st: var(--vg-red); }
-.ctl-status.tone-draft { --st: var(--theme-text-muted); }
-@keyframes ctl-pulse { 50% { opacity: .35; } }
-.ctl-groupmove { position: relative; max-width: 100%; }
-.ctl-groupchip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 24px; padding: 0 8px; border: 1px solid var(--theme-border); border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
-.ctl-groupchip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctl-groupchip:hover { border-color: var(--theme-border-control); color: var(--theme-text); }
-
-.ctl-progress { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.ctl-progress__top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.ctl-progress__top strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ctl-progress__top span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--theme-text-muted); }
-.ctl-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; --sc: var(--vg-accent); }
-.ctl-steps.tone-danger { --sc: var(--vg-red); }
-.ctl-steps.tone-running { --sc: var(--vg-blue); }
-.ctl-steps i { height: 4px; border-radius: 3px; background: var(--theme-panel-soft); box-shadow: inset 0 0 0 1px var(--theme-border); }
-.ctl-steps i.is-done { background: var(--sc); box-shadow: none; }
-.ctl-steps i.is-current { background: color-mix(in srgb, var(--sc) 45%, transparent); box-shadow: none; animation: ctl-pulse 1.6s ease-in-out infinite; }
-
-.ctl-assets { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 12px; }
-.ctl-assets__counts { display: inline-flex; align-items: center; gap: 4px; color: var(--theme-text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.ctl-assets__counts svg { color: var(--theme-text-muted); }
-.ctl-assets__counts svg + svg, .ctl-assets__counts svg:nth-of-type(2) { margin-left: 6px; }
-.ctl-assets__output { display: inline-flex; align-items: center; gap: 4px; color: var(--theme-text-muted); white-space: nowrap; }
-.ctl-assets__output.is-ready { color: var(--vg-green, var(--vg-accent)); }
-
-.ctl-updated { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
-.ctl-updated strong { font-size: 13px; }
-.ctl-updated span { font-size: 12px; color: var(--theme-text-muted); }
-
-.ctl-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
-.ctl-open { padding-right: 6px; }
-.ctl-more { position: relative; }
-.vg-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
-
-/* ---------- grid ---------- */
-.ctl-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 14px; }
-.ctl-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); transition: border-color .15s, box-shadow .15s, transform .15s; }
-.ctl-card:hover { border-color: var(--theme-border-control); box-shadow: var(--theme-shadow-float); }
-.ctl-card.is-selected { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
-.ctl-card__media { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; background: var(--theme-panel-soft); color: var(--theme-text-muted); }
-.ctl-card__media img, .ctl-card__media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.ctl-card__media::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(to top, rgba(0, 0, 0, .45), transparent); pointer-events: none; }
-.ctl-card__check { position: absolute; top: 10px; left: 10px; z-index: 2; }
-.ctl-card__status { position: absolute; top: 8px; right: 8px; z-index: 2; background: rgba(0, 0, 0, .55); backdrop-filter: blur(4px); }
-.ctl-card__play { position: absolute; z-index: 2; display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .5); color: #fff; backdrop-filter: blur(4px); cursor: pointer; opacity: 0; transition: opacity .15s, background .15s; }
-.ctl-card__play svg { margin-left: 3px; fill: currentColor; }
-.ctl-card:hover .ctl-card__play { opacity: 1; }
-.ctl-card__play:hover { background: var(--vg-accent); color: var(--theme-on-accent); }
-.ctl-card__body { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 10px; min-width: 0; }
-.ctl-card__foot { display: flex; align-items: center; gap: 4px; padding: 8px 10px 10px 12px; border-top: 1px solid var(--theme-divider); }
-.ctl-card__time { display: inline-flex; align-items: center; gap: 5px; flex: 1; min-width: 0; overflow: hidden; font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.ctl-card__time svg { flex-shrink: 0; }
-
-/* ---------- empty ---------- */
-.ctl-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 320px; padding: 40px 16px; text-align: center; font-size: 13px; color: var(--theme-text-muted); }
-.ctl-empty__art { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 6px; border-radius: 16px; background: var(--vg-accent-soft); border: 1px dashed var(--vg-accent-line); color: var(--km-brand-text); }
-.ctl-empty strong { font-size: 16px; color: var(--theme-text); }
+.ctl-thumb { display: grid; place-items: center; width: 40px; height: 48px; flex-shrink: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-muted); cursor: pointer; }
+.ctl-thumb :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+.ctl-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.ctl-progress > span:first-child { white-space: nowrap; }
+.ctl-steps { display: inline-grid; grid-template-columns: repeat(6, 12px); gap: 3px; }
+.ctl-steps i { height: 4px; border-radius: 2px; background: var(--km-border); }
+.ctl-steps .is-done { background: var(--km-info); }
+.ctl-steps .is-active { background: color-mix(in srgb, var(--km-info) 45%, var(--km-border)); }
+.ctl-group { display: inline-block; max-width: 120px; vertical-align: middle; }
+.ctl-actions { display: inline-flex; align-items: center; gap: 6px; }
+.ctl-actions :deep(.km-icon-btn) { border-color: transparent; background: none; }
+.ctl-empty { min-height: 320px; }
 .ctl-empty__actions { display: flex; gap: 8px; margin-top: 8px; }
-
-/* ---------- pager ---------- */
-.ctl-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--theme-divider); }
-.ctl-pager__summary { font-size: 12px; color: var(--theme-text-muted); }
-.ctl-pager__controls { display: flex; align-items: center; gap: 4px; }
-.ctl-pagebtn { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
-.ctl-pagebtn:hover:not(:disabled) { background: var(--theme-panel-soft); color: var(--theme-text); }
-.ctl-pagebtn.is-active { border-color: var(--vg-accent-line); background: var(--vg-accent-soft); color: var(--km-brand-text); }
-.ctl-pagebtn:disabled { opacity: .35; cursor: not-allowed; }
-.ctl-pagesize { position: relative; margin-left: 8px; }
-
-/* ---------- selection bar ---------- */
-.ctl-selbar { position: fixed; z-index: 60; left: calc(50% + var(--vg-sidebar-width, 240px) / 2); bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 14px; border: 1px solid var(--theme-border-control); border-radius: 12px; background: var(--theme-panel); box-shadow: var(--theme-shadow-dialog); white-space: nowrap; }
-.ctl-selbar__count { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; }
-.ctl-selbar__count b { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 12px; background: var(--vg-accent); color: var(--theme-on-accent); font-size: 12px; }
-.ctl-selbar__meta { margin-left: 8px; font-size: 12px; color: var(--theme-text-muted); }
-.ctl-selbar__sep { width: 1px; height: 18px; margin: 0 8px; background: var(--theme-divider); }
-.ctl-selbar button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--theme-text-secondary); font-size: 12px; font-weight: 500; cursor: pointer; }
-.ctl-selbar button:hover:not(:disabled) { background: var(--theme-panel-soft); color: var(--theme-text); }
-.ctl-selbar button:disabled { opacity: .4; cursor: not-allowed; }
-.ctl-selbar button.danger { color: var(--vg-red); }
-.ctl-selbar button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--vg-red) 12%, transparent); color: var(--vg-red); }
-.ctl-selbar__close { width: 30px; justify-content: center; padding: 0 !important; margin-left: 4px; }
-.ctl-bar-enter-active, .ctl-bar-leave-active { transition: opacity .16s, transform .16s; }
-.ctl-bar-enter-from, .ctl-bar-leave-to { opacity: 0; transform: translate(-50%, 8px); }
-.ctl-toast { gap: 10px; }
 
 /* ---------- dialogs ---------- */
 .ctl-dialog-sm { max-width: 460px; }
-.ctl-icon-danger { background: color-mix(in srgb, var(--vg-red) 14%, transparent) !important; border-color: color-mix(in srgb, var(--vg-red) 35%, transparent) !important; color: var(--vg-red) !important; }
-.ctl-error-text { max-height: 50vh; overflow: auto; margin: 0; padding: 12px 14px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-secondary); font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.vg-dialog__title-icon.ctl-icon-danger { color: var(--km-danger); }
+.ctl-error-text { max-height: 50vh; overflow: auto; margin: 0; padding: 12px 14px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-body); font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.ctl-toast { gap: 10px; }
 .ctl-preview { max-width: 960px; }
 .ctl-preview__body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; }
-.ctl-preview__player { display: grid; place-items: center; min-height: 420px; max-height: 72vh; padding: 16px; background: #000; }
-.ctl-preview__player video { max-width: 100%; max-height: calc(72vh - 32px); border-radius: 6px; }
-.ctl-preview__empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(255, 255, 255, .6); font-size: 13px; }
-.ctl-preview__side { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-left: 1px solid var(--theme-divider); }
+.ctl-preview__player { display: grid; place-items: center; min-height: 420px; max-height: 72vh; padding: 16px; background: var(--km-canvas); }
+.ctl-preview__player video { max-width: 100%; max-height: calc(72vh - 32px); border-radius: var(--km-radius-sm); }
+.ctl-preview__empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--km-muted); font-size: 13px; }
+.ctl-preview__side { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-left: 1px solid var(--km-line); }
 .ctl-preview__actions { display: flex; flex-direction: column; gap: 8px; }
 .ctl-preview__actions .vg-btn { justify-content: flex-start; }
 .ctl-kv { display: flex; flex-direction: column; margin: 0; }
-.ctl-kv > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--theme-divider); font-size: 12px; }
-.ctl-kv dt { color: var(--theme-text-muted); }
+.ctl-kv > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--km-line); font-size: 12px; }
+.ctl-kv dt { color: var(--km-muted); }
 .ctl-kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-.ctl-subtitle { max-width: 760px; }
-.ctl-subtitle__summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ctl-subtitle__summary > div { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
-.ctl-subtitle__summary span { font-size: 12px; color: var(--theme-text-muted); }
-.ctl-subtitle__summary strong { font-size: 13px; }
-.ctl-subtitle__section { display: flex; flex-direction: column; gap: 12px; }
-.ctl-subtitle__heading { font-size: 13px; }
-.ctl-subtitle__textarea { min-height: 120px; }
-.ctl-subtitle__presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
-.ctl-preset { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text); text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
-.ctl-preset span { font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
-.ctl-preset:hover { border-color: var(--theme-border-control); }
-.ctl-preset.is-active { border-color: var(--vg-accent); background: var(--vg-accent-soft); }
-.ctl-preset.is-active strong { color: var(--km-brand-text); }
-.ctl-subtitle__grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ctl-color { display: flex; gap: 8px; }
-.ctl-color input[type='color'] { width: 40px; height: 34px; flex-shrink: 0; padding: 2px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm); background: var(--theme-input); cursor: pointer; }
 
-/* ---------- responsive ---------- */
-@media (max-width: 1500px) {
-  .ctl-open { display: none; }
-  .ctl-grid-cols { gap: 12px; grid-template-columns: 32px minmax(240px, 2.4fr) minmax(110px, .9fr) minmax(150px, 1.2fr) minmax(104px, .8fr) 84px 72px; }
-}
-@media (max-width: 1240px) {
-  .ctl-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ctl-stat:nth-child(4) { border-left: 0; }
-  .ctl-stat:nth-child(n + 4) { border-top: 1px solid var(--theme-divider); }
-  .ctl-grid-cols { grid-template-columns: 32px minmax(220px, 2fr) minmax(110px, 1fr) minmax(140px, 1.2fr) 72px; }
-  .ctl-assets, .ctl-updated, .ctl-table__head > span:nth-child(5), .ctl-table__head > span:nth-child(6) { display: none; }
-  .ctl-search { width: 180px; }
-}
-/* 手机（网页版和手机 App 用的是同一个页面）：工具栏分两行，任务行改成上下排 */
+@media (max-width: 1360px) { .ctl-task__name, .ctl-task__copy small { max-width: 190px; } }
+/* 手机（网页版和手机 App 用的是同一个页面）：只留任务、状态和操作 */
 @media (max-width: 767px) {
-  .ctl-toolbar { flex-wrap: wrap; gap: 8px; padding: 0 12px 10px; }
-  .ctl-tabs { flex: 1 0 100%; min-height: 44px; overflow-x: auto; }
-  .ctl-toolbar__tools { flex: 1 0 100%; }
-  .ctl-search { flex: 1; width: auto; min-width: 0; }
-  .ctl-table__head { display: none; }
-  .ctl-row.ctl-grid-cols { grid-template-columns: 28px minmax(0, 1fr) auto; height: auto; row-gap: 8px; padding-block: 12px; }
-  .ctl-row > :nth-child(1), .ctl-row > :nth-child(2), .ctl-row > :last-child { grid-row: 1; }
-  .ctl-row > :nth-child(3), .ctl-row > :nth-child(4) { grid-column: 2 / -1; }
+  .ctl-table :is(.is-extra, th:nth-child(4), td:nth-child(4)) { display: none; }
+  .ctl-task__name, .ctl-task__copy small { max-width: 40vw; }
+  .ctl-preview__body { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

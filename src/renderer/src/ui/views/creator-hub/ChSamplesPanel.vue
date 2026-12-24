@@ -4,13 +4,15 @@ let usedPreset = 0
 </script>
 
 <script setup lang="ts">
-// 寄样管理：顶上一排待办，下面分「审核 / 发货与催视频 / 样品效果 / 全部记录」。
+// 寄样管理：顶上一排待办，下面分「审核 / 发货与催视频 / 样品效果 / 履约率 / 样品成本 / 全部记录」。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { AlertTriangle, Bot, Coins, PackageOpen, RefreshCw, Timer, Truck, Video } from 'lucide-vue-next'
+import { AlertTriangle, Bot, Coins, PackageOpen, RefreshCw, Store, Timer, Truck, Video } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { usePageLoader } from '@/lib/pageCache'
-import type { CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
+import type { CreatorHubFulfillmentReport, CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
 import type { SampleReviewPage } from '../../../../../shared/creatorSamples'
+import ChCostsPanel from './ChCostsPanel.vue'
+import ChFulfillmentPanel from './ChFulfillmentPanel.vue'
 import ChSampleEffect from './ChSampleEffect.vue'
 import ChSampleRecords from './ChSampleRecords.vue'
 import ChSampleReview from './ChSampleReview.vue'
@@ -18,7 +20,8 @@ import ChSampleRulesDialog from './ChSampleRulesDialog.vue'
 import ChSampleShip from './ChSampleShip.vue'
 import { creatorHubError, formatCount, formatDateTime } from './creatorHubFormat'
 
-type Sub = 'review' | 'ship' | 'effect' | 'records'
+const SUBS = ['review', 'ship', 'effect', 'fulfillment', 'costs', 'records'] as const
+type Sub = (typeof SUBS)[number]
 type Tone = 'success' | 'error' | 'info'
 
 const props = defineProps<{
@@ -27,18 +30,21 @@ const props = defineProps<{
   settings: CreatorHubSettings
   shops: CreatorHubShop[]
   showShop: boolean
-  preset?: { stage?: string; fulfillment?: string; token: number } | null
+  report: CreatorHubFulfillmentReport | null
+  /** 正在保存成本的商品 */
+  savingCost: string
+  preset?: { sub?: 'fulfillment' | 'costs'; stage?: string; fulfillment?: string; token: number } | null
   /** 顶上选的店；全部店铺时是 undefined */
   shopId?: string
   /** 邀约 / 审核任务有变化就 +1 */
   tick: number
 }>()
-const emit = defineEmits<{ saveCost: [payload: { id: string; costOverride: number | null }]; open: [shopId: string]; notify: [text: string, tone?: Tone]; goTasks: []; goCosts: []; reload: [] }>()
+const emit = defineEmits<{ saveCost: [payload: { id: string; costOverride: number | null }]; open: [shopId: string]; notify: [text: string, tone?: Tone]; goTasks: []; goCosts: []; reload: []; settings: []; saveProductCost: [payload: { shopId: string; productId: string; productTitle?: string; unitCost: number; shippingCost?: number }]; removeProductCost: [id: string] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 
 const SUB_KEY = 'creatorHub.samplesSub'
-const sub = ref<Sub>((['review', 'ship', 'effect', 'records'] as const).find((key) => key === localStorage.getItem(SUB_KEY)) || 'review')
+const sub = ref<Sub>(SUBS.find((key) => key === localStorage.getItem(SUB_KEY)) || 'review')
 watch(sub, (value) => localStorage.setItem(SUB_KEY, value))
 
 const page = ref<SampleReviewPage | null>(null)
@@ -77,7 +83,8 @@ onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
 watch(() => props.preset?.token, () => {
   if (!props.preset || props.preset.token === usedPreset) return
   usedPreset = props.preset.token
-  if (props.preset.stage === 'pending_review') sub.value = 'review'
+  if (props.preset.sub) sub.value = props.preset.sub
+  else if (props.preset.stage === 'pending_review') sub.value = 'review'
   // 超期的大多已经被平台关掉，「发货与催视频」里只有还开着的；要在全部记录里看才和总览的数对得上
   else { recordsPreset.value = { ...props.preset }; sub.value = 'records' }
 }, { immediate: true })
@@ -85,6 +92,7 @@ watch(() => props.preset?.token, () => {
 const todo = computed(() => page.value?.todo)
 const daysTo = (ts?: number) => (ts ? Math.ceil((ts - now.value) / 86_400_000) : 0)
 const rules = computed(() => page.value?.rules)
+const counts = computed<Partial<Record<Sub, number>>>(() => ({ review: page.value?.counts.pending, ship: todo.value ? todo.value.toShip + todo.value.awaiting : 0, costs: todo.value?.missingCost, records: props.samples.length }))
 
 function go(target: 'expiring' | 'toShip' | 'awaiting' | 'cost') {
   if (target === 'expiring') { sub.value = 'review'; reviewPreset.value = { expiring: Boolean(todo.value?.expiring), token: Date.now() } }
@@ -113,8 +121,25 @@ function onRulesSaved(enabled: boolean) {
 
 <template>
   <div class="vg-stack cs" data-testid="creator-hub-samples">
+    <div class="km-filterrow">
+      <div class="vg-seg vg-seg--sm">
+        <button v-for="key in SUBS" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': sub === key }" :data-testid="`creator-hub-samples-sub-${key}`" @click="sub = key">
+          {{ key === 'fulfillment' || key === 'costs' ? t(`creatorHub.tabs.${key}`) : t(`creatorHub.samples.sub.${key}`) }}
+          <em v-if="counts[key]" class="cg-n">{{ formatCount(counts[key] || 0) }}</em>
+        </button>
+      </div>
+      <div v-if="sub === 'review' || sub === 'ship'" class="km-filterrow__right">
+        <template v-if="shop">
+          <span v-if="page?.autoCheckedAt" class="vg-muted cg-synced">{{ t('creatorHub.samples.rules.checkedAt', { time: formatDateTime(page.autoCheckedAt) }) }}</span>
+          <button type="button" class="vg-btn" data-testid="creator-hub-samples-rules" @click="rulesOpen = true"><Bot :size="14" />{{ rules?.enabled ? t('creatorHub.samples.rules.chipOn') : t('creatorHub.samples.rules.chipOff') }}</button>
+          <button class="vg-btn" :disabled="syncing" data-testid="creator-hub-samples-sync" @click="sync"><RefreshCw :size="14" :class="{ 'vg-spin': syncing }" />{{ t('creatorHub.samples.review.sync') }}</button>
+        </template>
+        <span v-else class="cs-hint">{{ t('creatorHub.samples.pickShop') }}</span>
+      </div>
+    </div>
+
     <!-- 待办 -->
-    <div class="cg-quota cs-todo">
+    <div v-if="sub === 'review' || sub === 'ship'" class="cg-quota cs-todo">
       <button type="button" class="cg-q cs-todo__card" :class="{ 'is-warn': (todo?.expiring || 0) > 0 }" data-testid="creator-hub-samples-todo-review" @click="go('expiring')">
         <small><Timer :size="13" />{{ t('creatorHub.samples.todo.pending') }}</small>
         <b class="vg-num">{{ todo ? formatCount(todo.pending) : '–' }}<span> {{ t('creatorHub.samples.todo.unit') }}</span></b>
@@ -137,26 +162,6 @@ function onRulesSaved(enabled: boolean) {
         <b class="vg-num">{{ todo ? formatCount(todo.missingCost) : '–' }}<span> {{ t('creatorHub.samples.todo.products') }}</span></b>
         <p>{{ t('creatorHub.samples.todo.costHint') }}</p>
       </button>
-    </div>
-
-    <div class="cs-bar">
-      <div class="vg-seg vg-seg--sm">
-        <button v-for="key in (['review', 'ship', 'effect', 'records'] as const)" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': sub === key }" :data-testid="`creator-hub-samples-sub-${key}`" @click="sub = key">
-          {{ t(`creatorHub.samples.sub.${key}`) }}
-          <em v-if="key === 'review' && page?.counts.pending" class="cg-n">{{ formatCount(page.counts.pending) }}</em>
-          <em v-else-if="key === 'ship' && todo && todo.toShip + todo.awaiting" class="cg-n">{{ formatCount(todo.toShip + todo.awaiting) }}</em>
-          <em v-else-if="key === 'records'" class="cg-n">{{ formatCount(samples.length) }}</em>
-        </button>
-      </div>
-      <span style="flex: 1" />
-      <template v-if="shop">
-        <span v-if="page?.autoCheckedAt" class="vg-muted cg-synced">{{ t('creatorHub.samples.rules.checkedAt', { time: formatDateTime(page.autoCheckedAt) }) }}</span>
-        <button type="button" class="co-chip" :class="{ 'is-on': rules?.enabled }" data-testid="creator-hub-samples-rules" @click="rulesOpen = true">
-          <Bot :size="13" />{{ rules?.enabled ? t('creatorHub.samples.rules.chipOn') : t('creatorHub.samples.rules.chipOff') }}
-        </button>
-        <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="syncing" data-testid="creator-hub-samples-sync" @click="sync"><RefreshCw :size="13" :class="{ 'vg-spin': syncing }" />{{ t('creatorHub.samples.review.sync') }}</button>
-      </template>
-      <span v-else class="vg-muted cs-hint">{{ t('creatorHub.samples.pickShop') }}</span>
     </div>
 
     <div v-if="shop && page?.platformAuto && rules?.enabled" class="vg-notice vg-notice--warning"><AlertTriangle :size="16" /><span>{{ t('creatorHub.samples.rules.platformOnWarn') }}</span></div>
@@ -192,9 +197,18 @@ function onRulesSaved(enabled: boolean) {
       @open="(id) => emit('open', id)"
     />
     <ChSampleEffect v-else-if="sub === 'effect'" :shop-id="shopId" :shops="shops" :show-shop="showShop" :tick="tick" @notify="(text, tone) => emit('notify', text, tone)" />
+    <ChFulfillmentPanel v-else-if="sub === 'fulfillment'" :report="report" :shops="shops" :show-shop="showShop" @settings="emit('settings')" />
+    <template v-else-if="sub === 'costs'">
+      <ChCostsPanel v-if="shop" :shop-id="shop.id" :shops="shops" :samples="samples" :costs="costs" :saving="savingCost" @save="(payload) => emit('saveProductCost', payload)" @remove="(id) => emit('removeProductCost', id)" />
+      <div v-else class="vg-card vg-empty">
+        <span class="vg-empty__icon"><Store :size="26" /></span>
+        <h3>{{ t('creatorHub.costs.pickShopTitle') }}</h3>
+        <p>{{ t('creatorHub.costs.pickShopDesc') }}</p>
+      </div>
+    </template>
     <ChSampleRecords v-else :samples="samples" :costs="costs" :settings="settings" :shops="shops" :shop-id="shopId" :show-shop="showShop" :preset="recordsPreset" @save-cost="(payload) => emit('saveCost', payload)" @open="(id) => emit('open', id)" />
 
-    <p v-if="sub !== 'records' && page && !samples.length" class="vg-muted cs-hint"><PackageOpen :size="13" /> {{ t('creatorHub.samples.syncFirst') }}</p>
+    <p v-if="(sub === 'review' || sub === 'ship') && page && !samples.length" class="vg-muted cs-hint"><PackageOpen :size="13" /> {{ t('creatorHub.samples.syncFirst') }}</p>
 
     <ChSampleRulesDialog :open="rulesOpen" :shop="shop" :rules="rules || null" :platform-auto="page?.platformAuto" :approved-today="page?.approvedToday || 0" @close="rulesOpen = false" @saved="onRulesSaved" />
   </div>

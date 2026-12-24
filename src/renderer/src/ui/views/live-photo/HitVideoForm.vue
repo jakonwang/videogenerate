@@ -2,14 +2,16 @@
 import { ut } from '@/lib/uiText'
 import { askConfirm } from '@/lib/askUser'
 import { computed, ref, watch } from 'vue'
-import { AlertTriangle, ChevronDown, LoaderCircle, Package, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import { AlertTriangle, CheckCircle2, CircleAlert, LoaderCircle, Sparkles } from 'lucide-vue-next'
+import ProductLine from '@/ui/components/ProductLine.vue'
+import StepCard from '@/ui/components/StepCard.vue'
 import { HIT_CAPTIONS, HIT_IMAGES_PER_VIDEO, HIT_SHOT_KEYS, HIT_VIDEO_MODEL_ID, type HitCaption, type HitWho } from '../../../../../shared/hitVideo'
 import { LIVE_PHOTO_IMAGE_CONFIRM } from '../../../../../shared/livePhotoBatch'
 import { resolveShotGroupKind } from '../../../../../shared/livePhotoShots'
 
 /** 爆款拍法：只选商品，不用参考图。每条成片 3 段视频，做完自动剪好放进混剪成片库 */
 type FormProduct = { id: string; name: string; type: string; coverImagePath?: string; realSizeMm?: number; realPhotoPaths?: string[] }
-const props = defineProps<{ product: FormProduct | null; previewSrc: (path?: string) => string; modelIds: string[]; modelsLoaded: boolean }>()
+const props = defineProps<{ active: boolean; product: FormProduct | null; previewSrc: (path?: string) => string; modelIds: string[]; modelsLoaded: boolean }>()
 const emit = defineEmits<{ pickProduct: []; created: [items: unknown[], count: number]; failed: [message: string] }>()
 
 const STORAGE_KEY = 'vg:livePhoto:hitVideo'
@@ -70,53 +72,74 @@ async function create() {
 </script>
 
 <template>
-  <div class="lp-field">
-    <div class="lp-field__label"><span>{{ ut('k_hit_product') }}</span></div>
-    <button class="lp-product__pick" data-testid="hit-product-select" type="button" @click="emit('pickProduct')">
-      <span class="lp-product__thumb"><img v-if="product?.coverImagePath" :src="previewSrc(product.coverImagePath)" alt="" @load="onCoverLoad" /><Package v-else :size="16" /></span>
-      <span class="lp-product__name"><strong>{{ product?.name || ut('k_hit_pick_product') }}</strong></span>
-      <ChevronDown :size="15" class="lp-product__chev" />
-    </button>
-    <p v-if="coverSize" class="lp-hit-problem" data-testid="hit-small-image"><AlertTriangle :size="14" />{{ ut('k_hit_small_image', [coverSize]) }}</p>
+  <div class="hit">
+    <StepCard :no="2" :title="ut('k_hit_product')">
+      <ProductLine
+        testid="hit-product-select"
+        :title="product?.name || ut('k_hit_pick_product')"
+        :sub="product?.type"
+        :image="previewSrc(product?.coverImagePath)"
+        :ready="Boolean(product) && !problem"
+        :button="product ? ut('k_lay_video_change_product') : ut('k_photo_pick_product')"
+        @pick="emit('pickProduct')"
+        @loaded="onCoverLoad"
+      />
+      <p v-if="coverSize" class="hit__problem" data-testid="hit-small-image"><AlertTriangle :size="14" />{{ ut('k_hit_small_image', [coverSize]) }}</p>
+      <p v-if="problem" class="hit__problem" data-testid="hit-problem"><AlertTriangle :size="14" />{{ problem }}</p>
+    </StepCard>
+
+    <StepCard :no="3" :title="ut('k_7debf9cb0372')">
+      <div class="hit__grid">
+        <div class="vg-field">
+          <span class="vg-field__label">{{ ut('k_hit_count') }}</span>
+          <div class="vg-seg" role="group" :aria-label="ut('k_hit_count')">
+            <button v-for="n in [1, 2, 3, 5, 10]" :key="n" type="button" class="vg-seg__btn" :class="{ 'is-active': count === n }" :aria-pressed="count === n" :data-testid="`hit-count-${n}`" @click="count = n">{{ n }}</button>
+          </div>
+          <span class="vg-field__hint">{{ ut('k_hit_count_note') }}</span>
+        </div>
+        <div class="vg-field">
+          <span class="vg-field__label">{{ ut('k_hit_who') }}</span>
+          <div class="vg-seg" role="group" :aria-label="ut('k_hit_who')">
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': who === 'female' }" :aria-pressed="who === 'female'" @click="who = 'female'">{{ ut('k_hit_female') }}</button>
+            <button type="button" class="vg-seg__btn" :class="{ 'is-active': who === 'male' }" :aria-pressed="who === 'male'" data-testid="hit-who-male" @click="who = 'male'">{{ ut('k_hit_male') }}</button>
+          </div>
+        </div>
+        <div class="vg-field">
+          <span class="vg-field__label">{{ ut('k_hit_size') }}</span>
+          <div class="hit__size">
+            <input v-model="sizeText" class="vg-input" type="number" min="3" max="110" step="1" inputmode="decimal" data-testid="hit-size" :aria-label="ut('k_hit_size')" :placeholder="ut('k_hit_size_auto')" />
+            <span>{{ ut('k_hit_mm') }}</span>
+          </div>
+          <span class="vg-field__hint">{{ ut('k_hit_size_note') }}</span>
+        </div>
+        <div class="vg-field">
+          <span class="vg-field__label">{{ ut('k_hit_caption') }}</span>
+          <div class="vg-seg" role="group" :aria-label="ut('k_hit_caption')">
+            <button v-for="key in HIT_CAPTIONS" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': caption === key }" :aria-pressed="caption === key" @click="caption = key">{{ ut(`k_hit_caption_${key}`) }}</button>
+          </div>
+          <span class="vg-field__hint">{{ ut('k_hit_caption_note') }}</span>
+        </div>
+      </div>
+      <p class="hit__safe">{{ ut('k_hit_safe') }}</p>
+    </StepCard>
+
+    <Teleport v-if="active" defer to="#lp-hit-bar">
+      <span class="lp-bar__product" :class="product && !problem ? 'km-ok' : 'km-lack'"><component :is="product && !problem ? CheckCircle2 : CircleAlert" /><span class="vg-ellipsis">{{ problem || product?.name || ut('k_lay_video_product_lack') }}</span></span>
+      <div class="km-actionbar__right">
+        <span class="vg-num" data-testid="hit-plan">{{ ut('k_hit_plan', [images, videos]) }}</span>
+        <button class="vg-btn vg-btn--primary" data-testid="hit-create" type="button" :disabled="busy || !product || Boolean(problem)" @click="create">
+          <LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ ut('k_hit_create', [count]) }}
+        </button>
+      </div>
+    </Teleport>
   </div>
-
-  <div class="lp-field">
-    <div class="lp-field__label"><span>{{ ut('k_hit_who') }}</span></div>
-    <div class="lp-seg" role="group" :aria-label="ut('k_hit_who')">
-      <button type="button" :class="{ 'is-on': who === 'female' }" @click="who = 'female'">{{ ut('k_hit_female') }}</button>
-      <button type="button" :class="{ 'is-on': who === 'male' }" data-testid="hit-who-male" @click="who = 'male'">{{ ut('k_hit_male') }}</button>
-    </div>
-  </div>
-
-  <div class="lp-field">
-    <div class="lp-field__label"><span>{{ ut('k_hit_size') }}</span><small>{{ ut('k_hit_size_note') }}</small></div>
-    <div class="lp-row lp-hit-size">
-      <input v-model="sizeText" class="vg-input" type="number" min="3" max="110" step="1" inputmode="decimal" data-testid="hit-size" :aria-label="ut('k_hit_size')" :placeholder="ut('k_hit_size_auto')" />
-      <span>{{ ut('k_hit_mm') }}</span>
-    </div>
-  </div>
-
-  <div class="lp-field">
-    <div class="lp-field__label"><span>{{ ut('k_hit_caption') }}</span><small>{{ ut('k_hit_caption_note') }}</small></div>
-    <div class="lp-seg" role="group" :aria-label="ut('k_hit_caption')">
-      <button v-for="key in HIT_CAPTIONS" :key="key" type="button" :class="{ 'is-on': caption === key }" @click="caption = key">{{ ut(`k_hit_caption_${key}`) }}</button>
-    </div>
-  </div>
-
-  <div class="lp-field">
-    <div class="lp-field__label"><span>{{ ut('k_hit_count') }}</span><small>{{ ut('k_hit_count_note') }}</small></div>
-    <div class="lp-seg" role="group" :aria-label="ut('k_hit_count')">
-      <button v-for="n in [1, 2, 3, 5, 10]" :key="n" type="button" :class="{ 'is-on': count === n }" :data-testid="`hit-count-${n}`" @click="count = n">{{ n }}</button>
-    </div>
-  </div>
-
-  <p v-if="problem" class="lp-hit-problem" data-testid="hit-problem"><AlertTriangle :size="14" />{{ problem }}</p>
-
-  <footer class="lp-card__foot">
-    <span class="lp-safe"><ShieldCheck :size="14" />{{ ut('k_hit_safe') }}</span>
-    <span class="lp-plan" data-testid="hit-plan">{{ ut('k_hit_plan', [images, videos]) }}</span>
-    <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="hit-create" type="button" :disabled="busy || !product || Boolean(problem)" @click="create">
-      <LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ ut('k_hit_create', [count]) }}
-    </button>
-  </footer>
 </template>
+
+<style scoped>
+.hit { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hit__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.hit__size { display: flex; align-items: center; gap: 8px; color: var(--km-muted); font-size: 13px; }
+.hit__size .vg-input { width: 200px; }
+.hit__safe { margin: 0; color: var(--km-muted); font-size: 13px; }
+.hit__problem { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--km-warning); font-size: 13px; }
+</style>

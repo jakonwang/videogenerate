@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { askConfirm, askText } from "@/lib/askUser";
+import { ut } from "@/lib/uiText";
 import {
   computed,
   nextTick,
@@ -21,6 +22,7 @@ import GmvMaxHelpCenter from "../components/gmv-max/GmvMaxHelpCenter.vue";
 import "../components/gmv-max/v2/gmv-v2-viz.css";
 import "../components/gmv-max/gmv-dashboard-skin.css";
 import GmvMaxTopNav, { type GmvNavModule } from "../components/gmv-max/GmvMaxTopNav.vue";
+import KmPageHead from "../components/km/KmPageHead.vue";
 import GmvDateRange from "../components/gmv-max/GmvDateRange.vue";
 import GmvAlertsBell, { type GmvAlert } from "../components/gmv-max/GmvAlertsBell.vue";
 import GmvOverviewPage from "../components/gmv-max/pages/GmvOverviewPage.vue";
@@ -102,7 +104,7 @@ import {
   History,
   TrendingDown,
 } from "lucide-vue-next";
-import { TabId, readUiMode, SIMPLE_TABS, SyncProgressState, createLatestRequestCoordinator, Dashboard, Policy, StoreCost, ProductCost, RuleGroup, ListEntry, SopWorkspace, CommandCenter, ProductInsight, SopVideoGrade, SopVideoSort, SopIssueResolution, EvidenceAttachment, SopTrack, DrawerState, CampaignWorkspace, readCompare, CampaignDataPage, CreativePage, ListEntryPage, ProductPage, ProductCostPage, ActionPage, OutcomePage, AuditPage, AUTH_EXPIRED_PATTERN, metricNumber, CoachDecision, DecisionSnapshot, SopInstance, isDecisionCampaignEnabled, decisionLifecycle, CockpitTodayPlanItem, DECISION_PAGE_SIZE, SopCreativeVideo, SopPhase, formatRoi, Campaign, LearningSnapshot, LifecycleStage, DailyMetric, CreativeInsight, CreativePerformance, CostFields, moneyCostFields, rateCostFields, ProductVariant, optionalMetricNumber, Recommendation, RECOMMENDATION_REASON_KEYS, formatEvidenceDate, decimalInput, inputText, Backtest, PortfolioPlan, StoreProfitSummary, SopAutomationRun, SopTask, sopExternalTaskCode, sopAutomationTaskCategory, SopIntervention, SOP_SELECTION_STORAGE_KEY, CommandCenterAction, creativeVideoSource, MatureBaseline, syncProgressCeiling, SyncActionId, plainRuleGroupPayload, FILTER_STORAGE_KEY, CreativeMetric, auditViews, calibrationStateClass, campaignIdentityCode, campaignRoiTone, clearProductImage, compactCampaignName, creativeVideoAvailable, exportSupplementalTemplate, flowDateLabel, hideBrokenSopImage, hideBrokenSopVideoCover, pacingStates, pacingTone, percentInputValue, productStateClass, setPercentField, shortSopIdentifier, sopVideoPlayable, statusClass, DATE_RANGE_TABS, campaignWorkspaceTabs, openSellerCenter, evidencePreview, sopPickerOperationTone, sopPickerStatusTone } from './TiktokGmvMaxOptimizerView.helpers'
+import { TabId, readUiMode, SIMPLE_TABS, SyncProgressState, createLatestRequestCoordinator, Dashboard, Policy, StoreCost, ProductCost, RuleGroup, ListEntry, SopWorkspace, CommandCenter, ProductInsight, SopVideoGrade, SopVideoSort, SopIssueResolution, EvidenceAttachment, SopTrack, DrawerState, CampaignWorkspace, readCompare, CampaignDataPage, CreativePage, ListEntryPage, ProductPage, ProductCostPage, ActionPage, OutcomePage, AuditPage, AUTH_EXPIRED_PATTERN, metricNumber, CoachDecision, DecisionSnapshot, SopInstance, isDecisionCampaignEnabled, decisionLifecycle, CockpitTodayPlanItem, DECISION_PAGE_SIZE, SopCreativeVideo, SopPhase, formatRoi, Campaign, LearningSnapshot, LifecycleStage, DailyMetric, CreativeInsight, CreativePerformance, CostFields, moneyCostFields, rateCostFields, ProductVariant, optionalMetricNumber, Recommendation, RECOMMENDATION_REASON_KEYS, formatEvidenceDate, decimalInput, inputText, Backtest, PortfolioPlan, StoreProfitSummary, SopAutomationRun, SopTask, sopExternalTaskCode, sopAutomationTaskCategory, SopIntervention, SOP_SELECTION_STORAGE_KEY, CommandCenterAction, creativeVideoSource, MatureBaseline, syncProgressCeiling, SyncActionId, plainRuleGroupPayload, FILTER_STORAGE_KEY, CreativeMetric, auditViews, calibrationStateClass, campaignIdentityCode, campaignRoiTone, clearProductImage, compactCampaignName, creativeVideoAvailable, exportSupplementalTemplate, flowDateLabel, hideBrokenSopImage, hideBrokenSopVideoCover, pacingStates, pacingTone, percentInputValue, productStateClass, setPercentField, shortSopIdentifier, sopVideoPlayable, statusClass, DATE_RANGE_TABS, PRODUCT_STATES, campaignWorkspaceTabs, openSellerCenter, evidencePreview, sopPickerOperationTone, sopPickerStatusTone } from './TiktokGmvMaxOptimizerView.helpers'
 import { linkSpecs, type ProductSpec } from '../../../../shared/productSpecs'
 import { recallPage, rememberPage } from "@/lib/pageCache";
 import GmvCreativeVideoPreview from "../components/gmv-max/overlays/GmvCreativeVideoPreview.vue";
@@ -135,7 +137,6 @@ function openDiagnosis(code?: V2DiagnosisCode) {
   selectFeatureTab("diagnosis");
 }
 const globalFiltersExpanded = ref(false);
-const decisionScopeExpanded = ref(false);
 const todayDetailsExpanded = ref(false);
 const helpFocusIssueCode = ref("");
 const auditView = ref<"execution" | "results" | "exceptions">("execution");
@@ -539,6 +540,27 @@ const productPage = shallowRef<ProductPage>({
   },
 });
 const productLoading = ref(false);
+/**
+ * 商品页状态筛选上的数量。只用读回来的那一页算：全部都在这一页时逐个数；不全时用汇总里现成的「可放量」「已阻断」，
+ * 点过的状态用它自己的总数；其余算不出来的不给数字。换了别的筛选条件就重来。
+ */
+const productStateCounts = shallowRef<Record<string, number>>({});
+let productStateScope = "";
+function countProductStates(input: Record<string, unknown>, page: ProductPage) {
+  const { page: _page, pageSize: _size, sortBy: _by, sortDirection: _direction, state, ...rest } = input;
+  const scope = JSON.stringify(rest);
+  const counts: Record<string, number> = scope === productStateScope ? { ...productStateCounts.value } : {};
+  productStateScope = scope;
+  if (state !== "all") counts[String(state)] = page.total;
+  else {
+    counts.all = page.total;
+    counts.scale_ready = page.summary.scaleReady;
+    counts.blocked = page.summary.costBlocked;
+    if (page.items.length >= page.total)
+      for (const key of PRODUCT_STATES) counts[key] = page.items.filter((item) => item.state === key).length;
+  }
+  productStateCounts.value = counts;
+}
 const productCampaign = ref("all");
 const productState = ref("all");
 const productAllocation = ref("all");
@@ -678,7 +700,10 @@ const activeNavigationLabel = computed(() => {
   if (activeTab.value === "settings") return t("gmvV2.nav.settings");
   return t("gmvMaxV2.navigation.help");
 });
+/** 类型和搜索单独占一行的页面；推广系列、商品两页放在表格上方 */
+const FILTER_ROW_TABS: TabId[] = ["overview", "creatives", "profit"];
 const activeNavigationIcon = computed(() => {
+  if (activeTab.value === "growth") return Package;
   if (activeModule.value) return activeModule.value.icon;
   if (activeTab.value === "academy") return GraduationCap;
   if (activeTab.value === "settings") return Settings2;
@@ -698,14 +723,24 @@ const selectedStoreLabel = computed(() =>
     : uniqueStores.value.find((store) => store.storeId === selectedStore.value)
         ?.storeName || t("gmvMaxTaskUi.allStores"),
 );
-const workspaceFreshness = computed(() => {
-  const updatedAt = Math.max(
+const workspaceUpdatedAt = computed(() =>
+  Math.max(
     sopWorkspace.value.generatedAt || 0,
     dashboard.value.catalog.lastProductSyncedAt || 0,
     dashboard.value.catalog.lastCreativeSyncedAt || 0,
-  );
-  return updatedAt ? formatDate(updatedAt) : t("gmvMaxTaskUi.notSynced");
-});
+  ),
+);
+const workspaceFreshness = computed(() =>
+  workspaceUpdatedAt.value ? formatDate(workspaceUpdatedAt.value) : t("gmvMaxTaskUi.notSynced"),
+);
+/** 页头只放得下月日和时间，完整日期在鼠标提示里 */
+const workspaceFreshnessShort = computed(() =>
+  workspaceUpdatedAt.value
+    ? ut("k_lay_ads_updated", [
+        new Intl.DateTimeFormat(locale.value, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(workspaceUpdatedAt.value)),
+      ])
+    : t("gmvMaxTaskUi.notSynced"),
+);
 const taskSummary = computed(() => {
   if (activeTab.value === "growth")
     return [
@@ -1190,8 +1225,7 @@ const cockpitTodayPlan = computed<CockpitTodayPlanItem[]>(() => {
         leftPriority - rightPriority ||
         left.task.scheduledTime.localeCompare(right.task.scheduledTime)
       );
-    })
-    .slice(0, 5);
+    });
 });
 const cockpitTodayPlanDate = computed(
   () => cockpitTodayPlan.value[0]?.task.localDate || "",
@@ -1668,12 +1702,6 @@ const campaignMetricSummaries = computed(() => {
     value.utilization = value.samples ? value.utilization / value.samples : 0;
   return result;
 });
-const campaignPageCount = computed(() =>
-  Math.max(
-    1,
-    Math.ceil(campaignDataPage.value.total / campaignDataPage.value.pageSize),
-  ),
-);
 const pagedCampaigns = computed(() => campaignDataPage.value.items);
 const dailyFlow = computed(() => {
   const grouped = new Map<
@@ -2857,11 +2885,6 @@ const policyModeCounts = computed(() => {
   return counts;
 });
 
-function togglePacingFilter(state: string) {
-  campaignPacingState.value = campaignPacingState.value === state ? "all" : (state as typeof campaignPacingState.value);
-  void loadCampaignPage(1);
-}
-
 function operationStatusLabel(value?: string) {
   const normalized = String(value || "")
     .trim()
@@ -3433,7 +3456,7 @@ async function loadProductPage(page = productPage.value.page) {
     sortBy: productSortBy.value,
     sortDirection: productSortDirection.value,
   };
-  const cacheKey = showLastPage<ProductPage>("productPage", input, (value) => { productPage.value = value; });
+  const cacheKey = showLastPage<ProductPage>("productPage", input, (value) => { productPage.value = value; countProductStates(input, value); });
   const result = await productPageRequest.run(JSON.stringify(input), () =>
     window.api.tiktokGmvMax.getProductPage(input) as Promise<ProductPage>,
   );
@@ -3444,6 +3467,7 @@ async function loadProductPage(page = productPage.value.page) {
     return;
   }
   productPage.value = result.value;
+  countProductStates(input, result.value);
   rememberPage(cacheKey, result.value);
   loadedData.add("growth:products");
 }
@@ -5054,7 +5078,6 @@ provide(GMV_WORKSPACE_KEY, {
   campaignName,
   campaignPacingState,
   campaignPage,
-  campaignPageCount,
   campaignPageSize,
   campaignRoiTone,
   campaignSortBy,
@@ -5067,6 +5090,7 @@ provide(GMV_WORKSPACE_KEY, {
   changeDecisionPage,
   changeSopAutomationMode,
   changeSopVideoPage,
+  clearFilters,
   clearProductImage,
   closeSopDetail,
   coachEvidenceDetail,
@@ -5105,7 +5129,6 @@ provide(GMV_WORKSPACE_KEY, {
   decisionPageCount,
   decisionPriorityFilter,
   decisionRowsByTypeAndStatus,
-  decisionScopeExpanded,
   decisionStatusFilter,
   decisionStoreFilter,
   decisionStoreOptions,
@@ -5118,6 +5141,7 @@ provide(GMV_WORKSPACE_KEY, {
   executiveProfit,
   exportCosts,
   exportSupplementalTemplate,
+  filtersActive,
   filteredActions,
   filteredAudits,
   filteredCalibrations,
@@ -5247,6 +5271,7 @@ provide(GMV_WORKSPACE_KEY, {
   productSortDirection,
   productState,
   productStateClass,
+  productStateCounts,
   provide,
   rateCostFields,
   recommendationActionLabel,
@@ -5293,6 +5318,9 @@ provide(GMV_WORKSPACE_KEY, {
   selectedSopVideoId,
   selectedStore,
   selectedStoreLabel,
+  selectedType,
+  setTypeFilter,
+  scopedDecisionSummary,
   setDecisionPriorityFilter,
   setDecisionStatusFilter,
   setDecisionStoreFilter,
@@ -5358,7 +5386,6 @@ provide(GMV_WORKSPACE_KEY, {
   toggleAuditSort,
   toggleCampaignSort,
   toggleCreativeSort,
-  togglePacingFilter,
   toggleProductCostSort,
   toggleProductSort,
   toggleSopAutomation,
@@ -5476,134 +5503,92 @@ provide(GMV_WORKSPACE_KEY, {
         </template>
       </GmvMaxTopNav>
       <div class="gmv-feature-content">
-        <header
+        <KmPageHead
           v-if="activeTab !== 'help'"
-          :class="['gmv-header', 'gmv-task-header', { 'has-range': DATE_RANGE_TABS.includes(activeTab) }]"
+          class="vg-scope gmv-pagehead"
+          data-testid="gmv-page-head"
+          :title="pageMeta.title"
+          :desc="pageMeta.subtitle"
+          :icon="activeNavigationIcon"
         >
-          <!-- Data pages lead with the shared date range; the top bar already names the page. -->
-          <div v-if="DATE_RANGE_TABS.includes(activeTab)" class="gmv-header-filters" data-testid="gmv-global-filters">
-            <GmvDateRange
-              :start-date="startDate"
-              :end-date="endDate"
-              :compare="compareEnabled"
-              @change="setDateRange"
-              @compare="setCompare"
-            />
-            <div class="gmv-am__seg" role="group" :aria-label="t('gmvV2.filters.type')" data-testid="gmv-type-filter">
-              <button
-                v-for="type in ['all', 'PRODUCT', 'LIVE']"
-                :key="type"
-                type="button"
-                :class="{ 'is-active': selectedType === type }"
-                @click="setTypeFilter(type)"
-              >
-                {{ type === "all" ? t("gmvMaxConsole.allTypes") : t(`gmvMax.types.${type.toLowerCase()}`) }}
-              </button>
-            </div>
-            <!-- The campaigns page has its own search box in its toolbar. -->
-            <label v-if="activeTab !== 'campaigns'" class="gmv-am__search gmv-header-search">
-              <Search />
-              <input
-                v-model="searchText"
-                data-testid="gmv-global-search"
-                :placeholder="t('gmvMaxConsole.search')"
-                @keydown.enter="applyDataFilters"
-              />
-            </label>
-            <button
-              v-if="filtersActive"
-              type="button"
-              class="gmv-dlink"
-              data-testid="gmv-clear-filters"
-              @click="clearFilters"
-            >
-              {{ t("gmvV2.filters.clear") }}
-            </button>
-          </div>
-          <div v-else class="gmv-task-header__identity">
-            <div class="gmv-task-header__symbol" aria-hidden="true">
-              <component :is="activeNavigationIcon" />
-            </div>
-            <div class="gmv-task-header__copy">
-              <h1>{{ pageMeta.title }}</h1>
-              <p>{{ pageMeta.subtitle }}</p>
-            </div>
-          </div>
-          <div
-            :class="[
-              'gmv-header__actions',
-              { 'is-sop-header-actions': activeTab === 'sop' },
-            ]"
+          <span class="gmv-pagehead__time" :title="`${t('gmvMaxTaskUi.updatedAt')} ${workspaceFreshness}`">
+            <template v-if="dashboardReady">{{ workspaceFreshnessShort }}</template>
+            <span v-else class="vg-skeleton gmv-pagehead__skel" />
+          </span>
+          <GmvDateRange
+            v-if="DATE_RANGE_TABS.includes(activeTab)"
+            :start-date="startDate"
+            :end-date="endDate"
+            :compare="compareEnabled"
+            @change="setDateRange"
+            @compare="setCompare"
+          />
+          <!-- 增长计划有自己的店铺筛选 -->
+          <select
+            v-if="activeTab !== 'sop'"
+            v-model="selectedStore"
+            class="vg-select gmv-pagehead__store"
+            data-testid="gmv-store-select"
+            :title="t('gmvMaxTaskUi.scope')"
+            :aria-label="t('gmvMaxTaskUi.scope')"
+            @change="applyDataFilters"
           >
-            <label v-if="activeTab !== 'sop'" class="gmv-store-select" :title="t('gmvMaxTaskUi.scope')">
-              <Store />
-              <select v-model="selectedStore" data-testid="gmv-store-select" :aria-label="t('gmvMaxTaskUi.scope')" @change="applyDataFilters">
-                <option value="all">{{ t("gmvMaxConsole.allStores") }}</option>
-                <option v-for="store in uniqueStores" :key="store.storeId" :value="store.storeId">{{ store.storeName }}</option>
-              </select>
-              <ChevronDown />
-            </label>
-            <div class="gmv-v2-freshness">
-              <Clock3 /><span
-                ><small>{{ t("gmvMaxTaskUi.updatedAt") }}</small
-                ><strong v-if="dashboardReady">{{ workspaceFreshness }}</strong
-                ><span v-else class="vg-skeleton gmv-freshness-skel" /></span
-              >
-            </div>
-            <button
-              v-if="connected"
-              :class="[
-                'gmv-button',
+            <option value="all">{{ t("gmvMaxConsole.allStores") }}</option>
+            <option v-for="store in uniqueStores" :key="store.storeId" :value="store.storeId">{{ store.storeName }}</option>
+          </select>
+          <button
+            v-if="connected"
+            :class="[
+              'gmv-button',
+              dashboard.scheduler.emergencyStopped
+                ? 'gmv-button--primary'
+                : 'gmv-button--secondary',
+            ]"
+            data-testid="gmv-emergency-stop"
+            :disabled="!!busyAction"
+            @click="setEmergencyStop(!dashboard.scheduler.emergencyStopped)"
+          >
+            <component
+              :is="
                 dashboard.scheduler.emergencyStopped
-                  ? 'gmv-button--primary'
-                  : 'gmv-button--secondary',
-              ]"
-              data-testid="gmv-emergency-stop"
-              :disabled="!!busyAction"
-              @click="setEmergencyStop(!dashboard.scheduler.emergencyStopped)"
-            >
-              <component
-                :is="
-                  dashboard.scheduler.emergencyStopped
-                    ? PlayCircle
-                    : ShieldAlert
-                "
-                class="gmv-icon"
-              />{{
-                dashboard.scheduler.emergencyStopped
-                  ? t("gmvMaxOperations.resume")
-                  : t("gmvMaxOperations.stop")
-              }}
-            </button>
-            <button
-              class="gmv-button gmv-button--secondary"
-              data-testid="gmv-refresh-workspace"
-              :disabled="loading"
-              @click="refreshWorkspace(false)"
-            >
-              <RefreshCw :class="['gmv-icon', { spin: loading }]" />{{
-                t("gmvMax.actions.refresh")
-              }}
-            </button>
-            <button
-              v-if="connected"
-              class="gmv-button gmv-button--primary"
-              data-testid="gmv-sync-data"
-              :disabled="!!busyAction"
-              @click="syncData"
-            >
-              <Activity class="gmv-icon" />{{ t("gmvMax.actions.sync") }}
-            </button>
-            <button
-              v-else-if="dashboardReady"
-              class="gmv-button gmv-button--primary"
-              :disabled="!!busyAction"
-              @click="connect"
-            >
-              <Link2 class="gmv-icon" />{{ t("gmvMax.actions.connect") }}
-            </button>
-          </div>
-        </header>
+                  ? PlayCircle
+                  : ShieldAlert
+              "
+              class="gmv-icon"
+            />{{
+              dashboard.scheduler.emergencyStopped
+                ? t("gmvMaxOperations.resume")
+                : t("gmvMaxOperations.stop")
+            }}
+          </button>
+          <button
+            class="gmv-button gmv-button--secondary"
+            data-testid="gmv-refresh-workspace"
+            :disabled="loading"
+            @click="refreshWorkspace(false)"
+          >
+            <RefreshCw :class="['gmv-icon', { spin: loading }]" />{{
+              t("gmvMax.actions.refresh")
+            }}
+          </button>
+          <button
+            v-if="connected"
+            class="gmv-button gmv-button--primary"
+            data-testid="gmv-sync-data"
+            :disabled="!!busyAction"
+            @click="syncData"
+          >
+            <Activity class="gmv-icon" />{{ t("gmvMax.actions.sync") }}
+          </button>
+          <button
+            v-else-if="dashboardReady"
+            class="gmv-button gmv-button--primary"
+            :disabled="!!busyAction"
+            @click="connect"
+          >
+            <Link2 class="gmv-icon" />{{ t("gmvMax.actions.connect") }}
+          </button>
+        </KmPageHead>
 
         <div v-if="notice" class="gmv-alert gmv-alert--success">
           <Check class="gmv-icon" />{{ notice }}
@@ -5810,6 +5795,33 @@ provide(GMV_WORKSPACE_KEY, {
             ><small>{{ item.hint }}</small>
           </article>
         </section>
+
+        <!-- 推广系列、商品两页的类型和搜索放在表格上方，其余带日期的页面用这一行 -->
+        <div v-if="FILTER_ROW_TABS.includes(activeTab)" class="vg-scope vg-toolbar gmv-filterrow" data-testid="gmv-global-filters">
+          <div class="gmv-am__seg" role="group" :aria-label="t('gmvV2.filters.type')" data-testid="gmv-type-filter">
+            <button
+              v-for="type in ['all', 'PRODUCT', 'LIVE']"
+              :key="type"
+              type="button"
+              :class="{ 'is-active': selectedType === type }"
+              @click="setTypeFilter(type)"
+            >
+              {{ type === "all" ? t("gmvMaxConsole.allTypes") : t(`gmvMax.types.${type.toLowerCase()}`) }}
+            </button>
+          </div>
+          <label class="gmv-am__search">
+            <Search />
+            <input
+              v-model="searchText"
+              data-testid="gmv-global-search"
+              :placeholder="t('gmvMaxConsole.search')"
+              @keydown.enter="applyDataFilters"
+            />
+          </label>
+          <button v-if="filtersActive" type="button" class="vg-btn vg-btn--sm vg-btn--ghost" data-testid="gmv-clear-filters" @click="clearFilters">
+            {{ t("gmvV2.filters.clear") }}
+          </button>
+        </div>
 
         <GmvV2Today
           v-if="activeTab === 'today'"

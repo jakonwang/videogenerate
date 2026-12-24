@@ -117,7 +117,7 @@ async function go() {
 .rm__row { width: 100%; padding: 0; border: 0; background: none; color: var(--theme-text); font: inherit; text-align: left; cursor: pointer; }
 .rm__row:disabled { opacity: .5; cursor: default; }
 .rm__row i { display: grid; flex: none; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--theme-border-control); border-radius: 6px; color: transparent; }
-.rm__row i.is-on { border-color: var(--theme-accent); background: var(--theme-accent); color: var(--theme-on-accent, #04211b); }
+.rm__row i.is-on { border-color: var(--theme-accent); background: var(--theme-accent); color: var(--theme-on-accent); }
 .rm__empty { display: grid; place-items: center; height: 220px; margin: 0; border: 1px solid var(--theme-divider); border-radius: 8px; color: var(--theme-text-muted); font-size: 13px; }
 .rm .vg-dialog__foot small { flex: 1; min-width: 0; }
 </style>

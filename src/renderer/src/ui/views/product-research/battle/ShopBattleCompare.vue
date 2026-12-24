@@ -168,7 +168,7 @@ const trend = computed(() => {
           </div>
           <div v-if="shop.missing.length" class="sb-miss">{{ ut('k_0163d2a32093', [shop.missing.join('、')]) }}</div>
           <div class="sbc-vs__btns">
-            <button v-if="shop.report" class="prd-btn prd-btn--primary prd-btn--sm" data-testid="sb-open-report" @click="emit('open', shop)"><FileText :size="13" />{{ ut('k_1372935192c5') }}</button>
+            <button v-if="shop.report" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-open-report" @click="emit('open', shop)"><FileText :size="13" />{{ ut('k_1372935192c5') }}</button>
             <button v-if="canRetry" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="emit('retry', shop)">{{ ut('k_d9fa036373e2') }}</button>
           </div>
         </div>

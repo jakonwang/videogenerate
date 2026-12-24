@@ -71,7 +71,8 @@
   },
   "filter": {
     "all": "Semua",
-    "attention": "Tambah stok",
+    "restock": "Tambah stok",
+    "out": "Habis dijual",
     "hot": "Laris / meningkat",
     "slow": "Perlahan",
     "unmapped": "Belum dipetakan",

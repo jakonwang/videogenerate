@@ -81,11 +81,12 @@ async function main() {
         if (workspace.tab === 'help') {
           await page.locator('[data-testid="gmv-help-center"]').waitFor({ state: 'visible' })
         } else {
-          const heading = page.locator('.gmv-task-header h1')
+          const heading = page.locator('[data-testid="gmv-page-head"] h1')
           await heading.waitFor({ state: 'visible' })
           assert.equal(await heading.innerText(), workspace.title)
-          assert.equal(await page.locator('[data-testid="gmv-global-filters"]').count(), 0)
-          const headerBox = await page.locator('.gmv-task-header').boundingBox()
+          // 类型和搜索这一行只在账户总览、素材、利润三页有
+          assert.equal(await page.locator('[data-testid="gmv-global-filters"]').count(), ['overview', 'creatives', 'profit'].includes(workspace.tab) ? 1 : 0)
+          const headerBox = await page.locator('[data-testid="gmv-page-head"]').boundingBox()
           assert.ok(
             headerBox && headerBox.height <= (viewport.width > 1350 ? 120 : 190),
             `${workspace.tab} header is too tall at ${viewport.width}`,
@@ -119,23 +120,22 @@ async function main() {
     await page.locator('[data-testid="gmv-today-actions"]').waitFor({ state: 'visible' })
 
     await page.locator('[data-testid="gmv-tab-growth"]').click()
-    const filterToggle = page.locator('[data-testid="gmv-global-filter-toggle"]')
-    assert.equal(await filterToggle.getAttribute('aria-expanded'), 'false')
-    await filterToggle.click()
-    await page.locator('[data-testid="gmv-global-filters"]').waitFor({ state: 'visible' })
-    assert.equal(await filterToggle.getAttribute('aria-expanded'), 'true')
-    await filterToggle.click()
+    // 商品页的筛选收在列表右上角「更多筛选」里
+    const productFilters = page.locator('[data-testid="gmv-product-filters"]')
+    assert.equal(await productFilters.getAttribute('open'), null)
+    await productFilters.locator('summary').click()
+    await page.locator('.gmv-filter-panel--product').waitFor({ state: 'visible' })
+    assert.notEqual(await productFilters.getAttribute('open'), null)
+    await productFilters.locator('summary').click()
     assert.equal(await page.locator('[data-testid="gmv-global-filters"]').count(), 0)
 
     await page.locator('[data-testid="gmv-tab-sop"]').click()
     await page.locator('[data-testid="gmv-sop-workspace"]').waitFor({ state: 'visible' })
     assert.equal(await page.locator('[data-testid="gmv-cockpit-scopebar"]').count(), 0)
     assert.equal(await page.locator('[data-testid="gmv-today-status-summary"] article').count(), 4)
-    assert.equal(await page.locator('[data-testid="gmv-decision-scope-toggle"]').getAttribute('aria-expanded'), 'false')
-    await page.locator('[data-testid="gmv-decision-scope-toggle"]').click()
-    await page.locator('[data-testid="gmv-decision-advanced-filters"]').waitFor({ state: 'visible' })
-    await page.locator('[data-testid="gmv-decision-scope-toggle"]').click()
-    await page.locator('[data-testid="gmv-decision-advanced-filters"]').waitFor({ state: 'detached' })
+    // 店铺、类型、状态三个筛选直接排在页头下面，不用再展开
+    await page.locator('[data-testid="gmv-decision-scope"]').waitFor({ state: 'visible' })
+    assert.equal(await page.locator('[data-testid="gmv-decision-scope"] select').count(), 3)
 
     await page.locator('[data-testid="gmv-tab-profit"]').click()
     await page.locator('[data-testid="gmv-product-cost-page"]').waitFor({ state: 'visible' })
@@ -181,24 +181,28 @@ async function main() {
       const settingsTheme = await page.evaluate(() => {
         const icon = document.querySelector('.settings-nav__item:not(.is-active) .settings-nav__icon')
         const activeIcon = document.querySelector('.settings-nav__item.is-active .settings-nav__icon')
+        const active = document.querySelector('.settings-nav__item.is-active')
+        const idle = document.querySelector('.settings-nav__item:not(.is-active)')
         const iconStyle = icon ? getComputedStyle(icon) : null
         const activeIconStyle = activeIcon ? getComputedStyle(activeIcon) : null
         const colorProbe = document.createElement('span')
-        colorProbe.style.color = 'var(--theme-control-selected-text)'
+        colorProbe.style.color = 'var(--km-brand-text)'
         document.body.appendChild(colorProbe)
         const selectedText = getComputedStyle(colorProbe).color
         colorProbe.remove()
         return {
           iconColor: iconStyle?.color || '',
-          iconBackground: iconStyle?.backgroundColor || '',
           activeIconColor: activeIconStyle?.color || '',
-          activeIconBackground: activeIconStyle?.backgroundColor || '',
+          itemBackground: idle ? getComputedStyle(idle).backgroundColor : '',
+          activeItemBackground: active ? getComputedStyle(active).backgroundColor : '',
           selectedText,
         }
       })
-      assert.equal(settingsTheme.activeIconBackground, theme.accent)
-      assert.notEqual(settingsTheme.iconBackground, 'rgba(0, 0, 0, 0)')
-      assert.notEqual(settingsTheme.activeIconBackground, 'rgba(0, 0, 0, 0)')
+      // 选中项靠整行底色和主色图标区分，图标本身不再垫色块
+      assert.equal(settingsTheme.activeIconColor, settingsTheme.selectedText)
+      assert.notEqual(settingsTheme.iconColor, settingsTheme.activeIconColor)
+      assert.notEqual(settingsTheme.activeItemBackground, 'rgba(0, 0, 0, 0)')
+      assert.notEqual(settingsTheme.activeItemBackground, settingsTheme.itemBackground)
       await page.screenshot({ path: path.join(artifacts, `theme-${theme.key}-settings-1440x900.png`) })
 
       await page.evaluate(() => { window.location.hash = '#/plugins/tiktok-gmv-max-optimizer' })
@@ -207,7 +211,7 @@ async function main() {
       const gmvTheme = await page.evaluate(() => {
         const content = document.querySelector('.gmv-feature-content')
         const panel = document.querySelector('.gmv-panel')
-        const heading = document.querySelector('.gmv-task-header h1')
+        const heading = document.querySelector('[data-testid="gmv-page-head"] h1')
         const colorProbe = document.createElement('span')
         colorProbe.style.color = 'var(--theme-text)'
         document.body.appendChild(colorProbe)

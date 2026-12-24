@@ -56,9 +56,9 @@ function remove(id: string) {
 <style scoped>
 .product { display: flex; flex-direction: column; gap: 10px; border-radius: 8px; }
 .product.is-drop { box-shadow: 0 0 0 2px var(--vg-accent); }
-.product__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.product__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 480px; }
 .product__img { position: relative; overflow: hidden; border-radius: 6px; }
-.product__img button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: rgba(0, 0, 0, .66); color: #fff; cursor: pointer; }
+.product__img button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--km-panel) 82%, transparent); color: var(--km-text); cursor: pointer; }
 .product__add { display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center; aspect-ratio: 3 / 4; padding: 4px; border: 1px dashed var(--gs-line); border-radius: 6px; background: var(--gs-well); color: var(--theme-text-secondary); font-size: 12px; cursor: pointer; }
 .product__add.is-wide { grid-column: 1 / -1; height: 120px; aspect-ratio: auto; }
 .product__add:hover { border-color: var(--vg-accent); background: var(--gs-hover); color: var(--theme-text); }

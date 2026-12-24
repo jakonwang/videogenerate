@@ -356,7 +356,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                 </td>
                 <td class="ch-nowrap">
                   <div class="vg-row ch-flags">
-                    <button v-if="zaloNumber(row.contact)" class="vg-btn vg-btn--xs vg-btn--soft" :title="zaloNumber(row.contact)" data-testid="creator-hub-zalo" @click="emit('zalo', row)"><MessageCircle :size="12" />Zalo</button>
+                    <button v-if="zaloNumber(row.contact)" class="vg-btn vg-btn--sm" :title="zaloNumber(row.contact)" data-testid="creator-hub-zalo" @click="emit('zalo', row)"><MessageCircle :size="12" />Zalo</button>
                     <span v-else-if="row.contact?.contactInfoAvailable" class="vg-pill vg-pill--blue" :title="t('creatorHub.contact.onBackendHint')">{{ t('creatorHub.contact.onBackend') }}</span>
                     <span v-else-if="row.contact?.email" class="vg-pill" :title="row.contact.email">Email</span>
                     <span v-else-if="row.contact?.bioFetchedAt" class="vg-muted">{{ t('creatorHub.contact.none') }}</span>

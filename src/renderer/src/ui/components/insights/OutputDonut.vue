@@ -68,24 +68,22 @@ function share(value: number) {
 </template>
 
 <style scoped>
-.donut-wrap { flex: 1; display: flex; container-type: inline-size; }
-.donut { display: flex; align-items: center; justify-content: center; gap: 20px; flex: 1; min-width: 0; }
-.donut__ring { position: relative; width: 136px; height: 136px; flex-shrink: 0; }
-.donut__ring svg { width: 100%; height: 100%; display: block; }
-.donut__track { fill: none; stroke: color-mix(in srgb, var(--theme-text) 7%, transparent); }
-.donut__arc { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--vg-accent) 35%, transparent)); }
-.donut__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.donut__center strong { font-size: 26px; font-weight: 800; color: var(--theme-text); line-height: 1; }
-.donut__center span { font-size: 12px; color: var(--theme-text-muted); }
-.donut__legend { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.donut__legend { max-width: 260px; }
-.donut__legend li { display: grid; grid-template-columns: 9px minmax(max-content, 1fr) 28px 46px; align-items: center; gap: 8px; font-size: 13px; color: var(--theme-text-secondary); }
-.donut__legend i { width: 9px; height: 9px; border-radius: 50%; }
-.donut__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--theme-text); }
-.donut__count, .donut__share { text-align: right; font-variant-numeric: tabular-nums; }
-.donut__count { color: var(--theme-text); font-weight: 700; }
-/* Too narrow for ring and legend side by side: stack them so names never get cut. */
-@container (max-width: 380px) {
+.donut-wrap { flex: 1; display: flex; border-top: 1px solid var(--km-line); container-type: inline-size; }
+.donut { display: flex; flex: 1; align-items: center; justify-content: center; gap: 24px; min-width: 0; padding: 14px 16px; }
+.donut__ring { position: relative; flex-shrink: 0; width: 124px; height: 124px; }
+.donut__ring svg { display: block; width: 100%; height: 100%; }
+.donut__track { fill: none; stroke: var(--km-raised); }
+.donut__center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.donut__center strong { color: var(--km-text); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.donut__center span { color: var(--km-muted); font-size: 12px; }
+.donut__legend { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; max-width: 280px; margin: 0; padding: 0; list-style: none; }
+.donut__legend li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 44px; gap: 8px; align-items: center; color: var(--km-muted); font-size: 13px; }
+.donut__legend i { width: 8px; height: 8px; border-radius: 50%; }
+.donut__name { overflow: hidden; color: var(--km-body); text-overflow: ellipsis; white-space: nowrap; }
+.donut__count, .donut__share { text-align: right; }
+.donut__count { color: var(--km-text); font-weight: 600; }
+/* 太窄时圆环和图例上下放，名字不被截断 */
+@container (max-width: 320px) {
   .donut { flex-direction: column; gap: 14px; }
   .donut__legend { width: 100%; max-width: none; }
 }

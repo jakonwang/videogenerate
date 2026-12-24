@@ -128,6 +128,8 @@ async function main() {
     // Overview: alerts strip, weekly review with lessons, hourly checks in the timeline
     await page.locator('[data-testid="ai-manager-card"] button:has-text("打开 AI 店长")').click()
     await page.waitForSelector('[data-testid="ai-manager-alerts"]')
+    await page.locator('[data-testid="ai-manager-more-toggle"]').click()
+    await page.locator('[data-testid="ai-manager-brief-more"]').click()
     const overviewText = await noRawKeys('[data-testid="ai-manager-page"]')
     for (const label of ['2 件事要注意', '在亏钱', '每周复盘', '学到', '出片失败先查服务再补', '每小时巡检', '不花点数', '问店长']) assert.ok(overviewText.includes(label), `overview shows ${label}`)
     await noOverflow('[data-testid="ai-manager-page"]')
@@ -154,11 +156,12 @@ async function main() {
     // A reminder is acknowledged
     await page.locator('[data-testid="ai-manager-proposal-reminder"] button:has-text("知道了")').click()
     await waitForState(page, (state) => state.pending.filter((item) => item.status === 'pending').length === 3)
-    await page.waitForFunction(() => document.querySelector('.aim-count')?.textContent?.trim() === '3')
+    await page.waitForFunction(() => document.querySelector('[data-testid="ai-manager-tab-approvals"] .vg-count')?.textContent?.trim() === '3')
 
     // Overview
     await page.locator('[data-testid="ai-manager-tab-overview"]').click()
     await page.waitForSelector('[data-testid="ai-manager-summary"]')
+    await page.locator('[data-testid="ai-manager-brief-more"]').click()
     const overview = await noRawKeys('[data-testid="ai-manager-page"]')
     assert.match(await page.locator('[data-testid="ai-manager-data-note"]').innerText(), /本月还没有投放数据/)
     for (const label of ['本月投放 GMV', '30,000', '今日简报', 'AI 排的优先级', '今天的运行', '每日计划']) assert.ok(overview.includes(label), `overview shows ${label}`)

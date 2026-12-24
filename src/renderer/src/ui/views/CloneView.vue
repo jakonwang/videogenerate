@@ -10,6 +10,11 @@ import CloneMediaCard from '../components/clone/CloneMediaCard.vue'
 import CloneShotReplaceMenu from '../components/clone/CloneShotReplaceMenu.vue'
 import CloneStageHeader from '../components/clone/CloneStageHeader.vue'
 import CloneStateCard from '../components/clone/CloneStateCard.vue'
+import CloneStepBar from '../components/clone/CloneStepBar.vue'
+import KmFold from '../components/km/KmFold.vue'
+import KmMenu from '../components/km/KmMenu.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
 import RuntimeLogDialog from '../components/RuntimeLogDialog.vue'
 import ClonePromptManager from '../components/clone/ClonePromptManager.vue'
 import CloneSimplePanel, { type CloneSimplePhase, type CloneSimpleState } from '../components/clone/CloneSimplePanel.vue'
@@ -17,17 +22,14 @@ import { useCloneProjectWorkspace } from '@/composables/useCloneProjectWorkspace
 import { useCloneRouteProject } from '@/composables/useCloneRouteProject'
 import { resolveCloneWorkspaceClient } from '@/lib/cloneWorkspaceClient'
 import { hasStoredWebToken, webApiClient } from '@/lib/webApiClient'
-import { useCloneTopbarStore } from '@/stores/cloneTopbar'
-import { storeToRefs } from 'pinia'
-import { AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Eye, FileText, Film, FolderOpen, Hand, Image as ImageIcon, Info, Lightbulb, Link2, LoaderCircle, Lock, LockOpen, Maximize2, Package, Play, RefreshCw, RotateCw, Save, Search, Send, SlidersHorizontal, Sparkles, Trash2, Upload, UserRound, X } from 'lucide-vue-next'
+import { ut } from '@/lib/uiText'
+import { AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Eye, FileText, Film, FolderOpen, Hand, Image as ImageIcon, Info, Lightbulb, Link2, LoaderCircle, Lock, LockOpen, Maximize2, Package, Play, RefreshCw, RotateCw, Save, ScrollText, Search, Send, SlidersHorizontal, Sparkles, Trash2, Upload, UserRound, X } from 'lucide-vue-next'
 import { CloneProject, ModelItem, ProductLibraryItem, RuntimeLogItem, PromptManagerKind, PROMPT_KINDS_BY_STEP, normalizeCloneProductType, StageItem, ComposeAspectRatio, ComposeQuality, ComposeStyle, VideoRenderAspectRatio, VideoRenderResolution, ShotImagePromptPreview, ShotVideoPromptPreview, IdentityGridPromptPreview, safeArray, BlueprintShot, StoryboardFrame, safeText, ShotVideoOutput, resolveShotRemoteVideoUrl, hasReadyShotOutputVideo, StoryBeat, formatDuration, shortPath, previewImage, ShotVideoRowView, ShotVideoRowTone, resolveShotOutputVideoPath, mediaUrl, shotVideoPayloadText, detectBlock, promptJsonUrls, promptParamRowsFromJson, shotVideoLocalFramePaths, PromptPreviewStat, resolveShotVideoReferencePaths, fileNameFromPath, mimeTypeFromPath, applyRuntimePipelineStatus, LAST_MODEL_STORAGE_KEY, AUTO_REMOTE_SYNC_INTERVAL_MS, splitScriptLine, modelPreview, canForceDownloadShot } from './CloneView.helpers'
 
 const { t: tr } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { routeProjectId, resolveActiveProjectId } = useCloneRouteProject()
-const cloneTopbar = useCloneTopbarStore()
-const { requestedStageKey } = storeToRefs(cloneTopbar)
 
 const current = ref<CloneProject | null>(null)
 const models = ref<ModelItem[]>([])
@@ -1271,6 +1273,22 @@ const stageItems = computed<StageItem[]>(() => {
     },
   ]
 })
+
+/** 页头第二行：运行方式 · 模特 · 最近更新 */
+const projectDesc = computed(() => {
+  const updatedAt = Number(current.value?.updatedAt || 0)
+  return [runModeLabel.value, safeText(modelSnapshot.value?.name, ''), updatedAt ? ut('k_lay_video_updated', [new Date(updatedAt).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })]) : ''].filter(Boolean).join(' · ')
+})
+const stageDone = computed(() => Boolean(stageItems.value.find((item) => item.active)?.done))
+/** 镜头全部做好了，主按钮才换成「下一步」 */
+const allShotsReady = computed(() => shotVideoProgress.value.total > 0 && shotVideoProgress.value.done === shotVideoProgress.value.total)
+const canExportFinal = computed(() => hasFreshFinalCompose.value && Boolean(finalOutputPath.value))
+const shotFilterItems = computed(() => [
+  { key: 'all', label: tr('cloneView.videoStage.filters.all'), count: shotVideoOutputs.value.length },
+  { key: 'ready', label: tr('cloneView.videoStage.filters.ready'), count: completedShotCount.value, tone: 'done' as const },
+  { key: 'failed', label: tr('cloneView.videoStage.filters.failed'), count: failedShotOutputs.value.length, tone: 'error' as const },
+  { key: 'pending', label: tr('cloneView.videoStage.filters.pending'), count: pendingShotCount.value, tone: 'running' as const },
+])
 
 const currentStageTitle = computed(() => stageItems.value.find((item) => item.active)?.title || stageItems.value.find((item) => !item.done)?.title || tr('autoUi.k_ef471c838309'))
 const nextStageTitle = computed(() => stageItems.value.find((item) => !item.done)?.title || tr('autoUi.k_3b2b6e963eb3'))
@@ -3104,7 +3122,6 @@ watch(
 )
 
 onMounted(async () => {
-  cloneTopbar.show(showSimpleView.value ? [] : stageItems.value.map(({ key, title, desc, done, active }) => ({ key, title, desc, done, active })))
   pushRuntimeLog(stageLog.value)
   offRuntimeLog = window.api.clone.onRuntimeLog?.((payload) => {
     const text = safeText(payload?.message, '')
@@ -3415,27 +3432,6 @@ watch(
 )
 
 watch(
-  [stageItems, showSimpleView] as const,
-  ([items, simple]) => {
-    if (!route.path.includes('/clone/')) return
-    cloneTopbar.show(simple ? [] : items.map(({ key, title, desc, done, active }) => ({ key, title, desc, done, active })))
-  },
-  { immediate: true, deep: true },
-)
-
-watch(
-  requestedStageKey,
-  (key) => {
-    const nextKey = String(key || '').trim() as StageItem['key']
-    if (!nextKey) return
-    if (['analyze', 'variant', 'identity-grid', 'grid', 'video', 'compose'].includes(nextKey)) {
-      selectStage(nextKey)
-    }
-    cloneTopbar.consumeRequestedStage()
-  },
-)
-
-watch(
   [workflowStageKey, selectedStageKey],
   ([workflow, selected]) => {
     if (!autoRunIntentArmed.value) return
@@ -3457,7 +3453,6 @@ watch(
 )
 
 onUnmounted(() => {
-  cloneTopbar.hide()
   if (timer) window.clearInterval(timer)
   offRuntimeLog?.()
   offRuntimeLog = null
@@ -3465,7 +3460,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="clone-page">
+  <div class="clone-page vg-scope">
     <section class="workspace-grid cw-shell">
       <CloneSimplePanel
         v-if="showSimpleView"
@@ -3494,30 +3489,14 @@ onUnmounted(() => {
         @back="router.push(oldClonePath())"
       />
       <div v-else class="main-column vg-scope cw">
-        <div v-if="current?.id" class="cw-modebar" data-testid="clone-advanced-bar">
-          <span class="cw-modebar__label"><SlidersHorizontal :size="14" />{{ tr('cloneUi.simple.advancedLabel') }}</span>
-          <span class="cw-modebar__hint">{{ tr('cloneUi.simple.advancedHint') }}</span>
-          <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" data-testid="clone-advanced-prompts" @click="openPromptManager('all')">{{ tr('cloneUi.promptManager.entry') }}</button>
-          <button class="vg-btn vg-btn--sm" type="button" data-testid="clone-back-to-simple" @click="viewModeOverride = 'simple'">{{ tr('cloneUi.simple.backToSimple') }}</button>
-        </div>
+        <KmPageHead back :title="safeText(current?.title || current?.blueprint?.title || current?.referenceVideoName, tr('autoUi.k_96cb64ae6045'))" :desc="projectDesc" :icon="Copy" data-testid="clone-advanced-bar" @back="router.push(oldClonePath())">
+          <button class="vg-btn km-icon-btn" type="button" data-testid="clone-open-logs" :title="tr('cloneUi.runLog')" :aria-label="tr('cloneUi.runLog')" @click="runtimeDialogOpen = true"><ScrollText :size="16" /></button>
+          <button v-if="current?.id" class="vg-btn" type="button" data-testid="clone-advanced-prompts" @click="openPromptManager('all')"><SlidersHorizontal :size="16" />{{ tr('cloneUi.promptManager.entry') }}</button>
+          <button v-if="current?.id" class="vg-btn" type="button" data-testid="clone-back-to-simple" :title="tr('cloneUi.simple.advancedHint')" @click="viewModeOverride = 'simple'">{{ tr('cloneUi.simple.backToSimple') }}</button>
+        </KmPageHead>
+        <CloneStepBar :items="stageItems" @select="selectStage($event as StageItem['key'])" />
         <!-- ================= 01 参考分析 ================= -->
-        <article v-if="visibleStageKey === 'analyze'" class="cw-step-view">
-          <header class="cw-head">
-            <span class="cw-head__no">01</span>
-            <div class="cw-head__text">
-              <h2>{{ tr('autoUi.k_070160e04cfa') }}</h2>
-              <p>{{ tr('autoUi.k_3e20340c353f') }}</p>
-            </div>
-            <div class="cw-head__actions">
-              <button class="vg-btn" type="button" :disabled="loading" @click="pickReferenceVideo">
-                <Upload :size="15" />{{ referenceSourcePath ? tr('autoUi.k_afe2bfaa6eee') : tr('autoUi.k_f743536d6df3') }}
-              </button>
-              <button class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click="referenceSourcePath ? createBlueprint() : pickReferenceVideo()">
-                <Sparkles :size="15" />{{ analyzePrimaryButtonLabel }}
-              </button>
-            </div>
-          </header>
-
+        <article v-if="visibleStageKey === 'analyze'" class="cw-main">
           <div class="cw-analyze">
             <!-- reference video -->
             <section class="cw-card cw-analyze__video">
@@ -3657,11 +3636,8 @@ onUnmounted(() => {
                 <button class="vg-btn vg-btn--sm vg-btn--ghost cw-danger-link" type="button" :disabled="loading || !effectiveProductRefs.length" @click.stop.prevent="clearProductImages"><Trash2 :size="14" />{{ tr('autoUi.k_f8290c92d783') }}</button>
               </section>
 
-              <section class="cw-card">
-                <header class="cw-card__head">
-                  <h3>{{ tr('autoUi.k_8f1a3358e56e') }}</h3>
-                  <span class="cw-card__hint">{{ productAnalysisSections.length ? tr('autoUi.k_00f111551681') : tr('autoUi.k_86ba72ec4975') }}</span>
-                </header>
+              <KmFold :title="tr('autoUi.k_8f1a3358e56e')" :desc="productAnalysisSections.length ? tr('autoUi.k_00f111551681') : tr('autoUi.k_86ba72ec4975')" :icon="FileText">
+                <div class="cw-stack">
                 <template v-if="productAnalysisSnapshot">
                   <div class="cw-field cw-field--row">
                     <span>{{ tr('autoUi.k_8c0e804b9002') }}</span>
@@ -3676,31 +3652,22 @@ onUnmounted(() => {
                   </div>
                 </template>
                 <CloneStateCard v-else class="empty-state small-empty" :title="tr('autoUi.k_f372a7d84008')" :description="tr('autoUi.k_d650f5947a1e')" />
-              </section>
+                </div>
+              </KmFold>
             </aside>
           </div>
+          <footer class="km-actionbar cw-bar">
+            <span class="cw-bar__note" :title="tr('autoUi.k_3e20340c353f')">{{ tr('autoUi.k_3e20340c353f') }}</span>
+            <div class="km-actionbar__right">
+              <button v-if="referenceSourcePath" class="vg-btn" type="button" :disabled="loading" @click="pickReferenceVideo"><Upload :size="15" />{{ tr('autoUi.k_afe2bfaa6eee') }}</button>
+              <button class="vg-btn" :class="{ 'vg-btn--primary': !stageDone }" type="button" :disabled="loading" @click="referenceSourcePath ? createBlueprint() : pickReferenceVideo()"><Sparkles :size="15" />{{ analyzePrimaryButtonLabel }}</button>
+              <button v-if="stageDone" class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click="selectStage('variant')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_6766ae37d5ac')]) }}<ArrowRight :size="15" /></button>
+            </div>
+          </footer>
         </article>
 
         <!-- ================= 02 脚本生成 ================= -->
-        <article v-if="visibleStageKey === 'variant'" class="cw-step-view">
-          <header class="cw-head">
-            <span class="cw-head__no">02</span>
-            <div class="cw-head__text">
-              <h2>{{ tr('autoUi.k_239d48dea044') }}</h2>
-              <p>{{ tr('autoUi.k_e48255e2ceca') }}</p>
-            </div>
-            <div class="cw-head__actions">
-              <button class="vg-btn" type="button" :disabled="loading || !current?.id || !effectiveProductRefs.length || !hasBoundModel" @click="autoRunToStoryboardVideos">
-                <Play :size="15" />{{ autoFlowRunning ? tr('autoUi.k_fb63b65d5637') : current?.runMode === 'auto' ? tr('autoUi.k_263d2e2109a4') : tr('autoUi.k_df815f635a0d') }}
-              </button>
-              <label class="cw-count">
-                <span>{{ tr('autoUi.k_b9ae89319036') }}</span>
-                <input v-model.number="variantCount" type="number" min="1" max="6" />
-              </label>
-              <button class="vg-btn vg-btn--primary" type="button" :disabled="loading || !current?.id" @click="generateScriptVariants"><Sparkles :size="15" />{{ tr('autoUi.k_ed70ccdd3b92') }}</button>
-            </div>
-          </header>
-
+        <article v-if="visibleStageKey === 'variant'" class="cw-main">
           <div class="cw-split">
             <section class="cw-stack">
               <div class="cw-metrics">
@@ -3747,34 +3714,25 @@ onUnmounted(() => {
                 </div>
                 <p class="cw-body-copy">{{ safeText(selectedVariantCandidate?.summary, tr('autoUi.k_75bafc33692e')) }}</p>
                 <p class="cw-note">{{ safeText(selectedVariantCandidate?.reason, tr('autoUi.k_b413cad5257d')) }}</p>
-                <button class="vg-btn vg-btn--primary vg-btn--block" type="button" :disabled="!selectedVariantCandidate" @click="selectedVariantCandidate ? selectScriptVariant(selectedVariantCandidate.id) : undefined">
+                <button class="vg-btn vg-btn--block" type="button" :disabled="!selectedVariantCandidate" @click="selectedVariantCandidate ? selectScriptVariant(selectedVariantCandidate.id) : undefined">
                   <Check :size="15" />{{ tr('autoUi.k_96fe1ffdfa89') }}
                 </button>
               </section>
             </aside>
           </div>
+          <footer class="km-actionbar cw-bar">
+            <span class="cw-bar__note" :title="tr('autoUi.k_e48255e2ceca')">{{ tr('autoUi.k_e48255e2ceca') }}</span>
+            <div class="km-actionbar__right">
+              <button class="vg-btn" type="button" :disabled="loading || !current?.id || !effectiveProductRefs.length || !hasBoundModel" @click="autoRunToStoryboardVideos"><Play :size="15" />{{ autoFlowRunning ? tr('autoUi.k_fb63b65d5637') : current?.runMode === 'auto' ? tr('autoUi.k_263d2e2109a4') : tr('autoUi.k_df815f635a0d') }}</button>
+              <label class="cw-count"><span>{{ tr('autoUi.k_b9ae89319036') }}</span><input v-model.number="variantCount" type="number" min="1" max="6" /></label>
+              <button class="vg-btn" :class="{ 'vg-btn--primary': !stageDone }" type="button" :disabled="loading || !current?.id" @click="generateScriptVariants"><Sparkles :size="15" />{{ tr('autoUi.k_ed70ccdd3b92') }}</button>
+              <button v-if="stageDone" class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click="selectStage('identity-grid')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_54f65b6b0c67')]) }}<ArrowRight :size="15" /></button>
+            </div>
+          </footer>
         </article>
 
         <!-- ================= 03 身份定妆图 ================= -->
-        <article v-if="visibleStageKey === 'identity-grid'" class="cw-step-view">
-          <header class="cw-head">
-            <span class="cw-head__no">03</span>
-            <div class="cw-head__text">
-              <h2>{{ tr('autoUi.k_54f65b6b0c67') }}</h2>
-              <p>{{ tr('autoUi.k_4da3b7faacaa') }}</p>
-            </div>
-            <div class="cw-head__actions">
-              <button class="vg-btn" type="button" :disabled="identityGridPromptPreviewLoading || !current?.id" @click="loadIdentityGridPromptPreview(true, true)">
-                <FileText :size="15" />{{ identityGridPromptPreviewLoading ? tr('autoUi.k_ce56f617e402') : tr('autoUi.k_896a398739bb') }}
-              </button>
-              <button class="vg-btn" type="button" :disabled="!(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt)" @click="copyPromptText(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt || '', tr('autoUi.k_abc7750ecb1f'))">
-                <Copy :size="15" />{{ tr('autoUi.k_57459c07244a') }}
-              </button>
-              <button class="vg-btn vg-btn--primary" type="button" :disabled="loading || !current?.id || !hasBoundModel || !effectiveProductRefs.length" @click="generateProjectIdentityGrid">
-                <Sparkles :size="15" />{{ hasProjectIdentityGrid ? tr('autoUi.k_e33a423416a9') : tr('autoUi.k_7d1e8e131273') }}
-              </button>
-            </div>
-          </header>
+        <article v-if="visibleStageKey === 'identity-grid'" class="cw-main">
           <p class="cw-banner"><Info :size="14" />{{ tr('autoUi.k_5467275a0a9c') }}</p>
 
           <div class="cw-identity">
@@ -3802,27 +3760,21 @@ onUnmounted(() => {
                   <ul><li v-for="plan in current?.projectIdentityGridPromptPreview?.gridUsagePlan || []" :key="plan">{{ plan }}</li></ul>
                 </div>
               </section>
-              <button class="vg-btn vg-btn--primary vg-btn--block vg-btn--lg" type="button" :disabled="!hasProjectIdentityGrid" @click="selectStage('grid')">{{ tr('autoUi.k_c5f3b41eeba8') }}<ArrowRight :size="16" /></button>
             </aside>
           </div>
+          <footer class="km-actionbar cw-bar">
+            <span class="cw-bar__note" :title="tr('autoUi.k_4da3b7faacaa')">{{ tr('autoUi.k_4da3b7faacaa') }}</span>
+            <div class="km-actionbar__right">
+              <button class="vg-btn" type="button" :disabled="identityGridPromptPreviewLoading || !current?.id" @click="loadIdentityGridPromptPreview(true, true)"><FileText :size="15" />{{ identityGridPromptPreviewLoading ? tr('autoUi.k_ce56f617e402') : tr('autoUi.k_896a398739bb') }}</button>
+              <button class="vg-btn km-icon-btn" type="button" :title="tr('autoUi.k_57459c07244a')" :aria-label="tr('autoUi.k_57459c07244a')" :disabled="!(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt)" @click="copyPromptText(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt || '', tr('autoUi.k_abc7750ecb1f'))"><Copy :size="15" /></button>
+              <button class="vg-btn" :class="{ 'vg-btn--primary': !hasProjectIdentityGrid }" type="button" :disabled="loading || !current?.id || !hasBoundModel || !effectiveProductRefs.length" @click="generateProjectIdentityGrid"><Sparkles :size="15" />{{ hasProjectIdentityGrid ? tr('autoUi.k_e33a423416a9') : tr('autoUi.k_7d1e8e131273') }}</button>
+              <button class="vg-btn" :class="{ 'vg-btn--primary': hasProjectIdentityGrid }" type="button" :disabled="!hasProjectIdentityGrid" @click="selectStage('grid')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_3a87e98554a1')]) }}<ArrowRight :size="15" /></button>
+            </div>
+          </footer>
         </article>
 
         <!-- ================= 04 分镜设计 ================= -->
-        <article v-if="visibleStageKey === 'grid'" class="cw-step-view">
-          <header class="cw-head">
-            <span class="cw-head__no">04</span>
-            <div class="cw-head__text">
-              <h2>{{ tr('autoUi.k_3a87e98554a1') }}</h2>
-              <p>{{ tr('autoUi.k_37f4224e223f') }}</p>
-            </div>
-            <div class="cw-head__actions">
-              <button class="vg-btn" type="button" :disabled="loading || !current?.id" @click="refreshCurrentProject"><Save :size="15" />{{ tr('autoUi.k_61bc0b0ca8b1') }}</button>
-              <button class="vg-btn vg-btn--primary" type="button" :disabled="loading || !canGenerateStoryboardFrames" @click="storyboardFrames.length ? enterVideoStageAndAutoSubmit('manual_next_step') : generateStoryboardGrids()">
-                {{ storyboardFrames.length ? tr('autoUi.k_ea0ef2ae7245') : tr('autoUi.k_266542f0ab19') }}<ArrowRight :size="15" />
-              </button>
-            </div>
-          </header>
-
+        <article v-if="visibleStageKey === 'grid'" class="cw-main">
           <div class="cw-split cw-split--wide">
             <section class="cw-card cw-card--flush">
               <div class="cw-toolbar">
@@ -3842,7 +3794,7 @@ onUnmounted(() => {
                   <span />
                   <span>{{ tr('autoUi.k_c7d1925fd5af') }}</span>
                   <span>{{ tr('autoUi.k_695dd5f4b7d4') }}</span>
-                  <span>{{ tr('autoUi.k_29d0552d2e4c') }}</span>
+                  <span>{{ tr('cloneView.videoStage.columns.status') }}</span>
                   <span>{{ tr('autoUi.k_6867f7b4537a') }}</span>
                   <span>{{ tr('autoUi.k_3be5bb46d065') }}</span>
                   <span>{{ tr('autoUi.k_5e64b9174ce0') }}</span>
@@ -3860,7 +3812,7 @@ onUnmounted(() => {
                   @keydown.space.prevent="selectedShotId = row.shotId"
                 >
                   <span class="cw-row__check" @click.stop><input type="checkbox" :checked="selectedStoryboardShotIds.includes(row.shotId)" @change="toggleStoryboardShotSelection(row.shotId)" /></span>
-                  <span class="cw-index"><b>{{ String(row.shotIndex).padStart(2, '0') }}</b><small>{{ row.scriptCode }}</small></span>
+                  <span class="cw-index"><b :title="row.scriptCode">{{ row.shotIndex }}</b><Lock v-if="row.locked" :size="12" :aria-label="tr('autoUi.k_8a91cefeb3fb')" /></span>
                   <span class="cw-frame">
                     <span class="cw-frame__thumb">
                       <img v-if="row.imagePath" :src="previewImage(row.imagePath, row.updatedAt)" :alt="safeText(shotLabel(row.shotId), tr('autoUi.k_fcad7fe371b8'))">
@@ -3878,10 +3830,12 @@ onUnmounted(() => {
                   <span class="cw-cell">{{ row.cameraText }}</span>
                   <span class="cw-cell cw-cell--muted">{{ row.voiceText }}</span>
                   <span class="cw-actions">
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!shotFrameMap[row.shotId]?.imagePath" :title="tr('autoUi.k_de61aa8e1cbc')" @click.stop="shotFrameMap[row.shotId] && openFramePreview(shotFrameMap[row.shotId])"><Maximize2 :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" :class="{ 'is-on': row.locked }" type="button" :disabled="loading" :title="row.locked ? tr('autoUi.k_eafaffdf18b7') : tr('autoUi.k_8a91cefeb3fb')" @click.stop="toggleFrameLock(row.shotId)"><Lock v-if="row.locked" :size="14" /><LockOpen v-else :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="shotImagePromptPreviewLoading || row.isRegenerating" :title="tr('autoUi.k_ca445a4a0ad9')" @click.stop="selectedShotId = row.shotId; loadShotImagePromptPreview(row.shotId, true, true)"><FileText :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="loading || row.isRegenerating || regeneratingFailedStoryboardFrames" :title="row.isRegenerating ? tr('autoUi.k_487e1c4e2927') : tr('autoUi.k_2e19057052a3')" @click.stop="regenerateStoryboardFrame(row.shotId)"><LoaderCircle v-if="row.isRegenerating" :size="14" class="vg-spin" /><RotateCw v-else :size="14" /></button>
+                    <button class="vg-btn vg-btn--sm" type="button" :disabled="loading || row.isRegenerating || regeneratingFailedStoryboardFrames" @click.stop="regenerateStoryboardFrame(row.shotId)"><LoaderCircle v-if="row.isRegenerating" :size="14" class="vg-spin" />{{ row.isRegenerating ? tr('autoUi.k_487e1c4e2927') : tr('autoUi.k_2e19057052a3') }}</button>
+                    <KmMenu sm>
+                      <button type="button" role="menuitem" :disabled="!shotFrameMap[row.shotId]?.imagePath" @click="shotFrameMap[row.shotId] && openFramePreview(shotFrameMap[row.shotId])"><Maximize2 :size="14" />{{ tr('autoUi.k_de61aa8e1cbc') }}</button>
+                      <button type="button" role="menuitem" :disabled="loading" @click="toggleFrameLock(row.shotId)"><LockOpen v-if="row.locked" :size="14" /><Lock v-else :size="14" />{{ row.locked ? tr('autoUi.k_eafaffdf18b7') : tr('autoUi.k_8a91cefeb3fb') }}</button>
+                      <button type="button" role="menuitem" :disabled="shotImagePromptPreviewLoading || row.isRegenerating" @click="selectedShotId = row.shotId; loadShotImagePromptPreview(row.shotId, true, true)"><FileText :size="14" />{{ tr('autoUi.k_ca445a4a0ad9') }}</button>
+                    </KmMenu>
                   </span>
                 </div>
               </div>
@@ -3922,85 +3876,41 @@ onUnmounted(() => {
               </section>
             </aside>
           </div>
+          <footer class="km-actionbar cw-bar">
+            <span class="cw-bar__note" :title="tr('autoUi.k_37f4224e223f')">{{ tr('autoUi.k_37f4224e223f') }}</span>
+            <div class="km-actionbar__right">
+              <button class="vg-btn" type="button" :disabled="loading || !current?.id" @click="refreshCurrentProject"><Save :size="15" />{{ tr('autoUi.k_61bc0b0ca8b1') }}</button>
+              <button class="vg-btn vg-btn--primary" type="button" :disabled="loading || !canGenerateStoryboardFrames" @click="storyboardFrames.length ? enterVideoStageAndAutoSubmit('manual_next_step') : generateStoryboardGrids()">{{ storyboardFrames.length ? tr('autoUi.k_ea0ef2ae7245') : tr('autoUi.k_266542f0ab19') }}<ArrowRight :size="15" /></button>
+            </div>
+          </footer>
         </article>
 
         <!-- ================= 05 分镜视频 ================= -->
-        <article v-if="visibleStageKey === 'video'" class="cw-step-view">
-          <header class="cw-head">
-            <span class="cw-head__no">05</span>
-            <div class="cw-head__text">
-              <h2>{{ tr('cloneView.videoStage.title') }}</h2>
-              <p :title="videoStageDescription">{{ shotVideoProgressHint }}</p>
-            </div>
-            <div class="cw-head__actions">
-              <button class="vg-btn" type="button" :disabled="loading" @click="selectStage('compose')">{{ tr('autoUi.k_15d0c050b154') }}<ArrowRight :size="14" /></button>
-              <button class="vg-btn vg-btn--primary" type="button" :disabled="loading || !current?.id" @click="generateShotVideos"><LoaderCircle v-if="loading" :size="15" class="vg-spin" /><Clapperboard v-else :size="15" />{{ tr('cloneView.videoStage.primaryAction') }}</button>
-            </div>
-          </header>
-
-          <section v-if="shotVideoOutputs.length" class="cw-vprog" :class="{ 'is-done': shotVideoProgress.total && shotVideoProgress.done === shotVideoProgress.total }">
-            <div class="cw-vprog__ring" :style="{ '--p': `${shotVideoProgress.percent}%` }">
-              <strong>{{ shotVideoProgress.percent }}<small>%</small></strong>
-            </div>
-            <div class="cw-vprog__body">
-              <div class="cw-vprog__line">
-                <strong>{{ tr('cloneUi.video.progress', { done: shotVideoProgress.done, total: shotVideoProgress.total }) }}</strong>
-                <span v-if="shotVideoProgress.running" class="cw-state cw-state--run"><i />{{ tr('cloneUi.video.running', { n: shotVideoProgress.running }) }}</span>
-                <span v-if="shotVideoProgress.failed" class="cw-state cw-state--err"><i />{{ tr('cloneUi.video.failed', { n: shotVideoProgress.failed }) }}</span>
-                <span v-if="shotVideoProgress.waiting" class="cw-state"><i />{{ tr('cloneUi.video.waiting', { n: shotVideoProgress.waiting }) }}</span>
-              </div>
-              <div class="cw-vprog__track" role="list">
-                <button
-                  v-for="item in shotVideoOutputs"
-                  :key="`seg-${item.shotId}`"
-                  type="button"
-                  role="listitem"
-                  class="cw-vprog__seg"
-                  :class="[`is-${shotVideoRowViews[item.shotId]?.tone || 'idle'}`, { 'is-active': selectedShotOutput?.shotId === item.shotId }]"
-                  :title="`${tr('cloneUi.video.jumpTo', { n: (shotVideoRowViews[item.shotId]?.index ?? 0) + 1 })} · ${shotVideoRowViews[item.shotId]?.title || ''}`"
-                  @click="selectedShotId = item.shotId"
-                />
-              </div>
-            </div>
-          </section>
-
-          <div class="cw-settings">
-            <div class="cw-settings__copy">
-              <strong><SlidersHorizontal :size="14" />{{ tr('autoUi.k_0b14bbf64906') }}</strong>
-              <span>{{ tr('autoUi.k_7fb18dbeec08') }}</span>
-            </div>
-            <span class="cw-settings__meta">{{ tr('autoUi.k_d7f0f988776f') }}{{ runModeLabel }} · {{ tr('autoUi.k_75d859e8ba00') }}{{ shotVideoOutputs.length }} {{ tr('autoUi.k_7800d67eeb34') }}{{ failedShotOutputs.length }}</span>
-            <label class="cw-select">
+        <article v-if="visibleStageKey === 'video'" class="cw-main">
+          <KmStatusFilter :model-value="selectedShotFilter" :items="shotFilterItems" @update:model-value="selectedShotFilter = $event as typeof selectedShotFilter">
+            <label class="cw-select" :title="tr('autoUi.k_7fb18dbeec08')">
               <span>{{ tr('autoUi.k_c27f341ce598') }}</span>
-              <select class="vg-input vg-select vg-input--sm" :value="videoRenderAspectRatio" :disabled="loading || !current?.id || savingVideoRenderHints" @change="handleVideoAspectRatioChange(($event.target as HTMLSelectElement).value as VideoRenderAspectRatio)">
+              <select class="vg-select" :value="videoRenderAspectRatio" :disabled="loading || !current?.id || savingVideoRenderHints" @change="handleVideoAspectRatioChange(($event.target as HTMLSelectElement).value as VideoRenderAspectRatio)">
                 <option value="9:16">9:16</option>
                 <option value="16:9">16:9</option>
               </select>
             </label>
-            <label class="cw-select">
+            <label class="cw-select" :title="tr('autoUi.k_7fb18dbeec08')">
               <span>{{ tr('autoUi.k_94a6711f2408') }}</span>
-              <select class="vg-input vg-select vg-input--sm" :value="videoRenderResolution" :disabled="loading || !current?.id || savingVideoRenderHints" @change="handleVideoResolutionChange(($event.target as HTMLSelectElement).value as VideoRenderResolution)">
+              <select class="vg-select" :value="videoRenderResolution" :disabled="loading || !current?.id || savingVideoRenderHints" @change="handleVideoResolutionChange(($event.target as HTMLSelectElement).value as VideoRenderResolution)">
                 <option v-for="item in filteredVideoRenderResolutionOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
               </select>
             </label>
-          </div>
+            <button v-if="failedShotOutputs.length" class="vg-btn" type="button" :disabled="loading || regeneratingFailedShotVideos" @click="regenerateFailedShotVideos"><RotateCw :size="15" />{{ failedShotActionText }}</button>
+            <KmMenu testid="clone-video-more">
+              <button type="button" role="menuitem" :disabled="loading || !hasRemotePendingShotSync" @click="syncPendingShotVideos()"><Search :size="14" />{{ tr('autoUi.k_cc874aad6450') }}</button>
+              <button type="button" role="menuitem" :disabled="loading || !current?.id" @click="refreshRemoteStatus()"><RefreshCw :size="14" />{{ tr('autoUi.k_b89f115ab421') }}</button>
+            </KmMenu>
+          </KmStatusFilter>
 
           <div v-if="shotVideoOutputs.length" class="cw-split cw-split--wide">
             <section class="cw-card cw-card--flush">
-              <div class="cw-toolbar">
-                <div class="cw-seg cw-seg--inline">
-                  <button type="button" :class="{ 'is-on': selectedShotFilter === 'all' }" @click="selectedShotFilter = 'all'">{{ tr('cloneView.videoStage.filters.all') }} <em>{{ shotVideoOutputs.length }}</em></button>
-                  <button type="button" :class="{ 'is-on': selectedShotFilter === 'ready' }" @click="selectedShotFilter = 'ready'">{{ tr('cloneView.videoStage.filters.ready') }} <em>{{ completedShotCount }}</em></button>
-                  <button type="button" :class="{ 'is-on': selectedShotFilter === 'failed' }" @click="selectedShotFilter = 'failed'">{{ tr('cloneView.videoStage.filters.failed') }} <em>{{ failedShotOutputs.length }}</em></button>
-                  <button type="button" :class="{ 'is-on': selectedShotFilter === 'pending' }" @click="selectedShotFilter = 'pending'">{{ tr('cloneView.videoStage.filters.pending') }} <em>{{ pendingShotCount }}</em></button>
-                </div>
-                <span class="cw-toolbar__spacer" />
-                <button class="vg-btn vg-btn--sm" type="button" :disabled="loading || regeneratingFailedShotVideos || !failedShotOutputs.length" @click="regenerateFailedShotVideos"><RotateCw :size="13" />{{ failedShotActionText }}</button>
-                <button class="vg-btn vg-btn--sm" type="button" :disabled="loading || !hasRemotePendingShotSync" @click="syncPendingShotVideos()"><Search :size="13" />{{ tr('autoUi.k_cc874aad6450') }}</button>
-                <button class="vg-btn vg-btn--sm" type="button" :disabled="loading || !current?.id" @click="refreshRemoteStatus()"><RefreshCw :size="13" :class="{ 'vg-spin': loading }" />{{ tr('autoUi.k_b89f115ab421') }}</button>
-              </div>
-              <div v-if="failedShotOutputs.length || continueQueryableShotCount || missingTaskIdShotCount || Number(lastShotVideoFailureBreakdown?.remoteTimeout || 0) > 0 || Number(lastShotVideoFailureBreakdown?.downloadFailed || 0) > 0" class="cw-statline">
-                <span v-if="failedShotOutputs.length">{{ tr('cloneView.videoStage.stats.failedPending') }} <b>{{ failedShotOutputs.length }}</b></span>
+              <div v-if="continueQueryableShotCount || missingTaskIdShotCount || Number(lastShotVideoFailureBreakdown?.remoteTimeout || 0) > 0 || Number(lastShotVideoFailureBreakdown?.downloadFailed || 0) > 0" class="cw-statline">
                 <span v-if="continueQueryableShotCount">{{ tr('autoUi.k_e4baf28f5192') }}<b>{{ continueQueryableShotCount }}</b></span>
                 <span v-if="missingTaskIdShotCount">{{ tr('autoUi.k_366462f4d6fb') }}<b>{{ missingTaskIdShotCount }}</b></span>
                 <span v-if="Number(lastShotVideoFailureBreakdown?.remoteTimeout || 0) > 0">{{ tr('autoUi.k_76a00d6e4987') }}<b>{{ Number(lastShotVideoFailureBreakdown?.remoteTimeout || 0) }}</b></span>
@@ -4011,7 +3921,6 @@ onUnmounted(() => {
                 <div class="cw-table__head" role="row">
                   <span>{{ tr('cloneView.videoStage.columns.shot') }}</span>
                   <span>{{ tr('cloneView.videoStage.columns.frame') }}</span>
-                  <span>{{ tr('cloneView.videoStage.columns.script') }}</span>
                   <span>{{ tr('cloneView.videoStage.columns.duration') }}</span>
                   <span>{{ tr('cloneView.videoStage.columns.motion') }}</span>
                   <span>{{ tr('cloneView.videoStage.columns.status') }}</span>
@@ -4029,8 +3938,8 @@ onUnmounted(() => {
                   @keydown.enter.prevent="selectedShotId = item.shotId"
                   @keydown.space.prevent="selectedShotId = item.shotId"
                 >
-                  <span class="cw-index"><b>{{ String((shotVideoOutputIndexMap[item.shotId] ?? 0) + 1).padStart(2, '0') }}</b><small>{{ tr('autoUi.k_21468aa05330', { p0: (shotVideoOutputIndexMap[item.shotId] ?? 0) + 1 }) }}</small></span>
-                  <span class="cw-frame__thumb cw-frame__thumb--sm cw-vthumb" :class="`is-${shotVideoRowViews[item.shotId]?.tone || 'idle'}`">
+                  <span class="cw-index"><b>{{ (shotVideoOutputIndexMap[item.shotId] ?? 0) + 1 }}</b></span>
+                  <span class="cw-frame"><span class="cw-frame__thumb cw-frame__thumb--sm cw-vthumb" :class="`is-${shotVideoRowViews[item.shotId]?.tone || 'idle'}`">
                     <img v-if="shotFrameMap[item.shotId]?.imagePath" :src="previewImage(shotFrameMap[item.shotId]?.imagePath, shotFrameMap[item.shotId]?.updatedAt)" :alt="safeText(shotLabel(item.shotId), tr('autoUi.k_fcad7fe371b8'))" loading="lazy" decoding="async" />
                     <span v-else class="cw-frame__empty">{{ tr('cloneView.videoStage.noFrame') }}</span>
                     <span v-if="shotVideoRowViews[item.shotId]?.tone === 'run'" class="cw-vthumb__veil"><LoaderCircle :size="16" class="vg-spin" /></span>
@@ -4040,20 +3949,21 @@ onUnmounted(() => {
                   <span class="cw-frame__copy">
                     <strong :title="shotVideoRowViews[item.shotId]?.summary">{{ shotVideoRowViews[item.shotId]?.summary }}</strong>
                     <small>{{ safeText(shotLabel(item.shotId), tr('autoUi.k_fcad7fe371b8')) }}<em v-if="shotVideoRowViews[item.shotId]?.continuity" class="cw-vlink" :title="shotVideoRowViews[item.shotId]?.continuityHint"><Link2 :size="11" />{{ shotVideoRowViews[item.shotId]?.continuity }}</em></small>
-                  </span>
+                  </span></span>
                   <span class="cw-cell cw-num">{{ formatDuration(item.durationSec) }}</span>
                   <span class="cw-cell">{{ shotVideoRowViews[item.shotId]?.motion }}</span>
                   <span class="cw-shotstate">
                     <span class="cw-state" :class="`cw-state--${shotVideoRowViews[item.shotId]?.tone || 'idle'}`"><i />{{ shotVideoRowViews[item.shotId]?.title }}</span>
-                    <small :title="shotVideoRowViews[item.shotId]?.detail">{{ shotVideoRowViews[item.shotId]?.detail }}<template v-if="typeof item.retryCount === 'number'"> · {{ shotRetryStatusText(item) }}</template></small>
+                    <small v-if="shotVideoRowViews[item.shotId]?.tone !== 'ok'" :title="shotVideoRowViews[item.shotId]?.detail">{{ shotVideoRowViews[item.shotId]?.detail }}<template v-if="typeof item.retryCount === 'number'"> · {{ shotRetryStatusText(item) }}</template></small>
                   </span>
                   <span class="cw-actions">
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="tr('autoUi.k_de61aa8e1cbc')" @click.stop="selectedShotId = item.shotId"><Eye :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="shotVideoPromptPreviewLoading" :title="tr('autoUi.k_2f0bb1238738')" @click.stop="selectedShotId = item.shotId; loadShotVideoPromptPreview(item.shotId, true, true)"><FileText :size="14" /></button>
-                    <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="!current?.id || regeneratingShotVideoIds.includes(item.shotId)" :title="regeneratingShotVideoIds.includes(item.shotId) ? tr('autoUi.k_7038c8e1829a') : tr('autoUi.k_2e19057052a3')" @click.stop="regenerateShotClip(item.shotId)"><LoaderCircle v-if="regeneratingShotVideoIds.includes(item.shotId)" :size="14" class="vg-spin" /><RotateCw v-else :size="14" /></button>
-                    <button v-if="canForceDownloadShot(item)" class="vg-btn vg-btn--sm" type="button" :disabled="forceDownloadingShotVideoIds.includes(item.shotId)" @click.stop="forceDownloadShotVideoResult(item.shotId)">{{ forceDownloadingShotVideoIds.includes(item.shotId) ? tr('autoUi.k_8185f33c5e78') : tr('autoUi.k_ef3781caac2d') }}</button>
-                    <button v-if="canContinueSyncShot(item)" class="vg-btn vg-btn--sm" type="button" :disabled="loading" @click.stop="syncFailedShotVideo(item.shotId)">{{ tr('autoUi.k_59588f0c7deb') }}</button>
-                    <button v-else-if="canRepairShotTaskId(item)" class="vg-btn vg-btn--sm" type="button" :disabled="loading || !current?.id" @click.stop="refreshRemoteStatus()">{{ tr('autoUi.k_c669d0d0cdfc') }}</button>
+                    <button class="vg-btn vg-btn--sm" type="button" :disabled="!current?.id || regeneratingShotVideoIds.includes(item.shotId)" @click.stop="regenerateShotClip(item.shotId)"><LoaderCircle v-if="regeneratingShotVideoIds.includes(item.shotId)" :size="14" class="vg-spin" />{{ regeneratingShotVideoIds.includes(item.shotId) ? tr('autoUi.k_7038c8e1829a') : tr('autoUi.k_2e19057052a3') }}</button>
+                    <KmMenu sm>
+                      <button type="button" role="menuitem" :disabled="shotVideoPromptPreviewLoading" @click="selectedShotId = item.shotId; loadShotVideoPromptPreview(item.shotId, true, true)"><FileText :size="14" />{{ tr('autoUi.k_ca445a4a0ad9') }}</button>
+                      <button v-if="canForceDownloadShot(item)" type="button" role="menuitem" :disabled="forceDownloadingShotVideoIds.includes(item.shotId)" @click="forceDownloadShotVideoResult(item.shotId)"><Download :size="14" />{{ forceDownloadingShotVideoIds.includes(item.shotId) ? tr('autoUi.k_8185f33c5e78') : tr('autoUi.k_ef3781caac2d') }}</button>
+                      <button v-if="canContinueSyncShot(item)" type="button" role="menuitem" :disabled="loading" @click="syncFailedShotVideo(item.shotId)"><Search :size="14" />{{ tr('autoUi.k_59588f0c7deb') }}</button>
+                      <button v-else-if="canRepairShotTaskId(item)" type="button" role="menuitem" :disabled="loading || !current?.id" @click="refreshRemoteStatus()"><RefreshCw :size="14" />{{ tr('autoUi.k_c669d0d0cdfc') }}</button>
+                    </KmMenu>
                   </span>
                 </div>
               </div>
@@ -4062,8 +3972,8 @@ onUnmounted(() => {
             <aside class="cw-stack cw-sticky">
               <section class="cw-card">
                 <header class="cw-card__head">
-                  <h3>{{ tr('cloneView.videoStage.previewTitle') }}</h3>
-                  <span v-if="selectedShotOutput" class="cw-card__hint">{{ `${tr('cloneView.videoStage.columns.shot')} ${String((selectedShotIndex >= 0 ? selectedShotIndex : 0) + 1).padStart(2, '0')}` }} · {{ formatDuration(selectedShotOutput?.durationSec) }}</span>
+                  <h3>{{ selectedShotOutput ? `${tr('cloneView.videoStage.columns.shot')} ${(selectedShotIndex >= 0 ? selectedShotIndex : 0) + 1}` : tr('cloneView.videoStage.previewTitle') }}</h3>
+                  <span v-if="selectedShotOutput" class="cw-card__hint">{{ formatDuration(selectedShotOutput?.durationSec) }}</span>
                   <span v-if="shotVideoOutputs.length > 1" class="cw-vnav">
                     <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="selectedShotIndex <= 0" :title="tr('cloneUi.video.prevShot')" @click="selectAdjacentShot(-1)"><ChevronLeft :size="14" /></button>
                     <button class="vg-icon-btn vg-icon-btn--sm" type="button" :disabled="selectedShotIndex >= shotVideoOutputs.length - 1" :title="tr('cloneUi.video.nextShot')" @click="selectAdjacentShot(1)"><ChevronRight :size="14" /></button>
@@ -4087,28 +3997,24 @@ onUnmounted(() => {
                       <Clapperboard v-else :size="24" />
                       <strong>{{ selectedShotView?.tone === 'run' ? tr('cloneUi.video.overlayRunning') : selectedShotView?.tone === 'err' ? tr('cloneUi.video.overlayFailed') : tr('cloneUi.video.overlayWaiting') }}</strong>
                       <small v-if="selectedShotView?.tone === 'run'">{{ tr('cloneUi.video.runningHint') }}</small>
-                      <button v-if="selectedShotView?.tone === 'err' && selectedShotOutput" class="vg-btn vg-btn--sm vg-btn--primary" type="button" :disabled="!current?.id || regeneratingShotVideoIds.includes(selectedShotOutput.shotId)" @click="regenerateShotClip(selectedShotOutput.shotId)"><RotateCw :size="13" />{{ tr('cloneUi.video.retryThis') }}</button>
+                      <button v-if="selectedShotView?.tone === 'err' && selectedShotOutput" class="vg-btn vg-btn--sm" type="button" :disabled="!current?.id || regeneratingShotVideoIds.includes(selectedShotOutput.shotId)" @click="regenerateShotClip(selectedShotOutput.shotId)"><RotateCw :size="13" />{{ tr('cloneUi.video.retryThis') }}</button>
                     </span>
                   </template>
                   <span v-else class="cw-canvas__empty"><Clapperboard :size="24" /><strong>{{ tr('cloneView.videoStage.emptyPreviewTitle') }}</strong><small>{{ tr('cloneView.videoStage.emptyPreviewDescription') }}</small></span>
                 </div>
-                <div class="cw-field">
-                  <span>{{ tr('cloneView.videoStage.currentShot') }}</span>
+                <div class="cw-vtext">
                   <strong>{{ safeText(shotLabel(selectedShotOutput?.shotId || ''), tr('cloneView.videoStage.notSelected')) }}</strong>
-                  <small>{{ selectedShotView?.summary || shotScriptSummary(selectedShotOutput?.shotId) }}</small>
+                  <p>{{ selectedShotView?.summary || shotScriptSummary(selectedShotOutput?.shotId) }}</p>
+                  <small>{{ shotReferenceLabel(selectedStoryBeat) }} · {{ tr('cloneView.videoStage.productRoleLabel') }}：{{ localizeShotField(selectedStoryBeat?.productRole) }}</small>
                 </div>
-                <div class="cw-field">
-                  <span>{{ tr('cloneView.videoStage.scriptTitle') }}</span>
-                  <strong>{{ safeText(selectedStoryBeat?.purpose, tr('cloneView.videoStage.noScript')) }}</strong>
-                  <small>{{ tr('cloneView.videoStage.motionLabel') }}：{{ shotReferenceLabel(selectedStoryBeat) }} · {{ tr('cloneView.videoStage.productRoleLabel') }}：{{ localizeShotField(selectedStoryBeat?.productRole) }}</small>
-                </div>
-                <div v-if="selectedShotView" class="cw-vstatus">
+                <div v-if="selectedShotView && selectedShotView.tone !== 'ok'" class="cw-vstatus">
                   <span class="cw-state" :class="`cw-state--${selectedShotView.tone}`"><i />{{ selectedShotView.title }}</span>
                   <small :title="selectedShotView.detail">{{ selectedShotView.detail }}</small>
                 </div>
                 <details class="cw-vdetails">
                   <summary>{{ tr('cloneUi.video.details') }}</summary>
                   <dl class="cw-kv">
+                    <div><dt>{{ tr('cloneView.videoStage.scriptTitle') }}</dt><dd>{{ safeText(selectedStoryBeat?.purpose, tr('cloneView.videoStage.noScript')) }}</dd></div>
                     <div><dt>{{ tr('autoUi.k_9d2c439d0b11') }}</dt><dd>{{ configuredVideoProvider }} / {{ configuredVideoModel }}</dd></div>
                     <div><dt>{{ tr('cloneView.videoStage.modelLabel') }}</dt><dd>{{ safeText(selectedShotOutput?.provider, '--') }} / {{ safeText(selectedShotOutput?.model, '--') }}</dd></div>
                     <div><dt>{{ tr('cloneView.videoStage.taskIdLabel') }}</dt><dd class="cw-mono" :title="safeText(selectedShotOutput ? effectiveShotTaskId(selectedShotOutput.shotId) : '', '')">{{ safeText(selectedShotOutput ? effectiveShotTaskId(selectedShotOutput.shotId) : '', '--') }}</dd></div>
@@ -4125,27 +4031,22 @@ onUnmounted(() => {
             </aside>
           </div>
 
-          <div v-if="shotVideoOutputs.length" class="cw-nextbar">
-            <div><strong>{{ tr('autoUi.k_1099e21fef55') }}</strong><span>{{ tr('autoUi.k_b4618efa3ca7') }}</span></div>
-            <button class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click.stop="selectStage('compose')">{{ tr('autoUi.k_6a9b747fac2c') }}<ArrowRight :size="15" /></button>
-          </div>
           <CloneStateCard v-else class="empty-state section-empty" :title="tr('autoUi.k_b7ec5f2532fc')" :description="tr('autoUi.k_7b060ff47103')" />
+          <footer class="km-actionbar cw-bar">
+            <template v-if="shotVideoProgress.total">
+              <span :class="allShotsReady ? 'km-ok' : 'cw-bar__count'"><Check v-if="allShotsReady" />{{ tr('cloneUi.video.progress', { done: shotVideoProgress.done, total: shotVideoProgress.total }) }}</span>
+              <span class="cw-bar__note">{{ [shotVideoProgress.running && tr('cloneUi.video.running', { n: shotVideoProgress.running }), shotVideoProgress.failed && tr('cloneUi.video.failed', { n: shotVideoProgress.failed }), shotVideoProgress.waiting && tr('cloneUi.video.waiting', { n: shotVideoProgress.waiting })].filter(Boolean).join(' · ') }}</span>
+            </template>
+            <div class="km-actionbar__right">
+              <button v-if="!allShotsReady" class="vg-btn" type="button" :disabled="loading" @click="selectStage('compose')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_47badcfc4cad')]) }}<ArrowRight :size="15" /></button>
+              <button class="vg-btn" :class="{ 'vg-btn--primary': !allShotsReady }" type="button" :disabled="loading || !current?.id" @click="generateShotVideos"><LoaderCircle v-if="loading" :size="15" class="vg-spin" /><Clapperboard v-else :size="15" />{{ tr('cloneView.videoStage.primaryAction') }}</button>
+              <button v-if="allShotsReady" class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click="selectStage('compose')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_47badcfc4cad')]) }}<ArrowRight :size="15" /></button>
+            </div>
+          </footer>
         </article>
 
         <!-- ================= 06 成片合成 ================= -->
-        <article v-if="visibleStageKey === 'compose'" class="cw-step-view">
-          <header class="cw-head">
-            <span class="cw-head__no">06</span>
-            <div class="cw-head__text">
-              <h2>{{ tr('autoUi.k_780ee868bcca') }}</h2>
-              <p>{{ tr('autoUi.k_302215860a11') }}</p>
-            </div>
-            <div class="cw-head__meta">
-              <span class="cw-state" :class="gatePassAllowed ? 'cw-state--ok' : 'cw-state--run'"><i />{{ tr('autoUi.k_794c95d23fb2') }}{{ gatePassAllowed ? tr('autoUi.k_dcc4233255ab') : tr('autoUi.k_a00db105bd49') }}</span>
-              <span class="cw-state" :class="finalOutputPath ? 'cw-state--ok' : 'cw-state--idle'"><i />{{ finalOutputPath ? tr('autoUi.k_26876a1765af') : tr('autoUi.k_942a589f6e38') }}</span>
-            </div>
-          </header>
-
+        <article v-if="visibleStageKey === 'compose'" class="cw-main">
           <div class="cw-split cw-split--compose">
             <div class="cw-stack">
               <section class="cw-card cw-card--theater">
@@ -4215,11 +4116,6 @@ onUnmounted(() => {
                   <div class="cw-metric"><span>{{ tr('autoUi.k_fd20702c73d1') }}</span><strong>{{ composeEstimatedSize }}</strong></div>
                   <div class="cw-metric"><span>{{ tr('autoUi.k_a9704e1997b9') }}</span><strong :title="composeExportTimeText">{{ composeExportTimeText }}</strong></div>
                 </div>
-                <button class="vg-btn vg-btn--primary vg-btn--block vg-btn--lg" type="button" :disabled="!hasFreshFinalCompose || !finalOutputPath" @click="revealFinalOutput"><Download :size="16" />{{ composeExportActionLabel }}</button>
-                <div class="cw-btnrow cw-btnrow--fill">
-                  <button class="vg-btn" :class="{ 'cw-warn': !gatePassAllowed }" type="button" :disabled="loading" @click="composeFinalVideo"><RefreshCw :size="14" />{{ finalButtonLabel }}</button>
-                  <button class="vg-btn" type="button" :disabled="loading || !current?.id" @click="openTiktokCreativeStudio"><Send :size="14" />{{ tr('autoUi.k_f0effeae0cf7') }}</button>
-                </div>
               </section>
 
               <section class="cw-card">
@@ -4263,12 +4159,22 @@ onUnmounted(() => {
               <p class="cw-banner"><Lightbulb :size="14" />{{ tr('autoUi.k_f5d8e9430ad5') }} {{ tr('autoUi.k_34be97c09b46') }}</p>
             </aside>
           </div>
+          <footer class="km-actionbar cw-bar">
+            <span :class="gatePassAllowed ? 'km-ok' : 'km-lack'"><Check v-if="gatePassAllowed" /><AlertTriangle v-else />{{ tr('autoUi.k_794c95d23fb2') }}{{ gatePassAllowed ? tr('autoUi.k_dcc4233255ab') : tr('autoUi.k_a00db105bd49') }}</span>
+            <span class="cw-bar__note">{{ finalOutputPath ? tr('autoUi.k_26876a1765af') : tr('autoUi.k_942a589f6e38') }}</span>
+            <div class="km-actionbar__right">
+              <button class="vg-btn" type="button" :disabled="loading || !current?.id" @click="openTiktokCreativeStudio"><Send :size="15" />{{ tr('autoUi.k_f0effeae0cf7') }}</button>
+              <button class="vg-btn" :class="{ 'vg-btn--primary': !canExportFinal }" type="button" :disabled="loading" @click="composeFinalVideo"><RefreshCw :size="15" />{{ finalButtonLabel }}</button>
+              <button v-if="canExportFinal" class="vg-btn vg-btn--primary" type="button" @click="revealFinalOutput"><Download :size="15" />{{ composeExportActionLabel }}</button>
+            </div>
+          </footer>
         </article>
       </div>
     </section>
 
     <RuntimeLogDialog
       v-model="runtimeDialogOpen"
+      :no-fab="!showSimpleView"
       :logs="runtimeLogs"
       :title="'\u8fd0\u884c\u65e5\u5fd7'"
       :description="'\u5b9e\u65f6\u67e5\u770b /clone \u7684\u63d0\u4ea4\u65e5\u5fd7\u3001\u63a5\u53e3\u8fd4\u56de\u3001\u9636\u6bb5\u5207\u6362\u4e0e\u9519\u8bef\u4fe1\u606f\u3002'"

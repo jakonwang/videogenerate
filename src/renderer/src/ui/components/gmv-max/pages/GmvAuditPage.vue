@@ -1,42 +1,45 @@
 <script lang="ts">
 // audit page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
-import { defineComponent } from "vue";
+import { computed, defineComponent } from "vue";
 import { Filter, ChevronDown, ShieldCheck } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
+import KmPager from "../../km/KmPager.vue";
+import KmStatusFilter from "../../km/KmStatusFilter.vue";
 
 export default defineComponent({
   name: "GmvAuditPage",
-  components: { Filter, ChevronDown, ShieldCheck },
+  components: { KmPager, KmStatusFilter, Filter, ChevronDown, ShieldCheck },
   setup() {
-    return useGmvWorkspace();
+    const ws = useGmvWorkspace();
+    const viewItems = computed(() => (ws.auditViews as string[]).map((view) => ({ key: view, label: ws.t(`gmvMaxV2.audit.${view}`) })));
+    function setPageSize(size: number) {
+      ws.auditPage.value.pageSize = size;
+      void ws.loadAuditPage(1);
+    }
+    return { ...ws, viewItems, setPageSize };
   },
 });
 </script>
 
 <template>
 <section class="gmv-section" data-testid="gmv-audit-workspace">
-  <div class="gmv-section__heading">
-    <div>
-      <h2>{{ t("gmvMax.audit.title") }}</h2>
-      <p>{{ t("gmvMax.audit.subtitle") }}</p>
-    </div>
+  <KmStatusFilter class="vg-scope" :model-value="auditView" :items="viewItems" data-testid="gmv-audit-views" @update:model-value="auditView = $event as typeof auditView">
     <button
-      class="gmv-sort-button gmv-sort-button--standalone"
+      type="button"
+      class="vg-btn vg-btn--sm vg-btn--ghost"
       @click="toggleAuditSort"
     >
       <component
         :is="auditSortDirection === 'asc' ? ArrowUp : ArrowDown"
+        :size="14"
       />{{ t("gmvMaxActionData.sortTime")
-      }}<small>{{
+      }} · {{
         auditSortDirection === "asc"
           ? t("gmvMaxActionData.ascending")
           : t("gmvMaxActionData.descending")
-      }}</small>
+      }}
     </button>
-  </div>
-  <div class="gmv-v2-view-tabs" role="tablist">
-    <button v-for="view in auditViews" :key="view" :class="{ 'is-active': auditView === view }" @click="auditView = view">{{ t(`gmvMaxV2.audit.${view}`) }}</button>
-  </div>
+  </KmStatusFilter>
   <section v-if="auditView === 'results'" class="gmv-panel gmv-v2-audit-results" data-testid="gmv-audit-results">
     <div class="gmv-v2-result-summary"><span>{{ t("gmvMaxV2.action.status.observing") }} <strong>{{ commandCenter.resultSummary.observing }}</strong></span><span>{{ t("gmvMaxV2.audit.improved") }} <strong>{{ commandCenter.resultSummary.improved }}</strong></span><span>{{ t("gmvMaxV2.audit.stable") }} <strong>{{ commandCenter.resultSummary.stable }}</strong></span><span>{{ t("gmvMaxV2.audit.invalid") }} <strong>{{ commandCenter.resultSummary.declined }}</strong></span></div>
     <div v-if="dashboard.actionOutcomes.length" class="gmv-table-wrap"><table class="gmv-table"><thead><tr><th>{{ t("gmvMax.fields.time") }}</th><th>{{ t("gmvMax.fields.campaign") }}</th><th>{{ t("gmvMaxV2.audit.before") }} ROI</th><th>{{ t("gmvMaxV2.audit.after") }} ROI</th><th>{{ t("gmvMaxOperations.netProfit") }}</th><th>{{ t("gmvMax.fields.status") }}</th></tr></thead><tbody><tr v-for="item in dashboard.actionOutcomes" :key="item.id"><td>{{ formatDate(item.measuredAt) }}</td><td>{{ campaignName(item.campaignId) }}</td><td>{{ formatRoi(item.preRoi) }}</td><td>{{ formatRoi(item.postRoi) }}</td><td>{{ formatCny(item.postEstimatedProfit, campaignStoreId(item.campaignId)) }}</td><td><span :class="['gmv-status', item.successful ? 'is-success' : 'is-danger']">{{ item.successful ? t("gmvMaxV2.audit.improved") : t("gmvMaxV2.audit.invalid") }}</span></td></tr></tbody></table></div>
@@ -71,7 +74,7 @@ export default defineComponent({
       :placeholder="t('gmvMaxActionData.actionSearch')"
       @change="loadAuditPage(1)"
     /><button
-      class="gmv-button gmv-button--primary"
+      class="gmv-button gmv-button--secondary"
       :disabled="auditLoading"
       @click="loadAuditPage(1)"
     >
@@ -140,42 +143,6 @@ export default defineComponent({
       {{ t("gmvMax.empty.audit") }}
     </div>
   </div>
-  <div v-if="auditView === 'execution'" class="gmv-pagination">
-    <span>{{
-      t("gmvMaxData.pageSummary", {
-        current: auditPage.page,
-        total: Math.max(
-          1,
-          Math.ceil(auditPage.total / auditPage.pageSize),
-        ),
-        count: auditPage.total,
-      })
-    }}</span
-    ><select
-      v-model.number="auditPage.pageSize"
-      @change="loadAuditPage(1)"
-    >
-      <option :value="10">10</option>
-      <option :value="25">25</option>
-      <option :value="50">50</option>
-      <option :value="100">100</option></select
-    ><button
-      class="gmv-button gmv-button--secondary"
-      :disabled="auditPage.page <= 1 || auditLoading"
-      @click="loadAuditPage(auditPage.page - 1)"
-    >
-      {{ t("gmvMaxData.previous") }}</button
-    ><button
-      class="gmv-button gmv-button--secondary"
-      :disabled="
-        auditPage.page >=
-          Math.ceil(auditPage.total / auditPage.pageSize) ||
-        auditLoading
-      "
-      @click="loadAuditPage(auditPage.page + 1)"
-    >
-      {{ t("gmvMaxData.next") }}
-    </button>
-  </div>
+  <KmPager v-if="auditView === 'execution'" class="vg-scope" :page="auditPage.page" :total="auditPage.total" :page-size="auditPage.pageSize" :sizes="[10, 25, 50, 100]" @update:page="loadAuditPage" @update:page-size="setPageSize" />
 </section>
 </template>

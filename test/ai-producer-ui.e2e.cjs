@@ -31,7 +31,7 @@ async function main() {
 
     // Workbench
     await page.waitForSelector('[data-testid="home-view"]')
-    await page.waitForSelector('[data-testid="home-brief"] .home-brief__list li', { timeout: 20000 })
+    await page.waitForSelector('[data-testid="home-brief"] .home-list li', { timeout: 20000 })
     assert.equal(await page.locator('[data-testid="home-quick-generate"], [data-testid="home-new-task"]').count(), 2)
     await page.screenshot({ path: join(shots, '01-home.png') })
 
@@ -92,11 +92,11 @@ async function main() {
     await page.screenshot({ path: join(shots, '07-insights.png') })
 
     // Product space
-    await page.evaluate((id) => { window.location.hash = `#/products/${id}` }, product.id)
+    await page.evaluate((id) => { window.location.hash = `#/products/${id}?tab=space` }, product.id)
     await page.waitForSelector('[data-testid="product-space"]')
     await page.screenshot({ path: join(shots, '08-product-space.png') })
     await page.locator('[data-testid="product-tab-profile"]').click()
-    await page.waitForSelector('.pd-summary')
+    await page.waitForSelector('.pd-profile')
 
     // Brand memory settings
     await page.evaluate(() => { window.location.hash = '#/settings?section=brand' })

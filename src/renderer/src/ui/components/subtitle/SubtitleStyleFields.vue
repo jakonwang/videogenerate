@@ -4,8 +4,9 @@
  * 各行一样大、每条视频位置微调。「视频批量字幕」页面和各模块的「批量添加字幕」弹窗共用。
  */
 import { ut } from '@/lib/uiText'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ChevronDown } from 'lucide-vue-next'
 import { layoutTitle } from '../../../../../shared/subtitleTitleLayout'
 import {
   SUBTITLE_FONT_OPTIONS,
@@ -21,6 +22,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: SubtitleCaptionStyle]; '
 const { t: tr } = useI18n()
 
 const style = computed(() => props.modelValue)
+/** 细调默认收起，选个模板就能用 */
+const more = ref(false)
 const presets = computed(() => subtitlePresets(tr))
 const fontListId = `stsf-fonts-${Math.random().toString(36).slice(2, 8)}`
 
@@ -78,13 +81,16 @@ function hexOf(color: string | undefined) {
             WebkitTextStroke: `${Math.min(3, (preset.style.strokeWidth || 0) / (isTyped(preset.id) ? 3 : 2))}px ${preset.style.strokeColor}`,
             fontFamily: `'${preset.style.fontName}', sans-serif`,
             fontWeight: preset.style.fontWeight ?? 900,
-            fontSize: isTyped(preset.id) ? '16px' : undefined,
+            fontSize: isTyped(preset.id) ? '14px' : undefined,
           }"
         >{{ isTyped(preset.id) ? 'Xinh mà rẻ ✨' : ut('k_81130cc66e4b') }}</span>
         <strong>{{ preset.name }}</strong>
       </button>
     </div>
 
+    <button type="button" class="stsf__more" :aria-expanded="more" data-testid="subtitle-style-more" @click="more = !more">{{ ut('k_lay_tools_style_more') }}<ChevronDown :size="16" :class="{ 'is-open': more }" /></button>
+
+    <template v-if="more">
     <div class="vg-form-grid stsf__form">
       <label class="vg-field">
         <span class="vg-field__label">{{ tr('autoUi.k_b50d4d8352f5') }}</span>
@@ -144,28 +150,34 @@ function hexOf(color: string | undefined) {
       <button type="button" class="vg-switch" :class="{ 'is-on': (style.positionJitter ?? 0) > 0 }" @click="set('positionJitter', (style.positionJitter ?? 0) > 0 ? 0 : 0.04)"><span class="vg-switch__track"></span>{{ tr('bsx.jitter') }}</button>
     </div>
     <p v-if="(style.positionJitter ?? 0) > 0" class="stsf__help">{{ tr('bsx.jitterHint') }}</p>
+    </template>
     <p v-if="shrink < 1" class="stsf__help stsf__help--warn">{{ tr('bsx.shrunk', { p: Math.round(shrink * 100) }) }}</p>
   </div>
 </template>
 
 <style scoped>
 .stsf { display: grid; gap: 12px; }
-.stsf input[type='range'] { accent-color: var(--vg-accent); width: 100%; }
-.stsf__presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-.stsf__preset { display: grid; justify-items: center; gap: 6px; padding: 10px 8px; border: 1px solid var(--theme-border); border-radius: var(--vg-radius-sm, 8px); background: #10151f; cursor: pointer; transition: all .15s; }
-.stsf__preset:hover { border-color: var(--theme-border-control, var(--theme-border)); }
-.stsf__preset.is-active { border-color: var(--vg-accent); box-shadow: 0 0 0 1px var(--vg-accent); }
-.stsf__sample { font-size: 20px; font-weight: 900; line-height: 1.1; paint-order: stroke fill; white-space: nowrap; }
-.stsf__preset strong { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.stsf input[type='range'] { accent-color: var(--km-brand); width: 100%; }
+.stsf__presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+/* 底色像视频画面，白字黑边的模板才看得清 */
+.stsf__preset { display: grid; align-content: space-between; justify-items: center; gap: 8px; min-width: 0; min-height: 76px; padding: 12px 6px 8px; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: none; cursor: pointer; }
+.stsf__preset:hover { border-color: var(--km-control); }
+.stsf__preset.is-active { border-color: var(--km-brand); background: var(--km-selected); }
+.stsf__sample { width: 100%; padding: 6px 2px; border-radius: var(--km-radius-sm); background: black; text-align: center; overflow: hidden; font-size: 18px; font-weight: 900; line-height: 1.1; paint-order: stroke fill; white-space: nowrap; }
+.stsf__preset strong { max-width: 100%; overflow: hidden; color: var(--km-body); font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.stsf__preset.is-active strong { color: var(--km-text); font-weight: 600; }
+.stsf__more { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--km-line); background: none; color: var(--km-body); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.stsf__more:hover { color: var(--km-text); }
+.stsf__more svg { flex-shrink: 0; color: var(--km-muted); transition: transform var(--km-fast) var(--km-ease); }
+.stsf__more svg.is-open { transform: rotate(180deg); }
 .stsf__form { row-gap: 14px; }
 .stsf__colors { display: flex; gap: 12px; flex-wrap: wrap; }
-.stsf__colors label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--theme-text-secondary); cursor: pointer; }
-.stsf__colors input[type='color'] { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--theme-border); border-radius: 6px; background: var(--theme-panel); cursor: pointer; }
+.stsf__colors label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--km-body); cursor: pointer; }
+.stsf__colors input[type='color'] { width: 30px; height: 30px; padding: 2px; border: 1px solid var(--km-control); border-radius: var(--km-radius-sm); background: var(--km-canvas); cursor: pointer; }
 .stsf__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .stsf__chip { cursor: pointer; height: 28px; padding: 0 12px; font-size: 12px; }
-.stsf__chip.is-on { background: var(--vg-accent-soft); border-color: var(--vg-accent-line); color: var(--km-brand-text); }
 .stsf__switches { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .stsf__switches .vg-switch { border: 0; background: transparent; padding: 0; }
-.stsf__help { margin: 0; font-size: 12px; color: var(--theme-text-muted); }
-.stsf__help--warn { color: var(--vg-amber); }
+.stsf__help { margin: 0; font-size: 12px; color: var(--km-muted); }
+.stsf__help--warn { color: var(--km-warning); }
 </style>

@@ -27,6 +27,6 @@ const active = computed(() => props.values.some((value) => value > 0))
 
 <style scoped>
 .spark { display: block; overflow: visible; }
-.spark path { fill: none; stroke: var(--vg-accent); stroke-width: 1.8; stroke-linecap: round; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--vg-accent) 60%, transparent)); }
-.spark.is-flat path { stroke: var(--theme-text-muted); stroke-dasharray: 3 4; opacity: .5; filter: none; }
+.spark path { fill: none; stroke: var(--km-chart-1); stroke-linecap: round; stroke-width: 1.6; }
+.spark.is-flat path { stroke: var(--km-muted); stroke-dasharray: 3 4; opacity: .5; }
 </style>

@@ -311,7 +311,7 @@ function openInTiktok(item: Music) {
   if (api) void api(url); else window.open(url, "_blank", "noopener");
 }
 function apply(item: Music) {
-  if (!props.targetCount) { error.value = ut('k_24a5f006f30e'); return; }
+  if (!props.targetCount) { error.value = ut('k_pub_pick_first'); return; }
   emit("apply", item);
   flash(ut('k_2e45d41f7280', [item.title || ut('k_afb3c40c3929'), props.targetCount]));
 }
@@ -579,7 +579,7 @@ watch(tab, (t) => { if (t === "search" && sortKey.value === "recent") sortKey.va
           </div>
         </div>
         <div class="mlib__foot-actions">
-          <span class="mlib__foot-hint">{{ targetCount ? ut('k_1ec9cd94f76b', [targetCount]) : ut('k_24a5f006f30e') }}</span>
+          <span class="mlib__foot-hint">{{ targetCount ? ut('k_1ec9cd94f76b', [targetCount]) : ut('k_pub_pick_first') }}</span>
           <button type="button" class="vg-btn" @click="close">{{ ut('k_33246f6a5e5b') }}</button>
           <button type="button" class="vg-btn vg-btn--primary" :disabled="randomizing || !favorites.length || !targetCount" @click="random">
             <LoaderCircle v-if="randomizing" :size="15" class="vg-spin" /><Shuffle v-else :size="15" />{{ ut('k_da3c3e2dea48') }}

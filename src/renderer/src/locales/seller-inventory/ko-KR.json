@@ -71,7 +71,8 @@
   },
   "filter": {
     "all": "전체",
-    "attention": "재입고",
+    "restock": "재입고",
+    "out": "품절",
     "hot": "인기 / 상승",
     "slow": "부진",
     "unmapped": "미매핑",

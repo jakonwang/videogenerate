@@ -14,7 +14,6 @@ import {
   Clock3,
   ExternalLink,
   GraduationCap,
-  CircleHelp,
   Hourglass,
   Link2,
   RefreshCw,
@@ -29,6 +28,7 @@ import {
   Wand2,
   XOctagon,
   BarChart3,
+  ChartLine,
   Layers,
   ShoppingCart,
   Target,
@@ -37,7 +37,9 @@ import {
 import { useAiProducerStore } from '@/stores/aiProducer'
 import { usePageLoader } from '@/lib/pageCache'
 import GmvV2Lesson from './GmvV2Lesson.vue'
+import { ut } from '@/lib/uiText'
 import UiSkeleton from '../../UiSkeleton.vue'
+import KmFold from '../../km/KmFold.vue'
 import GmvV2LineChart from './GmvV2LineChart.vue'
 import './gmv-v2-viz.css'
 import {
@@ -82,7 +84,10 @@ const savingMargin = ref(false)
 const doneIds = ref<string[]>([])
 const expanded = ref<string | null>(null)
 const flash = ref('')
-const showMore = ref(false)
+/** 新手模式展开的那件事；没点过就展开第 1 件，点收起记成空 */
+const openTask = ref<string | null>(null)
+const openTaskId = computed(() => openTask.value ?? checklist.value[0]?.campaignId ?? '')
+const toggleTask = (id: string) => { openTask.value = openTaskId.value === id ? '' : id }
 
 const STATUS_ICON: Record<DiagnosisCode, any> = {
   losing: XOctagon,
@@ -121,6 +126,8 @@ const compactMoney = (value: number) => {
 // ---- beginner mode ----
 const setupDone = computed(() => props.connected && hasData.value && !setupStores.value.length)
 const stepsDone = computed(() => [props.connected, hasData.value, props.connected && hasData.value && !setupStores.value.length].filter(Boolean).length)
+const SIMPLE_TAG: Record<string, string> = { critical: 'danger', serious: 'warning', warning: 'warning', good: 'success', neutral: 'neutral' }
+const SIMPLE_ICON: Record<string, unknown> = { profit: Layers, spend: Wallet, roi: Target }
 const simpleTiles = computed(() => {
   const s = workspace.value.summary
   const a = account.value
@@ -197,6 +204,26 @@ const healthTone = computed(() => (healthPassed.value === healthChecks.value.len
 
 /** 图表横轴只显示日期（数据里带着 00:00:00） */
 const chartDates = computed(() => account.value.dates.map((date) => String(date).slice(0, 10)))
+const gmvChart = computed(() => ({
+  dates: chartDates.value,
+  series: [
+    { key: 'gmv', label: t('gmvV2.dash.tiles.gmv'), color: 'series-1' as const, values: account.value.grossRevenue },
+    { key: 'cost', label: t('gmvV2.dash.tiles.spend'), color: 'series-2' as const, values: account.value.cost },
+  ],
+  format: moneyShort,
+  axisFormat: compactMoney,
+  ariaLabel: t('gmvV2.dash.trendAria'),
+}))
+const roiChart = computed(() => ({
+  dates: chartDates.value,
+  series: [{ key: 'roi', label: t('gmvV2.dash.tiles.roi'), color: 'series-1' as const, values: account.value.roi }],
+  refLines: [
+    ...(account.value.targetRoi ? [{ label: t('gmvV2.lines.target'), value: account.value.targetRoi, tone: 'neutral' as const }] : []),
+    ...(account.value.breakEvenRoi ? [{ label: t('gmvV2.lines.breakEven'), value: account.value.breakEvenRoi, tone: 'critical' as const }] : []),
+  ],
+  format: roiShort,
+  ariaLabel: t('gmvV2.dash.roiAria'),
+}))
 const TILE_ICON: Record<string, unknown> = { profit: Layers, gmv: ShoppingCart, spend: Wallet, roi: BarChart3, credit: Target }
 type Tile = { key: string; label: string; value: string; delta: number | null; better: 'up' | 'down' | 'none'; series: Array<number | null>; reference?: number | null; note?: string; sub?: string }
 const tiles = computed<Tile[]>(() => {
@@ -288,6 +315,7 @@ async function markDone(item: V2Diagnosis) {
     return
   }
   doneIds.value = [...doneIds.value, item.campaignId]
+  if (openTask.value === item.campaignId) openTask.value = null
   flash.value = t('gmvV2.today.recorded', { name: item.campaignName })
   window.setTimeout(() => (flash.value = ''), 3500)
   await load()
@@ -404,59 +432,65 @@ onMounted(load)
     </section>
 
     <template v-if="hasData">
-      <!-- Beginner: three plain numbers -->
-      <section v-if="simple" class="sim-kpis" :aria-label="t('gmvV2.dash.kpiAria')">
-        <article v-for="tile in simpleTiles" :key="tile.key" class="sim-kpi" :data-testid="`gmv-v2-tile-${tile.key}`">
-          <span class="sim-kpi__label">{{ tile.label }}</span>
-          <strong :class="{ 'is-negative': tile.negative }">{{ tile.value }}</strong>
-          <small>{{ tile.hint }}</small>
-          <span v-if="tile.delta !== null && Math.abs(tile.delta) >= 0.005" class="dash-delta" :class="`gvt-${tile.better === 'none' ? 'neutral' : (tile.delta > 0) === (tile.better === 'up') ? 'good' : 'critical'}`">
-            <ArrowUpRight v-if="tile.delta > 0" :size="13" /><ArrowDownRight v-else :size="13" />
-            {{ t('gmvV2.simple.kpi.vsLastWeek', { value: percent(Math.abs(tile.delta)) }) }}
-          </span>
-        </article>
-      </section>
-
-      <!-- Beginner: today's jobs, each with click-by-click steps -->
-      <section v-if="simple" class="vg-card sim-tasks">
+      <!-- Beginner: today's jobs, the first one open with click-by-click steps -->
+      <section v-if="simple" class="vg-card vg-card--flush sim-tasks">
         <header class="sim-tasks__head">
           <h3>{{ checklist.length ? t('gmvV2.simple.tasks.title', { count: checklist.length }) : t('gmvV2.today.allGood') }}</h3>
-          <p>{{ checklist.length ? t('gmvV2.simple.tasks.hint') : t('gmvV2.today.allGoodHint') }}</p>
+          <p>{{ checklist.length ? ut('k_lay_ads_today_hint') : t('gmvV2.today.allGoodHint') }}</p>
         </header>
         <article v-for="(item, index) in checklist" :key="item.campaignId" class="sim-task" data-testid="gmv-v2-task">
           <div class="sim-task__head">
             <span class="sim-task__num">{{ index + 1 }}</span>
             <div class="sim-task__title">
               <strong>{{ item.campaignName }}</strong>
-              <span class="dash-status" :class="`gvt-${CODE_STATUS[item.code]}`"><component :is="STATUS_ICON[item.code]" :size="14" /> {{ headline(item) }}</span>
+              <span class="km-tag" :class="SIMPLE_TAG[CODE_STATUS[item.code]]"><component :is="STATUS_ICON[item.code]" :size="13" /> {{ headline(item) }}</span>
+              <small v-if="openTaskId !== item.campaignId">{{ actionText(item, currency) }}<template v-if="timingText(item)"> · {{ timingText(item) }}</template></small>
             </div>
             <span v-if="item.impactPerDay > 0" class="sim-task__impact">{{ t('gmvV2.simple.tasks.impact', { value: money(item.impactPerDay, currency) }) }}</span>
+            <template v-if="openTaskId !== item.campaignId">
+              <button v-if="item.action.kind === 'fix_creatives'" type="button" class="vg-btn vg-btn--sm" @click="askAiForCreatives(item)"><Wand2 :size="14" /> {{ t('gmvV2.today.aiCreatives') }}</button>
+              <button v-if="item.action.kind !== 'none'" type="button" class="vg-btn vg-btn--sm vg-btn--soft" data-testid="gmv-v2-done" @click="markDone(item)"><CheckCircle2 :size="14" /> {{ t('gmvV2.simple.tasks.done') }}</button>
+            </template>
+            <button type="button" class="vg-icon-btn vg-icon-btn--sm sim-task__toggle" :aria-expanded="openTaskId === item.campaignId" :aria-label="t('gmvV2.dash.details')" :title="t('gmvV2.dash.details')" @click="toggleTask(item.campaignId)">
+              <ChevronDown :size="16" :class="{ 'is-open': openTaskId === item.campaignId }" />
+            </button>
           </div>
-          <p class="sim-task__why"><b>{{ t('gmvV2.simple.tasks.whyLabel') }}</b>{{ reason(item) }}</p>
-          <div class="sim-task__do">
-            <b>{{ t('gmvV2.simple.tasks.doLabel') }}</b>
-            <span>{{ actionText(item, currency) }}<em v-if="timingText(item)"> · {{ timingText(item) }}</em></span>
-          </div>
-          <ol v-if="stepsFor(item).length" class="sim-task__steps">
-            <li v-for="(step, stepIndex) in stepsFor(item)" :key="stepIndex">{{ step }}</li>
-          </ol>
-          <p v-if="item.protection.note" class="dash-protect"><ShieldCheck :size="13" /> {{ t(`gmvV2.protection.${item.protection.note}`) }}</p>
-          <div class="sim-task__actions">
-            <button v-if="item.action.kind !== 'none'" type="button" class="vg-btn vg-btn--primary vg-btn--sm" data-testid="gmv-v2-done" @click="markDone(item)"><CheckCircle2 :size="14" /> {{ t('gmvV2.simple.tasks.done') }}</button>
-            <button type="button" class="vg-btn vg-btn--sm" @click="openTikTokAdsManager"><ExternalLink :size="14" /> {{ t('gmvV2.today.openTikTok') }}</button>
-            <button v-if="item.action.kind === 'fix_creatives'" type="button" class="vg-btn vg-btn--sm vg-btn--soft" @click="askAiForCreatives(item)"><Wand2 :size="14" /> {{ t('gmvV2.today.aiCreatives') }}</button>
-            <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="lesson = item.lessonId"><CircleHelp :size="14" /> {{ t('gmvV2.simple.tasks.learn') }}</button>
+          <div v-if="openTaskId === item.campaignId" class="sim-task__body">
+            <div class="sim-task__main">
+              <strong class="sim-task__do">{{ actionText(item, currency) }}</strong>
+              <p class="sim-task__why">{{ reason(item) }}<template v-if="timingText(item)"> {{ timingText(item) }}</template></p>
+              <p v-if="item.protection.note" class="dash-protect"><ShieldCheck :size="13" /> {{ t(`gmvV2.protection.${item.protection.note}`) }}</p>
+              <div class="sim-task__actions">
+                <button v-if="item.action.kind !== 'none'" type="button" class="vg-btn vg-btn--sm vg-btn--soft" data-testid="gmv-v2-done" @click="markDone(item)"><CheckCircle2 :size="14" /> {{ t('gmvV2.simple.tasks.done') }}</button>
+                <button type="button" class="vg-btn vg-btn--sm" @click="openTikTokAdsManager"><ExternalLink :size="14" /> {{ t('gmvV2.today.openTikTok') }}</button>
+                <button v-if="item.action.kind === 'fix_creatives'" type="button" class="vg-btn vg-btn--sm" @click="askAiForCreatives(item)"><Wand2 :size="14" /> {{ t('gmvV2.today.aiCreatives') }}</button>
+                <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" @click="lesson = item.lessonId">{{ t('gmvV2.simple.tasks.learn') }}</button>
+              </div>
+            </div>
+            <ol v-if="stepsFor(item).length" class="sim-task__steps">
+              <li v-for="(step, stepIndex) in stepsFor(item)" :key="stepIndex">{{ step }}</li>
+            </ol>
           </div>
         </article>
-        <div v-if="!checklist.length" class="dash-allgood">
-          <CheckCircle2 :size="18" />
-          <div><strong>{{ t('gmvV2.today.allGood') }}</strong></div>
-        </div>
       </section>
 
-      <button v-if="simple" type="button" class="vg-btn vg-btn--sm vg-btn--ghost sim-more" :aria-expanded="showMore" @click="showMore = !showMore">
-        <ChevronDown v-if="showMore" :size="14" /><ChevronRight v-else :size="14" /> {{ showMore ? t('gmvV2.simple.lessData') : t('gmvV2.simple.moreData') }}
-      </button>
+      <!-- Beginner: three plain numbers -->
+      <section v-if="simple" class="sim-kpis" :aria-label="t('gmvV2.dash.kpiAria')">
+        <article v-for="tile in simpleTiles" :key="tile.key" class="sim-kpi" :data-testid="`gmv-v2-tile-${tile.key}`">
+          <component :is="SIMPLE_ICON[tile.key]" :size="20" class="sim-kpi__icon" />
+          <div>
+            <span class="sim-kpi__label">{{ tile.label }}</span>
+            <p>
+              <strong :class="{ 'is-negative': tile.negative }">{{ tile.value }}</strong>
+              <span v-if="tile.delta !== null && Math.abs(tile.delta) >= 0.005" class="dash-delta" :class="`gvt-${tile.better === 'none' ? 'neutral' : (tile.delta > 0) === (tile.better === 'up') ? 'good' : 'critical'}`">
+                <ArrowUpRight v-if="tile.delta > 0" :size="13" /><ArrowDownRight v-else :size="13" />
+                {{ t('gmvV2.simple.kpi.vsLastWeek', { value: percent(Math.abs(tile.delta)) }) }}
+              </span>
+              <small>{{ tile.hint }}</small>
+            </p>
+          </div>
+        </article>
+      </section>
 
       <!-- KPI tiles -->
       <section v-if="!simple" class="dash-tiles" :aria-label="t('gmvV2.dash.kpiAria')">
@@ -581,41 +615,23 @@ onMounted(load)
         </section>
 
         <!-- Trend charts -->
-        <section v-if="!simple || showMore" class="vg-card dash-card dash-card--trend">
+        <section v-if="!simple" class="vg-card dash-card dash-card--trend">
           <header class="dash-card__head">
             <div>
               <h3>{{ t('gmvV2.dash.trendTitle') }}</h3>
               <p>{{ t('gmvV2.dash.trendHint') }}</p>
             </div>
           </header>
-          <GmvV2LineChart
-            :dates="chartDates"
-            :series="[
-              { key: 'gmv', label: t('gmvV2.dash.tiles.gmv'), color: 'series-1', values: account.grossRevenue },
-              { key: 'cost', label: t('gmvV2.dash.tiles.spend'), color: 'series-2', values: account.cost },
-            ]"
-            :format="moneyShort"
-            :axis-format="compactMoney"
-            :aria-label="t('gmvV2.dash.trendAria')"
-          />
+          <GmvV2LineChart v-bind="gmvChart" />
         </section>
-        <section v-if="!simple || showMore" class="vg-card dash-card dash-card--roi">
+        <section v-if="!simple" class="vg-card dash-card dash-card--roi">
           <header class="dash-card__head">
             <div>
               <h3>{{ t('gmvV2.dash.roiTitle') }}</h3>
               <p>{{ t('gmvV2.dash.roiHint') }}</p>
             </div>
           </header>
-          <GmvV2LineChart
-            :dates="chartDates"
-            :series="[{ key: 'roi', label: t('gmvV2.dash.tiles.roi'), color: 'series-1', values: account.roi }]"
-            :ref-lines="[
-              ...(account.targetRoi ? [{ label: t('gmvV2.lines.target'), value: account.targetRoi, tone: 'neutral' as const }] : []),
-              ...(account.breakEvenRoi ? [{ label: t('gmvV2.lines.breakEven'), value: account.breakEvenRoi, tone: 'critical' as const }] : []),
-            ]"
-            :format="roiShort"
-            :aria-label="t('gmvV2.dash.roiAria')"
-          />
+          <GmvV2LineChart v-bind="roiChart" />
         </section>
 
         <!-- Observing -->
@@ -653,6 +669,13 @@ onMounted(load)
           <button type="button" class="vg-btn vg-btn--sm vg-btn--soft" @click="lesson = lessonOfDay"><Lightbulb :size="14" /> {{ t('gmvV2.today.learnMore') }}</button>
         </section>
       </div>
+
+      <KmFold v-if="simple" class="sim-more" :title="t('gmvV2.simple.moreData')" :desc="ut('k_lay_ads_trend_desc')" :icon="ChartLine">
+        <div class="dash-grid sim-charts">
+          <section><h3>{{ t('gmvV2.dash.trendTitle') }}</h3><GmvV2LineChart v-bind="gmvChart" /></section>
+          <section><h3>{{ t('gmvV2.dash.roiTitle') }}</h3><GmvV2LineChart v-bind="roiChart" /></section>
+        </div>
+      </KmFold>
     </template>
 
     <section v-if="!showSkeleton && !simple && !hasData && connected" class="vg-card dash-empty">
@@ -842,33 +865,37 @@ onMounted(load)
 .sim-start__margin { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .sim-start__store { font-weight: 600; font-size: 13px; min-width: 100px; }
 .sim-start__preview { font-size: 12px; color: var(--text-muted); }
-.sim-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.sim-kpi { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border: 1px solid var(--stat-border); border-radius: 12px; background: var(--stat-bg); box-shadow: var(--stat-shadow); min-width: 0; }
-.sim-kpi__label { font-size: 14px; font-weight: 500; color: var(--stat-muted); }
-.sim-kpi strong { font-size: 32px; font-weight: 650; line-height: 1.2; color: var(--stat-text); font-variant-numeric: tabular-nums; }
-.sim-kpi strong.is-negative::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--status-critical); vertical-align: middle; }
-.sim-kpi small { font-size: 13px; line-height: 1.5; color: var(--stat-muted); }
-.sim-kpi .dash-delta { align-self: flex-start; }
-.sim-tasks { display: flex; flex-direction: column; gap: 12px; }
-.sim-tasks__head h3 { margin: 0; font-size: 16px; color: var(--text-primary); }
-.sim-tasks__head p { margin: 4px 0 0; font-size: 13px; color: var(--text-secondary); }
-.sim-task { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid var(--grid); border-radius: 8px; }
-.sim-task__head { display: flex; align-items: center; gap: 12px; }
-.sim-task__num { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--series-1); color: #fff; font-size: 13px; font-weight: 700; }
-.sim-task__title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; flex: 1; }
-.sim-task__title strong { font-size: 16px; color: var(--text-primary); }
-.sim-task__impact { flex-shrink: 0; font-size: 13px; color: var(--text-secondary); }
-.sim-task__why { margin: 0; font-size: 13px; line-height: 1.65; color: var(--text-secondary); }
-.sim-task__why b, .sim-task__do b { margin-right: 6px; color: var(--text-primary); }
-.sim-task__do { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--series-1) 9%, transparent); font-size: 14px; }
-.sim-task__do span { font-weight: 600; color: var(--text-primary); }
-.sim-task__do em { font-style: normal; font-weight: 400; font-size: 13px; color: var(--text-secondary); }
-.sim-task__steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
-.sim-task__steps li::marker { color: var(--text-muted); font-weight: 600; }
-.sim-task__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.sim-more { align-self: flex-start; }
+.sim-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--km-space-16); }
+.sim-kpi { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-card); min-width: 0; }
+.sim-kpi > div { min-width: 0; }
+.sim-kpi__icon { flex-shrink: 0; color: var(--km-brand); }
+.sim-kpi__label { font-size: 13px; color: var(--km-muted); }
+.sim-kpi p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 2px 0 0; }
+.sim-kpi strong { font-size: 24px; font-weight: 650; line-height: 1.3; color: var(--km-text); font-variant-numeric: tabular-nums; }
+.sim-kpi strong.is-negative { color: var(--km-danger); }
+.sim-kpi small { font-size: 13px; color: var(--km-muted); }
+.sim-tasks__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 20px; }
+.sim-tasks__head h3 { margin: 0; font-size: var(--km-size-section); font-weight: var(--km-weight-section); color: var(--km-text); }
+.sim-tasks__head p { margin: 0; font-size: 13px; color: var(--km-muted); }
+.sim-task { padding: 14px 20px; border-top: 1px solid var(--km-line); }
+.sim-task__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.sim-task__num { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--km-raised); color: var(--km-text); font-size: 13px; font-weight: 700; }
+.sim-task__title { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; min-width: 240px; flex: 1; }
+.sim-task__title strong { font-size: 15px; color: var(--km-text); }
+.sim-task__title small { flex-basis: 100%; font-size: 13px; color: var(--km-muted); }
+.sim-task__impact { flex-shrink: 0; font-size: 13px; color: var(--km-body); font-variant-numeric: tabular-nums; }
+.sim-task__toggle svg { transition: transform .15s; }
+.sim-task__toggle svg.is-open { transform: rotate(180deg); }
+.sim-task__body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; margin: 12px 0 4px 38px; }
+.sim-task__do { font-size: 16px; color: var(--km-text); }
+.sim-task__why { margin: 8px 0 0; font-size: 14px; line-height: 1.65; color: var(--km-body); }
+.sim-task__steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; line-height: 1.6; color: var(--km-body); }
+.sim-task__steps li::before { content: counter(list-item) ". "; color: var(--km-muted); }
+.sim-task__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.sim-charts section { grid-column: span 3; min-width: 0; }
+.sim-charts h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--km-text); }
 @container (max-width: 700px) {
-  .sim-kpis { grid-template-columns: minmax(0, 1fr); }
+  .sim-kpis, .sim-task__body { grid-template-columns: minmax(0, 1fr); }
   .sim-start__steps > li { grid-template-columns: 34px minmax(0, 1fr); }
   .sim-start__steps > li > .vg-btn { grid-column: 2; justify-self: start; }
 }
@@ -879,14 +906,11 @@ onMounted(load)
   .dash-grid > .dash-card--wide, .dash-grid > .dash-card--side { grid-column: span 6; }
 }
 @container (max-width: 760px) {
-  .dash-grid > .dash-card { grid-column: span 6; }
+  .dash-grid > .dash-card, .sim-charts section { grid-column: span 6; }
   .dash-table__head { display: none; }
   .dash-table__row { grid-template-columns: 26px minmax(0, 1fr) auto; }
   .dash-table__row > .dash-name, .dash-table__row > .dash-impact { display: none; }
   .dash-table__row > .dash-action { grid-column: 2 / 4; grid-row: 2; }
 }
 
-.sim-task__steps { list-style: none !important; padding-left: 0 !important; counter-reset: gvstep; }
-.sim-task__steps li { position: relative; padding-left: 28px; counter-increment: gvstep; }
-.sim-task__steps li::before { content: counter(gvstep); position: absolute; left: 0; top: 2px; width: 19px; height: 19px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text-primary) 10%, transparent); color: var(--text-primary); font-size: 12px; font-weight: 700; }
 </style>

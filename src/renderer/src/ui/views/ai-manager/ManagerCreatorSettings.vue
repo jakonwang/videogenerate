@@ -120,25 +120,25 @@ const num = (value: string, min: number, max: number) => Math.min(max, Math.max(
 
 <style scoped>
 .aim-cs { display: flex; flex-direction: column; padding: 12px 16px; }
-.aim-cs .aim-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text); }
+.aim-cs .aim-set__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--km-line); font-size: 13px; color: var(--km-text); }
 .aim-cs .aim-set__row:last-child { border-bottom: 0; }
 .aim-cs .aim-set__row > .vg-select { flex: none; }
-.aim-cs .aim-set__row small { display: block; font-size: 12px; color: var(--theme-text-muted); }
+.aim-cs .aim-set__row small { display: block; font-size: 12px; color: var(--km-muted); }
 .aim-cs .aim-set__later { margin: 10px 0 2px; font-size: 12px; }
-.aim-cs h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--theme-text); }
+.aim-cs h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--km-text); }
 .aim-cs h3 svg { color: var(--km-brand-text); }
 .aim-cs__sw { margin-left: auto; }
-.aim-cs__h { margin-top: 14px !important; padding-top: 12px; border-top: 1px solid var(--theme-divider); }
-.aim-cs__shop { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--theme-divider); }
-.aim-cs__shop b { display: block; overflow: hidden; font-size: 13px; color: var(--theme-text); white-space: nowrap; text-overflow: ellipsis; }
-.aim-cs__shop small { display: block; font-size: 12px; color: var(--theme-text-muted); }
-.aim-cs__logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--vg-accent) 16%, var(--theme-panel)); font-size: 12px; font-weight: 700; color: var(--km-brand-text); }
+.aim-cs .aim-cs__h { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--km-line); }
+.aim-cs__shop { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--km-line); }
+.aim-cs__shop b { display: block; overflow: hidden; font-size: 13px; color: var(--km-text); white-space: nowrap; text-overflow: ellipsis; }
+.aim-cs__shop small { display: block; font-size: 12px; color: var(--km-muted); }
+.aim-cs__logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--km-brand) 16%, var(--km-panel)); font-size: 12px; font-weight: 700; color: var(--km-brand-text); }
 .aim-cs__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 8px 0 0; }
-.aim-cs__field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--theme-text-muted); }
+.aim-cs__field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--km-muted); }
 .aim-cs__field .vg-select, .aim-cs__field textarea { width: 100%; }
 .aim-cs__field .vg-switch { align-self: flex-start; }
 .aim-cs__wide { grid-column: 1 / -1; }
 .aim-cs__wide textarea { resize: vertical; font-size: 13px; }
-.aim-cs__pct { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text); }
+.aim-cs__pct { display: inline-flex; align-items: center; gap: 6px; color: var(--km-text); }
 .aim-cs__pct .vg-input { width: 72px; }
 </style>

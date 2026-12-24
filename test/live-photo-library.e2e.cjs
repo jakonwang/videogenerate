@@ -55,7 +55,10 @@ async function main() {
     await page.waitForLoadState('domcontentloaded')
 
     await page.evaluate(() => { window.location.hash = '#/plugins/live-photo-generator' })
-    await page.locator('[data-testid="live-photo-tab-library"]').click()
+    // 打开就是任务与成片；去新建再返回，还在这一页
+    await page.locator('[data-testid="live-photo-tab-reference"]').click()
+    await page.locator('[data-testid="live-photo-create-reference"]').waitFor({ state: 'visible' })
+    await page.locator('[data-testid="page-back"]').click()
     const card = (id) => page.locator(`[data-testid="live-photo-item-${id}"]`)
     // The library refreshes every few seconds; read a card's text once it is rendered.
     const cardText = async (id, re) => {
@@ -72,7 +75,7 @@ async function main() {
     // Each card says in plain words what is going on.
     assert.match(await cardText('lp-locating', /识别商品位置/), /识别商品位置/)
     assert.match(await cardText('lp-waiting', /等待出图/), /等待出图/)
-    assert.match(await cardText('lp-waiting', /已等/), /已等/)
+    assert.match(await card('lp-waiting').locator('.vtc__act small').getAttribute('title'), /已等/)
     assert.match(await cardText('lp-retrying', /图片服务暂时不可用/), /图片服务暂时不可用/)
     assert.match(await cardText('lp-retrying', /稍后自动重试/), /稍后自动重试/)
     assert.match(await cardText('lp-failed', /没能识别参考图里商品的位置/), /没能识别参考图里商品的位置/)
@@ -93,8 +96,6 @@ async function main() {
     await page.locator('[data-testid="live-photo-remove-lp-done"]').waitFor({ state: 'visible' })
     await page.locator('.lp-library').screenshot({ path: join(shots, '02-more-menu.png') })
     await page.keyboard.press('Escape')
-    // 点菜单外任意处关闭（库页头已没有标题可点）
-    await page.evaluate(() => document.body.click())
     await page.locator('[data-testid="live-photo-remove-lp-done"]').waitFor({ state: 'hidden' })
 
     // Detail of the waiting task: what it waits for, how long, and the model calls only under 技术详情.
@@ -171,8 +172,8 @@ async function main() {
     const resize = (width) => app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0].setContentSize(w, 1000), width)
     const seen = new Set()
     await pager.waitFor({ state: 'visible' })
-    await page.locator('.lp-filter').nth(1).click()
-    await page.locator('.lp-filter').nth(0).click()
+    await page.locator('[data-testid="live-photo-filters"] .km-filter__item').nth(1).click()
+    await page.locator('[data-testid="live-photo-filters"] .km-filter__item').nth(0).click()
     await full('first page', 24)
     await pager.locator('.vg-pg', { hasText: /^2$/ }).click()
     for (const width of [1920, 1600, 1366, 1280, 1920]) {
@@ -188,7 +189,7 @@ async function main() {
     assert.ok(seen.size > 1 && [...seen].some((columns) => 24 % columns), `tested widths where 24 does not divide: ${[...seen]}`)
     await pager.locator('select').selectOption({ index: 1 })
     await full('second size', 48)
-    await page.locator('.lp-seg button').nth(1).click()
+    await page.locator('.lp-library .km-view button').nth(1).click()
     await page.waitForFunction(() => document.querySelector('[data-testid="live-photo-pager"] select').value === '48')
 
     assert.deepEqual(errors, [])

@@ -52,10 +52,8 @@ onMounted(() => void init())
         <Save :size="14" /> {{ ms.modelSettingsBusy.value ? '保存中…' : '保存设置' }}
       </button>
     </div>
-    <div class="wms-layout">
-      <component :is="parts.Section" :ms="ms" :section="section" />
-      <aside v-if="section !== 'qiniu'" class="wms-side"><component :is="parts.Summary" :ms="ms" /></aside>
-    </div>
+    <component :is="parts.Section" :ms="ms" :section="section" />
+    <component :is="parts.Summary" v-if="section !== 'qiniu'" />
   </div>
 </template>
 
@@ -63,8 +61,6 @@ onMounted(() => void init())
 .wms { display: flex; flex-direction: column; gap: 14px; }
 .wms-bar { display: flex; align-items: center; gap: 8px; }
 .wms-msg { flex: 1; font-size: 12px; }
-.wms-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
-@media (max-width: 1280px) { .wms-layout { grid-template-columns: minmax(0, 1fr); } }
 .wms-wait { display: flex; align-items: center; gap: 8px; padding: 24px 4px; color: var(--theme-text-muted); }
 .wms-offline { display: flex; align-items: center; gap: 10px; }
 .wms-offline span { flex: 1; line-height: 1.6; }

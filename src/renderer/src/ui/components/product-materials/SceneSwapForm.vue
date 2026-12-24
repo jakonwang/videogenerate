@@ -4,7 +4,7 @@ import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { LoaderCircle, Wand2, X } from 'lucide-vue-next'
+import { X } from 'lucide-vue-next'
 import { SCENE_SWAP_MAX_IMAGES, SCENE_SWAP_MAX_SCENES, SCENE_SWAP_MAX_VARIANTS } from '../../../../../shared/sceneSwap'
 import SceneGallery from '../../views/garment-studio/SceneGallery.vue'
 import { useSceneSwapJobs, type SwapSource } from './sceneSwapJobs'
@@ -102,90 +102,94 @@ async function start() {
   })
   if (created) emit('started')
 }
+
+/** 开始按钮和「还差什么」放在页面底部操作条，由页面读这里 */
+const ok = computed(() => [
+  props.sources.length ? ut('k_lay_tools_pm_origin_ok', [props.sources.length]) : '',
+  method.value === 'random' ? c.value.random : picked.value.length ? ut('k_lay_tools_scene_n', [picked.value.length]) : '',
+].filter(Boolean))
+const lack = computed(() => [
+  props.sources.length ? '' : ut('k_lay_tools_pm_origin_lack'),
+  method.value === 'pick' && !picked.value.length ? ut('k_lay_tools_pm_scene_lack') : '',
+].filter(Boolean))
+const note = computed(() => {
+  if (!total.value) return ''
+  if (total.value > SCENE_SWAP_MAX_IMAGES) return fill(c.value.tooMany, SCENE_SWAP_MAX_IMAGES)
+  return [fill(c.value.total, total.value), trial.value && fill(c.value.trial, trial.value), info.value?.pointsPerImage && fill(c.value.cost, info.value.pointsPerImage)].filter(Boolean).join(' · ')
+})
+const label = computed(() => {
+  if (progress.value.total) return `${c.value.uploading} ${progress.value.done}/${progress.value.total}`
+  return props.sources.length ? `${c.value.start} ${props.sources.length} × ${method.value === 'random' ? variants.value : picked.value.length}` : c.value.start
+})
+defineExpose({ start, canStart, ok, lack, note, label })
 </script>
 
 <template>
-  <section class="pm-card ssf">
-    <header class="pm-card__head">
-      <span class="pm-num">2</span>
-      <div class="pm-card__title">
-        <h2>{{ c.step }}</h2>
-        <p>{{ c.hint }}</p>
-      </div>
-    </header>
+  <section class="vg-card ssf">
+    <div class="vg-card__head ssf__wide">
+      <span class="vg-card__title" :title="c.hint">2 {{ c.step }}</span>
+    </div>
 
-    <div v-if="error" class="ssf__alert" role="alert">
+    <div v-if="error" class="vg-notice vg-notice--danger ssf__wide" role="alert">
       <span>{{ error }}</span>
       <button v-if="needLogin" type="button" class="vg-btn vg-btn--sm" @click="router.push({ path: '/login', query: { next: router.currentRoute.value.fullPath } })">{{ c.login }}</button>
       <button v-else type="button" class="vg-icon-btn vg-icon-btn--sm" aria-label="×" @click="error = ''"><X :size="13" /></button>
     </div>
 
-    <div class="pm-field">
-      <span class="pm-field__label">{{ c.method }}</span>
-      <div class="pm-seg pm-seg--full" data-testid="swap-method">
-        <button type="button" :class="{ 'is-on': method === 'random' }" @click="method = 'random'">{{ c.random }}</button>
-        <button type="button" :class="{ 'is-on': method === 'pick' }" @click="method = 'pick'">{{ c.pick }}</button>
+    <div class="vg-field">
+      <span class="ssf__label">{{ c.method }}</span>
+      <div class="vg-seg vg-seg--sm ssf__seg" data-testid="swap-method">
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': method === 'random' }" @click="method = 'random'">{{ c.random }}</button>
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': method === 'pick' }" @click="method = 'pick'">{{ c.pick }}</button>
       </div>
-      <small class="vg-muted">{{ method === 'random' ? c.randomDesc : fill(c.pickDesc, SCENE_SWAP_MAX_SCENES) }}</small>
+      <small class="vg-field__hint">{{ method === 'random' ? c.randomDesc : fill(c.pickDesc, SCENE_SWAP_MAX_SCENES) }}</small>
     </div>
 
-    <div class="pm-field">
-      <span class="pm-field__label">{{ c.effect }}</span>
-      <div class="pm-seg pm-seg--full" data-testid="swap-mode">
-        <button type="button" :class="{ 'is-on': mode === 'blend' }" @click="mode = 'blend'">{{ c.redraw }}</button>
-        <button type="button" :class="{ 'is-on': mode === 'keep' }" @click="mode = 'keep'">{{ c.keep }}</button>
+    <div class="vg-field">
+      <span class="ssf__label">{{ c.effect }}</span>
+      <div class="vg-seg vg-seg--sm ssf__seg" data-testid="swap-mode">
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': mode === 'blend' }" @click="mode = 'blend'">{{ c.redraw }}</button>
+        <button type="button" class="vg-seg__btn" :class="{ 'is-active': mode === 'keep' }" @click="mode = 'keep'">{{ c.keep }}</button>
       </div>
-      <small class="vg-muted">{{ mode === 'blend' ? c.redrawDesc : c.keepDesc }}</small>
+      <small class="vg-field__hint">{{ mode === 'blend' ? c.redrawDesc : c.keepDesc }}</small>
     </div>
-    <div class="pm-field">
-      <span class="pm-field__label">{{ c.ratio }}</span>
-      <div class="pm-seg pm-seg--full" data-testid="swap-size">
-        <button v-for="item in SIZES" :key="item" type="button" :class="{ 'is-on': size === item }" @click="size = item">{{ item === 'original' ? c.original : item }}</button>
+    <div class="vg-field">
+      <span class="ssf__label">{{ c.ratio }}</span>
+      <div class="vg-seg vg-seg--sm ssf__seg" data-testid="swap-size">
+        <button v-for="item in SIZES" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': size === item }" @click="size = item">{{ item === 'original' ? c.original : item }}</button>
       </div>
     </div>
 
     <slot />
 
     <template v-if="method === 'random'">
-      <div class="pm-field">
-        <span class="pm-field__label">{{ c.count }}</span>
-        <div class="pm-seg pm-seg--full" data-testid="swap-count">
-          <button v-for="n in SCENE_SWAP_MAX_VARIANTS" :key="n" type="button" :class="{ 'is-on': variants === n }" @click="variants = n">{{ n }}</button>
+      <div class="vg-field">
+        <span class="ssf__label">{{ c.count }}</span>
+        <div class="vg-seg vg-seg--sm ssf__seg" data-testid="swap-count">
+          <button v-for="n in SCENE_SWAP_MAX_VARIANTS" :key="n" type="button" class="vg-seg__btn" :class="{ 'is-active': variants === n }" @click="variants = n">{{ n }}</button>
         </div>
       </div>
-      <label class="pm-field">
-        <span class="pm-field__label">{{ c.text }}</span>
+      <label class="vg-field ssf__wide">
+        <span class="ssf__label">{{ c.text }}</span>
         <textarea v-model="text" class="vg-textarea ssf__text" rows="2" maxlength="300" :placeholder="c.textHolder" data-testid="swap-text" />
       </label>
     </template>
-    <div v-else class="pm-field ssf__scenes" data-testid="swap-scenes">
+    <div v-else class="vg-field ssf__wide" data-testid="swap-scenes">
       <SceneGallery :scenes="info?.scenes ?? []" :selected="picked" :uploading="uploadingScene" @toggle="toggle" @upload="uploadScene" />
       <small v-if="tip" class="ssf__tip">{{ tip }}</small>
     </div>
-
-    <p v-if="total" class="ssf__sum">
-      <span>{{ fill(c.total, total) }}</span>
-      <span v-if="trial">{{ fill(c.trial, trial) }}</span>
-      <span v-if="info?.pointsPerImage">{{ fill(c.cost, info.pointsPerImage) }}</span>
-      <b v-if="total > SCENE_SWAP_MAX_IMAGES" class="ssf__tip">{{ fill(c.tooMany, SCENE_SWAP_MAX_IMAGES) }}</b>
-    </p>
-
-    <button class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" data-testid="product-image-materials-generate" type="button" :disabled="!canStart" @click="start">
-      <LoaderCircle v-if="busy" :size="16" class="vg-spin" />
-      <Wand2 v-else :size="16" />
-      {{ progress.total ? c.uploading : c.start }}
-      <em v-if="progress.total" class="pm-btn-count">{{ progress.done }}/{{ progress.total }}</em>
-      <em v-else-if="sources.length" class="pm-btn-count">{{ sources.length }} × {{ method === 'random' ? variants : picked.length }}</em>
-    </button>
   </section>
 </template>
 
 <style scoped>
-.ssf { --gs-line: var(--theme-border); --gs-well: var(--theme-panel-soft); --gs-hover: var(--theme-control-hover); --gs-bg: var(--theme-shell); }
-.ssf__alert { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--theme-danger-soft, rgba(220, 80, 80, .12)); color: var(--theme-danger, #d05050); font-size: 13px; }
-.ssf__alert span { flex: 1; min-width: 0; }
-.ssf__text { resize: vertical; min-height: 56px; }
-.ssf__scenes { max-height: 420px; overflow: auto; }
-.ssf__tip { color: var(--theme-warning, #c58a20); font-size: 12px; font-weight: 400; }
-.ssf__sum { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; color: var(--theme-text-muted); font-size: 12px; }
+/* 在右边窄栏里一列；窗口窄、换到下面时自动排成几列 */
+.ssf { --gs-line: var(--km-border); --gs-well: var(--km-raised); --gs-hover: var(--km-hover); --gs-bg: var(--km-canvas); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px 24px; align-items: start; }
+.ssf__wide { grid-column: 1 / -1; }
+.ssf .vg-card__head { margin-bottom: 0; }
+.ssf__label { font-size: 13px; font-weight: 500; color: var(--km-body); }
+.ssf__seg { display: flex; flex-wrap: nowrap; }
+.ssf__seg .vg-seg__btn { flex: 1; justify-content: center; min-width: 0; padding: 0 6px; }
+.ssf .vg-notice > span { flex: 1; min-width: 0; }
+.ssf__text { min-height: 56px; resize: vertical; }
+.ssf__tip { color: var(--km-warning); font-size: 12px; }
 </style>

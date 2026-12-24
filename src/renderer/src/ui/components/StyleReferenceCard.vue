@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { computed, ref } from 'vue'
-import { AlertTriangle, ChevronDown, Clapperboard, LoaderCircle, RefreshCw, X } from 'lucide-vue-next'
+import { AlertTriangle, ChevronDown, Clapperboard, Film, LoaderCircle, RefreshCw, X } from 'lucide-vue-next'
 
 /** 同款模板 returned by window.api.styleReference.analyze. */
 export type StyleReference = {
@@ -27,7 +27,7 @@ const props = defineProps<{
   modelValue: StyleReference | null
   /** Whether the closing frame is used (tk创意室 首尾帧 mode). */
   usesLastFrame?: boolean
-  /** Render without card chrome, to sit as a field inside another card (图生视频). */
+  /** 放在「参考图」卡片里：平时只有一行，选了参考视频才展开 */
   bare?: boolean
 }>()
 
@@ -94,7 +94,12 @@ async function pickVideo() {
 
 <template>
   <article :class="bare ? 'sr-bare' : ['ts-card', 'ts-block', 'sr-card', { 'is-on': modelValue }]">
-    <header :class="bare ? 'sr-bare__head' : 'ts-block__head'">
+    <div v-if="bare && !modelValue" class="sr-line">
+      <Film :size="16" />
+      <span class="sr-line__text">{{ ut('k_f3ec0310a29e') }}<small>{{ analyzing ? ut('k_6229634d1827') : ut('k_lay_video_style_tip') }}</small></span>
+      <button class="vg-btn vg-btn--sm" type="button" :disabled="analyzing" :title="ut('k_893d5ced382d')" @click="pickVideo"><LoaderCircle v-if="analyzing" :size="13" class="vg-spin" />{{ ut('k_lay_video_upload_video') }}</button>
+    </div>
+    <header v-else :class="bare ? 'sr-bare__head' : 'ts-block__head'">
       <div :class="bare ? 'sr-bare__title' : 'ts-block__title'">
         <h2>{{ ut('k_f3ec0310a29e') }}<em class="sr-optional">{{ ut('k_53e32830a538') }}</em></h2>
         <p>{{ ut('k_4bbb16fc9869') }}</p>
@@ -105,7 +110,7 @@ async function pickVideo() {
       </div>
     </header>
 
-    <div v-if="analyzing" class="sr-busy">
+    <div v-if="analyzing && !(bare && !modelValue)" class="sr-busy">
       <LoaderCircle :size="18" class="vg-spin" />
       <span>{{ ut('k_6229634d1827') }}</span>
     </div>
@@ -142,7 +147,7 @@ async function pickVideo() {
       </div>
     </div>
 
-    <button v-else class="ts-dropzone sr-drop" type="button" @click="pickVideo">
+    <button v-else-if="!bare" class="ts-dropzone sr-drop" type="button" @click="pickVideo">
       <span class="ts-dropzone__icon"><Clapperboard :size="22" /></span>
       <span class="ts-dropzone__copy">
         <strong>{{ ut('k_f743536d6df3') }}</strong>
@@ -157,12 +162,10 @@ async function pickVideo() {
 <style scoped>
 .sr-card.is-on { border-color: var(--vg-accent-line, var(--theme-accent)); }
 .sr-bare { display: grid; gap: 10px; }
-.sr-bare .sr-drop { display: flex; gap: 14px; align-items: center; width: 100%; padding: 18px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text); text-align: left; cursor: pointer; }
-.sr-bare .sr-drop:hover { border-color: var(--theme-border-control); }
-.sr-bare .sr-drop .ts-dropzone__icon { display: grid; place-items: center; color: var(--theme-text-muted); }
-.sr-bare .sr-drop .ts-dropzone__copy { display: flex; flex-direction: column; gap: 3px; }
-.sr-bare .sr-drop strong { font-size: 13px; font-weight: 600; }
-.sr-bare .sr-drop small { color: var(--theme-text-muted); font-size: 12px; }
+.sr-line { display: flex; align-items: center; gap: 10px; min-height: 32px; color: var(--km-text); font-size: 13px; }
+.sr-line > svg { flex-shrink: 0; color: var(--km-muted); }
+.sr-line__text { flex: 1; min-width: 0; }
+.sr-line__text small { margin-left: 8px; color: var(--km-muted); font-size: 13px; }
 .sr-bare__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .sr-bare__head .ts-block__tools { display: flex; gap: 6px; }
 .sr-bare__title h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--theme-text); }

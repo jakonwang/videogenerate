@@ -1,14 +1,43 @@
 <script lang="ts">
 // sop page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
-import { defineComponent } from "vue";
-import { Store, Filter, Package, Activity, CheckCircle2, PauseCircle, ChevronRight, CalendarRange, Settings2, ChevronDown, ShieldAlert, ArrowUpRight, RefreshCw, Check, Clock3, Film, Plus, Copy, Rocket, BookOpen, ExternalLink, ShieldCheck, Save, FileSpreadsheet, Download, Upload, PlayCircle } from "lucide-vue-next";
+import { computed, defineComponent, ref } from "vue";
+import { ArrowLeftRight, CalendarCheck, Package, Activity, CheckCircle2, PauseCircle, ChevronRight, CalendarRange, Settings2, ChevronDown, ShieldAlert, ArrowUpRight, RefreshCw, Check, Clock3, Film, Plus, Copy, Rocket, BookOpen, ExternalLink, ShieldCheck, Save, FileSpreadsheet, Download, Upload, PlayCircle, X } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
+import { ut } from "@/lib/uiText";
+import { DECISION_PAGE_SIZE } from "@/ui/views/TiktokGmvMaxOptimizerView.helpers";
+import KmPager from "../../km/KmPager.vue";
+import KmStatusFilter, { type KmStatus } from "../../km/KmStatusFilter.vue";
+
+/** 今日计划先显示几项，其余点「查看全部」 */
+const PLAN_ROWS = 4;
+type Priority = "P0" | "P1" | "P2";
+const PRIORITY_TONE: Record<Priority, string> = { P0: "danger", P1: "warning", P2: "neutral" };
+const PRIORITY_TEXT: Record<Priority, string> = { P0: "k_lay_ads_p0", P1: "k_lay_ads_p1", P2: "k_lay_ads_p2" };
+const priorityLabel = (priority?: string) => ut(PRIORITY_TEXT[(priority || "P2") as Priority] || PRIORITY_TEXT.P2);
+const SOP_TONE: Record<string, string> = { active: "info", blocked: "danger", paused: "neutral", completed: "success" };
 
 export default defineComponent({
   name: "GmvPlanPage",
-  components: { Store, Filter, Package, Activity, CheckCircle2, PauseCircle, ChevronRight, CalendarRange, Settings2, ChevronDown, ShieldAlert, ArrowUpRight, RefreshCw, Check, Clock3, Film, Plus, Copy, Rocket, BookOpen, ExternalLink, ShieldCheck, Save, FileSpreadsheet, Download, Upload, PlayCircle },
+  components: { KmPager, KmStatusFilter, ArrowLeftRight, CalendarCheck, Package, Activity, CheckCircle2, PauseCircle, ChevronRight, CalendarRange, Settings2, ChevronDown, ShieldAlert, ArrowUpRight, RefreshCw, Check, Clock3, Film, Plus, Copy, Rocket, BookOpen, ExternalLink, ShieldCheck, Save, FileSpreadsheet, Download, Upload, PlayCircle, X },
   setup() {
-    return useGmvWorkspace();
+    const ws = useGmvWorkspace();
+    /** 有的任务名自带「14:00 」，左边已经有时间就不重复写 */
+    const taskName = (task: unknown) => String(ws.sopTaskTitle(task)).replace(/^\d{1,2}:\d{2}\s*/, "");
+    const planExpanded = ref(false);
+    const planShown = computed(() => (planExpanded.value ? ws.cockpitTodayPlan.value : ws.cockpitTodayPlan.value.slice(0, PLAN_ROWS)));
+    const priorityItems = computed<KmStatus[]>(() => [
+      { key: "all", label: ws.t("gmvMaxConsole.status.all"), count: ws.scopedDecisionRows.value.length },
+      { key: "P0", label: priorityLabel("P0"), count: ws.scopedDecisionSummary.value.p0, tone: "error" },
+      { key: "P1", label: priorityLabel("P1"), count: ws.scopedDecisionSummary.value.p1, tone: "pending" },
+      { key: "P2", label: priorityLabel("P2"), count: ws.scopedDecisionSummary.value.p2, tone: "paused" },
+    ]);
+    /** 「放量（第 3 / 6 阶段）」 */
+    const stageText = computed(() => {
+      const phases = ws.sopPhases.value as Array<{ phase: string; label: string }>;
+      const index = phases.findIndex((item) => item.phase === ws.selectedSop.value?.phase);
+      return index < 0 ? "-" : ut("k_lay_ads_stage_of", [phases[index].label, index + 1, phases.length]);
+    });
+    return { ...ws, ut, Plus, PlayCircle, PauseCircle, taskName, DECISION_PAGE_SIZE, PLAN_ROWS, PRIORITY_TONE, SOP_TONE, priorityLabel, planExpanded, planShown, priorityItems, stageText };
   },
 });
 </script>
@@ -18,559 +47,331 @@ export default defineComponent({
   class="gmv-section gmv-sop"
   data-testid="gmv-sop-workspace"
 >
-  <div class="gmv-growth-cycle-actions">
-    <div class="gmv-growth-cycle-actions__context">
-      <span class="gmv-kicker">{{ t("gmvMaxCockpit.lifecycle") }}</span>
-      <strong>{{
-        selectedSop
-          ? selectedSop.productName ||
-            selectedSop.productId ||
-            t("gmvMaxSop.liveScope")
-          : t("gmvMaxSop.empty")
-      }}</strong>
-      <small v-if="selectedSop"
-        >{{ selectedSop.storeName }} / {{ selectedSop.campaignName }}</small
-      ><small v-else>{{ t("gmvMaxSop.emptyHint") }}</small>
-    </div>
-    <div class="gmv-row__actions">
-      <button
-        v-if="selectedSop"
-        class="gmv-button gmv-button--secondary"
-        data-testid="gmv-sop-toggle-status"
-        :title="
-          t(
-            `gmvMaxSopActionLabels.${selectedSop.status === 'paused' ? 'resumeCurrentHint' : 'pauseCurrentHint'}`,
-          )
-        "
-        :disabled="!!busyAction"
-        @click="toggleSopStatus"
+  <section class="gmv-decision-center" data-testid="gmv-decision-center">
+    <div class="vg-scope vg-toolbar" data-testid="gmv-decision-scope">
+      <select
+        :value="decisionStoreFilter"
+        class="vg-select"
+        data-testid="gmv-decision-store-filter"
+        :aria-label="t('gmvMaxConsole.storeControl')"
+        @change="setDecisionStoreFilter(($event.target as HTMLSelectElement).value)"
       >
-        <component
-          :is="
-            selectedSop.status === 'paused' ? PlayCircle : PauseCircle
-          "
-          class="gmv-icon"
-        />{{
-          t(
-            `gmvMaxSopActionLabels.${selectedSop.status === "paused" ? "resumeCurrent" : "pauseCurrent"}`,
-          )
-        }}
-      </button>
+        <option value="all">{{ ut("k_lay_ads_with_count", [t("gmvMaxConsole.allStores"), decisionRowsByTypeAndStatus.length]) }}</option>
+        <option v-for="store in decisionStoreOptions" :key="store.id" :value="store.id">{{ ut("k_lay_ads_with_count", [store.name, store.count]) }}</option>
+      </select>
+      <select
+        :value="decisionTypeFilter"
+        class="vg-select"
+        data-testid="gmv-decision-type-filter"
+        :aria-label="t('gmvMax.fields.type')"
+        @change="setDecisionTypeFilter(($event.target as HTMLSelectElement).value as typeof decisionTypeFilter)"
+      >
+        <option value="all">{{ t("gmvMaxConsole.allTypes") }}</option>
+        <option value="PRODUCT">{{ t("gmvMax.types.product") }}</option>
+        <option value="LIVE">{{ t("gmvMax.types.live") }}</option>
+      </select>
+      <select
+        :value="decisionStatusFilter"
+        class="vg-select"
+        data-testid="gmv-decision-status-filter"
+        :aria-label="t('gmvMax.fields.status')"
+        @change="setDecisionStatusFilter(($event.target as HTMLSelectElement).value as typeof decisionStatusFilter)"
+      >
+        <option value="all">{{ t("gmvMaxData.allStatuses") }}</option>
+        <option value="enabled">{{ t("gmvMaxConsole.enabled") }}</option>
+        <option value="disabled">{{ t("gmvMaxOperationStatus.disable") }}</option>
+      </select>
+      <div class="gmv-plan-counts" data-testid="gmv-today-status-summary">
+        <span :title="t('gmvMaxDecision.priority.p0Hint')">{{ t("gmvMaxCoach.actionRequired") }} <b>{{ sopWorkspace.coachSummary.actionRequired }}</b></span>
+        <span :title="t('gmvMaxDecision.priority.p1Hint')">{{ t("gmvMaxCoach.observing") }} <b>{{ sopWorkspace.coachSummary.observing }}</b></span>
+        <span :title="t('gmvMaxDecision.priority.p2Hint')">{{ t("gmvMaxCoach.normal") }} <b>{{ sopWorkspace.coachSummary.normal }}</b></span>
+        <span :title="t('gmvMaxOfficial.pendingSuggestions')">{{ t("gmvMaxCoach.suggestedActions") }} <b>{{ sopWorkspace.coachSummary.suggestedActions }}</b></span>
+      </div>
+      <span class="vg-toolbar__spacer"></span>
       <button
         v-if="selectedSop"
-        class="gmv-button gmv-button--primary"
+        type="button"
+        class="vg-btn"
         data-testid="gmv-sop-toggle-start"
-        :title="
-          t(
-            sopLaunchExpanded
-              ? 'common.cancel'
-              : 'gmvMaxSopActionLabels.startCycleHint',
-          )
-        "
+        :title="sopLaunchExpanded ? t('common.cancel') : t('gmvMaxSopActionLabels.startCycleHint')"
         :disabled="!!busyAction"
         @click="sopLaunchExpanded = !sopLaunchExpanded"
       >
-        <component
-          :is="sopLaunchExpanded ? X : Plus"
-          class="gmv-icon"
-        />{{
-          sopLaunchExpanded
-            ? t("common.cancel")
-            : t("gmvMaxSopActionLabels.startCycle")
-        }}
+        <component :is="sopLaunchExpanded ? X : Plus" :size="16" />{{ sopLaunchExpanded ? t("common.cancel") : t("gmvMaxSopActionLabels.startCycle") }}
       </button>
     </div>
-  </div>
 
-  <section
-    class="gmv-decision-center"
-    data-testid="gmv-decision-center"
-  >
     <section
-      class="gmv-decision-scope"
-      data-testid="gmv-decision-scope"
+      v-if="!selectedSop || sopLaunchExpanded"
+      class="gmv-sop-launch"
+      data-testid="gmv-sop-start"
     >
-      <div class="gmv-decision-scope__stores">
-        <div class="gmv-decision-scope__label">
-          <Store /><span
-            ><strong>{{ t("gmvMaxConsole.storeControl") }}</strong
-            ><small
-              >{{ decisionStoreOptions.length }}
-              {{ t("gmvMaxOfficial.storeCount") }}</small
-            ></span
+      <div class="gmv-sop-launch__route">
+        <div class="gmv-sop-launch__eyebrow">
+          <Rocket /><span
+            ><small>PROTECTED LAUNCH</small
+            ><strong>{{ t("gmvMaxSop.start.title") }}</strong></span
           >
-          <button
-            type="button"
-            class="gmv-icon-button"
-            data-testid="gmv-decision-scope-toggle"
-            :title="t('gmvMaxSimpleNav.filters')"
-            :aria-expanded="decisionScopeExpanded"
-            @click="decisionScopeExpanded = !decisionScopeExpanded"
-          >
-            <Filter class="gmv-icon" />
-          </button>
         </div>
-        <div
-          class="gmv-decision-store-tabs"
-          role="tablist"
-          :aria-label="t('gmvMaxConsole.storeControl')"
-        >
-          <button
-            type="button"
-            role="tab"
-            data-testid="gmv-decision-store-all"
-            :aria-selected="decisionStoreFilter === 'all'"
-            :class="{ 'is-active': decisionStoreFilter === 'all' }"
-            @click="setDecisionStoreFilter('all')"
-          >
-            <Store /><span
-              ><strong>{{ t("gmvMaxConsole.allStores") }}</strong
-              ><small
-                >{{ decisionRowsByTypeAndStatus.length }}
-                {{ t("gmvMax.metrics.campaigns") }}</small
-              ></span
-            >
-          </button>
-          <button
-            v-for="store in decisionStoreOptions"
-            :key="store.id"
-            type="button"
-            role="tab"
-            :data-store-id="store.id"
-            :aria-selected="decisionStoreFilter === store.id"
-            :class="{ 'is-active': decisionStoreFilter === store.id }"
-            @click="setDecisionStoreFilter(store.id)"
-          >
-            <Store /><span
-              ><strong>{{ store.name }}</strong
-              ><small
-                >{{ store.count }}
-                {{ t("gmvMax.metrics.campaigns") }}</small
-              ></span
-            >
-          </button>
+        <p>{{ t("gmvMaxSop.start.hint") }}</p>
+        <div class="gmv-sop-launch__phases">
+          <div v-for="(item, index) in sopPhases" :key="item.phase">
+            <span>{{ String(index + 1).padStart(2, "0") }}</span
+            ><strong>{{ item.label }}</strong
+            ><small>{{ item.days }}</small>
+          </div>
         </div>
       </div>
-      <div
-        v-if="decisionScopeExpanded"
-        class="gmv-decision-scope__filters"
-        data-testid="gmv-decision-advanced-filters"
-      >
-        <div
-          class="gmv-decision-scope-filter"
-          data-testid="gmv-decision-type-filter"
-        >
-          <span>{{ t("gmvMax.fields.type") }}</span>
-          <div role="group" :aria-label="t('gmvMax.fields.type')">
-            <button
-              type="button"
-              data-type="all"
-              :class="{ 'is-active': decisionTypeFilter === 'all' }"
-              @click="setDecisionTypeFilter('all')"
-            >
-              <Filter />{{ t("gmvMaxConsole.allTypes") }}
-            </button>
-            <button
-              type="button"
-              data-type="PRODUCT"
-              :class="{ 'is-active': decisionTypeFilter === 'PRODUCT' }"
-              @click="setDecisionTypeFilter('PRODUCT')"
-            >
-              <Package />{{ t("gmvMax.types.product") }}
-            </button>
-            <button
-              type="button"
-              data-type="LIVE"
-              :class="{ 'is-active': decisionTypeFilter === 'LIVE' }"
-              @click="setDecisionTypeFilter('LIVE')"
-            >
-              <Activity />{{ t("gmvMax.types.live") }}
-            </button>
+      <div class="gmv-sop-launch__form">
+        <header>
+          <div>
+            <span>{{ t("gmvMaxSop.start.title") }}</span
+            ><strong>{{
+              selectedSopCampaign
+                ? t(
+                    `gmvMax.types.${selectedSopCampaign.campaignType.toLowerCase()}`,
+                  )
+                : t("gmvMaxSop.start.campaign")
+            }}</strong>
           </div>
+        </header>
+        <div class="gmv-sop-launch__fields">
+          <label
+            ><span>{{ t("gmvMaxSop.start.campaign") }}</span
+            ><select
+              v-model="sopStartDraft.campaignId"
+              data-testid="gmv-sop-campaign"
+            >
+              <option value="">
+                {{ t("gmvMaxSop.start.campaign") }}
+              </option>
+              <option
+                v-for="campaign in sopCampaignOptions"
+                :key="campaign.id"
+                :value="campaign.id"
+              >
+                {{ campaign.name }} /
+                {{
+                  t(`gmvMax.types.${campaign.campaignType.toLowerCase()}`)
+                }}
+              </option>
+            </select></label
+          >
+          <label v-if="sopRequiresHeroSku"
+            ><span>{{ t("gmvMaxSop.start.productId") }}</span
+            ><select
+              v-model="sopStartDraft.productId"
+              data-testid="gmv-sop-product-id"
+              :disabled="sopProductLoading || !sopProductOptions.length"
+              @change="selectSopProduct"
+            >
+              <option value="">
+                {{
+                  sopProductLoading
+                    ? t("gmvMaxData.loadingPage")
+                    : t("gmvMaxSop.start.productName")
+                }}
+              </option>
+              <option
+                v-for="product in sopProductOptions"
+                :key="product.productId"
+                :value="product.productId"
+              >
+                {{ product.productName || product.productId }} /
+                {{ product.productId }}
+              </option>
+            </select></label
+          >
+          <label
+            ><span>{{ t("gmvMaxData.startDate") }}</span
+            ><input v-model="sopStartDraft.startDate" type="date"
+          /></label>
+          <label
+            ><span>{{ t("gmvMaxMature.track") }}</span
+            ><select v-model="sopStartDraft.track">
+              <option value="">{{ t("gmvMaxMature.autoTrack") }}</option>
+              <option value="new_product">
+                {{ t("gmvMaxMature.tracks.new_product") }}
+              </option>
+              <option value="mature_product">
+                {{ t("gmvMaxMature.tracks.mature_product") }}
+              </option>
+              <option value="live">
+                {{ t("gmvMaxMature.tracks.live") }}
+              </option>
+            </select></label
+          >
+          <label v-if="sopStartDraft.track"
+            ><span>{{ t("gmvMaxMature.overrideReason") }}</span
+            ><input v-model="sopStartDraft.trackOverrideReason"
+          /></label>
         </div>
-        <div
-          class="gmv-decision-scope-filter"
-          data-testid="gmv-decision-status-filter"
-        >
-          <span>{{ t("gmvMax.fields.status") }}</span>
-          <div role="group" :aria-label="t('gmvMax.fields.status')">
-            <button
-              type="button"
-              data-status="all"
-              :class="{ 'is-active': decisionStatusFilter === 'all' }"
-              @click="setDecisionStatusFilter('all')"
-            >
-              {{ t("gmvMaxConsole.status.all") }}
-            </button>
-            <button
-              type="button"
-              data-status="enabled"
-              class="is-enabled"
-              :class="{
-                'is-active': decisionStatusFilter === 'enabled',
-              }"
-              @click="setDecisionStatusFilter('enabled')"
-            >
-              <CheckCircle2 />{{ t("gmvMaxConsole.enabled") }}
-            </button>
-            <button
-              type="button"
-              data-status="disabled"
-              class="is-disabled"
-              :class="{
-                'is-active': decisionStatusFilter === 'disabled',
-              }"
-              @click="setDecisionStatusFilter('disabled')"
-            >
-              <PauseCircle />{{ t("gmvMaxOperationStatus.disable") }}
-            </button>
-          </div>
+        <div class="gmv-sop-launch__footer">
+          <span :class="{ 'is-ready': sopCanStart }"
+            ><CheckCircle2 v-if="sopCanStart" /><ShieldAlert v-else />{{
+              sopStartRequirement
+            }}</span
+          ><button
+            class="gmv-button gmv-button--primary"
+            data-testid="gmv-sop-start-button"
+            :title="t('gmvMaxSopActionLabels.startCycleHint')"
+            :disabled="!sopCanStart || !!busyAction || sopProductLoading"
+            @click="startSop"
+          >
+            <Rocket class="gmv-icon" />{{
+              t("gmvMaxSopActionLabels.startCycle")
+            }}
+          </button>
         </div>
-        <span class="gmv-decision-scope__total"
-          ><strong>{{ scopedDecisionRows.length }}</strong
-          >{{ t("gmvMax.metrics.campaigns") }}</span
-        >
       </div>
     </section>
-    <div
-      class="gmv-today-status"
-      data-testid="gmv-today-status-summary"
-    >
-      <article class="is-action">
-        <span>{{ t("gmvMaxCoach.actionRequired") }}</span
-        ><strong>{{ sopWorkspace.coachSummary.actionRequired }}</strong
-        ><small>{{ t("gmvMaxDecision.priority.p0Hint") }}</small>
-      </article>
-      <article class="is-observing">
-        <span>{{ t("gmvMaxCoach.observing") }}</span
-        ><strong>{{ sopWorkspace.coachSummary.observing }}</strong
-        ><small>{{ t("gmvMaxDecision.priority.p1Hint") }}</small>
-      </article>
-      <article class="is-normal">
-        <span>{{ t("gmvMaxCoach.normal") }}</span
-        ><strong>{{ sopWorkspace.coachSummary.normal }}</strong
-        ><small>{{ t("gmvMaxDecision.priority.p2Hint") }}</small>
-      </article>
-      <article class="is-suggested">
-        <span>{{ t("gmvMaxCoach.suggestedActions") }}</span
-        ><strong>{{
-          sopWorkspace.coachSummary.suggestedActions
-        }}</strong
-        ><small>{{ t("gmvMaxOfficial.pendingSuggestions") }}</small>
-      </article>
-    </div>
-    <div class="gmv-decision-workbench">
-      <div class="gmv-panel gmv-decision-table-panel">
-        <div class="gmv-decision-panel-heading">
-          <div>
-            <h2>{{ t("gmvMaxDecisionScope.queue") }}</h2>
-            <p>{{ t("gmvMaxDecisionScope.queueHint") }}</p>
-          </div>
-          <div
-            class="gmv-decision-filters"
-            role="group"
-            :aria-label="t('gmvMaxDecision.productDecisions')"
-          >
-            <button
-              type="button"
-              :class="{ 'is-active': decisionPriorityFilter === 'all' }"
-              @click="setDecisionPriorityFilter('all')"
-            >
-              {{ t("gmvMaxConsole.status.all") }}
-            </button>
-            <button
-              v-for="priority in ['P0', 'P1', 'P2'] as const"
-              :key="priority"
-              type="button"
-              :class="[
-                `is-${priority.toLowerCase()}`,
-                { 'is-active': decisionPriorityFilter === priority },
-              ]"
-              @click="setDecisionPriorityFilter(priority)"
-            >
-              {{ priority }}
-            </button>
-            <span
-              >{{ filteredDecisionRows.length }}
-              {{ t("gmvMaxDecisionScope.items") }}</span
-            >
-          </div>
-        </div>
-        <div
-          v-if="pagedDecisionRows.length"
-          class="gmv-decision-grid"
-          data-testid="gmv-decision-grid"
-        >
-          <button
-            v-for="item in pagedDecisionRows"
-            :key="item.decision.id"
-            type="button"
-            :data-store-id="item.instance.storeId"
-            :data-campaign-type="item.instance.campaignType"
-            :data-campaign-enabled="
-              isDecisionCampaignEnabled(
-                item.instance.campaignOperationStatus,
-              )
-            "
-            :class="[
-              'gmv-decision-card',
-              `is-${item.decision.priority.toLowerCase()}`,
-              { 'is-selected': item.instance.id === selectedSopId },
-            ]"
-            :title="t('gmvMaxDecision.viewReason')"
-            @click="selectSopInstance(item.instance.id)"
-          >
-            <span class="gmv-decision-card__media">
-              <Package />
-              <img
-                v-if="item.decision.productImageUrl"
-                :src="item.decision.productImageUrl"
-                :alt="
-                  item.decision.productName ||
-                  item.decision.productId ||
-                  item.instance.campaignName
-                "
-                loading="lazy"
-                @error="hideBrokenSopImage"
-              />
-              <i>{{ item.decision.priority }}</i>
-            </span>
-            <span class="gmv-decision-card__content">
-              <span class="gmv-decision-card__identity">
-                <span
-                  :class="[
-                    'gmv-decision-status',
-                    `is-${item.decision.status.toLowerCase()}`,
-                  ]"
-                  >{{ item.decision.status }}
-                  {{
-                    t(`gmvMaxDecision.status.${item.decision.status}`)
-                  }}</span
-                >
-                <span class="gmv-decision-card__scope">
-                  <i class="is-type"
-                    ><component
-                      :is="
-                        item.instance.campaignType === 'LIVE'
-                          ? Activity
-                          : Package
-                      "
-                    />{{
-                      t(
-                        `gmvMax.types.${item.instance.campaignType.toLowerCase()}`,
-                      )
-                    }}</i
-                  >
-                  <i
-                    :class="
-                      isDecisionCampaignEnabled(
-                        item.instance.campaignOperationStatus,
-                      )
-                        ? 'is-enabled'
-                        : 'is-disabled'
-                    "
-                    ><component
-                      :is="
-                        isDecisionCampaignEnabled(
-                          item.instance.campaignOperationStatus,
-                        )
-                          ? CheckCircle2
-                          : PauseCircle
-                      "
-                    />{{
-                      operationStatusLabel(
-                        item.instance.campaignOperationStatus,
-                      )
-                    }}</i
-                  >
-                </span>
-                <small><Store />{{ item.instance.storeName }}</small>
-              </span>
-              <strong class="gmv-decision-card__title">{{
-                item.decision.productName ||
-                item.decision.productId ||
-                item.instance.campaignName
-              }}</strong>
-              <span class="gmv-decision-card__metrics">
-                <span
-                  ><small>ROI</small
-                  ><strong>{{
-                    formatRoi(item.decision.actualRoi)
-                  }}</strong
-                  ><em
-                    >{{ formatRoi(item.decision.targetRoi) }} /
-                    {{ Number(item.decision.breakEvenRoi) > 0 ? "≈" : "" }}{{ formatRoi(item.decision.breakEvenRoi) }}</em
-                  ></span
-                >
-                <span
-                  ><small>{{ t("gmvMaxConsole.spend") }}</small
-                  ><strong>{{
-                    formatCny(
-                      item.decision.spend,
-                      item.decision.storeId,
-                    )
-                  }}</strong
-                  ><em>{{
-                    item.decision.budgetUtilization
-                      ? formatPercent(item.decision.budgetUtilization)
-                      : "-"
-                  }}</em></span
-                >
-                <span
-                  ><small>GMV</small
-                  ><strong>{{
-                    formatCny(
-                      item.decision.grossRevenue,
-                      item.decision.storeId,
-                    )
-                  }}</strong
-                  ><em>{{
-                    item.decision.spendVelocity
-                      ? Number(item.decision.spendVelocity).toFixed(2)
-                      : "-"
-                  }}</em></span
-                >
-                <span
-                  ><small>{{ t("gmvMax.fields.orders") }}</small
-                  ><strong>{{
-                    formatInteger(item.instance.metrics.orders)
-                  }}</strong
-                  ><em
-                    >{{ t("gmvMaxDecision.health") }}
-                    {{
-                      item.decision.healthScore
-                        ? formatInteger(item.decision.healthScore)
-                        : "-"
-                    }}</em
-                  ></span
-                >
-              </span>
-              <span class="gmv-decision-card__action"
-                ><span
-                  :class="[
-                    'gmv-decision-action',
-                    `is-${item.decision.priority.toLowerCase()}`,
-                  ]"
-                  >{{
-                    t(
-                      `gmvMaxDecision.actions.${item.decision.recommendedAction}`,
-                    )
-                  }}</span
-                ><small v-if="item.decision.blockedReasons.length">{{
-                  t("gmvMaxDecision.diagnosisOnly")
-                }}</small></span
-              >
-            </span>
-            <ChevronRight class="gmv-decision-card__arrow" />
-          </button>
-        </div>
-        <div
-          v-if="filteredDecisionRows.length"
-          class="gmv-decision-pagination"
-        >
-          <span>{{
-            t("gmvMaxData.pageSummary", {
-              current: decisionPage,
-              total: decisionPageCount,
-              count: filteredDecisionRows.length,
-            })
-          }}</span>
-          <div>
-            <button
-              type="button"
-              :title="t('gmvMaxData.previous')"
-              :disabled="decisionPage <= 1"
-              @click="changeDecisionPage(decisionPage - 1)"
-            >
-              <ChevronRight /></button
-            ><button
-              type="button"
-              :title="t('gmvMaxData.next')"
-              :disabled="decisionPage >= decisionPageCount"
-              @click="changeDecisionPage(decisionPage + 1)"
-            >
-              <ChevronRight />
-            </button>
-          </div>
-        </div>
-        <div v-else class="gmv-empty gmv-empty--small">
-          {{ t("gmvMaxDecision.empty") }}
-        </div>
-      </div>
-      <aside
-        class="gmv-panel gmv-today-plan"
-        data-testid="gmv-today-plan"
-      >
-        <header class="gmv-today-plan__header">
-          <div>
-            <span class="gmv-kicker">{{
-              t("gmvMaxDetailDrawer.todayPlan")
-            }}</span>
-            <h2>
-              {{ cockpitTodayPlan.length }}
-              {{ t("gmvMaxSopUi.itemsPending") }}
-            </h2>
-            <p>{{ t("gmvMaxDecision.productDecisionsHint") }}</p>
-          </div>
-          <span class="gmv-today-plan__date"
-            ><CalendarRange />{{
-              cockpitTodayPlanDate || t("gmvMaxSopUi.notAvailable")
-            }}</span
-          >
-        </header>
-        <div
-          v-if="cockpitTodayPlan.length"
-          class="gmv-today-plan__list"
-        >
-          <button
-            v-for="item in cockpitTodayPlan"
-            :key="item.task.id"
-            type="button"
-            :data-sop-instance-id="item.instance.id"
-            :class="[
-              `is-${item.task.priority || item.decision?.priority || 'P2'}`,
-            ]"
-            @click="selectSopInstance(item.instance.id)"
-          >
-            <span class="gmv-today-plan__priority">{{
-              item.task.priority || item.decision?.priority || "P2"
-            }}</span>
-            <span class="gmv-today-plan__copy"
-              ><small
-                >{{ item.task.scheduledTime }} /
-                {{ item.instance.storeName }}</small
-              ><strong>{{ sopTaskTitle(item.task) }}</strong
-              ><em>{{
-                item.instance.productName ||
-                item.instance.productId ||
-                item.instance.campaignName
-              }}</em></span
-            >
-            <ChevronRight />
-          </button>
-        </div>
-        <div v-else class="gmv-empty gmv-empty--small">
-          {{ t("gmvMaxSopUi.todayComplete") }}
-        </div>
-      </aside>
-    </div>
-  </section>
 
-  <button
-    v-if="selectedSop"
-    type="button"
-    class="gmv-today-details-toggle"
-    data-testid="gmv-today-details-toggle"
-    :aria-expanded="todayDetailsExpanded"
-    @click="todayDetailsExpanded = !todayDetailsExpanded"
-  >
-    <span
-      ><Settings2 /><strong>{{
-        t("gmvMaxSimpleNav.fullWorkspace")
-      }}</strong
-      ><small>{{ t("gmvMaxSimpleNav.fullWorkspaceHint") }}</small></span
-    ><ChevronDown :class="{ 'is-open': todayDetailsExpanded }" />
-  </button>
+    <div class="gmv-plan-grid" :class="{ 'is-single': !selectedSop }">
+      <section class="vg-scope vg-card gmv-listcard" data-testid="gmv-today-plan">
+        <header class="gmv-listcard__head">
+          <h2 class="vg-card__title"><CalendarCheck :size="18" />{{ t("gmvMaxDetailDrawer.todayPlan") }}</h2>
+          <span class="vg-toolbar__spacer"></span>
+          <small>{{ ut("k_lay_ads_plan_count", [cockpitTodayPlan.length]) }}<template v-if="cockpitTodayPlanDate"> · {{ cockpitTodayPlanDate }}</template></small>
+        </header>
+        <button
+          v-for="item in planShown"
+          :key="item.task.id"
+          type="button"
+          class="gmv-plan-row"
+          :data-sop-instance-id="item.instance.id"
+          @click="selectSopInstance(item.instance.id)"
+        >
+          <time>{{ item.task.scheduledTime }}</time>
+          <span class="gmv-product-thumb"><Package /><img v-if="item.instance.productImageUrl" :src="item.instance.productImageUrl" alt="" loading="lazy" @error="hideBrokenSopImage" /></span>
+          <span class="gmv-plan-row__copy">
+            <strong>{{ taskName(item.task) }}</strong>
+            <small>{{ item.instance.productName || item.instance.productId || item.instance.campaignName }} · {{ item.instance.storeName }}</small>
+          </span>
+          <span class="km-tag" :class="PRIORITY_TONE[item.task.priority || item.decision?.priority || 'P2']">{{ priorityLabel(item.task.priority || item.decision?.priority) }}</span>
+          <ChevronRight :size="16" />
+        </button>
+        <div v-if="!cockpitTodayPlan.length" class="gmv-empty gmv-empty--small">{{ t("gmvMaxSopUi.todayComplete") }}</div>
+        <button v-if="cockpitTodayPlan.length > PLAN_ROWS" type="button" class="vg-btn vg-btn--sm vg-btn--ghost gmv-plan-all" data-testid="gmv-today-plan-all" @click="planExpanded = !planExpanded">
+          {{ planExpanded ? ut("k_lay_ads_plan_less") : ut("k_lay_ads_plan_all", [cockpitTodayPlan.length]) }}
+        </button>
+      </section>
+
+      <section v-if="selectedSop" class="vg-scope vg-card gmv-plan-current" data-testid="gmv-plan-current">
+        <header>
+          <h2 class="vg-card__title">{{ ut("k_lay_ads_current") }}</h2>
+          <span class="km-tag" :class="SOP_TONE[selectedSop.status] || 'neutral'">{{ t(`gmvMaxSop.status.${selectedSop.status}`) }}</span>
+        </header>
+        <div class="gmv-plan-current__who">
+          <span class="gmv-product-thumb"><Package /><img v-if="selectedSop.productImageUrl" :key="selectedSop.id" :src="selectedSop.productImageUrl" alt="" @error="hideBrokenSopImage" /></span>
+          <span>
+            <strong :title="selectedSop.campaignName">{{ selectedSop.productName || selectedSop.productId || t("gmvMaxSop.liveScope") }}</strong>
+            <small>{{ selectedSop.storeName }} · {{ t(`gmvMaxMature.tracks.${selectedSop.track || "new_product"}`) }} · {{ ut("k_lay_ads_day", [selectedSop.currentDay]) }}</small>
+          </span>
+        </div>
+        <dl>
+          <div><dt>{{ ut("k_lay_ads_stage") }}</dt><dd>{{ stageText }}</dd></div>
+          <div><dt>{{ ut("k_lay_ads_even_roi") }}</dt><dd>{{ Number(selectedSop.profitFloor) > 0 ? formatRoi(selectedSop.profitFloor) : "—" }}</dd></div>
+          <div><dt>{{ t("gmvMaxSopUi.todayTasks") }}</dt><dd>{{ ut("k_lay_ads_todo_n", [selectedSopPendingTasks.length]) }}</dd></div>
+        </dl>
+        <div class="gmv-plan-current__actions">
+          <button type="button" class="vg-btn" data-testid="gmv-sop-switch" @click="openSopPicker"><ArrowLeftRight :size="16" />{{ t("gmvMaxSopUi.changeObject") }}</button>
+          <button
+            type="button"
+            class="vg-btn"
+            data-testid="gmv-sop-toggle-status"
+            :title="t(`gmvMaxSopActionLabels.${selectedSop.status === 'paused' ? 'resumeCurrentHint' : 'pauseCurrentHint'}`)"
+            :disabled="!!busyAction"
+            @click="toggleSopStatus"
+          >
+            <component :is="selectedSop.status === 'paused' ? PlayCircle : PauseCircle" :size="16" />{{ t(`gmvMaxSopActionLabels.${selectedSop.status === "paused" ? "resumeCurrent" : "pauseCurrent"}`) }}
+          </button>
+          <button
+            type="button"
+            class="vg-btn vg-btn--soft"
+            data-testid="gmv-today-details-toggle"
+            :title="t('gmvMaxSimpleNav.fullWorkspaceHint')"
+            :aria-expanded="todayDetailsExpanded"
+            @click="todayDetailsExpanded = !todayDetailsExpanded"
+          >
+            <Settings2 :size="16" />{{ todayDetailsExpanded ? ut("k_lay_ads_panel_close") : ut("k_lay_ads_panel_open") }}<ChevronDown :size="16" :class="{ 'is-open': todayDetailsExpanded }" />
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <section class="vg-scope vg-card gmv-listcard">
+      <header class="gmv-listcard__head">
+        <h2 class="vg-card__title" :title="t('gmvMaxDecisionScope.queueHint')">{{ ut("k_lay_ads_suggest") }}</h2>
+        <span class="vg-toolbar__spacer"></span>
+        <KmStatusFilter :model-value="decisionPriorityFilter" :items="priorityItems" data-testid="gmv-decision-priority" @update:model-value="setDecisionPriorityFilter" />
+      </header>
+      <div v-if="pagedDecisionRows.length" class="gmv-listcard__scroll">
+        <table class="gmv-dtable gmv-table--decisions" data-testid="gmv-decision-grid">
+          <thead>
+            <tr>
+              <th>{{ t("gmvMaxDecision.product") }}</th>
+              <th>{{ t("gmvMaxSopUi.systemDecision") }}</th>
+              <th class="is-num">ROI</th>
+              <th class="is-num">{{ ut("k_lay_ads_col_target") }}</th>
+              <th class="is-num">{{ t("gmvMaxConsole.spend") }}</th>
+              <th class="is-num">GMV</th>
+              <th class="is-num">{{ t("gmvMax.fields.orders") }}</th>
+              <th class="is-num">{{ t("gmvMaxDecision.health") }}</th>
+              <th>{{ t("gmvMaxOfficial.suggestions") }}</th>
+              <th>{{ ut("k_lay_ads_col_when") }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="item in pagedDecisionRows"
+              :key="item.decision.id"
+              class="gmv-decision-row"
+              :class="{ 'is-selected': item.instance.id === selectedSopId }"
+              :data-store-id="item.instance.storeId"
+              :data-campaign-type="item.instance.campaignType"
+              :data-campaign-enabled="isDecisionCampaignEnabled(item.instance.campaignOperationStatus)"
+              :title="t('gmvMaxDecision.viewReason')"
+              tabindex="0"
+              @click="selectSopInstance(item.instance.id)"
+              @keydown.enter="selectSopInstance(item.instance.id)"
+            >
+              <td>
+                <div class="gmv-product-identity">
+                  <span class="gmv-product-thumb"><Package /><img v-if="item.decision.productImageUrl" :src="item.decision.productImageUrl" alt="" loading="lazy" @error="hideBrokenSopImage" /></span>
+                  <div>
+                    <strong>{{ item.decision.productName || item.decision.productId || item.instance.campaignName }}</strong>
+                    <small>{{ item.instance.storeName }} · {{ t(`gmvMax.types.${item.instance.campaignType.toLowerCase()}`) }} · {{ operationStatusLabel(item.instance.campaignOperationStatus) }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>{{ t(`gmvMaxDecision.status.${item.decision.status}`) }}</td>
+              <td class="is-num"><strong>{{ formatRoi(item.decision.actualRoi) }}</strong></td>
+              <td class="is-num">{{ formatRoi(item.decision.targetRoi) }} / {{ Number(item.decision.breakEvenRoi) > 0 ? "≈" : "" }}{{ formatRoi(item.decision.breakEvenRoi) }}</td>
+              <td class="is-num">
+                <strong>{{ formatCny(item.decision.spend, item.decision.storeId) }}</strong>
+                <small v-if="item.decision.budgetUtilization">{{ ut("k_lay_ads_used", [formatPercent(item.decision.budgetUtilization)]) }}</small>
+              </td>
+              <td class="is-num">
+                <strong>{{ formatCny(item.decision.grossRevenue, item.decision.storeId) }}</strong>
+                <small v-if="item.decision.spendVelocity">{{ ut("k_lay_ads_velocity", [Number(item.decision.spendVelocity).toFixed(2)]) }}</small>
+              </td>
+              <td class="is-num">{{ formatInteger(item.instance.metrics.orders) }}</td>
+              <td class="is-num">{{ item.decision.healthScore ? formatInteger(item.decision.healthScore) : "-" }}</td>
+              <td>
+                {{ t(`gmvMaxDecision.actions.${item.decision.recommendedAction}`) }}
+                <small v-if="item.decision.blockedReasons.length">{{ t("gmvMaxDecision.diagnosisOnly") }}</small>
+              </td>
+              <td><span class="km-tag" :class="PRIORITY_TONE[item.decision.priority]">{{ priorityLabel(item.decision.priority) }}</span></td>
+              <td><ChevronRight :size="16" /></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-else class="gmv-empty gmv-empty--small">{{ t("gmvMaxDecision.empty") }}</div>
+      <KmPager v-if="filteredDecisionRows.length" :page="decisionPage" :total="filteredDecisionRows.length" :page-size="DECISION_PAGE_SIZE" @update:page="changeDecisionPage" />
+    </section>
+  </section>
 
   <Teleport to="body">
     <div
@@ -953,7 +754,7 @@ export default defineComponent({
                     {{
                       task.executionMode === "manual_external"
                         ? t("gmvMaxSopUi.sellerCenterRequired")
-                        : task.priority || "P2"
+                        : priorityLabel(task.priority)
                     }}</small
                   ><strong>{{ sopTaskTitle(task) }}</strong>
                   <p>{{ sopTaskDescription(task) }}</p>
@@ -1202,131 +1003,6 @@ export default defineComponent({
     >
       <Copy />
     </button>
-  </section>
-
-  <section
-    v-if="!selectedSop || sopLaunchExpanded"
-    class="gmv-sop-launch"
-    data-testid="gmv-sop-start"
-  >
-    <div class="gmv-sop-launch__route">
-      <div class="gmv-sop-launch__eyebrow">
-        <Rocket /><span
-          ><small>PROTECTED LAUNCH</small
-          ><strong>{{ t("gmvMaxSop.start.title") }}</strong></span
-        >
-      </div>
-      <p>{{ t("gmvMaxSop.start.hint") }}</p>
-      <div class="gmv-sop-launch__phases">
-        <div v-for="(item, index) in sopPhases" :key="item.phase">
-          <span>{{ String(index + 1).padStart(2, "0") }}</span
-          ><strong>{{ item.label }}</strong
-          ><small>{{ item.days }}</small>
-        </div>
-      </div>
-    </div>
-    <div class="gmv-sop-launch__form">
-      <header>
-        <div>
-          <span>{{ t("gmvMaxSop.start.title") }}</span
-          ><strong>{{
-            selectedSopCampaign
-              ? t(
-                  `gmvMax.types.${selectedSopCampaign.campaignType.toLowerCase()}`,
-                )
-              : t("gmvMaxSop.start.campaign")
-          }}</strong>
-        </div>
-      </header>
-      <div class="gmv-sop-launch__fields">
-        <label
-          ><span>{{ t("gmvMaxSop.start.campaign") }}</span
-          ><select
-            v-model="sopStartDraft.campaignId"
-            data-testid="gmv-sop-campaign"
-          >
-            <option value="">
-              {{ t("gmvMaxSop.start.campaign") }}
-            </option>
-            <option
-              v-for="campaign in sopCampaignOptions"
-              :key="campaign.id"
-              :value="campaign.id"
-            >
-              {{ campaign.name }} /
-              {{
-                t(`gmvMax.types.${campaign.campaignType.toLowerCase()}`)
-              }}
-            </option>
-          </select></label
-        >
-        <label v-if="sopRequiresHeroSku"
-          ><span>{{ t("gmvMaxSop.start.productId") }}</span
-          ><select
-            v-model="sopStartDraft.productId"
-            data-testid="gmv-sop-product-id"
-            :disabled="sopProductLoading || !sopProductOptions.length"
-            @change="selectSopProduct"
-          >
-            <option value="">
-              {{
-                sopProductLoading
-                  ? t("gmvMaxData.loadingPage")
-                  : t("gmvMaxSop.start.productName")
-              }}
-            </option>
-            <option
-              v-for="product in sopProductOptions"
-              :key="product.productId"
-              :value="product.productId"
-            >
-              {{ product.productName || product.productId }} /
-              {{ product.productId }}
-            </option>
-          </select></label
-        >
-        <label
-          ><span>{{ t("gmvMaxData.startDate") }}</span
-          ><input v-model="sopStartDraft.startDate" type="date"
-        /></label>
-        <label
-          ><span>{{ t("gmvMaxMature.track") }}</span
-          ><select v-model="sopStartDraft.track">
-            <option value="">{{ t("gmvMaxMature.autoTrack") }}</option>
-            <option value="new_product">
-              {{ t("gmvMaxMature.tracks.new_product") }}
-            </option>
-            <option value="mature_product">
-              {{ t("gmvMaxMature.tracks.mature_product") }}
-            </option>
-            <option value="live">
-              {{ t("gmvMaxMature.tracks.live") }}
-            </option>
-          </select></label
-        >
-        <label v-if="sopStartDraft.track"
-          ><span>{{ t("gmvMaxMature.overrideReason") }}</span
-          ><input v-model="sopStartDraft.trackOverrideReason"
-        /></label>
-      </div>
-      <div class="gmv-sop-launch__footer">
-        <span :class="{ 'is-ready': sopCanStart }"
-          ><CheckCircle2 v-if="sopCanStart" /><ShieldAlert v-else />{{
-            sopStartRequirement
-          }}</span
-        ><button
-          class="gmv-button gmv-button--primary"
-          data-testid="gmv-sop-start-button"
-          :title="t('gmvMaxSopActionLabels.startCycleHint')"
-          :disabled="!sopCanStart || !!busyAction || sopProductLoading"
-          @click="startSop"
-        >
-          <Rocket class="gmv-icon" />{{
-            t("gmvMaxSopActionLabels.startCycle")
-          }}
-        </button>
-      </div>
-    </div>
   </section>
 
   <div
@@ -1819,7 +1495,7 @@ export default defineComponent({
                     'gmv-task-priority',
                     `is-${task.priority.toLowerCase()}`,
                   ]"
-                  >{{ task.priority }}</b
+                  >{{ priorityLabel(task.priority) }}</b
                 >{{ sopTaskTitle(task) }}</strong
               >
               <p>{{ sopTaskDescription(task) }}</p>

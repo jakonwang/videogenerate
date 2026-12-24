@@ -3,7 +3,7 @@ import { ut } from '@/lib/uiText'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
   AlertCircle, ArrowRight, Battery, CheckCircle2, ChevronDown, CircleDot, Clock3, Copy, Download, ExternalLink, Filter, Info,
-  Layers, ListChecks, Loader2, Package, Pencil, Play, Plus, RefreshCw, Search, Settings2, Smartphone, Trash2, Upload, XCircle,
+  ListChecks, Loader2, Package, Pencil, Play, Plus, RefreshCw, Search, Settings2, Smartphone, Trash2, Upload, XCircle,
 } from 'lucide-vue-next'
 import type { ProductResearchResult, ProductResearchTask } from '../../../../../shared/productResearch'
 import { translateError, useSchemeWorkspace } from './useSchemeWorkspace'
@@ -15,8 +15,8 @@ import PrThumb from './PrThumb.vue'
 import PrPairingDialog from './PrPairingDialog.vue'
 import PrConfirmDialog from './PrConfirmDialog.vue'
 import {
-  KEYWORD_STATUS_LABEL, TASK_STATUS_LABEL, downloadCsv, formatDate, formatDuration, formatNumber, formatPrice, marketOf, pickFile, priceOf,
-  currenciesOf, currencyName, ratingOf, sourceLabel, sourcesOf, readKeywordFile, safeFileName, schemeStatusLabel, splitKeywords,
+  KEYWORD_STATUS_LABEL, TASK_STATUS_LABEL, downloadCsv, formatDate, formatDuration, formatNumber, formatPrice, pickFile, priceOf,
+  currenciesOf, currencyName, ratingOf, sourceLabel, sourcesOf, readKeywordFile, safeFileName, splitKeywords,
 } from './productResearchUtils'
 
 const ws = useSchemeWorkspace()
@@ -237,76 +237,13 @@ function openLink(url?: string) {
 // ===== Footer =====
 const lastError = computed(() => failedTasks.value[0]?.error || '')
 const canNext = computed(() => results.value.length > 0)
-const market = computed(() => marketOf(scheme.value?.market))
 </script>
 
 <template>
   <div class="sc">
-    <div class="sc-row sc-row--top">
-      <!-- 方案摘要 -->
-      <section class="prd-card">
-        <div class="prd-card__head"><div class="prd-card__title"><Layers :size="17" />{{ ut('k_d29c7b9b3e69') }}</div></div>
-        <dl class="sc-summary">
-          <dt>{{ ut('k_5fd61b9aa9cf') }}</dt><dd>{{ scheme?.name }}<button class="prd-icon-btn sc-inline-btn" :title="ut('k_2c8403e351e0')" @click="copyText(scheme?.name || '')"><Copy :size="12" /></button></dd>
-          <dt>{{ ut('k_f43bee7e5a26') }}</dt><dd class="sc-summary__need" :title="scheme?.need">{{ scheme?.need || '-' }}</dd>
-          <dt>{{ ut('k_2dd7a9d2dafe') }}</dt><dd>{{ market.flag }} {{ market.label }}（TikTok Shop）</dd>
-          <dt>{{ ut('k_84e3802f60a7') }}</dt><dd>{{ formatDate(scheme?.createdAt) }}</dd>
-          <dt>{{ ut('k_dec2ecb7c69b') }}</dt><dd><span class="prd-pill prd-pill--green">{{ schemeStatusLabel(scheme?.status) }}</span></dd>
-        </dl>
-        <div class="sc-summary__stats">
-          <span>{{ ut('k_8e7107da9faa') }} <b>{{ keywords.length }}</b></span>
-          <span>{{ ut('k_2e7801908294') }} <b>{{ formatNumber(results.length) }}</b></span>
-          <span>{{ ut('k_0461e4db1948') }} <b>{{ ws.candidateIds.value.length }}</b></span>
-        </div>
-      </section>
-
-      <!-- 手机连接状态 -->
-      <section class="prd-card">
-        <div class="prd-card__head"><div class="prd-card__title"><Smartphone :size="17" />{{ ut('k_78b19ede7f10') }}</div></div>
-        <div class="sc-phone">
-          <div class="sc-phone__status" :class="{ 'is-on': serverRunning }">
-            <CheckCircle2 v-if="serverRunning" :size="26" /><AlertCircle v-else :size="26" />
-            <div><b>{{ serverRunning ? ut('k_594249700590') : ut('k_b2ba9634d9cf') }}</b><small>{{ ut('k_291b7746ae8a', [connectedDevices.length]) }}</small></div>
-          </div>
-          <div class="sc-phone__endpoint">
-            <small>{{ ut('k_86e118291ed4') }}</small>
-            <div class="sc-copy-field"><span>{{ endpoint || ut('k_bc0aa3466008') }}</span><button class="prd-icon-btn" :title="ut('k_3211e688d3b2')" :disabled="!endpoint" @click="copyText(endpoint, ut('k_966381bdd660'))"><Copy :size="13" /></button></div>
-          </div>
-          <div class="sc-phone__actions">
-            <button class="prd-btn prd-btn--primary" @click="pairingOpen = true"><Smartphone :size="15" />{{ ut('k_047db3a3efdf') }}</button>
-            <button class="prd-btn prd-btn--outline" @click="ws.refreshSnapshot(false)"><RefreshCw :size="14" />{{ ut('k_7cc7f07a2c03') }}</button>
-          </div>
-        </div>
-        <div class="prd-table-wrap sc-devices">
-          <table class="prd-table prd-table--compact">
-            <thead><tr><th>{{ ut('k_4433eb13beca') }}</th><th>{{ ut('k_733db658ad47') }}</th><th>{{ ut('k_b639d60c4140') }}</th><th>{{ ut('k_8a03e2fccc01') }}</th><th>{{ ut('k_714e30582a27') }}</th><th class="center">{{ ut('k_f3ea6d345e2a') }}</th></tr></thead>
-            <tbody>
-              <tr v-if="!devices.length"><td colspan="6" class="prd-empty-cell">{{ ut('k_f7582ead5526') }}</td></tr>
-              <tr v-for="device in devices" :key="device.id">
-                <td><span class="sc-device"><Smartphone :size="15" />{{ device.name }}</span></td>
-                <td class="muted">{{ device.model || device.id.slice(0, 12) }}</td>
-                <td><span class="prd-pill" :class="device.connected ? 'prd-pill--green' : ''">{{ device.connected ? ut('k_0373ff923114') : ut('k_211357d22f4d') }}</span></td>
-                <td><span v-if="device.batteryLevel !== undefined" class="sc-battery"><Battery :size="15" />{{ device.batteryLevel }}%</span><span v-else class="muted">-</span></td>
-                <td class="muted nowrap">{{ formatDate(device.lastSeenAt) }}</td>
-                <td class="center">
-                  <div class="prd-menu-wrap">
-                    <button class="prd-icon-btn" :title="ut('k_9b0c6c7858bf')" @click="deviceMenu = deviceMenu === device.id ? '' : device.id"><ChevronDown :size="14" /></button>
-                    <div v-if="deviceMenu === device.id" v-float-menu class="prd-menu" @click="deviceMenu = ''">
-                      <button @click="copyText(device.id, ut('k_def2461a9c00'))"><Copy :size="13" />{{ ut('k_5b3ca227ad9e') }}</button>
-                      <button @click="pairingOpen = true"><RefreshCw :size="13" />{{ ut('k_3a266bbb4f30') }}</button>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
     <div class="sc-row sc-row--mid">
       <!-- 搜索词列表 -->
-      <section class="prd-card">
+      <section class="prd-card sc-kw">
         <div class="prd-card__head">
           <div class="prd-card__title"><Search :size="17" />{{ ut('k_00c3dbe7feb6') }}<small>{{ ut('k_1853a60a81af', [keywords.length]) }}</small></div>
           <div class="prd-card__actions">
@@ -317,7 +254,7 @@ const market = computed(() => marketOf(scheme.value?.market))
         </div>
         <div v-if="addingKw" class="sc-kw-add">
           <input ref="addInput" v-model="newKw" class="prd-input prd-input--sm" :placeholder="ut('k_c4691fb54cb4')" @keyup.enter="submitAdd" @keyup.esc="addingKw = false" />
-          <button class="prd-btn prd-btn--sm prd-btn--primary" :disabled="!newKw.trim()" @click="submitAdd">{{ ut('k_94191ce210d3') }}</button>
+          <button class="prd-btn prd-btn--sm" :disabled="!newKw.trim()" @click="submitAdd">{{ ut('k_94191ce210d3') }}</button>
           <button class="prd-btn prd-btn--sm prd-btn--ghost" @click="addingKw = false; newKw = ''">{{ ut('k_4d0b4688c787') }}</button>
         </div>
         <div class="prd-table-wrap sc-kw-table">
@@ -348,17 +285,60 @@ const market = computed(() => marketOf(scheme.value?.market))
           </table>
         </div>
         <div class="sc-kw-foot">
-          <label><input type="checkbox" :checked="kwAllSelected" @change="toggleAllKw" /> {{ ut('k_ba58757fed22', [selectedKw.length, keywords.length]) }}</label>
+          <span>{{ ut('k_lay_goods_kw_picked', [selectedKw.length]) }}</span>
           <button class="prd-link prd-link--muted" :disabled="!selectedKw.length" @click="selectedKw = []">{{ ut('k_fbef9e1d0f6f') }}</button>
+        </div>
+      </section>
+
+      <div class="sc-side">
+      <!-- 手机连接状态 -->
+      <section class="prd-card">
+        <div class="prd-card__head"><div class="prd-card__title"><Smartphone :size="17" />{{ ut('k_78b19ede7f10') }}</div></div>
+        <div class="sc-phone">
+          <div class="sc-phone__status" :class="{ 'is-on': serverRunning }">
+            <CheckCircle2 v-if="serverRunning" :size="26" /><AlertCircle v-else :size="26" />
+            <div><b>{{ serverRunning ? ut('k_594249700590') : ut('k_b2ba9634d9cf') }}</b><small>{{ ut('k_291b7746ae8a', [connectedDevices.length]) }}</small></div>
+          </div>
+          <div class="sc-phone__endpoint">
+            <small>{{ ut('k_86e118291ed4') }}</small>
+            <div class="sc-copy-field"><span>{{ endpoint || ut('k_bc0aa3466008') }}</span><button class="prd-icon-btn" :title="ut('k_3211e688d3b2')" :disabled="!endpoint" @click="copyText(endpoint, ut('k_966381bdd660'))"><Copy :size="13" /></button></div>
+          </div>
+          <div class="sc-phone__actions">
+            <button class="prd-btn prd-btn--outline" @click="pairingOpen = true"><Smartphone :size="15" />{{ ut('k_047db3a3efdf') }}</button>
+            <button class="prd-btn prd-btn--outline" :title="ut('k_7cc7f07a2c03')" :aria-label="ut('k_7cc7f07a2c03')" @click="ws.refreshSnapshot(false)"><RefreshCw :size="14" /></button>
+          </div>
+        </div>
+        <div class="prd-table-wrap sc-devices">
+          <table class="prd-table prd-table--compact">
+            <thead><tr><th>{{ ut('k_4433eb13beca') }}</th><th>{{ ut('k_733db658ad47') }}</th><th>{{ ut('k_b639d60c4140') }}</th><th>{{ ut('k_8a03e2fccc01') }}</th><th>{{ ut('k_714e30582a27') }}</th><th class="center">{{ ut('k_f3ea6d345e2a') }}</th></tr></thead>
+            <tbody>
+              <tr v-if="!devices.length"><td colspan="6" class="prd-empty-cell">{{ ut('k_f7582ead5526') }}</td></tr>
+              <tr v-for="device in devices" :key="device.id">
+                <td><span class="sc-device"><Smartphone :size="15" />{{ device.name }}</span></td>
+                <td class="muted">{{ device.model || device.id.slice(0, 12) }}</td>
+                <td><span class="prd-pill" :class="device.connected ? 'prd-pill--green' : ''">{{ device.connected ? ut('k_0373ff923114') : ut('k_211357d22f4d') }}</span></td>
+                <td><span v-if="device.batteryLevel !== undefined" class="sc-battery"><Battery :size="15" />{{ device.batteryLevel }}%</span><span v-else class="muted">-</span></td>
+                <td class="muted nowrap">{{ formatDate(device.lastSeenAt) }}</td>
+                <td class="center">
+                  <div class="prd-menu-wrap">
+                    <button class="prd-icon-btn" :title="ut('k_9b0c6c7858bf')" @click="deviceMenu = deviceMenu === device.id ? '' : device.id"><ChevronDown :size="14" /></button>
+                    <div v-if="deviceMenu === device.id" v-float-menu class="prd-menu" @click="deviceMenu = ''">
+                      <button @click="copyText(device.id, ut('k_def2461a9c00'))"><Copy :size="13" />{{ ut('k_5b3ca227ad9e') }}</button>
+                      <button @click="pairingOpen = true"><RefreshCw :size="13" />{{ ut('k_3a266bbb4f30') }}</button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
       <!-- 采集设置 -->
       <section class="prd-card sc-settings">
-        <div class="prd-card__head"><div class="prd-card__title"><Settings2 :size="17" />{{ ut('k_c67aa9f06d5c') }}</div></div>
+        <div class="prd-card__head"><div class="prd-card__title"><Settings2 :size="17" />{{ ut('k_c67aa9f06d5c') }}<PrSource :item="{ source: 'douyin' }" /></div></div>
         <div class="sc-settings__grid">
           <div class="sc-settings__fields">
-            <div class="sc-field"><span>{{ ut('k_bbfab5bdfbe1') }}</span><PrSource :item="{ source: 'douyin' }" /></div>
             <label class="sc-field"><span>{{ ut('k_3bf3689a6916') }}</span>
               <select v-model="settings.sort" class="prd-select"><option value="sales">{{ ut('k_e1876364c267') }}</option><option value="comprehensive">{{ ut('k_208ae4efb33e') }}</option></select>
             </label>
@@ -384,6 +364,7 @@ const market = computed(() => marketOf(scheme.value?.market))
           </div>
         </div>
       </section>
+      </div>
     </div>
 
     <!-- 采集任务记录 -->
@@ -504,7 +485,7 @@ const market = computed(() => marketOf(scheme.value?.market))
       </div>
       <div class="prd-footer__right">
         <span v-if="!canNext" class="prd-footer__hint">{{ ut('k_a3e1a5944d74') }}<br />{{ ut('k_a2f8d6956cb2') }}</span>
-        <button class="prd-btn prd-btn--primary prd-btn--lg" :disabled="!canNext" @click="ws.goStep(2)">{{ ut('k_2e5078eb2533') }}<ArrowRight :size="17" /></button>
+        <button class="prd-btn prd-btn--outline prd-btn--lg" :disabled="!canNext" @click="ws.goStep(2)">{{ ut('k_2e5078eb2533') }}<ArrowRight :size="17" /></button>
       </div>
     </footer>
 
@@ -517,18 +498,11 @@ const market = computed(() => marketOf(scheme.value?.market))
 <style scoped>
 .sc { display: flex; flex-direction: column; gap: 12px; }
 .sc-row { display: grid; gap: 12px; }
-.sc-row--top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-.sc-row--mid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-.sc-summary { display: grid; grid-template-columns: 82px minmax(0, 1fr); margin: 0; border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
-.sc-summary dt, .sc-summary dd { margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--theme-divider); font-size: 12px; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.sc-summary dt { color: var(--theme-text-muted); background: var(--theme-panel-soft); }
-.sc-summary dt:nth-last-of-type(1), .sc-summary dd:last-of-type { border-bottom: 0; }
-.sc-summary__need { display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sc-inline-btn { width: 22px; height: 22px; }
-.sc-summary__stats { display: flex; gap: 18px; margin-top: 10px; font-size: 12px; color: var(--theme-text-muted); }
-.sc-summary__stats b { color: var(--km-brand-text); font-size: 14px; margin-left: 3px; }
+.sc-row--mid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.sc-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sc-settings { flex: 1; }
 .sc-phone { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-bottom: 10px; }
-.sc-phone__status { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); color: #9ca3af; }
+.sc-phone__status { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 8px; background: var(--theme-panel-soft); border: 1px solid var(--theme-border); color: var(--km-muted); }
 .sc-phone__status.is-on { color: var(--km-brand-text); border-color: color-mix(in srgb, var(--theme-accent) 35%, transparent); }
 .sc-phone__status b { display: block; color: var(--theme-text); font-size: 16px; }
 .sc-phone__status small { color: var(--theme-text-muted); font-size: 12px; }
@@ -543,9 +517,9 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-battery { display: inline-flex; align-items: center; gap: 5px; }
 .sc-kw-add { display: flex; gap: 8px; margin-bottom: 8px; }
 .sc-kw-add .prd-input { flex: 1; }
-.sc-kw-table { max-height: 236px; }
+.sc-kw { display: flex; flex-direction: column; }
+.sc-kw-table { flex: 1; max-height: 420px; }
 .sc-kw-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--theme-text-secondary); }
-.sc-kw-foot label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .sc-settings__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; }
 .sc-settings__fields { display: flex; flex-direction: column; gap: 14px; }
 .sc-field { display: grid; grid-template-columns: 170px minmax(0, 220px); align-items: center; gap: 10px; font-size: 13px; color: var(--theme-text-secondary); }
@@ -561,7 +535,7 @@ const market = computed(() => marketOf(scheme.value?.market))
 .sc-filter label { display: inline-flex; align-items: center; gap: 8px; }
 .sc-price { width: 100px; }
 @media (max-width: 1280px) {
-  .sc-row--top, .sc-row--mid { grid-template-columns: 1fr; }
+  .sc-row--mid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .sc-phone, .sc-settings__grid { grid-template-columns: 1fr; }

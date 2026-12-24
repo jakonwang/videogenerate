@@ -520,7 +520,7 @@ onBeforeUnmount(stopPolling)
                   <div v-if="shop.missing.length" class="sb-miss">{{ ut('k_0163d2a32093', [shop.missing.join('、')]) }}</div>
                 </td>
                 <td class="sbc-ops">
-                  <button v-if="shop.report" class="prd-btn prd-btn--primary prd-btn--sm" data-testid="sb-open-report" @click="openReport(shop)"><FileText :size="13" />{{ ut('k_1f4232b36075') }}</button>
+                  <button v-if="shop.report" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-open-report" @click="openReport(shop)"><FileText :size="13" />{{ ut('k_1f4232b36075') }}</button>
                   <button v-if="!isRunActive(run) && (shop.status === 'failed' || shop.report)" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="retryShop(shop)">{{ ut('k_d9fa036373e2') }}</button>
                 </td>
               </tr>

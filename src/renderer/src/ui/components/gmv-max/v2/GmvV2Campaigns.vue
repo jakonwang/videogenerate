@@ -22,6 +22,7 @@ import {
   XOctagon,
 } from 'lucide-vue-next'
 import { usePageLoader } from '@/lib/pageCache'
+import KmStatusFilter, { type KmStatus } from '../../km/KmStatusFilter.vue'
 import GmvV2Lesson from './GmvV2Lesson.vue'
 import GmvV2LineChart from './GmvV2LineChart.vue'
 import GmvV2Sparkline from './GmvV2Sparkline.vue'
@@ -88,6 +89,11 @@ const rows = computed(() => {
     .sort((a, b) => direction * (sortValue(a, sortKey.value) - sortValue(b, sortKey.value)) || b.window.cost - a.window.cost)
 })
 const codes = computed(() => CODE_ORDER.filter((code) => workspace.value.summary.counts[code] > 0))
+const FILTER_TONE: Record<string, KmStatus['tone']> = { critical: 'error', serious: 'pending', warning: 'pending', good: 'done', neutral: 'paused' }
+const filterItems = computed<KmStatus[]>(() => [
+  { key: 'all', label: t('gmvV2.campaigns.all'), count: workspace.value.diagnoses.length },
+  ...codes.value.map((code) => ({ key: code, label: t(`gmvV2.codes.${code}.short`), count: workspace.value.summary.counts[code], tone: FILTER_TONE[CODE_STATUS[code]] })),
+])
 const totals = computed(() => {
   const list = rows.value
   const cost = list.reduce((sum, item) => sum + item.window.cost, 0)
@@ -156,12 +162,7 @@ onMounted(load)
   <div class="vg-scope gv-viz camp" data-testid="gmv-v2-campaigns">
     <div v-if="error" class="vg-notice vg-notice--danger" data-testid="gmv-v2-error">{{ error }}</div>
     <div class="vg-toolbar">
-      <div class="camp__filters" role="group" :aria-label="t('gmvV2.dash.cols.status')">
-        <button type="button" class="camp__chip" :class="{ 'is-active': !filter }" @click="filter = ''">{{ t('gmvV2.campaigns.all') }} <b>{{ workspace.diagnoses.length }}</b></button>
-        <button v-for="code in codes" :key="code" type="button" class="camp__chip" :class="{ 'is-active': filter === code }" @click="filter = code">
-          <span class="camp__status" :class="`gvt-${CODE_STATUS[code]}`"><component :is="STATUS_ICON[code]" :size="13" /></span>{{ t(`gmvV2.codes.${code}.short`) }} <b>{{ workspace.summary.counts[code] }}</b>
-        </button>
-      </div>
+      <KmStatusFilter :model-value="filter || 'all'" :items="filterItems" data-testid="gmv-v2-status-filter" @update:model-value="filter = $event === 'all' ? '' : ($event as DiagnosisCode)" />
       <span class="vg-toolbar__spacer"></span>
       <label class="vg-search camp__search"><Search :size="14" /><input v-model="keyword" class="vg-input vg-input--sm" :placeholder="t('gmvV2.campaigns.search')" /></label>
     </div>
@@ -246,7 +247,7 @@ onMounted(load)
                   </div>
                 </dl>
                 <div class="camp__buttons">
-                  <button v-if="item.action.kind !== 'none'" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click.stop="markDone(item)"><CheckCircle2 :size="14" /> {{ t('gmvV2.today.done') }}</button>
+                  <button v-if="item.action.kind !== 'none'" type="button" class="vg-btn vg-btn--sm vg-btn--soft" @click.stop="markDone(item)"><CheckCircle2 :size="14" /> {{ t('gmvV2.today.done') }}</button>
                   <button type="button" class="vg-btn vg-btn--sm" @click.stop="lesson = item.lessonId"><BookOpen :size="14" /> {{ t('gmvV2.today.why') }}</button>
                   <button type="button" class="vg-btn vg-btn--sm" @click.stop="openTikTokAdsManager"><ExternalLink :size="14" /> {{ t('gmvV2.today.openTikTok') }}</button>
                 </div>
@@ -309,11 +310,6 @@ onMounted(load)
 <style scoped>
 .camp { display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
 .camp__search { width: 220px; }
-.camp__filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.camp__chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 999px; background: var(--surface-1); color: var(--text-secondary); font-size: 13px; cursor: pointer; }
-.camp__chip b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.camp__chip:hover { color: var(--text-primary); }
-.camp__chip.is-active { border-color: var(--text-primary); color: var(--text-primary); background: color-mix(in srgb, var(--text-primary) 6%, var(--surface-1)); }
 
 /* status: icon carries the colour, label stays in text ink */
 .camp__status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }

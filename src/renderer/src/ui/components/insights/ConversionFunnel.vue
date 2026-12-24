@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { BadgeCheck, Image, Send, ShoppingBag } from 'lucide-vue-next'
 
-/**
- * Content funnel drawn as tapering bars: material made → approved → published → orders.
- * Each share is measured against the first step, so the page reads "how much of what we made got through".
- */
+/** 内容转化：出了多少 → 通过 → 发布 → 出单，占比都跟第一步比 */
 export type FunnelRow = { key: string; label: string; value: number; share: number | null; route?: string }
 
 defineProps<{ rows: FunnelRow[]; locale: string }>()
@@ -13,7 +10,7 @@ const emit = defineEmits<{ open: [route: string] }>()
 const ICONS: Record<string, unknown> = { produced: Image, approved: BadgeCheck, published: Send, orders: ShoppingBag }
 
 function shareText(share: number | null, locale: string) {
-  if (share === null) return ''
+  if (share === null) return '—'
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: share >= 10 ? 0 : 1 }).format(share)}%`
 }
 </script>
@@ -21,16 +18,14 @@ function shareText(share: number | null, locale: string) {
 <template>
   <div class="funnel">
     <button
-      v-for="(row, index) in rows"
+      v-for="row in rows"
       :key="row.key"
       type="button"
       class="funnel__row"
-      :class="`funnel__row--${index}`"
-      :style="{ '--inset': `${index * 4}%` }"
       :disabled="!row.route"
       @click="row.route && emit('open', row.route)"
     >
-      <span class="funnel__icon"><component :is="ICONS[row.key] || Image" :size="15" /></span>
+      <component :is="ICONS[row.key] || Image" :size="16" />
       <span class="funnel__label">{{ row.label }}</span>
       <strong class="funnel__value vg-num">{{ new Intl.NumberFormat(locale).format(row.value) }}</strong>
       <span class="funnel__share vg-num">{{ shareText(row.share, locale) }}</span>
@@ -39,33 +34,12 @@ function shareText(share: number | null, locale: string) {
 </template>
 
 <style scoped>
-.funnel { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: center; }
-.funnel__row {
-  --tone: var(--vg-accent);
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto 64px;
-  align-items: center;
-  gap: 12px;
-  height: 38px;
-  margin: 0 0 0 var(--inset);
-  padding: 0 14px 0 calc(14px + var(--inset) * 0.6);
-  border: 1px solid var(--km-border);
-  border-radius: 6px 8px 8px 6px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%);
-  background: var(--km-panel);
-  color: var(--km-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: filter .15s;
-}
+.funnel { display: flex; flex: 1; flex-direction: column; }
+.funnel__row { display: grid; flex: 1; grid-template-columns: 16px minmax(0, 1fr) auto 52px; gap: 12px; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-top: 1px solid var(--km-line); background: none; color: var(--km-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .funnel__row:hover:not(:disabled) { background: var(--km-hover); }
 .funnel__row:disabled { cursor: default; }
-.funnel__row--1 { --tone: color-mix(in srgb, var(--vg-accent) 80%, var(--km-info)); }
-.funnel__row--2 { --tone: color-mix(in srgb, var(--vg-accent) 55%, var(--km-chart-2)); }
-.funnel__row--3 { --tone: var(--km-chart-3); }
-.funnel__icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; background: none; color: var(--tone, var(--km-brand)); }
-.funnel__label { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--km-text); }
-.funnel__value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.funnel__share { font-size: 12px; text-align: right; color: var(--theme-text-secondary); }
+.funnel__row > svg { color: var(--km-brand-text); }
+.funnel__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.funnel__value { font-weight: 600; }
+.funnel__share { color: var(--km-muted); text-align: right; }
 </style>

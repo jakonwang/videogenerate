@@ -914,7 +914,7 @@
       },
       "video-batch-subtitle": {
         "name": "Phụ đề hàng loạt",
-        "desc": "Nhận dạng giọng nói và ghi phụ đề hàng loạt"
+        "desc": "Thêm tiêu đề cho cả loạt video, xem trước trực tiếp"
       },
       "video-batch-watermark": {
         "name": "Watermark video hàng loạt",

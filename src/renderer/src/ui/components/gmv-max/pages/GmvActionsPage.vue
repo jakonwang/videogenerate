@@ -1,39 +1,38 @@
 <script lang="ts">
 // actions page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
-import { defineComponent } from "vue";
-import { ShieldAlert, Rocket, Gauge, Clock3, Filter, ChevronDown, Check, RotateCcw, ShieldCheck } from "lucide-vue-next";
+import { computed, defineComponent } from "vue";
+import { ShieldAlert, Rocket, Gauge, Clock3, Filter, ChevronDown, Check, RotateCcw, ShieldCheck, X } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
+import KmPager from "../../km/KmPager.vue";
+import KmStatusFilter, { type KmStatus } from "../../km/KmStatusFilter.vue";
 
 export default defineComponent({
   name: "GmvActionsPage",
-  components: { ShieldAlert, Rocket, Gauge, Clock3, Filter, ChevronDown, Check, RotateCcw, ShieldCheck },
+  components: { KmPager, KmStatusFilter, ShieldAlert, Rocket, Gauge, Clock3, Filter, ChevronDown, Check, RotateCcw, ShieldCheck, X },
   setup() {
-    return useGmvWorkspace();
+    const ws = useGmvWorkspace();
+    const statusItems = computed<KmStatus[]>(() => [
+      { key: "all", label: ws.t("gmvMaxConsole.status.all") },
+      { key: "pending", label: ws.t("gmvMaxConsole.status.pending"), tone: "pending" },
+      { key: "executed", label: ws.t("gmvMaxConsole.status.executed"), tone: "done" },
+      { key: "failed", label: ws.t("gmvMaxConsole.status.failed"), tone: "error" },
+    ]);
+    function setStatus(status: string) {
+      ws.actionStatus.value = status;
+      void ws.loadActionPage(1);
+    }
+    function setPageSize(size: number) {
+      ws.actionPage.value.pageSize = size;
+      void ws.loadActionPage(1);
+    }
+    return { ...ws, statusItems, setStatus, setPageSize };
   },
 });
 </script>
 
 <template>
 <section class="gmv-section">
-  <div class="gmv-section__heading">
-    <div>
-      <h2>{{ t("gmvMax.recommendations.title") }}</h2>
-      <p>{{ t("gmvMax.recommendations.subtitle") }}</p>
-    </div>
-    <div class="gmv-segments">
-      <button
-        v-for="status in ['all', 'pending', 'executed', 'failed']"
-        :key="status"
-        :class="{ 'is-active': actionStatus === status }"
-        @click="
-          actionStatus = status;
-          loadActionPage(1);
-        "
-      >
-        {{ t(`gmvMaxConsole.status.${status}`) }}
-      </button>
-    </div>
-  </div>
+  <KmStatusFilter class="vg-scope" :model-value="actionStatus" :items="statusItems" data-testid="gmv-action-status" @update:model-value="setStatus" />
   <section class="gmv-v2-decision-categories" data-testid="gmv-decision-categories">
     <article class="is-danger"><ShieldAlert /><div><span>{{ t("gmvMaxV2.action.category.high_risk") }}</span><strong>{{ commandCenter.topActions.filter((item) => item.category === 'high_risk').length }}</strong><small>{{ t("gmvMaxV2.action.categoryHint.high_risk") }}</small></div></article>
     <article class="is-success"><Rocket /><div><span>{{ t("gmvMaxV2.action.category.high_opportunity") }}</span><strong>{{ commandCenter.topActions.filter((item) => item.category === 'high_opportunity').length }}</strong><small>{{ t("gmvMaxV2.action.categoryHint.high_opportunity") }}</small></div></article>
@@ -380,7 +379,7 @@ export default defineComponent({
         >
           <X class="gmv-icon" />{{ t("gmvMax.actions.reject") }}</button
         ><button
-          class="gmv-button gmv-button--primary"
+          class="gmv-button gmv-button--secondary"
           :disabled="!!busyAction || !canExecute(item)"
           @click.stop="approve(item.id)"
         >
@@ -403,7 +402,7 @@ export default defineComponent({
           }}</button
         ><button
           v-if="item.retryAllowed"
-          class="gmv-button gmv-button--primary"
+          class="gmv-button gmv-button--secondary"
           :disabled="!!busyAction"
           @click.stop="approve(item.id)"
         >
@@ -445,42 +444,6 @@ export default defineComponent({
       {{ t("gmvMax.empty.recommendations") }}
     </div>
   </div>
-  <div class="gmv-pagination">
-    <span>{{
-      t("gmvMaxData.pageSummary", {
-        current: actionPage.page,
-        total: Math.max(
-          1,
-          Math.ceil(actionPage.total / actionPage.pageSize),
-        ),
-        count: actionPage.total,
-      })
-    }}</span
-    ><select
-      v-model.number="actionPage.pageSize"
-      @change="loadActionPage(1)"
-    >
-      <option :value="10">10</option>
-      <option :value="20">20</option>
-      <option :value="50">50</option>
-      <option :value="100">100</option></select
-    ><button
-      class="gmv-button gmv-button--secondary"
-      :disabled="actionPage.page <= 1 || actionLoading"
-      @click="loadActionPage(actionPage.page - 1)"
-    >
-      {{ t("gmvMaxData.previous") }}</button
-    ><button
-      class="gmv-button gmv-button--secondary"
-      :disabled="
-        actionPage.page >=
-          Math.ceil(actionPage.total / actionPage.pageSize) ||
-        actionLoading
-      "
-      @click="loadActionPage(actionPage.page + 1)"
-    >
-      {{ t("gmvMaxData.next") }}
-    </button>
-  </div>
+  <KmPager class="vg-scope" :page="actionPage.page" :total="actionPage.total" :page-size="actionPage.pageSize" :sizes="[10, 20, 50, 100]" @update:page="loadActionPage" @update:page-size="setPageSize" />
 </section>
 </template>

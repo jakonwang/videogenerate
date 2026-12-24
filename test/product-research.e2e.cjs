@@ -57,7 +57,7 @@ async function main() {
     // 2. Scheme list page and navigation.
     await page.evaluate(() => { window.location.hash = '#/product-research' })
     await page.locator('.vg-page-head__text h1').waitFor({ state: 'visible' })
-    assert.equal((await page.locator('.vg-page-head__text h1').innerText()).trim(), '选品中心')
+    assert.equal((await page.locator('.vg-page-head__text h1').innerText()).trim(), '数据选品')
     const navigation = await page.locator('[data-testid="app-sidebar"] .vg-nav__item').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title') || ''))
     assert.equal(navigation.includes('生产'), false)
 

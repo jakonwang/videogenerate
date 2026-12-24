@@ -703,7 +703,7 @@ onUnmounted(() => {
 .led__stages { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--theme-divider); background: var(--theme-panel-soft); }
 .led__stage { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 12px; color: var(--theme-text-muted); background: var(--theme-input); }
 .led__stage.is-done { color: var(--theme-control-selected-text); }
-.led__stage.is-running { color: #a5b4fc; }
+.led__stage.is-running { color: var(--km-info); }
 .led__stage.is-failed { color: var(--theme-danger-text); background: var(--theme-danger-soft); }
 .led__stage-error { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 13px; color: var(--theme-danger-text); }
 .led__body { padding: 14px 16px 18px; }
@@ -759,25 +759,25 @@ onUnmounted(() => {
 .led__cat:hover { border-color: var(--theme-accent); }
 .led__single { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--theme-text-muted); cursor: pointer; }
 .led__single-tip { margin: -4px 0 10px; font-size: 12px; }
-.led__on { color: var(--theme-accent, #12cfa1); }
-.led__rec { margin: 10px 0 12px; padding: 10px 12px; border: 1px solid var(--theme-border, rgba(255,255,255,0.08)); border-radius: 8px; background: rgba(18, 207, 161, 0.04); }
+.led__on { color: var(--theme-accent); }
+.led__rec { margin: 10px 0 12px; padding: 10px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: rgba(18, 207, 161, 0.04); }
 .led__rec-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--theme-text-muted); }
-.led__rec-head > span { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text, #e6f2ef); font-weight: 600; }
+.led__rec-head > span { display: inline-flex; align-items: center; gap: 6px; color: var(--theme-text); font-weight: 600; }
 .led__browse-btn { margin-left: auto; }
 .led__rec-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .led__rec-group small { width: 100%; font-size: 12px; color: var(--theme-text-muted); }
-.led__chip { padding: 4px 10px; border: 1px solid var(--theme-border, rgba(255,255,255,0.12)); border-radius: 999px; background: transparent; color: var(--theme-text, #e6f2ef); font-size: 12px; cursor: pointer; }
-.led__chip:hover, .led__chip.is-on { border-color: var(--theme-accent, #12cfa1); color: var(--theme-accent, #12cfa1); }
-.led__browse { position: relative; display: flex; gap: 0; height: 260px; margin-bottom: 12px; border: 1px solid var(--theme-border, rgba(255,255,255,0.08)); border-radius: 8px; overflow-x: auto; }
-.led__col { flex: 0 0 220px; overflow-y: auto; border-right: 1px solid var(--theme-border, rgba(255,255,255,0.08)); }
-.led__col button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 7px 10px; border: 0; background: transparent; color: var(--theme-text, #e6f2ef); font-size: 12px; text-align: left; cursor: pointer; }
+.led__chip { padding: 4px 10px; border: 1px solid var(--theme-border); border-radius: 999px; background: transparent; color: var(--theme-text); font-size: 12px; cursor: pointer; }
+.led__chip:hover, .led__chip.is-on { border-color: var(--theme-accent); color: var(--theme-accent); }
+.led__browse { position: relative; display: flex; gap: 0; height: 260px; margin-bottom: 12px; border: 1px solid var(--theme-border); border-radius: 8px; overflow-x: auto; }
+.led__col { flex: 0 0 220px; overflow-y: auto; border-right: 1px solid var(--theme-border); }
+.led__col button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 7px 10px; border: 0; background: transparent; color: var(--theme-text); font-size: 12px; text-align: left; cursor: pointer; }
 .led__col button:hover { background: rgba(255,255,255,0.04); }
-.led__col button.is-on { background: rgba(18, 207, 161, 0.12); color: var(--theme-accent, #12cfa1); }
+.led__col button.is-on { background: var(--km-selected); color: var(--theme-accent); }
 .led__col-busy { align-self: center; margin: 0 16px; }
 .led__attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .led__attrs label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--theme-text-muted); }
 .led__attrs label i { margin-left: 2px; color: var(--km-danger); font-style: normal; }
-.led__attrs label.is-miss .vg-input, .led__attrs label.is-miss .vg-select { border-color: #a16207; }
+.led__attrs label.is-miss .vg-input, .led__attrs label.is-miss .vg-select { border-color: var(--km-warning); }
 .led__side { display: flex; flex-direction: column; gap: 14px; }
 .led__card { display: flex; flex-direction: column; gap: 8px; padding: 0 0 12px; overflow: hidden; }
 .led__card > :not(.led__head) { margin: 0 14px; }

@@ -119,7 +119,7 @@ async function go(count: number) {
 .sh__changes s { color: var(--theme-text-muted); text-decoration: none; }
 .sh__changes svg { color: var(--theme-text-muted); }
 .sh__changes b { font-weight: 600; text-align: right; }
-.sh__changes b.is-big { color: #e0a83a; }
+.sh__changes b.is-big { color: var(--km-warning); }
 .sh__changes button { align-self: flex-end; padding: 0; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sh__problems { display: flex; flex-direction: column; gap: 6px; }
 .sh__problems ul { max-height: 150px; margin: 0; padding: 4px 0; overflow-y: auto; border: 1px solid var(--theme-divider); border-radius: 8px; list-style: none; }

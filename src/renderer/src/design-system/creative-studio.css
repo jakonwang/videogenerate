@@ -13,6 +13,27 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
   grid-template-rows: none !important;
 }
 
+/* ---------- tk创意室：任务列表 / 新建 ---------- */
+html[data-app-theme] body #app .tiktok-page.ts-page { min-height: 100%; }
+.ts-pane { display: flex; flex: 1 0 auto; flex-direction: column; gap: 14px; min-width: 0; }
+.ts-selbar { position: sticky; top: 0; z-index: var(--km-z-sticky); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 14px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-body); font-size: 13px; }
+/* 宽屏放大卡片，不多排几列，14 条正好两行 */
+@media (min-width: 1700px) { .ts-pane .ts-items.vtg { grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); } }
+.ts-steps { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ts-styleref { padding-top: 12px; border-top: 1px solid var(--km-line); }
+.ts-pick, .ts-accounts { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ts-pick__thumb { display: grid; place-items: center; width: 52px; height: 52px; flex-shrink: 0; overflow: hidden; border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-muted); }
+.ts-pick__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ts-pick__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.ts-pick__text strong { overflow: hidden; color: var(--km-text); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ts-pick__text small { color: var(--km-muted); font-size: 12px; }
+.ts-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.ts-accounts { gap: 12px; padding: 12px 12px 12px 16px; }
+.ts-accounts > svg { flex-shrink: 0; color: var(--km-muted); }
+.ts-promptbox { display: flex; flex-direction: column; gap: 12px; }
+.ts-rulelist { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 0 0 16px; list-style: disc; color: var(--km-body); font-size: 12px; line-height: 1.6; }
+@media (max-width: 1000px) { .ts-set { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- head + tabs ---------- */
 .ts-top { display: flex; flex-direction: column; gap: 10px; }
 .ts-head { position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; }
@@ -71,7 +92,6 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-block__title h2 em { min-width: 22px; height: 20px; padding: 0 7px; border-radius: 8px; background: var(--vg-accent-soft); color: var(--km-brand-text); font-size: 12px; font-style: normal; line-height: 20px; text-align: center; }
 .ts-block__title p { margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
 .ts-block__tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.ts-btn-count { margin-left: 2px; font-style: normal; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .ts-block__foot { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--theme-divider); font-size: 12px; color: var(--theme-text-muted); }
 .ts-link { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--theme-text-muted); font-size: 12px; cursor: pointer; }
 .ts-link:hover { color: var(--vg-red); }
@@ -188,20 +208,12 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
 .ts-item__spacer { flex: 1; }
 
 .ts-list { display: flex; flex-direction: column; }
-.ts-list__head, .ts-row { display: grid; grid-template-columns: 22px minmax(260px, 1fr) 150px 310px; align-items: center; gap: 14px; padding: 0 18px; }
-.ts-list__head { height: 36px; border-bottom: 1px solid var(--theme-divider); font-size: 12px; font-weight: 600; color: var(--theme-text-muted); }
+.ts-row { display: grid; grid-template-columns: 22px minmax(260px, 1fr) 150px 310px; align-items: center; gap: 14px; padding: 0 18px; }
 .ts-row { min-height: 76px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--theme-divider); transition: background .12s; }
 .ts-row:hover { background: color-mix(in srgb, var(--theme-panel-soft) 55%, transparent); }
 .ts-row.is-selected { background: var(--vg-accent-soft); }
-.ts-row__main { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ts-row__thumb { display: grid; place-items: center; width: 44px; height: 58px; flex-shrink: 0; overflow: hidden; padding: 0; border: 0; border-radius: 8px; background: var(--theme-panel-soft); color: var(--theme-text-muted); cursor: pointer; box-shadow: inset 0 0 0 1px var(--theme-border); }
 .ts-row__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.ts-row__copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ts-row__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ts-row__title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.ts-row__file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--theme-text-muted); }
-.ts-row__num { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ts-row__time { font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; }
 .ts-row__actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 2px; }
 
 .ts-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 56px 16px; text-align: center; }
@@ -285,6 +297,13 @@ html[data-app-theme] body #app .app-shell .tiktok-page.ts-page {
   .ts-side { position: static; }
   .ts-form__row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .ts-form__label { padding-top: 0; }
-  .ts-list__head, .ts-row { grid-template-columns: 22px minmax(200px, 1fr) 300px; }
-  .ts-list__head > :nth-child(3), .ts-row__time { display: none; }
+  .ts-row { grid-template-columns: 22px minmax(200px, 1fr) 300px; }
 }
+
+/* 一页 14 条正好两行、不用滚动 */
+.ts-pane .ts-items.vtg .vtc__media { aspect-ratio: 19 / 20; }
+/* 页面自己带 28 的下边距，底栏要贴到窗口最底 */
+.ts-page > .km-actionbar { bottom: -28px; }
+/* tk创意室没有分步进度，把这一列让给说明 */
+.ts-pane .ts-items.vtg-list { --vtc-cols: 24px 40px minmax(0, 1fr) 120px 0 minmax(0, .9fr) 130px 30px; }
+.ts-pane .ts-items .vtg-list__head > :nth-child(3) { visibility: hidden; }

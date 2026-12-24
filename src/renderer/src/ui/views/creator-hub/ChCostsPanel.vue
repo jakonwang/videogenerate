@@ -102,18 +102,16 @@ function save(row: Row) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-costs">
-    <div class="vg-toolbar">
-      <div class="vg-search ch-search">
-        <Search :size="15" />
-        <input v-model="q" class="vg-input" :placeholder="t('creatorHub.costs.search')" />
+    <div class="km-filterrow">
+      <button type="button" class="km-filter__item pending" :class="{ 'is-on': onlyMissing }" :aria-pressed="onlyMissing" @click="onlyMissing = !onlyMissing">{{ t('creatorHub.costs.onlyMissing') }}<b>{{ missingCount }}</b></button>
+      <div class="km-filterrow__right">
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="q" class="vg-input" :placeholder="t('creatorHub.costs.search')" />
+        </div>
       </div>
-      <label class="vg-switch" :class="{ 'is-on': onlyMissing }" @click.prevent="onlyMissing = !onlyMissing">
-        <span class="vg-switch__track" />{{ t('creatorHub.costs.onlyMissing') }}
-      </label>
-      <span class="vg-toolbar__spacer" />
-      <span v-if="missingCount" class="vg-pill vg-pill--amber">{{ t('creatorHub.costs.missing', { count: missingCount }) }}</span>
     </div>
-    <div class="vg-notice"><Wallet :size="16" /><span>{{ t('creatorHub.costs.hint') }}</span></div>
+    <p class="vg-muted ch-small">{{ t('creatorHub.costs.hint') }}</p>
 
     <section class="vg-card vg-card--flush">
       <div v-if="!rows.length" class="vg-empty">
@@ -153,7 +151,7 @@ function save(row: Row) {
                 <td class="num">{{ row.cost ? formatMoney(row.cost.unitCost + row.cost.shippingCost, currency) : '-' }}<small v-if="row.cost?.shippingUnknown" class="vg-muted"> · {{ t('creatorHub.samples.noShipping') }}</small></td>
                 <td>
                   <div class="vg-row ch-nowrap">
-                    <button class="vg-btn vg-btn--xs vg-btn--soft" :disabled="!canSave(row) || saving === row.productId" @click="save(row)"><Save :size="12" />{{ t('creatorHub.actions.save') }}</button>
+                    <button class="vg-btn vg-btn--sm" :disabled="!canSave(row) || saving === row.productId" @click="save(row)"><Save :size="12" />{{ t('creatorHub.actions.save') }}</button>
                     <button v-if="row.cost" class="vg-icon-btn vg-icon-btn--danger" :title="t('creatorHub.costs.clear')" @click="emit('remove', row.cost.id)"><Trash2 :size="14" /></button>
                   </div>
                 </td>

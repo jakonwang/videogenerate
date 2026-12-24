@@ -1,5 +1,5 @@
 import type { Component } from 'vue'
-import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, History, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Radio, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
+import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Radio, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
 
 /**
  * 侧边栏的合并入口：一个入口下的几个页面在页面上方用标签切换（菜单更短，功能都还在、地址不变）。
@@ -34,17 +34,16 @@ const under = (...prefixes: string[]) => (path: string) => prefixes.some((p) => 
 
 export const SECTION_GROUPS: SectionGroup[] = [
   {
-    // AI 出片：复刻 / tk创意室 / 图生视频 / 旧版复刻（复刻项目里面有自己的步骤条，不显示这些标签）
+    // AI 出片：复刻 / tk创意室 / 图生视频（旧版复刻从爆款复刻页的「更多」进；复刻项目里面有自己的步骤条，不显示这些标签）
     key: 'aiVideo',
     labelKey: 'ai.nav.aiVideo',
     zh: '智能出片',
     icon: Clapperboard,
     tabs: [
-      { key: 'clone', to: '/clone', labelKey: 'ai.nav.tabs.clone', zh: '爆款复刻', icon: CopyPlus, match: exact('/clone', '/clone/cloud') },
+      { key: 'clone', to: '/clone', labelKey: 'ai.nav.tabs.clone', zh: '爆款复刻', icon: CopyPlus, match: exact('/clone', '/clone/cloud', '/clone-old') },
       { key: 'creative', to: '/plugins/tiktok-creative-studio', labelKey: 'ai.nav.tabs.creative', zh: 'tk创意室', icon: Wand2, match: under('/plugins/tiktok-creative-studio', '/creative') },
       { key: 'muse', to: '/plugins/muse-creative-studio', labelKey: 'ai.nav.tabs.muse', zh: 'Muse创意室', icon: Sparkles, match: under('/plugins/muse-creative-studio'), desktopOnly: true },
       { key: 'livePhoto', to: '/plugins/live-photo-generator', labelKey: 'ai.nav.tabs.livePhoto', zh: '图生视频', icon: PlaySquare, match: under('/plugins/live-photo-generator', '/image-to-video') },
-      { key: 'cloneOld', to: '/clone-old', labelKey: 'ai.nav.tabs.cloneOld', zh: '旧版复刻', icon: History, match: exact('/clone-old'), desktopOnly: true },
     ],
   },
   {

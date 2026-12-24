@@ -71,7 +71,8 @@
   },
   "filter": {
     "all": "Semua",
-    "attention": "Restok",
+    "restock": "Restok",
+    "out": "Habis",
     "hot": "Laris / naik",
     "slow": "Lambat",
     "unmapped": "Belum dipetakan",

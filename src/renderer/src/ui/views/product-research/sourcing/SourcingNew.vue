@@ -475,7 +475,7 @@ onMounted(async () => {
             <div class="sp-ai__head">
               <Sparkles :size="15" />{{ ut('k_9d338018be2a') }}
               <span class="sp-muted">{{ hasTags ? ut('k_a29a18f1b0fe', [tagCount]) : '' }}</span>
-              <button class="prd-btn prd-btn--sm" :class="hasTags ? 'prd-btn--outline' : 'prd-btn--primary'" :disabled="extracting || (!draft.sampleImages.length && !draft.description.trim())" data-testid="sp-extract" @click="extract">
+              <button class="prd-btn prd-btn--sm" :class="hasTags ? 'prd-btn--outline' : 'prd-btn--soft'" :disabled="extracting || (!draft.sampleImages.length && !draft.description.trim())" data-testid="sp-extract" @click="extract">
                 <Loader2 v-if="extracting" :size="13" class="prd-spin" /><Sparkles v-else :size="13" />{{ hasTags ? ut('k_4cb569e410ad') : ut('k_d1d5c707ecf7') }}
               </button>
             </div>

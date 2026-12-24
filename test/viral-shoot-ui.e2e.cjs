@@ -105,7 +105,11 @@ async function main() {
       await page.evaluate((value) => document.documentElement.setAttribute('data-app-theme', value), theme)
       await page.screenshot({ path: join(shots, `5-${theme}.png`) })
     }
-    await page.getByText('旧版复刻', { exact: true }).first().click()
+    await page.locator('[data-testid="viral-shoot-search"]').fill('A-111')
+    assert.equal(await list.locator('article').count(), 1, '按款号搜')
+    await page.locator('[data-testid="viral-shoot-search"]').fill('')
+    await page.locator('[data-testid="viral-shoot-more"]').click()
+    await page.locator('[data-testid="viral-shoot-old"]').click()
     await page.locator('[data-testid="clone-create-task"]').waitFor()
     assert.equal(await page.locator('.ctl-page h1').innerText(), '旧版复刻')
     assert.equal(await page.locator('[data-testid="viral-shoot-list"]').count(), 0)

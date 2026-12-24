@@ -23,6 +23,7 @@ export type Product = {
   coverImagePath?: string
   livePhotoReferenceImagePath?: string
   images?: ProductImageAsset[]
+  realSizeMm?: number
 }
 
 export type ProductImageMaterialOption = {

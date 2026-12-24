@@ -59,6 +59,8 @@ const props = defineProps<{
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  /* 滚动条的位置一直留着，有没有滚动条右边都对得齐 */
+  scrollbar-gutter: stable;
   background: transparent;
 }
 </style>

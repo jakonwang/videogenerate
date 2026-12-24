@@ -101,10 +101,10 @@ defineExpose({ reload: load })
 .blp__item { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
 .blp__item.is-on { border-color: var(--theme-accent); }
 .blp__pick { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.blp__pick img { width: 100%; aspect-ratio: 1; border-radius: 6px; object-fit: cover; background: #fff; }
+.blp__pick img { width: 100%; aspect-ratio: 1; border-radius: 6px; object-fit: cover; background: var(--km-raised); }
 .blp__pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .blp__pick em { position: absolute; top: 11px; right: 11px; display: none; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--theme-accent); color: var(--theme-on-accent); }
-.blp__pick b { position: absolute; top: 11px; left: 11px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 12px; font-weight: 500; }
+.blp__pick b { position: absolute; top: 11px; left: 11px; padding: 2px 6px; border-radius: 6px; background: var(--km-panel); color: var(--km-text); font-size: 12px; font-weight: 500; }
 .blp__pick:disabled { cursor: not-allowed; }
 .blp__item.is-blocked .blp__pick img { opacity: .5; }
 .blp__item.is-on em { display: grid; }

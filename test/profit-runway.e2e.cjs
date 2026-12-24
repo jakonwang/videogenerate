@@ -51,7 +51,7 @@ async function main() {
     }, video)
 
     // Product page: profit line, profit column, fatigue → replenish with days left.
-    await page.evaluate((id) => { window.location.hash = `#/products/${id}` }, productId)
+    await page.evaluate((id) => { window.location.hash = `#/products/${id}?tab=space` }, productId)
     await page.locator('[data-testid="product-chain"]').waitFor({ state: 'visible' })
     const adsStage = await page.locator('[data-testid="product-chain-ads"]').innerText()
     assert.match(adsStage, /利润|亏/)
@@ -70,7 +70,7 @@ async function main() {
 
     // Publish center: per-video profit and per-account profit.
     await page.evaluate(() => { window.location.hash = '#/publish' })
-    await page.locator('.pub-tab', { hasText: '已发布' }).click()
+    await page.locator('.pub-bar .vg-tabs__btn', { hasText: '已发布' }).click()
     await page.locator('.pub-row:not(.pub-row--head)').nth(1).waitFor()
     const report = await page.evaluate(() => window.api.tiktokPublisher.profitReport())
     assert.equal(Object.keys(report.byTask).length, 2)
@@ -81,6 +81,7 @@ async function main() {
     await page.locator('.pub-profit.is-loss').first().waitFor()
     await page.locator('.pub-profit.is-gain').first().waitFor()
     await page.screenshot({ path: join(shots, '03-publish-profit.png') })
+    await page.locator('[data-testid="publish-connections"]').click()
     await page.locator('[data-testid="publish-matrix-accounts-open"]').click()
     await page.locator('[data-testid="matrix-profit-acc-a"]').waitFor()
     assert.match(await page.locator('[data-testid="matrix-profit-acc-a"]').innerText(), /^-/)

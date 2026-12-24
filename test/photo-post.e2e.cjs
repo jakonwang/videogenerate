@@ -150,7 +150,7 @@ async function main() {
     assert.equal(await refreshTo('scheduled'), 'scheduled')
     await page.evaluate(() => { window.location.hash = '#/' })
     await page.evaluate(() => { window.location.hash = '#/publish' })
-    await page.getByText('已排期').first().waitFor()
+    await page.locator('.pub-state', { hasText: '已排期' }).first().waitFor()
     await page.screenshot({ path: join(shots, '07-scheduled.png') })
     // 选商品带图：发过的（哪怕裁过、调过色）默认不出现，帮我挑只挑没发过的
     const extra = []

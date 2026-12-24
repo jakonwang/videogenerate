@@ -2,7 +2,10 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { CalendarClock, ChartColumn, ChevronRight, History, LayoutTemplate, Package, PackagePlus, Plus, Store } from 'lucide-vue-next'
+import { ChevronRight, Package, Plus } from 'lucide-vue-next'
+import { ut } from '@/lib/uiText'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmTabs, { type KmTab } from '../components/km/KmTabs.vue'
 import LaunchNew from './product-launch/LaunchNew.vue'
 import LaunchRecords from './product-launch/LaunchRecords.vue'
 import LaunchProgress from './product-launch/LaunchProgress.vue'
@@ -51,6 +54,29 @@ const section = computed(() => {
   if (['new', 'classic', 'edit', 'publish'].includes(pane.value)) return 'launch'
   return pane.value === 'jobs' ? 'records' : pane.value
 })
+const desc = computed(() => {
+  if (pane.value === 'classic') return k('subtitle')
+  if (section.value === 'launch') return l('subtitle')
+  if (section.value === 'brand') return ut('k_lay_goods_brand_desc')
+  if (section.value === 'plan') return k('planSub')
+  return hasStore ? l('goods.subtitle') : l('goods.webSubtitle')
+})
+const tabs = computed<KmTab[]>(() => [
+  ...(hasStore ? [{ key: 'store', label: l('goods.paneStore'), testid: 'launch-store' }, { key: 'analysis', label: l('goods.paneAnalysis'), testid: 'launch-analysis' }] : []),
+  { key: 'launch', label: k('paneLaunch'), count: unpublished.value.length || undefined, testid: 'launch-flow' },
+  ...(hasListing ? [{ key: 'brand', label: l('paneBrand'), testid: 'launch-brand' }, { key: 'plan', label: k('panePlan'), testid: 'launch-plan-tab' }] : []),
+  { key: 'records', label: k('paneJobs'), testid: 'launch-records' },
+])
+function openTab(key: string) {
+  if (key === 'launch') return openLaunch()
+  if (key === 'store') return go({})
+  return go({ pane: key === 'records' && !hasStore ? 'jobs' : key })
+}
+const brandDone = computed(() => route.query.view === 'done')
+const brandCount = ref(0)
+/** 商品分析：按款号看下一步，或按商品链接看商品卡 */
+const hasBoard = typeof window !== 'undefined' && Boolean((window as any).api?.productCodes?.board)
+const analysis = ref<'styles' | 'links'>(hasBoard ? 'styles' : 'links')
 const STEPS = [{ pane: 'new', label: 'stepAdd' }, { pane: 'edit', label: 'paneEdit' }, { pane: 'publish', label: 'panePublish' }]
 const drafts = ref<ListingDraftView[]>([])
 /** 从店铺商品带去换图的商品，进了品牌模板就用掉 */
@@ -89,25 +115,24 @@ watch(() => route.query, loadDrafts)
     <LaunchProgress v-if="jobId" :key="jobId" :job-id="jobId" @back="go({ pane: 'jobs' })" @again="go({ pane: 'classic' })" @listing="go({ pane: 'edit', draft: $event })" @plan="go({ pane: 'plan' })" />
 
     <template v-else>
-      <header class="vg-page-head">
-        <span class="vg-page-head__icon"><Package :size="20" /></span>
-        <div class="vg-page-head__text">
-          <h1>{{ l('goods.title') }}</h1>
-          <p>{{ pane === 'classic' ? k('subtitle') : section === 'launch' ? l('subtitle') : hasStore ? l('goods.subtitle') : l('goods.webSubtitle') }}</p>
-        </div>
-        <div v-if="hasStore" class="vg-page-head__actions"><button type="button" class="vg-btn vg-btn--primary" data-testid="launch-new" @click="go({ pane: 'new' })"><Plus :size="15" />{{ k('paneNew') }}</button></div>
-      </header>
+      <KmPageHead :icon="Package" :title="l('goods.title')" :desc="desc">
+        <button v-if="hasStore && section !== 'launch'" type="button" class="vg-btn" :class="{ 'vg-btn--primary': pane === 'store' }" data-testid="launch-new" @click="go({ pane: 'new' })"><Plus :size="15" />{{ k('paneNew') }}</button>
+      </KmPageHead>
 
-      <nav class="gs-tabs" :aria-label="l('goods.title')">
-        <template v-if="hasStore">
-          <button type="button" class="gs-tab" :class="{ 'is-active': section === 'store' }" data-testid="launch-store" @click="go({})"><Store :size="15" />{{ l('goods.paneStore') }}</button>
-          <button type="button" class="gs-tab" :class="{ 'is-active': section === 'analysis' }" data-testid="launch-analysis" @click="go({ pane: 'analysis' })"><ChartColumn :size="15" />{{ l('goods.paneAnalysis') }}</button>
-        </template>
-        <button type="button" class="gs-tab" :class="{ 'is-active': section === 'launch' }" data-testid="launch-flow" @click="openLaunch"><PackagePlus :size="15" />{{ k('paneLaunch') }}<span v-if="unpublished.length" class="vg-count">{{ unpublished.length }}</span></button>
-        <button v-if="hasListing" type="button" class="gs-tab" :class="{ 'is-active': section === 'brand' }" data-testid="launch-brand" @click="go({ pane: 'brand' })"><LayoutTemplate :size="15" />{{ l('paneBrand') }}</button>
-        <button v-if="hasListing" type="button" class="gs-tab" :class="{ 'is-active': section === 'plan' }" data-testid="launch-plan-tab" @click="go({ pane: 'plan' })"><CalendarClock :size="15" />{{ k('panePlan') }}</button>
-        <button type="button" class="gs-tab" :class="{ 'is-active': section === 'records' }" data-testid="launch-records" @click="go({ pane: hasStore ? 'records' : 'jobs' })"><History :size="15" />{{ k('paneJobs') }}</button>
-      </nav>
+      <KmTabs :model-value="section" :items="tabs" :aria-label="l('goods.title')" @update:model-value="openTab">
+        <div v-if="section === 'brand'" class="vg-seg vg-seg--sm">
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': !brandDone }" :aria-pressed="!brandDone" data-testid="brand-view-new" @click="go({ pane: 'brand' })">{{ l('brand.viewNew') }}</button>
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': brandDone }" :aria-pressed="brandDone" data-testid="brand-view-done" @click="go({ pane: 'brand', view: 'done' })">{{ l('brand.viewDone') }}<span v-if="brandCount" class="vg-count">{{ brandCount }}</span></button>
+        </div>
+        <div v-else-if="section === 'analysis' && hasBoard" class="vg-seg vg-seg--sm">
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': analysis === 'styles' }" :aria-pressed="analysis === 'styles'" data-testid="product-view-styles" @click="analysis = 'styles'">{{ t('shops.sb.byStyle') }}</button>
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': analysis === 'links' }" :aria-pressed="analysis === 'links'" data-testid="product-view-links" @click="analysis = 'links'">{{ t('shops.sb.byLink') }}</button>
+        </div>
+        <div v-else-if="section === 'records' && hasStore" class="vg-seg vg-seg--sm" role="group" :aria-label="k('paneJobs')">
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': pane === 'records' }" :aria-pressed="pane === 'records'" data-testid="records-edits" @click="go({ pane: 'records' })">{{ l('goods.rec.title') }}</button>
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': pane === 'jobs' }" :aria-pressed="pane === 'jobs'" data-testid="records-launch" @click="go({ pane: 'jobs' })">{{ k('paneLaunch') }}</button>
+        </div>
+      </KmTabs>
 
       <ol v-if="section === 'launch' && pane !== 'classic'" class="launch__steps" data-testid="launch-steps">
         <li v-for="(step, index) in STEPS" :key="step.pane">
@@ -115,20 +140,16 @@ watch(() => route.query, loadDrafts)
           <button type="button" class="launch__step" :class="{ 'is-active': pane === step.pane }" :aria-current="pane === step.pane ? 'step' : undefined" :data-testid="`launch-step-${step.pane}`" @click="go({ pane: step.pane })"><i>{{ index + 1 }}</i>{{ l(step.label) }}</button>
         </li>
       </ol>
-      <div v-if="section === 'records' && hasStore" class="vg-seg vg-seg--sm launch__seg" role="tablist" :aria-label="k('paneJobs')">
-        <button type="button" role="tab" class="vg-seg__btn" :class="{ 'is-active': pane === 'records' }" :aria-selected="pane === 'records'" data-testid="records-edits" @click="go({ pane: 'records' })">{{ l('goods.rec.title') }}</button>
-        <button type="button" role="tab" class="vg-seg__btn" :class="{ 'is-active': pane === 'jobs' }" :aria-selected="pane === 'jobs'" data-testid="records-launch" @click="go({ pane: 'jobs' })">{{ k('paneLaunch') }}</button>
-      </div>
 
       <StoreProducts v-if="pane === 'store'" @swap="swap" @records="go({ pane: 'records' })" />
       <EditRecords v-else-if="pane === 'records'" />
-      <ProductAnalysis v-else-if="pane === 'analysis'" />
+      <ProductAnalysis v-else-if="pane === 'analysis'" :view="analysis" />
       <ListingNew v-else-if="pane === 'new'" @created="go({ pane: 'edit', draft: $event[0] || '' })" @classic="go({ pane: 'classic' })" />
       <template v-else-if="pane === 'classic'">
         <button v-if="hasListing" type="button" class="vg-btn vg-btn--ghost vg-btn--sm launch__back" @click="go({ pane: 'new' })">{{ l('back1688') }}</button>
         <LaunchNew @created="go({ job: $event })" />
       </template>
-      <BrandTemplates v-else-if="pane === 'brand'" :live-ids="swapIds" @used="swapIds = []" :view="route.query.view === 'done' ? 'done' : 'new'" @view="go($event === 'done' ? { pane: 'brand', view: 'done' } : { pane: 'brand' })" @editor="go({ pane: 'edit', draft: $event })" />
+      <BrandTemplates v-else-if="pane === 'brand'" :live-ids="swapIds" @used="swapIds = []" :view="brandDone ? 'done' : 'new'" @count="brandCount = $event" @view="go($event === 'done' ? { pane: 'brand', view: 'done' } : { pane: 'brand' })" @editor="go({ pane: 'edit', draft: $event })" />
       <LaunchPlan v-else-if="pane === 'plan'" @listing="go({ pane: 'edit', draft: $event })" @job="go({ job: $event })" />
       <ListingEditor v-else-if="pane === 'edit'" :draft-id="draftId" @select="go({ pane: 'edit', draft: $event })" @publish="go({ pane: 'publish', ids: $event.join(',') })" />
       <ListingPublish v-else-if="pane === 'publish'" :draft-ids="publishIds" @edit="go({ pane: 'edit', draft: $event })" />
@@ -145,11 +166,10 @@ watch(() => route.query, loadDrafts)
 .launch__back { align-self: flex-start; }
 .launch__steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .launch__steps li { display: flex; align-items: center; gap: 8px; }
-.launch__arrow { color: var(--theme-text-muted); }
-.launch__step { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 7px; border: 1px solid var(--theme-border); border-radius: 999px; background: transparent; color: var(--theme-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
-.launch__step i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--theme-control-hover); font-size: 12px; font-style: normal; font-weight: 600; }
-.launch__step:hover { color: var(--theme-text); border-color: var(--theme-border-control); }
-.launch__step.is-active { border-color: var(--theme-accent); background: var(--theme-accent-soft); color: var(--theme-text); font-weight: 600; }
-.launch__step.is-active i { background: var(--theme-accent); color: var(--theme-on-accent-strong); }
-.launch__seg { align-self: flex-start; }
+.launch__arrow { color: var(--km-muted); }
+.launch__step { display: inline-flex; align-items: center; gap: 8px; height: var(--km-control-md); padding: 0 14px 0 8px; border: 1px solid transparent; border-radius: var(--km-radius-md); background: transparent; color: var(--km-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.launch__step i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--km-radius-sm); background: var(--km-raised); font-size: 12px; font-style: normal; font-weight: 600; }
+.launch__step:hover { background: var(--km-hover); color: var(--km-text); }
+.launch__step.is-active { border-color: var(--km-brand); background: color-mix(in srgb, var(--km-brand) 12%, transparent); color: var(--km-text); font-weight: 600; }
+.launch__step.is-active i { background: var(--km-brand); color: var(--km-ink); }
 </style>

@@ -167,7 +167,7 @@ onUnmounted(() => timer && clearInterval(timer))
 .lpb__text b { overflow: hidden; font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .lpb__text small, .lpb__empty, .lpb__note { font-size: 12px; color: var(--theme-text-muted); }
 .lpb__empty { margin: 4px 0; }
-.lpb__confirm { margin: 0; font-size: 13px; border-color: #a16207; color: #fcd34d; }
+.lpb__confirm { margin: 0; font-size: 13px; border-color: var(--km-warning); color: var(--km-warning); }
 .lpb__mode { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 11px 12px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-input); font-size: 13px; }
 .lpb__mode small { width: 100%; font-size: 12px; color: var(--theme-text-muted); }
 .lpb__mode.is-on { border-color: var(--theme-accent); }
@@ -182,7 +182,7 @@ onUnmounted(() => timer && clearInterval(timer))
 .lpb__pips { display: flex; flex-wrap: wrap; gap: 4px; }
 .lpb__pips span { padding: 1px 7px; border-radius: 6px; background: var(--theme-panel-soft); color: var(--theme-text-muted); font-size: 12px; }
 .lpb__pips span.is-done { background: var(--theme-accent-soft); color: var(--theme-control-selected-text); }
-.lpb__pips span.is-now { background: #1d2a4a; color: #a5b4fc; }
+.lpb__pips span.is-now { background: var(--km-info-bg); color: var(--km-info); }
 .lpb__err { color: var(--theme-danger-text) !important; }
 .lpb__acts { display: flex; gap: 4px; }
 @media (max-width: 1180px) { .lpb { grid-template-columns: 1fr 1fr; } .lpb > :last-child { grid-column: 1 / -1; } }

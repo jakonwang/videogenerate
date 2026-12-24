@@ -160,11 +160,9 @@ export function publisherLocalizeLabel(item: any) {
   return localizeVersionText(info);
 }
 
-export const libraryPageSize = 12;
+export const libraryPageSize = 14;
 
 export const regionCorners = ["nw", "ne", "sw", "se"] as const;
-
-export const libraryFilterOptions = ["all", "needs_you", "running", "failed", "paused", "success_not_exported", "success_exported", "success_not_subtitled"] as const;
 
 export function previewSrc(path?: string, thumbWidth?: number) {
   const value = String(path || "").trim();
@@ -246,6 +244,7 @@ export function formatPublisherSchedule(value?: string | number) {
 export function publisherStateLabel(state?: string) {
   if (state === "published") return ut('k_176a2eb4eb17');
   if (state === "draft") return ut('k_0f436818c0b4');
+  if (state === "cancelled") return ut('k_a5ffdc95eeb0');
   if (state === "failed") return ut('k_pub_state_failed');
   if (state === "result_unknown") return ut('k_pub_state_unknown');
   if (state === "scheduled") return ut('k_pub_state_scheduled');
@@ -257,7 +256,7 @@ export function publisherStateTone(state?: string) {
   if (state === "published") return "green";
   if (state === "failed" || state === "result_unknown") return "red";
   if (state === "scheduled" || state === "prechecking" || state === "uploading" || state === "queued" || state === "publishing") return "blue";
-  if (state === "draft") return "gray";
+  if (state === "draft" || state === "cancelled") return "gray";
   return "amber";
 }
 
@@ -300,20 +299,21 @@ export function toPlainPublisherTags(value: any) {
     : undefined;
 }
 
-export function statusTone(shot: Shot) {
-  return shot.status === "completed"
-    ? "status-completed"
-    : shot.status === "failed"
-      ? "status-failed"
-      : shot.remoteStatus?.startsWith("paused") || shot.awaitingStillPick
-        ? "status-paused"
-        : "status-processing";
+/** 状态标签的颜色（km-tag） */
+export function shotTone(shot: Shot): "success" | "danger" | "warning" | "info" | "neutral" {
+  if (shot.status === "completed") return "success";
+  if (shot.status === "failed") return "danger";
+  if (shot.status === "requires_manual" || shot.remoteStatus?.startsWith("paused") || shot.awaitingStillPick) return "warning";
+  return shot.remoteStatus === "queued" ? "neutral" : "info";
 }
 
-export function shotStateClass(shot: Shot) {
-  if (shot.status === 'requires_manual') return 'ts-state--warn';
-  const tone = statusTone(shot);
-  return tone === "status-completed" ? "ts-state--ok" : tone === "status-failed" ? "ts-state--err" : tone === "status-paused" ? "ts-state--warn" : "ts-state--run";
+/** 卡片上的短时间：今天只写几点，别的日子带上月日 */
+export function shotTime(value?: number) {
+  if (!value) return "--";
+  const date = new Date(value);
+  const pad = (part: number) => String(part).padStart(2, "0");
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return date.toDateString() === new Date().toDateString() ? time : `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${time}`;
 }
 
 export function accountTone(account: Account) {

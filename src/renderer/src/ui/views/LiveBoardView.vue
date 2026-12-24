@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Radio, RefreshCcw } from 'lucide-vue-next'
 import type { LiveBoard, LiveBoardAdvice, LiveBoardAlert, LiveBoardClue } from '../../../../shared/liveBoard'
 import { usePageLoader } from '@/lib/pageCache'
+import KmPageHead from '../components/km/KmPageHead.vue'
 import UiSkeleton from '../components/UiSkeleton.vue'
 import { change, fmtChange, fmtMoneyIn, fmtNumber, fmtPercent } from './shops/shopFormat'
 
@@ -66,19 +67,12 @@ function alertText(item: LiveBoardAlert) {
 
 <template>
   <main class="vg-scope vg-page lb" data-testid="live-board">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Radio :size="22" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('liveBoard.title') }}</h1>
-        <p v-if="board">{{ t('liveBoard.range', { from: board.from, to: board.through }) }}</p>
+    <KmPageHead :icon="Radio" :title="t('liveBoard.title')" :desc="board ? t('liveBoard.range', { from: board.from, to: board.through }) : undefined">
+      <div class="vg-seg">
+        <button v-for="value in ([7, 30] as const)" :key="value" type="button" class="vg-seg__btn" :class="{ 'is-active': days === value }" :data-testid="`live-board-${value}`" @click="days = value">{{ t('liveBoard.days', { count: value }) }}</button>
       </div>
-      <div class="vg-page-head__actions">
-        <div class="vg-seg vg-seg--sm">
-          <button v-for="value in ([7, 30] as const)" :key="value" type="button" class="vg-seg__btn" :class="{ 'is-active': days === value }" :data-testid="`live-board-${value}`" @click="days = value">{{ t('liveBoard.days', { count: value }) }}</button>
-        </div>
-        <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="loading" :title="t('liveBoard.refresh')" :aria-label="t('liveBoard.refresh')" @click="load"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
-      </div>
-    </header>
+      <button type="button" class="vg-btn km-icon-btn" :disabled="loading" :title="t('liveBoard.refresh')" :aria-label="t('liveBoard.refresh')" @click="load"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
+    </KmPageHead>
 
     <div v-if="error" class="vg-notice vg-notice--danger">{{ error }}</div>
     <template v-if="!ready && !error">

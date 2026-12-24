@@ -1,77 +1,51 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, CheckCircle2, ListChecks, ListVideo, Loader, Pause, Play, Plus, RefreshCw, XCircle } from 'lucide-vue-next'
-import { taskStatusTone } from '@/lib/taskStatus'
+import { ChevronRight, ListVideo, Pause, Play, Plus, RefreshCw, XCircle } from 'lucide-vue-next'
+import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import KmPager from '@/ui/components/km/KmPager.vue'
+import KmStatusFilter from '@/ui/components/km/KmStatusFilter.vue'
+import MixTaskThumb from '@/ui/components/production/MixTaskThumb.vue'
+import { filterMixTasks, isMixTaskActive, mixTaskMethod, mixTaskPill, shortTime, type MixTask, type MixTaskFilter } from '@/lib/mixTask'
+import { ut } from '@/lib/uiText'
 
-type VideoTask = {
-  id: string
-  createdAt: number
-  productId: string
-  templateId: string
-  outPath: string
-  status: 'queued' | 'running' | 'paused' | 'done' | 'error' | 'skipped' | 'cancelled'
-  progress: number
-  error?: string
-  mix?: { formulaName: string; mode: 'auto' | 'ai'; title?: string }
-}
-
-type Product = { id: string; name: string }
+type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 type Template = { id: string; name: string }
 
+const PAGE_SIZE = 50
+
+const route = useRoute()
 const router = useRouter()
 const { t, locale } = useI18n()
-const tasks = ref<VideoTask[]>([])
+const tasks = ref<MixTask[]>([])
 const products = ref<Product[]>([])
 const templates = ref<Template[]>([])
 const stats = ref<{ concurrency: number; pending: number; size: number; paused: boolean } | null>(null)
-const statusFilter = ref<'all' | 'running' | 'done' | 'error'>('all')
+const wanted = String(route.query.status || '')
+const statusFilter = ref<MixTaskFilter>(wanted === 'running' || wanted === 'done' || wanted === 'error' ? wanted : 'all')
+const page = ref(1)
 const loading = ref(false)
 
-const productNameMap = computed(() => new Map(products.value.map((item) => [item.id, item.name])))
-const templateNameMap = computed(() => new Map(templates.value.map((item) => [item.id, item.name])))
+const productMap = computed(() => new Map(products.value.map((item) => [item.id, item])))
+const templateNames = computed(() => new Map(templates.value.map((item) => [item.id, item.name])))
+const filteredTasks = computed(() => filterMixTasks(tasks.value, statusFilter.value))
+const pagedTasks = computed(() => filteredTasks.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+const runningCount = computed(() => filterMixTasks(tasks.value, 'running').length)
+const statusItems = computed(() => [
+  { key: 'all', label: t('common.all'), count: tasks.value.length },
+  { key: 'running', label: t('production.tasks.stats.running'), count: runningCount.value, tone: 'running' as const },
+  { key: 'done', label: t('production.tasks.stats.done'), count: filterMixTasks(tasks.value, 'done').length, tone: 'done' as const },
+  { key: 'error', label: t('production.tasks.stats.failed'), count: filterMixTasks(tasks.value, 'error').length, tone: 'error' as const },
+])
+watch(statusFilter, () => (page.value = 1))
+watch(() => filteredTasks.value.length, (total) => (page.value = Math.min(page.value, Math.max(1, Math.ceil(total / PAGE_SIZE)))))
 
-const filteredTasks = computed(() => {
-  if (statusFilter.value === 'all') return tasks.value
-  if (statusFilter.value === 'running') {
-    return tasks.value.filter((item) => ['running', 'queued', 'paused'].includes(item.status))
-  }
-  return tasks.value.filter((item) => item.status === statusFilter.value)
-})
-
-const runningCount = computed(() => tasks.value.filter((item) => ['running', 'queued', 'paused'].includes(item.status)).length)
-const doneCount = computed(() => tasks.value.filter((item) => item.status === 'done').length)
-const failCount = computed(() => tasks.value.filter((item) => item.status === 'error').length)
-
-function formatTime(ts: number) {
-  if (!ts) return '-'
-  try {
-    return new Date(ts).toLocaleString(locale.value, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return '-'
-  }
-}
-
-function statusLabel(status: VideoTask['status']) {
-  return t(`production.tasks.status.${status}`)
-}
-
-function resolveProductName(productId: string) {
-  return productNameMap.value.get(productId) ?? productId ?? '-'
-}
-
-function resolveTemplateName(task: VideoTask) {
-  // Mix-studio tasks: the formula is what matters; the template (if any) only supplied finishing.
-  if (task.mix?.formulaName) return `${task.mix.mode === 'ai' ? 'AI' : 'Auto'} · ${task.mix.formulaName}`
-  return templateNameMap.value.get(task.templateId) ?? task.templateId ?? '-'
-}
+const resolveProductName = (productId: string) => productMap.value.get(productId)?.name ?? (productId || '-')
+const productCover = (productId: string) => productMap.value.get(productId)?.coverImagePath || productMap.value.get(productId)?.imageUrl
+const percent = (task: MixTask) => Math.round((task.progress || 0) * 100)
+/** 做完的写文件名，没做完的写编号 */
+const taskLine = (task: MixTask) => (task.status === 'done' && task.outPath ? task.outPath.split(/[\\/]/).pop()! : ut('k_lay_mix_code', [task.id.slice(0, 8)]))
 
 async function refresh() {
   loading.value = true
@@ -82,7 +56,7 @@ async function refresh() {
       window.api.templates.list(),
       window.api.tasks.stats(),
     ])
-    tasks.value = taskRows as VideoTask[]
+    tasks.value = taskRows as MixTask[]
     products.value = productRows as Product[]
     templates.value = templateRows as Template[]
     stats.value = queueStats
@@ -128,124 +102,75 @@ onUnmounted(() => {
 
 <template>
   <div class="vg-scope vg-page tasks">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><ListVideo :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('production.tasks.title') }}</h1>
-        <p>{{ t('production.tasks.desc') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button class="vg-btn" type="button" :disabled="loading" @click="refresh">
-          <RefreshCw :size="15" :class="{ 'vg-spin': loading }" /> {{ t('common.refresh') }}
-        </button>
-        <button class="vg-btn vg-btn--primary" type="button" @click="router.push('/production/create')">
-          <Plus :size="15" /> {{ t('production.tasks.create') }}
-        </button>
-      </div>
-    </header>
+    <KmPageHead :title="t('production.tasks.title')" :desc="ut('k_lay_mix_tasks_desc')" :icon="ListVideo">
+      <button class="vg-btn km-icon-btn" type="button" :title="t('common.refresh')" :aria-label="t('common.refresh')" :disabled="loading" @click="refresh"><RefreshCw :size="15" :class="{ 'vg-spin': loading }" /></button>
+      <button class="vg-btn vg-btn--primary" type="button" @click="router.push('/production/mix')"><Plus :size="15" /> {{ t('production.tasks.create') }}</button>
+    </KmPageHead>
 
-    <section class="vg-stats">
-      <div class="vg-stat">
-        <span class="vg-stat__icon"><ListChecks :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.tasks.stats.total') }}</span><span class="vg-stat__value">{{ tasks.length }}</span></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon vg-stat__icon--blue"><Loader :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.tasks.stats.running') }}</span><span class="vg-stat__value">{{ runningCount }}</span></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon"><CheckCircle2 :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.tasks.stats.done') }}</span><span class="vg-stat__value">{{ doneCount }}</span></span>
-      </div>
-      <div class="vg-stat">
-        <span class="vg-stat__icon vg-stat__icon--red"><AlertTriangle :size="17" /></span>
-        <span class="vg-stat__body"><span class="vg-stat__label">{{ t('production.tasks.stats.failed') }}</span><span class="vg-stat__value">{{ failCount }}</span></span>
-      </div>
-    </section>
+    <KmStatusFilter :model-value="statusFilter" :items="statusItems" @update:model-value="statusFilter = $event as MixTaskFilter">
+      <span v-if="stats?.paused" class="vg-pill vg-pill--amber">{{ t('production.tasks.status.paused') }}</span>
+      <button v-if="stats?.paused" class="vg-btn" type="button" :disabled="!runningCount" @click="resume"><Play :size="14" /> {{ ut('k_lay_mix_resume_all') }}</button>
+      <button v-else class="vg-btn" type="button" :disabled="!runningCount" @click="pause"><Pause :size="14" /> {{ ut('k_lay_mix_pause_all') }}</button>
+      <button class="vg-btn" type="button" :disabled="!tasks.length" @click="cancelAll"><XCircle :size="14" /> {{ t('production.tasks.cancelAll') }}</button>
+    </KmStatusFilter>
 
     <section class="vg-card vg-card--flush">
-      <div class="vg-card__head tasks__toolbar">
-        <div class="vg-seg vg-seg--sm">
-          <button class="vg-seg__btn" :class="{ 'is-active': statusFilter === 'all' }" type="button" @click="statusFilter = 'all'">
-            {{ t('common.all') }} <span class="vg-count">{{ tasks.length }}</span>
-          </button>
-          <button class="vg-seg__btn" :class="{ 'is-active': statusFilter === 'running' }" type="button" @click="statusFilter = 'running'">
-            {{ t('production.tasks.stats.running') }} <span class="vg-count">{{ runningCount }}</span>
-          </button>
-          <button class="vg-seg__btn" :class="{ 'is-active': statusFilter === 'done' }" type="button" @click="statusFilter = 'done'">
-            {{ t('production.tasks.stats.done') }} <span class="vg-count">{{ doneCount }}</span>
-          </button>
-          <button class="vg-seg__btn" :class="{ 'is-active': statusFilter === 'error' }" type="button" @click="statusFilter = 'error'">
-            {{ t('production.tasks.stats.failed') }} <span class="vg-count">{{ failCount }}</span>
-          </button>
-        </div>
-        <div class="vg-card__actions">
-          <span v-if="stats?.paused" class="vg-pill vg-pill--amber vg-pill--dot">{{ t('production.tasks.status.paused') }}</span>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="!runningCount || (stats?.paused ?? false)" @click="pause">
-            <Pause :size="14" /> {{ t('production.tasks.pause') }}
-          </button>
-          <button class="vg-btn vg-btn--sm" type="button" :disabled="!runningCount || !(stats?.paused ?? false)" @click="resume">
-            <Play :size="14" /> {{ t('production.tasks.resume') }}
-          </button>
-          <button class="vg-btn vg-btn--danger vg-btn--sm" type="button" :disabled="!tasks.length" @click="cancelAll">
-            <XCircle :size="14" /> {{ t('production.tasks.cancelAll') }}
-          </button>
-        </div>
-      </div>
-
       <div v-if="!filteredTasks.length" class="vg-empty">
         <span class="vg-empty__icon"><ListVideo :size="24" /></span>
-        <h3>{{ t('production.tasks.emptyTitle') }}</h3>
-        <p>{{ t('production.tasks.emptyDesc') }}</p>
+        <h3>{{ tasks.length ? ut('k_lay_mix_none') : t('production.tasks.emptyTitle') }}</h3>
+        <p v-if="!tasks.length">{{ t('production.tasks.emptyDesc') }}</p>
       </div>
 
       <div v-else class="tasks__table">
         <table class="vg-table">
           <thead>
             <tr>
-              <th>ID</th>
               <th>{{ t('production.tasks.product') }}</th>
-              <th>{{ t('production.tasks.template') }}</th>
+              <th>{{ ut('k_lay_mix_method') }}</th>
               <th>{{ t('production.tasks.progress') }}</th>
               <th>{{ t('production.tasks.createdAt') }}</th>
               <th>{{ t('production.tasks.statusColumn') }}</th>
+              <th />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="task in filteredTasks" :key="task.id" class="tasks__row" @click="openTask(task.id)">
-              <td class="vg-num tasks__id">#{{ task.id.slice(0, 8) }}</td>
+            <tr v-for="task in pagedTasks" :key="task.id" class="tasks__row" tabindex="0" @click="openTask(task.id)" @keydown.enter="openTask(task.id)">
               <td>
-                <div class="tasks__product">{{ resolveProductName(task.productId) }}</div>
-                <div class="tasks__path" :title="task.outPath">{{ task.outPath || t('production.tasks.noOutput') }}</div>
-                <div v-if="task.status === 'error' && task.error" class="tasks__error">{{ task.error }}</div>
-              </td>
-              <td class="vg-secondary">{{ resolveTemplateName(task) }}</td>
-              <td>
-                <span class="vg-progress">
-                  <span class="vg-progress__bar">
-                    <span class="vg-progress__fill" :class="{ 'vg-progress__fill--fail': task.status === 'error' }" :style="{ width: `${Math.round((task.progress || 0) * 100)}%` }"></span>
+                <div class="tasks__cell">
+                  <MixTaskThumb :src="productCover(task.productId)" />
+                  <span class="vg-list__main">
+                    <span class="vg-list__title">{{ resolveProductName(task.productId) }}</span>
+                    <span v-if="task.status === 'error' && task.error" class="vg-list__sub tasks__error" :title="task.error">{{ task.error }}</span>
+                    <span v-else class="vg-list__sub" :title="task.outPath">{{ taskLine(task) }}</span>
                   </span>
-                  <span>{{ Math.round((task.progress || 0) * 100) }}%</span>
+                </div>
+              </td>
+              <td>{{ mixTaskMethod(task, templateNames) }}</td>
+              <td>
+                <span v-if="task.status === 'queued'" class="vg-muted">{{ ut('k_lay_mix_waiting') }}</span>
+                <span v-else-if="isMixTaskActive(task)" class="vg-progress">
+                  <span class="vg-progress__bar"><span class="vg-progress__fill" :style="{ width: `${percent(task)}%` }" /></span>
+                  <span>{{ percent(task) }}%</span>
                 </span>
               </td>
-              <td class="vg-secondary vg-num">{{ formatTime(task.createdAt) }}</td>
-              <td><span class="vg-pill vg-pill--dot" :class="`vg-pill--${taskStatusTone(task.status)}`">{{ statusLabel(task.status) }}</span></td>
+              <td class="vg-num tasks__time">{{ shortTime(task.createdAt, locale) }}</td>
+              <td><span class="vg-pill" :class="mixTaskPill(task.status)">{{ t(`production.tasks.status.${task.status}`) }}</span></td>
+              <td class="num"><ChevronRight :size="16" class="vg-muted" /></td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+    <KmPager v-model:page="page" :total="filteredTasks.length" :page-size="PAGE_SIZE" />
   </div>
 </template>
 
 <style scoped>
-.tasks { width: min(1408px, 100%); margin: 0 auto; }
-.tasks__toolbar { padding-bottom: 12px; margin-bottom: 0; border-bottom: 1px solid var(--theme-divider); }
 .tasks__table { overflow: auto; }
 .tasks__row { cursor: pointer; }
-.tasks__id { color: var(--theme-text-secondary); white-space: nowrap; }
-.tasks__product { font-weight: 600; }
-.tasks__path { max-width: 420px; font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tasks__error { margin-top: 2px; font-size: 12px; color: var(--vg-red); }
-.tasks .vg-progress { min-width: 140px; }
+.tasks__row:focus-visible { outline: 2px solid var(--km-focus); outline-offset: -2px; }
+.tasks__cell { display: flex; align-items: center; gap: 12px; min-width: 240px; max-width: 460px; }
+.tasks__error { color: var(--km-danger); }
+.tasks__time { white-space: nowrap; }
+.tasks .vg-progress { width: 180px; }
 </style>

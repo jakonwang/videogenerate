@@ -4,32 +4,11 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
-  Check,
-  Clapperboard,
-  Cloud,
-  Eye,
-  EyeOff,
-  HardDrive,
-  MonitorSmartphone,
-  Image as ImageIcon,
-  KeyRound,
-  MessagesSquare,
-  Palette,
-  Server,
-  ClipboardList,
-  DownloadCloud,
-  FolderOpen,
-  Info,
-  Layers,
-  RefreshCw,
-  Save,
-  Settings as SettingsIcon,
-  Brain,
-  AlarmClock,
-  Sparkles,
-  UserRoundCheck,
+  AlarmClock, Brain, Check, Cloud, DownloadCloud, FolderOpen, HardDrive, Info, KeyRound, MonitorSmartphone, Palette, RefreshCw, Save,
+  Server, Settings as SettingsIcon, Sparkles, UserRoundCheck,
 } from 'lucide-vue-next'
 import { useAppSettingsStore, type AppTheme } from '@/stores/appSettings'
+import KmPageHead from '../components/km/KmPageHead.vue'
 import StorageManagementPanel from '../components/StorageManagementPanel.vue'
 import MovingPanel from '../components/MovingPanel.vue'
 import BrandMemorySettings from '../components/ai/BrandMemorySettings.vue'
@@ -89,49 +68,37 @@ const themeOptions: Array<{ value: AppTheme; labelKey: string }> = [
   { value: 'mono', labelKey: 'settings.appearance.themes.mono' },
 ]
 const modelSettings = useModelSettings({ t, message: settingsMessage })
-const {
-  modelSettingsBusy,
-  modelCredentials,
-  capabilityProviderLabel,
-  videoPrimaryModelBinding,
-  imagePrimaryModelBinding,
-  chatPrimaryModelBinding,
-  imageQualityLabel,
-  summaryToneClass,
-  summaryCards,
-  refreshModelSettings,
-  saveModelSettings,
-} = modelSettings
+const { modelSettingsBusy, refreshModelSettings, saveModelSettings } = modelSettings
 const allSectionGroups = [
   {
     key: 'general',
     labelKey: 'settings.navigation.groups.general',
     items: [
-      { key: 'appearance', labelKey: 'settings.sections.appearance.label', descKey: 'settings.sections.appearance.desc', icon: Palette },
+      { key: 'appearance', labelKey: 'settings.sections.appearance.label', icon: Palette },
     ],
   },
   {
     key: 'ai',
     labelKey: 'settings.navigation.groups.ai',
     items: [
-      { key: 'platforms', labelKey: 'settings.sections.platforms.label', descKey: 'settings.sections.platforms.desc', icon: KeyRound },
-      { key: 'capabilities', labelKey: 'settings.sections.capabilities.label', descKey: 'settings.sections.capabilities.desc', icon: Server },
+      { key: 'platforms', labelKey: 'settings.sections.platforms.label', icon: KeyRound },
+      { key: 'capabilities', labelKey: 'settings.sections.capabilities.label', icon: Server },
     ],
   },
   {
     key: 'producer',
     labelKey: 'ai.settingsGroup',
     items: [
-      { key: 'brand', labelKey: 'ai.brand.title', descKey: 'ai.brand.navDesc', icon: Brain },
-      { key: 'automation', labelKey: 'ai.automation.navTitle', descKey: 'ai.automation.navDesc', icon: AlarmClock },
+      { key: 'brand', labelKey: 'ai.brand.title', icon: Brain },
+      { key: 'automation', labelKey: 'ai.automation.navTitle', icon: AlarmClock },
     ],
   },
   {
     key: 'storage',
     labelKey: 'settings.navigation.groups.storage',
     items: [
-      { key: 'storage-management', labelKey: 'settings.sections.storageManagement.label', descKey: 'settings.sections.storageManagement.desc', icon: HardDrive },
-      { key: 'qiniu', labelKey: 'settings.sections.qiniu.label', descKey: 'settings.sections.qiniu.desc', icon: Cloud },
+      { key: 'storage-management', labelKey: 'settings.sections.storageManagement.label', icon: HardDrive },
+      { key: 'qiniu', labelKey: 'settings.sections.qiniu.label', icon: Cloud },
     ],
   },
 ] as const
@@ -147,14 +114,14 @@ const MANAGED_HIDDEN: readonly string[] = ['platforms', 'capabilities', 'qiniu']
 /** 「自己的 AI 账号」只有内部版有：客户版、网页版打包时连组件一起去掉，整栏不出现 */
 const OwnAiSettings = defineAsyncComponent(() => import('../components/settings/OwnAiSettings.vue'))
 const ownAiAvailable = ref(false)
-const OWN_AI_ITEM = { key: 'own-ai', labelKey: 'cloud.ownAi.navTitle', descKey: 'cloud.ownAi.navDesc', icon: UserRoundCheck } as const
-const MOVING_ITEM = { key: 'moving', labelKey: 'settings.sections.moving.label', descKey: 'settings.sections.moving.desc', icon: MonitorSmartphone } as const
+const OWN_AI_ITEM = { key: 'own-ai', labelKey: 'cloud.ownAi.navTitle', icon: UserRoundCheck } as const
+const MOVING_ITEM = { key: 'moving', labelKey: 'settings.sections.moving.label', icon: MonitorSmartphone } as const
 const sectionGroups = computed(() =>
   allSectionGroups.map((group) => {
     const extra = group.key === 'ai' && ownAiAvailable.value ? [OWN_AI_ITEM] : group.key === 'storage' && movingAvailable ? [MOVING_ITEM] : []
     if (!managedAi.value) return { ...group, items: [...group.items, ...extra] }
     if (group.key === 'ai') {
-      return { ...group, items: [{ key: 'ai-service', labelKey: 'cloud.settings.aiServiceLabel', descKey: 'cloud.settings.aiServiceDesc', icon: Sparkles } as const, ...extra] }
+      return { ...group, items: [{ key: 'ai-service', labelKey: 'cloud.settings.aiServiceLabel', icon: Sparkles } as const, ...extra] }
     }
     return { ...group, items: [...group.items.filter((item) => !MANAGED_HIDDEN.includes(item.key)), ...extra] }
   }),
@@ -250,45 +217,18 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="vg-scope vg-page settings" data-testid="settings-page" :class="{ 'is-storage-section': settingsSection === 'storage-management' }">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><SettingsIcon :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ t('settings.hero.title') }}</h1>
-        <p>{{ managedAi ? t('cloud.settings.heroSubtitleManaged') : t('settings.hero.subtitle') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button class="vg-btn vg-btn--sm" type="button" :disabled="settingsBusy" @click="checkUpdatesNow">
-          <DownloadCloud :size="14" /> {{ t('settings.actions.checkUpdates') }}
-        </button>
-        <button class="vg-btn vg-btn--sm" type="button" @click="openDataDir">
-          <FolderOpen :size="14" /> {{ t('settings.actions.openDataDir') }}
-        </button>
-        <button v-if="!managedAi" class="vg-btn vg-btn--sm" type="button" @click="refreshModelSettings">
-          <RefreshCw :size="14" /> {{ t('settings.actions.refresh') }}
-        </button>
-        <button v-if="isModelSettingsSection" class="vg-btn vg-btn--primary vg-btn--sm" type="button" :disabled="modelSettingsBusy" @click="saveModelSettings">
-          <Save :size="14" /> {{ modelSettingsBusy ? t('settings.actions.saving') : t('settings.actions.saveSettings') }}
-        </button>
-      </div>
-    </header>
-
-    <!-- 托管模式下平台 / 模型由平台统一提供，普通用户不需要看这些 -->
-    <section v-if="!managedAi" class="vg-stats">
-      <div v-for="item in summaryCards" :key="item.title" class="vg-stat">
-        <span class="vg-stat__icon" :class="summaryToneClass(item.tone)"><component :is="item.icon" :size="17" /></span>
-        <span class="vg-stat__body">
-          <span class="vg-stat__label">{{ item.title }}</span>
-          <span class="settings__stat-value" :title="item.value">{{ item.value }}</span>
-          <span class="settings__stat-meta" :title="item.meta">{{ item.meta }}</span>
-        </span>
-      </div>
-    </section>
+    <KmPageHead :icon="SettingsIcon" :title="t('settings.hero.title')" :desc="managedAi ? t('cloud.settings.heroSubtitleManaged') : t('settings.hero.subtitle')">
+      <button class="vg-btn" type="button" :disabled="settingsBusy" @click="checkUpdatesNow"><DownloadCloud :size="15" /> {{ t('settings.actions.checkUpdates') }}</button>
+      <button class="vg-btn" type="button" data-testid="settings-open-data-dir" @click="openDataDir"><FolderOpen :size="15" /> {{ t('settings.actions.openDataDir') }}</button>
+      <button v-if="!managedAi" class="vg-btn km-icon-btn" type="button" :title="t('settings.actions.refresh')" :aria-label="t('settings.actions.refresh')" @click="refreshModelSettings"><RefreshCw :size="15" /></button>
+      <button v-if="isModelSettingsSection" class="vg-btn vg-btn--primary" type="button" :disabled="modelSettingsBusy" @click="saveModelSettings"><Save :size="15" /> {{ modelSettingsBusy ? t('settings.actions.saving') : t('settings.actions.saveSettings') }}</button>
+    </KmPageHead>
 
     <div v-if="settingsMessage && (!managedAi || settingsMessageTone === 'error')" class="vg-notice" :class="settingsMessageTone === 'success' ? 'vg-notice--accent' : settingsMessageTone === 'error' ? 'vg-notice--danger' : ''">
       <Info :size="16" /><span>{{ settingsMessage }}</span>
     </div>
 
-    <section class="settings__layout" :class="{ 'has-side-panel': isModelSettingsSection }">
+    <section class="settings__layout">
       <aside ref="settingsNavPanel" class="vg-card settings-nav">
         <div v-for="group in sectionGroups" :key="group.key" class="settings-nav__group">
           <div class="settings-nav__label">{{ t(group.labelKey) }}</div>
@@ -296,16 +236,13 @@ onBeforeUnmount(() => {
             v-for="item in group.items"
             :key="item.key"
             type="button"
-            class="vg-list__item vg-list__item--button settings-nav__item"
+            class="settings-nav__item"
             :class="{ 'is-active': settingsSection === item.key }"
             :data-settings-section="item.key"
             @click="settingsSection = item.key"
           >
-            <span class="settings-nav__icon"><component :is="item.icon" :size="16" /></span>
-            <span class="vg-list__main">
-              <span class="vg-list__title">{{ t(item.labelKey) }}</span>
-              <span class="vg-list__sub">{{ t(item.descKey) }}</span>
-            </span>
+            <component :is="item.icon" :size="17" class="settings-nav__icon" />
+            <span>{{ t(item.labelKey) }}</span>
           </button>
         </div>
       </aside>
@@ -338,8 +275,6 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </section>
-
-          
         </template>
 
         <!-- 托管模式：AI 服务说明 -->
@@ -361,58 +296,32 @@ onBeforeUnmount(() => {
 
         <!-- Qiniu -->
         <ModelSettingsSection v-else-if="settingsSection === 'qiniu'" :ms="modelSettings" section="qiniu" />
+
+        <ModelSettingsSummary v-if="isModelSettingsSection && settingsSection !== 'qiniu'" />
       </main>
 
-      <aside v-if="isModelSettingsSection" class="vg-stack settings__side">
-        <ModelSettingsSummary :ms="modelSettings" />
-      </aside>
     </section>
   </div>
 </template>
 
 <style scoped>
 .settings { width: min(1408px, 100%); margin: 0 auto; }
-.settings__stat-value { display: block; font-size: 14px; font-weight: 700; color: var(--theme-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.settings__stat-meta { display: block; font-size: 12px; color: var(--theme-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.settings .vg-stat__icon--gray { background: color-mix(in srgb, var(--vg-gray) 14%, transparent); color: var(--vg-gray); }
-
-.settings__layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
-.settings__layout.has-side-panel { grid-template-columns: 260px minmax(0, 1fr) 300px; }
+.settings__layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
 .settings__main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.settings__side { position: sticky; top: 0; }
-
-/* Section navigation */
-.settings-nav { position: sticky; top: 0; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.settings-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 8px; }
 .settings-nav__group { display: flex; flex-direction: column; gap: 2px; }
-.settings-nav__label { padding: 4px 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--theme-text-muted); }
-.settings-nav__item { border-top: 0 !important; padding: 9px 10px; }
-.settings-nav__item.is-active .vg-list__title { color: var(--km-brand-text); }
-.settings-nav__icon { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--theme-panel-soft); color: var(--theme-text-secondary); }
-.settings-nav__item.is-active .settings-nav__icon { background: var(--vg-accent); color: var(--theme-on-accent); }
-
-/* Cards */
-.settings__section-head { margin-bottom: 0; }
-.settings__platforms { --vg-grid-min: 300px; }
-.settings__card-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
-.settings__card-head h3 { font-size: 14px; font-weight: 700; }
-.settings__card-head p { font-size: 12px; color: var(--theme-text-muted); margin-top: 2px; }
-.settings__card-icon { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: var(--vg-accent-soft); color: var(--km-brand-text); }
-.settings__card-icon--violet { background: color-mix(in srgb, var(--vg-violet) 14%, transparent); color: var(--vg-violet); }
-.settings__card-icon--blue { background: color-mix(in srgb, var(--vg-blue) 14%, transparent); color: var(--vg-blue); }
-.settings__fields { gap: 10px; }
-.settings__inline { flex-wrap: nowrap; }
-.settings__inline .vg-input { flex: 1; }
-.settings__hint { font-size: 12px; }
-.settings__summary { grid-template-columns: 1fr; gap: 2px 0; }
-.settings__summary dd { margin-bottom: 8px; font-size: 12px; }
-.settings__notes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--theme-text-secondary); line-height: 1.55; }
+.settings-nav__label { padding: 4px 12px; color: var(--km-muted); font-size: 12px; }
+.settings-nav__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: var(--km-radius-md); background: none; color: var(--km-body); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.settings-nav__item:hover { background: var(--km-hover); color: var(--km-text); }
+.settings-nav__item.is-active { background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; }
+.settings-nav__icon { flex: none; }
 
 /* Theme picker: previews deliberately use each theme's real colours. */
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-.theme-option { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid var(--theme-border); border-radius: var(--vg-radius); background: var(--theme-panel); color: var(--theme-text); cursor: pointer; text-align: left; transition: border-color .15s, box-shadow .15s; }
-.theme-option:hover { border-color: var(--vg-accent-line); }
-.theme-option.is-active { border-color: var(--vg-accent); box-shadow: 0 0 0 3px var(--vg-accent-soft); }
-.theme-option__preview { position: relative; display: block; width: 100%; height: 92px; background: #090e18; border-bottom: 1px solid var(--theme-border); }
+.theme-option { display: flex; flex-direction: column; padding: 0; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); color: var(--km-text); cursor: pointer; text-align: left; transition: border-color .15s; }
+.theme-option:hover { border-color: var(--km-control); }
+.theme-option.is-active { border-color: var(--km-brand); }
+.theme-option__preview { position: relative; display: block; width: 100%; height: 92px; background: #090e18; border-bottom: 1px solid var(--km-border); }
 .theme-option__preview i { position: absolute; display: block; }
 .theme-option__line { left: 10px; top: 12px; width: 48%; height: 8px; border-radius: 99px; background: var(--km-chart-1); }
 .theme-option__dot { left: 10px; bottom: 10px; width: 14px; height: 14px; border-radius: 999px; background: var(--km-chart-1); }
@@ -437,12 +346,8 @@ onBeforeUnmount(() => {
 .theme-option__label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
 .theme-option__label svg { color: var(--km-brand-text); }
 
-@media (max-width: 1280px) {
-  .settings__layout.has-side-panel { grid-template-columns: 240px minmax(0, 1fr); }
-  .settings__side { grid-column: 2; position: static; }
-}
 @media (max-width: 900px) {
-  .settings__layout, .settings__layout.has-side-panel { grid-template-columns: 1fr; }
-  .settings-nav, .settings__side { position: static; grid-column: auto; }
+  .settings__layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { position: static; }
 }
 </style>

@@ -3,14 +3,13 @@
  * 读写走 window.api.clone.get/setModelCredentials：电脑端是 IPC，网页版经「电脑代办」实时转交给电脑。
  */
 import { computed, ref, type Ref } from 'vue'
-import { Clapperboard, Image as ImageIcon, MessagesSquare, Server } from 'lucide-vue-next'
+import { MessagesSquare, Server } from 'lucide-vue-next'
 import {
   type CapabilityStoredProviderKey,
   listCapabilityPlatforms,
   mapPlatformToStoredProvider,
   normalizeIncomingPlatformProfile,
   resolveCapabilityPlatform,
-  resolveCapabilityProviderLabel,
   type CapabilityKey,
   type ImagePlatformProfile,
   type PlatformProfile,
@@ -206,14 +205,6 @@ export function useModelSettings(options: { t: (key: string, values?: Record<str
     },
   }
 
-  function capabilityProviderLabel(
-    capability: CapabilityKey,
-    provider: ProviderKey | 'grsai',
-    profile?: ApifoxProfileKey,
-  ) {
-    return resolveCapabilityProviderLabel(provider as CapabilityStoredProviderKey, profile, capability)
-  }
-
   function capabilityProfileKey(target: 'videoProviderPrimary' | 'imageProviderPrimary' | 'chatProviderPrimary') {
     if (target === 'imageProviderPrimary') return 'imageApifoxHubProfile'
     if (target === 'chatProviderPrimary') return 'chatApifoxHubProfile'
@@ -345,46 +336,6 @@ export function useModelSettings(options: { t: (key: string, values?: Record<str
       modelCredentials.value.grsaiAnalysisModel = value
     },
   })
-
-  const imageQualityLabel = computed(() => String(modelCredentials.value.openaiImageQuality || 'high').toUpperCase())
-
-  function summaryToneClass(tone: string) {
-    if (tone === 'violet') return 'vg-stat__icon--violet'
-    if (tone === 'cyan') return 'vg-stat__icon--blue'
-    if (tone === 'slate') return 'vg-stat__icon--gray'
-    return ''
-  }
-
-  const summaryCards = computed(() => [
-    {
-      title: t('settings.summary.cards.video.title'),
-      value: capabilityProviderLabel('video', modelCredentials.value.videoProviderPrimary, modelCredentials.value.videoApifoxHubProfile),
-      meta: videoPrimaryModelBinding.value || t('settings.common.notSet'),
-      tone: 'violet',
-      icon: Clapperboard,
-    },
-    {
-      title: t('settings.summary.cards.image.title'),
-      value: capabilityProviderLabel('image', modelCredentials.value.imageProviderPrimary, modelCredentials.value.imageApifoxHubProfile),
-      meta: `${imagePrimaryModelBinding.value || t('settings.common.notSet')} / ${imageQualityLabel.value}`,
-      tone: 'cyan',
-      icon: ImageIcon,
-    },
-    {
-      title: t('settings.summary.cards.chat.title'),
-      value: capabilityProviderLabel('chat', modelCredentials.value.chatProviderPrimary, modelCredentials.value.chatApifoxHubProfile),
-      meta: chatPrimaryModelBinding.value || t('settings.common.notSet'),
-      tone: 'green',
-      icon: MessagesSquare,
-    },
-    {
-      title: t('settings.summary.cards.status.title'),
-      value: settingsMessage.value || t('settings.messages.loaded'),
-      meta: modelSettingsBusy.value ? t('settings.summary.cards.status.processing') : t('settings.summary.cards.status.ready'),
-      tone: 'slate',
-      icon: Server,
-    },
-  ])
 
   const platformCards = computed(() => [
     {
@@ -565,7 +516,6 @@ export function useModelSettings(options: { t: (key: string, values?: Record<str
     modelVisibleSecrets,
     modelCredentials,
     providerMeta,
-    capabilityProviderLabel,
     videoPrimaryPlatformBinding,
     imagePrimaryPlatformBinding,
     chatPrimaryPlatformBinding,
@@ -575,9 +525,6 @@ export function useModelSettings(options: { t: (key: string, values?: Record<str
     videoPrimaryModelBinding,
     imagePrimaryModelBinding,
     chatPrimaryModelBinding,
-    imageQualityLabel,
-    summaryToneClass,
-    summaryCards,
     platformCards,
     toggleModelSecret,
     modelSecretType,

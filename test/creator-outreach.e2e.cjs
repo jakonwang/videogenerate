@@ -179,7 +179,7 @@ async function main() {
     const actbar = id('creator-outreach-groups-actbar')
     const pick = async () => { await panel.locator('tbody tr').first().click(); await actbar.waitFor() }
     const confirm = async () => { await page.locator('[role="alertdialog"], .ask-dialog, .vg-dialog').last().locator('button').last().click() }
-    const back = async () => { await page.locator('.co-sub button').nth(1).click(); await panel.locator('tbody tr').first().waitFor() }
+    const back = async () => { await id('creator-outreach-sub-groups').click(); await panel.locator('tbody tr').first().waitFor() }
     await panel.locator('tbody tr').first().waitFor()
     for (const [index, op, strategy] of [[0, 'clean', 'cleanEnd'], [1, 'clean', 'cleanKeep'], [2, 'end', 'cleanEnd']]) {
       await pick()
@@ -341,7 +341,8 @@ async function main() {
       await ask.locator('button').last().click()
       assert.deepEqual(await next(api), [taskId])
     }
-    await id('creator-outreach-panel').locator('.co-head .vg-btn--outline').click()
+    await id('creator-outreach-sub-tasks').click()
+    await id('creator-outreach-panel').locator('.km-filterrow button[aria-expanded]').click()
     await id('creator-outreach-settings').locator('input').first().fill('12')
     await id('creator-outreach-settings').locator('button').click()
     const [saved] = await next('outreachSaveSettings')

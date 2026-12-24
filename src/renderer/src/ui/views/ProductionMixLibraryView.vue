@@ -7,7 +7,9 @@ import { askConfirm } from '@/lib/askUser'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { ut } from '@/lib/uiText'
 import ProductPickField from '../components/ProductPickField.vue'
-import ChPager from './creator-hub/ChPager.vue'
+import KmPageHead from '../components/km/KmPageHead.vue'
+import KmPager from '../components/km/KmPager.vue'
+import KmStatusFilter from '../components/km/KmStatusFilter.vue'
 import type { MixLibraryItem } from '../../../../shared/mixInsights'
 
 type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
@@ -61,9 +63,11 @@ const scoped = computed(() => items.value.filter((e) => !productId.value || e.pr
 const formulas = computed(() => [...new Map(scoped.value.map((e) => [formulaKey(e), formulaLabel(e)]))])
 const byFormula = computed(() => scoped.value.filter((e) => !formula.value || formulaKey(e) === formula.value))
 const stateTabs = computed(() =>
-  ([['all', ut('k_778fc8f99453')], ['none', ut('k_5a65ae692a28')], ['sent', ut('k_35a978b4e83d')], ['published', ut('k_176a2eb4eb17')]] as Array<[StateFilter, string]>).map(([key, label]) => ({
+  ([['all', ut('k_778fc8f99453')], ['none', ut('k_5a65ae692a28'), 'paused'], ['sent', ut('k_35a978b4e83d'), 'running'], ['published', ut('k_176a2eb4eb17'), 'done']] as Array<[StateFilter, string, ('paused' | 'running' | 'done')?]>).map(([key, label, tone]) => ({
     key,
     label,
+    tone,
+    testid: `mix-library-state-${key}`,
     count: key === 'all' ? byFormula.value.length : byFormula.value.filter((e) => e.publishState === key).length,
   })),
 )
@@ -178,6 +182,7 @@ function onKey(ev: KeyboardEvent) {
   else viewing.value = null
 }
 
+watch([() => visible.value.length, pageSize], ([total, size]) => (page.value = Math.min(page.value, Math.max(1, Math.ceil(total / size)))))
 watch([productId, state, formula, sort], () => {
   page.value = 1
   selected.value = []
@@ -203,85 +208,67 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="vg-scope vg-page mlib" data-testid="mix-library">
-    <header class="vg-page-head">
-      <span class="vg-page-head__icon"><Film :size="20" /></span>
-      <div class="vg-page-head__text">
-        <h1>{{ ut('k_3f7dbd6b031c') }}</h1>
-        <p>{{ ut('k_4168e66b76f5') }}</p>
-      </div>
-      <div class="vg-page-head__actions">
-        <button class="vg-btn" type="button" @click="router.push({ path: '/production/mix/insights', query: productId ? { productId } : {} })">
-          <BarChart3 :size="15" />{{ ut('k_ca25efe6857d') }}
-        </button>
-        <ProductPickField v-model="productId" class="mlib__product" data-testid="mix-library-product" :products="sortedProducts" :all-label="ut('k_4b2301945ea3')" :note="productNote" :aria-label="ut('k_004922066efd')" />
-      </div>
-    </header>
+    <KmPageHead :title="ut('k_3f7dbd6b031c')" :desc="ut('k_4168e66b76f5')" :icon="Film">
+      <button class="vg-btn" type="button" @click="router.push({ path: '/production/mix/insights', query: productId ? { productId } : {} })"><BarChart3 :size="15" />{{ ut('k_ca25efe6857d') }}</button>
+    </KmPageHead>
 
     <div v-if="notice" class="vg-notice" :class="`vg-notice--${notice.tone}`" data-testid="mix-library-notice">
       <span>{{ notice.text }}</span>
       <button v-if="notice.toPublish" class="vg-btn vg-btn--sm" type="button" @click="router.push('/publish')"><Send :size="14" />{{ ut('k_014458e22e75') }}</button>
     </div>
 
-    <section class="vg-card vg-card--flush">
-      <div class="mlib__bar">
-        <div class="km-filter">
-          <button v-for="tab in stateTabs" :key="tab.key" class="km-filter__item" :class="{ 'is-on': state === tab.key, 'is-zero': !tab.count }" type="button" :data-testid="`mix-library-state-${tab.key}`" @click="state = tab.key">
-            {{ tab.label }} <b>{{ tab.count }}</b>
-          </button>
-        </div>
-        <div class="mlib__selects">
-          <select v-model="formula" class="vg-select" :aria-label="ut('k_853ba4d7f7af')">
-            <option value="">{{ ut('k_853ba4d7f7af') }}</option>
-            <option v-for="[key, label] in formulas" :key="key" :value="key">{{ label }}</option>
-          </select>
-          <select v-model="sort" class="vg-select" :aria-label="ut('k_dc35af8d69c5')">
-            <option value="new">{{ ut('k_fc93cca919dd') }}</option>
-            <option value="old">{{ ut('k_7c98909c3941') }}</option>
-            <option value="best">{{ ut('k_f074ec70f4af') }}</option>
-          </select>
-        </div>
-      </div>
+    <KmStatusFilter :model-value="state" :items="stateTabs" @update:model-value="state = $event as StateFilter">
+      <ProductPickField v-model="productId" class="mlib__product" small data-testid="mix-library-product" :products="sortedProducts" :all-label="ut('k_4b2301945ea3')" :note="productNote" :aria-label="ut('k_004922066efd')" />
+      <select v-model="formula" class="vg-select mlib__select" :aria-label="ut('k_853ba4d7f7af')">
+        <option value="">{{ ut('k_853ba4d7f7af') }}</option>
+        <option v-for="[key, label] in formulas" :key="key" :value="key">{{ label }}</option>
+      </select>
+      <select v-model="sort" class="vg-select mlib__select" :aria-label="ut('k_dc35af8d69c5')">
+        <option value="new">{{ ut('k_fc93cca919dd') }}</option>
+        <option value="old">{{ ut('k_7c98909c3941') }}</option>
+        <option value="best">{{ ut('k_f074ec70f4af') }}</option>
+      </select>
+    </KmStatusFilter>
 
-      <div v-if="visible.length" class="mlib__sel" :class="{ 'is-on': selected.length }">
-        <label class="mlib__all"><input type="checkbox" :checked="pageAllSelected" @change="togglePage" />{{ selected.length ? ut('k_898bc9581d84', [selected.length]) : ut('k_b82f2ebbd900') }}</label>
-        <template v-if="selected.length">
-          <button class="vg-btn vg-btn--ghost vg-btn--sm" type="button" @click="selected = []">{{ ut('k_f02e9439542f') }}</button>
-          <span class="mlib__gap" />
-          <button class="vg-btn" type="button" :disabled="!!busy" @click="askRemove(selectedItems)"><Trash2 :size="15" />{{ ut('k_2f752c005ec5') }}</button>
-          <button class="vg-btn vg-btn--primary" type="button" data-testid="mix-library-publish" :disabled="!!busy" @click="publish(selected)">
-            <Loader v-if="busy === 'publish'" :size="15" class="vg-spin" /><Send v-else :size="15" />{{ ut('k_1ede15fb3034') }} ({{ selected.length }})
-          </button>
-        </template>
-      </div>
+    <div v-if="selected.length" class="mlib__sel" data-testid="mix-library-selection">
+      <label class="mlib__all"><input type="checkbox" :checked="pageAllSelected" @change="togglePage" />{{ ut('k_b82f2ebbd900') }}</label>
+      <b>{{ ut('k_898bc9581d84', [selected.length]) }}</b>
+      <button class="vg-btn vg-btn--ghost vg-btn--sm" type="button" @click="selected = []">{{ ut('k_f02e9439542f') }}</button>
+      <span class="mlib__gap" />
+      <button class="vg-btn vg-btn--sm" type="button" :disabled="!!busy" @click="askRemove(selectedItems)"><Trash2 :size="15" />{{ ut('k_2f752c005ec5') }}</button>
+      <button class="vg-btn vg-btn--primary vg-btn--sm" type="button" data-testid="mix-library-publish" :disabled="!!busy" @click="publish(selected)">
+        <Loader v-if="busy === 'publish'" :size="15" class="vg-spin" /><Send v-else :size="15" />{{ ut('k_1ede15fb3034') }} ({{ selected.length }})
+      </button>
+    </div>
 
-      <div v-if="visible.length" class="mlib__grid">
-        <article v-for="e in paged" :key="e.id" class="mcard" :class="{ 'is-on': selected.includes(e.id) }" data-testid="mix-library-card">
-          <div class="mcard__media">
-            <button class="mcard__open" type="button" :aria-label="titleOf(e)" @click="open(e)">
-              <img v-if="cardCover(e)" :src="thumbnailUrl(cardCover(e), 240)" alt="" loading="lazy" @error="markBroken(cardCover(e))" />
-              <Film v-else :size="26" />
-              <span class="mcard__play"><Play :size="15" /></span>
-              <span v-if="e.durationSec" class="mcard__time vg-num">{{ duration(e.durationSec) }}</span>
-            </button>
-            <input class="mcard__check" type="checkbox" :checked="selected.includes(e.id)" :aria-label="titleOf(e)" @change="toggle(e.id)" />
-            <span v-if="e.performance" class="km-tag mcard__grade" :class="gradeTone(e.performance.grade)">{{ ut('k_11be82b4ccef', [e.performance.grade]) }}</span>
+    <div v-if="visible.length" class="mlib__grid">
+      <article v-for="e in paged" :key="e.id" class="mcard" :class="{ 'is-on': selected.includes(e.id) }" data-testid="mix-library-card">
+        <div class="mcard__media">
+          <button class="mcard__open" type="button" :aria-label="titleOf(e)" @click="open(e)">
+            <img v-if="cardCover(e)" :src="thumbnailUrl(cardCover(e), 240)" alt="" loading="lazy" @error="markBroken(cardCover(e))" />
+            <Film v-else :size="26" />
+            <span class="mcard__play"><Play :size="15" /></span>
+            <span v-if="e.durationSec" class="mcard__time vg-num">{{ duration(e.durationSec) }}</span>
+          </button>
+          <input class="mcard__check" type="checkbox" :checked="selected.includes(e.id)" :aria-label="titleOf(e)" @change="toggle(e.id)" />
+          <span v-if="e.performance" class="km-tag mcard__grade" :class="gradeTone(e.performance.grade)">{{ ut('k_11be82b4ccef', [e.performance.grade]) }}</span>
+        </div>
+        <div class="mcard__body">
+          <b class="vg-ellipsis" :title="titleOf(e)">{{ titleOf(e) }}</b>
+          <div class="mcard__line">
+            <button class="mprod" type="button" :disabled="!productMap.has(e.productId) || productId === e.productId" :title="`${productName(e)} · ${ut('k_8ce72220c650')}`" data-testid="mix-library-card-product" @click="productId = e.productId">{{ productName(e) }}</button>
+            <span class="vg-ellipsis" :title="formulaLabel(e)">· {{ formulaLabel(e) }}</span>
           </div>
-          <div class="mcard__body">
-            <b class="vg-ellipsis" :title="titleOf(e)">{{ titleOf(e) }}</b>
-            <button class="mprod" type="button" :disabled="!productMap.has(e.productId) || productId === e.productId" :title="`${productName(e)} · ${ut('k_8ce72220c650')}`" data-testid="mix-library-card-product" @click="productId = e.productId">
-              <span class="mprod__img"><img v-if="productCover(e)" :src="thumbnailUrl(productCover(e), 60)" alt="" loading="lazy" /><Package v-else :size="13" /></span>
-              <span class="vg-ellipsis">{{ productName(e) }}</span>
-            </button>
-            <small class="vg-ellipsis">{{ formulaLabel(e) }}</small>
-            <div class="mcard__foot">
-              <span class="km-tag" :class="stateTone(e.publishState)">{{ stateLabel(e.publishState) }}</span>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_5ebf32972986')" :aria-label="ut('k_5ebf32972986')" @click="showInFolder(e.outPath)"><FolderOpen :size="14" /></button>
-              <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_2f752c005ec5')" :aria-label="ut('k_2f752c005ec5')" @click="askRemove([e])"><Trash2 :size="14" /></button>
-            </div>
+          <div class="mcard__foot">
+            <span class="km-tag" :class="stateTone(e.publishState)">{{ stateLabel(e.publishState) }}</span>
+            <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_5ebf32972986')" :aria-label="ut('k_5ebf32972986')" @click="showInFolder(e.outPath)"><FolderOpen :size="14" /></button>
+            <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_2f752c005ec5')" :aria-label="ut('k_2f752c005ec5')" @click="askRemove([e])"><Trash2 :size="14" /></button>
           </div>
-        </article>
-      </div>
-      <div v-else class="vg-empty">
+        </div>
+      </article>
+    </div>
+    <div v-else class="vg-card">
+      <div class="vg-empty">
         <span class="vg-empty__icon"><Loader v-if="!loaded" :size="24" class="vg-spin" /><Film v-else :size="24" /></span>
         <template v-if="loaded">
           <h3>{{ items.length ? ut('k_59916c778409') : ut('k_a6f99838879d') }}</h3>
@@ -289,8 +276,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <button v-if="!items.length" class="vg-btn vg-btn--primary" type="button" @click="router.push('/production/mix')">{{ ut('k_6915feee5ec1') }}</button>
         </template>
       </div>
-      <ChPager v-if="visible.length > 24" v-model:page="page" v-model:page-size="pageSize" class="mlib__pager" :total="visible.length" :page-sizes="[24, 48, 96]" />
-    </section>
+    </div>
+    <KmPager v-model:page="page" v-model:page-size="pageSize" :total="visible.length" :sizes="[24, 48, 96]" />
 
     <div v-if="viewing" class="vg-backdrop" @click.self="viewing = null">
       <section class="vg-dialog vg-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="mlib-view-title" data-testid="mix-library-view">
@@ -373,38 +360,35 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
-.mlib__product { width: min(280px, 100%); }
+.mlib__product { width: 190px; }
+.mlib__select { max-width: 170px; }
 .mlib__gap { flex: 1; }
-.mlib__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--km-line); }
-.mlib__selects { display: flex; flex-wrap: wrap; gap: 10px; }
-.mlib__selects .vg-select { width: auto; min-width: 132px; max-width: 220px; }
-.mlib__sel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 56px; box-sizing: border-box; padding: 9px 18px; border-bottom: 1px solid var(--km-line); }
-.mlib__sel.is-on { background: var(--km-selected); }
+.mlib__sel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 44px; padding: 6px 12px; border-radius: var(--km-radius-md); background: var(--km-selected); color: var(--km-text); font-size: 13px; }
 .mlib__all { display: inline-flex; align-items: center; gap: 8px; color: var(--km-text); cursor: pointer; }
 .mlib__all input, .mcard__check { width: 18px; height: 18px; margin: 0; accent-color: var(--km-brand); cursor: pointer; }
 .mlib__say { margin: 0; color: var(--km-body); }
-.mlib__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 14px; padding: 16px 18px; }
-.mlib__pager { padding: 0 18px 14px; }
-.mcard { overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-raised); }
+.mlib__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px 12px; }
+.mcard { overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); }
 .mcard.is-on { border-color: var(--km-brand); }
 .mcard__media { position: relative; }
-.mcard__open { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; background: var(--km-panel); color: var(--km-muted); cursor: pointer; }
+.mcard__open { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: var(--km-raised); color: var(--km-muted); cursor: pointer; }
 .mcard__open img { width: 100%; height: 100%; object-fit: cover; }
-.mcard__play { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--km-overlay); color: var(--km-text); }
-.mcard__open:hover .mcard__play, .mcard__open:focus-visible .mcard__play { background: var(--km-brand); color: var(--km-ink); }
+.mcard__play { position: absolute; left: 8px; bottom: 8px; display: flex; opacity: 0; transition: opacity var(--km-fast) var(--km-ease); align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--km-overlay); color: var(--km-text); }
+.mcard__open:hover .mcard__play, .mcard__open:focus-visible .mcard__play { opacity: 1; background: var(--km-brand); color: var(--km-ink); }
 .mcard__time { position: absolute; right: 8px; bottom: 8px; padding: 0 6px; border-radius: var(--km-radius-sm); background: var(--km-canvas); color: var(--km-text); font-size: 12px; line-height: 20px; }
 .mcard__check { position: absolute; left: 8px; top: 8px; }
 .mcard__grade { position: absolute; right: 8px; top: 8px; }
-.mcard__body { padding: 10px 12px; }
-.mcard__body > b, .mcard__body > small { display: block; }
-.mcard__body > b { color: var(--km-text); font-size: 14px; }
-.mcard__body > small { color: var(--km-muted); font-size: 12px; }
-.mprod { display: flex; align-items: center; gap: 6px; width: 100%; margin: 6px 0 4px; padding: 0; border: 0; background: none; color: var(--km-body); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.mcard__body { display: flex; flex-direction: column; gap: 3px; padding: 9px 8px 8px 12px; }
+.mcard__body > b { color: var(--km-text); font-size: 13px; }
+.mcard__line { display: flex; gap: 4px; min-width: 0; color: var(--km-muted); font-size: 12px; }
+/* 款号在款名末尾，要看得全；剪法名先省略 */
+.mcard__line > span { flex: 1 1000 0; min-width: 24px; }
+.mprod { flex: 0 1 auto; overflow: hidden; padding: 0; border: 0; background: none; color: var(--km-body); font: inherit; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .mprod:disabled { cursor: default; }
 .mprod:hover:not(:disabled) { color: var(--km-brand-text); }
 .mprod__img { display: flex; flex: none; align-items: center; justify-content: center; width: 26px; height: 26px; overflow: hidden; border-radius: var(--km-radius-sm); background: var(--km-canvas); color: var(--km-muted); }
 .mprod__img img { width: 100%; height: 100%; object-fit: cover; }
-.mcard__foot { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.mcard__foot { display: flex; align-items: center; gap: 2px; margin-top: 3px; }
 .mcard__foot .km-tag { margin-right: auto; }
 .mview { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .mview__video { display: flex; align-items: center; justify-content: center; overflow: hidden; aspect-ratio: 9 / 16; border-radius: var(--km-radius-lg); background: var(--km-canvas); }

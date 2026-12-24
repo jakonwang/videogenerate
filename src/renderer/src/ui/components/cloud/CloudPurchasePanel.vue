@@ -156,6 +156,19 @@ onBeforeUnmount(stopPolling)
 
     <section class="vg-card">
       <div class="vg-card__head">
+        <span class="vg-card__title"><KeyRound :size="16" /> {{ t('cloud.membership.redeemTitle') }}</span>
+      </div>
+      <form class="vg-row cloud-purchase__redeem" @submit.prevent="redeem">
+        <input v-model="redeemCode" class="vg-input" data-testid="cloud-redeem-input" :placeholder="t('cloud.membership.redeemPlaceholder')" autocomplete="off" />
+        <button class="vg-btn vg-btn--primary" type="submit" :disabled="redeeming || !redeemCode.trim()">
+          <LoaderCircle v-if="redeeming" :size="15" class="vg-spin" />
+          {{ t('cloud.membership.redeem') }}
+        </button>
+      </form>
+    </section>
+
+    <section class="vg-card">
+      <div class="vg-card__head">
         <span class="vg-card__title"><Crown :size="16" /> {{ t('cloud.membership.buyTitle') }} <small>{{ t('cloud.membership.buyDesc') }}</small></span>
         <div v-if="channels.length > 1" class="vg-seg vg-seg--sm" role="tablist">
           <button
@@ -180,28 +193,17 @@ onBeforeUnmount(stopPolling)
             <b>{{ formatFen(plan.amountFen) }}</b>
             <span>/ {{ plan.days === 0 ? t('cloud.membership.forever') : t('cloud.membership.days', { count: plan.days }) }}</span>
           </div>
-          <span v-if="plan.credits > 0" class="vg-pill vg-pill--accent">{{ t('cloud.membership.planCredits', { credits: plan.credits }) }}</span>
-          <span class="vg-chip">{{ plan.maxDevices === 0 ? t('cloud.membership.deviceUnlimited', { mobile: mobileSlots }) : t('cloud.membership.deviceCount', { count: plan.maxDevices, mobile: mobileSlots }) }}</span>
-          <button class="vg-btn vg-btn--primary vg-btn--block" type="button" :disabled="!selectedChannel || busyPlan === plan.code" @click="buy(plan)">
+          <div class="cloud-plan__tags">
+            <span v-if="plan.credits > 0" class="km-tag success">{{ t('cloud.membership.planCredits', { credits: plan.credits }) }}</span>
+            <span class="km-tag neutral">{{ plan.maxDevices === 0 ? t('cloud.membership.deviceUnlimited', { mobile: mobileSlots }) : t('cloud.membership.deviceCount', { count: plan.maxDevices, mobile: mobileSlots }) }}</span>
+          </div>
+          <button class="vg-btn vg-btn--soft vg-btn--block cloud-plan__buy" type="button" :disabled="!selectedChannel || busyPlan === plan.code" @click="buy(plan)">
             <LoaderCircle v-if="busyPlan === plan.code" :size="15" class="vg-spin" />
             <QrCode v-else :size="15" />
             {{ t('cloud.membership.buy') }}
           </button>
         </article>
       </div>
-    </section>
-
-    <section class="vg-card">
-      <div class="vg-card__head">
-        <span class="vg-card__title"><KeyRound :size="16" /> {{ t('cloud.membership.redeemTitle') }}</span>
-      </div>
-      <form class="vg-row cloud-purchase__redeem" @submit.prevent="redeem">
-        <input v-model="redeemCode" class="vg-input" data-testid="cloud-redeem-input" :placeholder="t('cloud.membership.redeemPlaceholder')" autocomplete="off" />
-        <button class="vg-btn" type="submit" :disabled="redeeming || !redeemCode.trim()">
-          <LoaderCircle v-if="redeeming" :size="15" class="vg-spin" />
-          {{ t('cloud.membership.redeem') }}
-        </button>
-      </form>
     </section>
 
     <div v-if="order" class="vg-backdrop cloud-pay" @click.self="closeOrder">
@@ -231,12 +233,14 @@ onBeforeUnmount(stopPolling)
 </template>
 
 <style scoped>
-.cloud-purchase__plans { --vg-grid-min: 200px; }
+.cloud-purchase__plans { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .cloud-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.cloud-plan__name { font-size: 16px; font-weight: 700; }
+.cloud-plan__name { color: var(--km-text); font-size: 15px; font-weight: 600; }
 .cloud-plan__desc { font-size: 12px; min-height: 16px; }
-.cloud-plan__price b { font-size: 22px; font-weight: 800; color: var(--km-brand-text); }
-.cloud-plan__price span { font-size: 12px; color: var(--theme-text-muted); }
+.cloud-plan__price b { color: var(--km-text); font-size: 22px; font-weight: 600; }
+.cloud-plan__price span { color: var(--km-muted); font-size: 12px; }
+.cloud-plan__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.cloud-plan__buy { margin-top: auto; }
 .cloud-purchase__redeem { gap: 8px; }
 .cloud-purchase__redeem .vg-input { flex: 1; font-family: var(--vg-font-mono, monospace); letter-spacing: 0.04em; }
 .cloud-pay__dialog { position: relative; width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 24px; }
@@ -244,7 +248,7 @@ onBeforeUnmount(stopPolling)
 .cloud-pay__close { position: absolute; top: 10px; right: 10px; }
 .cloud-pay__qr { width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #fff; }
 .cloud-pay__qr img { width: 220px; height: 220px; border-radius: 12px; }
-.cloud-pay__ok { color: var(--vg-green); }
+.cloud-pay__ok { color: var(--km-success); }
 .cloud-pay__state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .cloud-pay__no { font-size: 12px; font-family: var(--vg-font-mono, monospace); }
 .cloud-pay__actions { gap: 8px; justify-content: center; }

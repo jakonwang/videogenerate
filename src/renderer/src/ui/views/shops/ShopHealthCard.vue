@@ -38,8 +38,8 @@ function target(item: ShopHealth['indicators'][number]) {
   <section class="vg-card health" data-testid="shop-health">
     <header class="health__head">
       <h2 class="vg-section-title">{{ t('shops.health.title') }}</h2>
-      <span v-if="health" class="health__status" :class="failingList.length ? 'is-warn' : 'is-ok'">
-        <i></i>{{ failingList.length ? t('shops.health.failing', { n: failingList.length }) : t('shops.health.allPass') }}
+      <span v-if="health" class="km-tag" :class="failingList.length ? 'warning' : 'success'">
+        {{ failingList.length ? t('shops.health.failing', { n: failingList.length }) : t('shops.health.allPass') }}
       </span>
     </header>
     <p v-if="!health" class="vg-muted health__empty">{{ t('shops.health.empty') }}</p>
@@ -80,41 +80,37 @@ function target(item: ShopHealth['indicators'][number]) {
 
 <style scoped>
 .health { display: flex; flex-direction: column; gap: 14px; }
-.health__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.health__status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
-.health__status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.health__status.is-ok { color: var(--vg-green, #16a34a); }
-.health__status.is-warn { color: var(--vg-amber); }
+.health__head { display: flex; align-items: center; gap: 10px; }
 .health__empty { margin: 0; font-size: 12px; }
-.health__todos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--theme-border); border-radius: 8px; overflow: hidden; }
-.health__todo { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start; row-gap: 3px; padding: 10px 12px; border: 0; border-left: 1px solid var(--theme-divider); background: transparent; color: inherit; font: inherit; text-align: left; min-width: 0; }
+.health__todos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--km-border); border-radius: 8px; overflow: hidden; }
+.health__todo { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-items: start; row-gap: 3px; padding: 10px 12px; border: 0; border-left: 1px solid var(--km-line); background: transparent; color: inherit; font: inherit; text-align: left; min-width: 0; }
 .health__todo:first-child { border-left: 0; }
 button.health__todo { cursor: pointer; transition: background .15s; }
-button.health__todo:hover { background: var(--theme-panel-soft); }
-.health__todo-label { display: inline-flex; align-items: flex-start; font-size: 12px; line-height: 1.35; color: var(--theme-text-muted); }
+button.health__todo:hover { background: var(--km-raised); }
+.health__todo-label { display: inline-flex; align-items: flex-start; font-size: 12px; line-height: 1.35; color: var(--km-muted); }
 .health__todo-label svg { flex: none; width: 0; margin-top: 2px; opacity: 0; transition: opacity .15s; }
 button.health__todo:hover .health__todo-label svg { width: 11px; opacity: 1; }
 .health__todo strong { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.health__todo strong.is-zero { color: var(--theme-text-muted); font-weight: 500; }
-.health__todo strong.is-bad { color: var(--vg-red); }
+.health__todo strong.is-zero { color: var(--km-muted); font-weight: 500; }
+.health__todo strong.is-bad { color: var(--km-danger); }
 .health__todo small { font-size: 12px; }
-.health__urgent { color: var(--vg-red); font-weight: 600; }
-.health__muted { color: var(--theme-text-muted); }
+.health__urgent { color: var(--km-warning); }
+.health__muted { color: var(--km-muted); }
 .health__indicators { display: flex; flex-direction: column; gap: 4px; }
-.health__sub { font-size: 12px; font-weight: 600; color: var(--theme-text-muted); margin-bottom: 2px; }
+.health__sub { font-size: 12px; font-weight: 600; color: var(--km-muted); margin-bottom: 2px; }
 .health__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.health__list li { display: grid; grid-template-columns: 16px 1fr auto 90px; align-items: center; gap: 8px; padding: 7px 2px; border-bottom: 1px solid var(--theme-divider); font-size: 13px; }
-.health__list li.is-fail .health__name { color: var(--theme-text); font-weight: 600; }
-.health__name { color: var(--theme-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.health__list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 90px; align-items: center; gap: 8px; padding: 7px 2px; border-bottom: 1px solid var(--km-line); font-size: 13px; }
+.health__list li.is-fail .health__name { color: var(--km-text); font-weight: 600; }
+.health__name { color: var(--km-body); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .health__value { font-variant-numeric: tabular-nums; font-weight: 600; }
-.health__list li.is-fail .health__value { color: var(--vg-amber); }
-.health__target { text-align: right; font-size: 12px; color: var(--theme-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.health__ok { color: var(--vg-green, #16a34a); flex-shrink: 0; }
-.health__bad { color: var(--vg-red); flex-shrink: 0; }
-.health__fold { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border: 0; background: none; color: var(--theme-text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.health__list li.is-fail .health__value { color: var(--km-warning); }
+.health__target { text-align: right; font-size: 12px; color: var(--km-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.health__ok { color: var(--km-success); flex-shrink: 0; }
+.health__bad { color: var(--km-danger); flex-shrink: 0; }
+.health__fold { display: flex; align-items: center; gap: 8px; padding: 8px 2px; border: 0; background: none; color: var(--km-body); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .health__fold > span:first-of-type { flex: 1; }
 .health__link { color: var(--km-brand-text); font-size: 12px; }
-.health__fold svg:last-child { color: var(--theme-text-muted); transition: transform .15s; }
+.health__fold svg:last-child { color: var(--km-muted); transition: transform .15s; }
 .health__fold svg.is-open { transform: rotate(180deg); }
 @media (max-width: 960px) { .health__todos { grid-template-columns: repeat(3, 1fr); } .health__todo:nth-child(4) { border-left: 0; } }
 </style>
