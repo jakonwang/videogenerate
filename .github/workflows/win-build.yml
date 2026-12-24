@@ -43,7 +43,11 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: 按 Electron 重新编译原生模块
-        run: npx electron-rebuild -f -w better-sqlite3 --arch x64
+        run: |
+          npx electron-rebuild -f -w better-sqlite3 --arch x64
+          # 编译的中间文件不进安装包
+          find node_modules/better-sqlite3/build -type f ! -name better_sqlite3.node -delete
+          test -s node_modules/better-sqlite3/build/Release/better_sqlite3.node
 
       - name: 准备 creatok 命令行
         run: |
@@ -85,7 +89,7 @@ jobs:
           test -n "$(find "$R/app.asar.unpacked" -name 'ffmpeg.exe' | head -1)"
           test -n "$(find "$R/app.asar.unpacked" -name 'ffprobe.exe' | head -1)"
           # 数据库模块必须能在这版 Electron 里真的打开，否则程序一启动就崩
-          ELECTRON_RUN_AS_NODE=1 release/win-unpacked/KLIPMILL.exe -e "const D=require(process.argv[1]);new D(':memory:').exec('create table t(a)');console.log('sqlite ok')" "$(cygpath -w "$PWD/$R/app.asar/node_modules/better-sqlite3")"
+          ELECTRON_RUN_AS_NODE=1 release/win-unpacked/KLIPMILL.exe -e "const D=require(process.argv[1]);new D(':memory:').exec('create table t(a)');console.log('sqlite ok')" "./$R/app.asar/node_modules/better-sqlite3"
           grep -aq "builtIn = \"$VG_CLOUD_API_BASE\"" "$R/app.asar"
 
       - uses: actions/upload-artifact@v4
