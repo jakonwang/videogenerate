@@ -83,6 +83,23 @@ async function main() {
       if (saved.mode === 'approved' && saved.perDay === 3 && saved.since > 0) break
       assert.ok(i < 40, '自动发布设置没存下'); await page.waitForTimeout(250)
     }
+    // 每个号一天最多几条：和账号矩阵同一份设置，改一个不碰别的
+    await page.evaluate(async () => {
+      await window.api.contentHub.aiManagerSaveSettings({ autoPublish: { accounts: [{ uid: 'uA', name: 'strapstudio.vn' }, { uid: 'uB', name: 'virgihreng7' }] } })
+      await window.api.tiktokPublisher.matrixSaveAccounts([{ uid: 'uB', paused: true, minGapMinutes: 180 }])
+    })
+    await page.reload(); await publish.waitFor({ timeout: 60_000 })
+    const limits = publish.locator('[data-testid="ai-manager-auto-publish-limits"]')
+    await limits.waitFor({ timeout: 10_000 })
+    assert.deepEqual(await limits.locator('input').evaluateAll((items) => items.map((item) => item.value)), ['3', '3'])
+    await limits.locator('input').first().fill('5'); await limits.locator('input').first().blur()
+    for (let i = 0; ; i += 1) {
+      const rules = await page.evaluate(() => window.api.tiktokPublisher.matrixAccounts())
+      const [a, b] = ['uA', 'uB'].map((uid) => rules.find((item) => item.uid === uid))
+      if (a?.dailyLimit === 5) { assert.deepEqual([b.paused, b.minGapMinutes, b.dailyLimit], [true, 180, 3]); break }
+      assert.ok(i < 40, '每个号的上限没存下'); await page.waitForTimeout(250)
+    }
+    assert.ok(!/aiManager\./.test(await limits.innerText()), '有没翻译的文字')
     await publish.scrollIntoViewIfNeeded()
     await page.screenshot({ path: join(shots, 'auto-publish.png') })
     const card = page.locator('[data-testid="ai-manager-creator-settings"]')

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Check, Music, Send } from 'lucide-vue-next'
 import { AUTO_PUBLISH_MAX, canRelease, DAILY_POST_MAX, needsHome, type AutoPublishMode, type AutoPublishPost, type AutoPublishSettings } from '../../../../../shared/autoPublish'
+import { normalizeMatrixAccount, type MatrixAccountSettings } from '../../../../../shared/publishMatrix'
 import { canPostDaily } from '../../../../../shared/dailyPost'
 import { askConfirm } from '@/lib/askUser'
 import ProductPickField from '@/ui/components/ProductPickField.vue'
@@ -82,6 +83,26 @@ async function toggle(account: { uid: string; name: string }) {
     chosen.value = settings.value.accounts
   }
 }
+/** 每个号一天最多几条：和「视频发布 → 账号矩阵」是同一份设置。网页上只能调少 */
+const rules = shallowRef<Map<string, MatrixAccountSettings>>(new Map())
+const ruleBusy = ref('')
+const ruleError = ref('')
+const putRules = (list: MatrixAccountSettings[]) => { rules.value = new Map(list.map((item) => [item.uid, item])) }
+const ruleOf = (uid: string) => rules.value.get(uid) || normalizeMatrixAccount(uid)
+const rulesReady = ref(false)
+onMounted(async () => { try { putRules(await window.api.tiktokPublisher.matrixAccounts()); rulesReady.value = true } catch { rulesReady.value = false } })
+async function setAccountLimit(uid: string, input: HTMLInputElement) {
+  const now = ruleOf(uid).dailyLimit
+  const dailyLimit = Math.min(locked ? now : 50, Math.max(1, Math.round(Number(input.value)) || now))
+  input.value = String(dailyLimit)
+  if (dailyLimit === now) return
+  ruleBusy.value = uid
+  ruleError.value = ''
+  try { putRules(await window.api.tiktokPublisher.matrixSaveAccounts([{ uid, dailyLimit }])) } catch (error) {
+    input.value = String(now)
+    ruleError.value = error instanceof Error ? error.message : String(error)
+  } finally { ruleBusy.value = '' }
+}
 const PILL: Record<AutoPublishPost['status'], string> = { blocked: 'vg-pill--amber', scheduled: 'vg-pill--blue', published: 'vg-pill--blue', failed: 'vg-pill--red', skipped: '' }
 const STAGE_PILL = { handed: 'vg-pill--blue', late: 'vg-pill--amber', seen: 'vg-pill--green' } as const
 /** 平台收下不等于已经发布：交出去、到点没看到、看到了分开说 */
@@ -111,6 +132,15 @@ const musicText = (music: NonNullable<AutoPublishPost['music']>) => [music.title
         </div>
         <button v-else-if="!loading" type="button" class="vg-link aim-ap__connect" @click="router.push('/publish')">{{ t('aiManager.autoPublish.noAccounts') }}</button>
         <small v-if="accounts.length && !chosen.length" class="aim-ap__warn" data-testid="ai-manager-auto-publish-pick">{{ t('aiManager.autoPublish.pick') }}</small>
+      </div>
+      <div v-if="rulesReady && chosen.length" class="aim-ap__block" data-testid="ai-manager-auto-publish-limits">
+        <b>{{ t('aiManager.autoPublish.accountLimit') }}</b><small>{{ t('aiManager.autoPublish.accountLimitDesc') }}</small>
+        <div v-for="account in chosen" :key="account.uid" class="aim-ap__limit">
+          <span>{{ account.name }}</span>
+          <span v-if="ruleOf(account.uid).paused" class="km-tag neutral">{{ t('aiManager.autoPublish.accountPaused') }}</span>
+          <label><input class="vg-input vg-input--sm" type="number" min="1" :max="locked ? ruleOf(account.uid).dailyLimit : 50" :value="ruleOf(account.uid).dailyLimit" :disabled="ruleBusy === account.uid" :aria-label="t('aiManager.autoPublish.accountLimitOf', { name: account.name })" @change="setAccountLimit(account.uid, $event.target as HTMLInputElement)" />{{ t('aiManager.autoPublish.accountLimitUnit') }}</label>
+        </div>
+        <small v-if="ruleError" class="aim-ap__warn" role="alert">{{ ruleError }}</small>
       </div>
       <div class="aim-ap__block aim-ap__line">
         <div><b>{{ t('aiManager.autoPublish.perDay') }}</b><small>{{ t('aiManager.autoPublish.perDayDesc') }}</small></div>
@@ -184,6 +214,10 @@ const musicText = (music: NonNullable<AutoPublishPost['music']>) => [music.title
 .aim-ap__connect { display: block; margin-top: 6px; font-size: 12px; }
 .aim-ap__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .aim-ap__line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.aim-ap__limit { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--km-text); }
+.aim-ap__limit > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.aim-ap__limit label { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--km-muted); }
+.aim-ap__limit .vg-input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 .aim-ap__line .vg-input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 .aim-ap__posts { display: flex; flex-direction: column; max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .aim-ap__posts li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--km-border); }

@@ -102,9 +102,11 @@ const checkedText = computed(() => {
             <p v-if="!uses.length" class="vg-muted">{{ t('aiManager.ledger.empty') }}</p>
             <table v-else class="vg-table vg-table--compact">
               <tbody>
+                <tr class="spend__by"><th colspan="3">{{ t('aiManager.ledger.byUse') }}</th></tr>
                 <tr v-for="row in uses" :key="row.use"><td>{{ t(`aiManager.ledger.uses.${row.use}`) }}</td><td class="km-num is-quiet">{{ t('aiManager.ledger.times', { count: row.sum.count.toLocaleString() }) }}</td><td class="km-num">{{ total(row.sum) }}</td></tr>
               </tbody>
               <tbody class="spend__features">
+                <tr class="spend__by"><th colspan="3">{{ t('aiManager.ledger.byFeature') }}</th></tr>
                 <tr v-for="row in range.features" :key="row.feature"><td>{{ t(`aiManager.ledger.features.${row.feature}`) }}</td><td class="km-num is-quiet">{{ t('aiManager.ledger.times', { count: row.count.toLocaleString() }) }}</td><td class="km-num">{{ total(row) }}</td></tr>
               </tbody>
             </table>
@@ -176,7 +178,8 @@ const checkedText = computed(() => {
 .spend__where p { margin: 0; font-size: 13px; }
 .spend__where td { white-space: nowrap; }
 .spend__where .is-quiet { color: var(--km-muted); }
-.spend__features tr:first-child td { border-top: 1px solid var(--km-border); }
+.spend__features tr:first-child th { border-top: 1px solid var(--km-border); }
+.spend__by th { text-align: left; font-size: 12px; font-weight: 500; color: var(--km-muted); }
 .spend__scroll { overflow-x: auto; }
 .spend small { display: block; font-size: 12px; line-height: 18px; color: var(--km-muted); }
 th.km-num { text-align: right; }

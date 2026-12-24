@@ -236,7 +236,7 @@ export const GROWTH_CANDIDATES = 5
 const GAP_FIRST = 3
 /** 这个图案的耳环 30 天卖到这么多件才算爆 */
 const HOT_PATTERN_UNITS = 300
-/** 视频款先做 10 万盾以内（docs/jewelry-number-one-plan.md 第三节） */
+/** 视频款先做 10 万盾以内 */
 export const VIDEO_PRICE_VND = { low: 50_000, high: 100_000 }
 
 export function growthGaps(styles: GrowthStyle[]): GrowthHint[] {

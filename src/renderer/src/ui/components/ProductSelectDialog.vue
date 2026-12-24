@@ -14,6 +14,7 @@ export type ProductOption = {
   image_url?: string
   livePhotoReferenceImagePath?: string
   analysisBoardPath?: string
+  realSizeMm?: number
 }
 
 const props = defineProps<{

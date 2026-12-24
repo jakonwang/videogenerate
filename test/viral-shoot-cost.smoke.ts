@@ -299,9 +299,13 @@ async function main() {
   const nude = (await judge('pair'))!
   assert.deepEqual([nude.same, nude.reason, nude.goodUntilSec! < 3, asked.length <= pairRow.calls + 1], [false, recolour.reason, true, true], '判不合格：同时问出去的不算，后面的不再问')
   let round = 0
-  assert.equal(nude.wrongDesign, undefined, '指甲不对不算款式错')
+  assert.deepEqual([nude.wrongDesign, nude.design], [undefined, undefined], '指甲不对不算款式错')
   answer = (prompt) => (/REFERENCE:/.test(prompt) ? { same: false, broken: false, first_bad_frame: 1, confidence: 0.9, reason: '外框没有镶钻' } : good(prompt))
   assert.deepEqual([(await judge('pair'))!.wrongDesign, (await judge('pair'))!.goodUntilSec], [true, 0])
+  assert.equal((await judge('pair'))!.design, true, '款式错要有标记，拍坏了才会换动作')
+  answer = (prompt) => (/REFERENCE:/.test(prompt) ? { same: false, broken: false, first_bad_frame: 3, confidence: 0.9, reason: '后面变了款' } : good(prompt))
+  const later = (await judge('pair'))!
+  assert.deepEqual([later.design, later.wrongDesign], [true, undefined], '中途才变的也算款式坏，但不怪首帧图')
   assert.match(matches().at(-1)!.prompt, /only ONE earring of the pair is wrong/)
   answer = (prompt) => (/REFERENCE:/.test(prompt) && (round += 1) === 1 ? recolour : good(prompt))
   assert.equal((await judge('pair'))!.same, true, '只有一遍说变了，不误杀')
@@ -466,7 +470,7 @@ async function main() {
     const whole = await ended(half.id)
     assert.deepEqual([whole.status, reasons.length, whole.usage.images], ['done', 1, 1], how)
   }
-  // ---- 商品图看不清：店长自动开的出图前停下，用户手动开的照做、只提醒
+  // ---- 商品图看不清：谁开的都在出图前停下
   Object.assign(flowKit, { unclear: true, tooSmall: true })
   reasons.length = 0
   const blurry = await viralShootService.create({ referencePath: file, productId: 'e', autoStart: true })
@@ -478,7 +482,7 @@ async function main() {
   await ended(byHand.id, ['ready'])
   await viralShootService.start(byHand.id)
   const handDone = await ended(byHand.id)
-  assert.deepEqual([handDone.status, handDone.photoSmall], ['done', true])
+  assert.deepEqual([handDone.status, handDone.usage, handDone.photoSmall], ['failed', { images: 0, videos: 0 }, true])
   Object.assign(flowKit, { unclear: undefined, tooSmall: undefined })
 
   // ---- 维护时换过模型，画出来不合格：重画从便宜的重新来

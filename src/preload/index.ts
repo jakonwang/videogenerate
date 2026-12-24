@@ -1126,6 +1126,7 @@ const api = {
     retry: (id: string) => ipcRenderer.invoke('viralShoot:retry', id) as Promise<ViralShootJob>,
     reanalyze: (id: string) => ipcRenderer.invoke('viralShoot:reanalyze', id) as Promise<ViralShootJob>,
     keep: (id: string) => ipcRenderer.invoke('viralShoot:keep', id) as Promise<void>,
+    restoreFinal: (id: string, path?: string) => ipcRenderer.invoke('viralShoot:restoreFinal', id, path) as Promise<ViralShootJob>,
     outcomes: () => ipcRenderer.invoke('viralShoot:outcomes') as Promise<Record<string, ViralClipOutcome>>,
     costs: () => ipcRenderer.invoke('viralShoot:costs') as Promise<Record<string, { yuan: number; unpriced: number; est: boolean }> | null>,
     stop: (id: string) => ipcRenderer.invoke('viralShoot:stop', id) as Promise<ViralShootJob>,

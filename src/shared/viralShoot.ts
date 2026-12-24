@@ -25,6 +25,8 @@ export type ViralShot = {
   faceVisible: boolean
   /** 原片里整只耳朵 / 脖子 / 手（或捏着首饰的手指）占画面高度的百分之几：远近照原片来 */
   closePct?: number
+  /** 中途换过动作：续做时别拿它当定人物、场景的第一张 */
+  calm?: true
 }
 
 export type ViralShotCard = {
@@ -46,19 +48,23 @@ export type ViralTake = { taskId?: string; modelId: string; status: 'running' | 
   wrongFrom?: string
   /** 回头再查那张首帧图，确实画错了：先重画图，不再照它出视频 */
   frameBad?: true
+  /** 款式变了、多了少了：同一个动作再拍多半还是坏。老记录没有这一项，照旧补拍 */
+  designBad?: true
+  /** 换动作之前拍的：不再拿来用，也不按新动作重查 */
+  oldMove?: true
   /** 「再做一次」已经接着查过一回，还没结果就不再等它 */
   rechecked?: true
   /** 什么时候交的 */
   at?: number
 }
-export type ViralSetupImage = { path?: string; /** 画好了还没检查完的那张：停下、重启后接着检查，不重画 */ pendingPath?: string; /** 作废后重画时照着谁画（多半就是作废的那张）：只学是哪个人、哪个地方，不拿来出视频 */ voided?: string; /** 平台收下了、还没拿到图：先按任务号回查，不重新买。base = 这是在改小，改之前那张 */ asked?: { taskId: string; model?: string; base?: string; /** 刚收下就记的，还没等到头：点「再做一次」不当成「查过还没有」 */ live?: true; /** 什么时候交的 */ at?: number; /** 用户点了「再做一次」：只再查一回，没有就重画 */ last?: true }; tries: number; reason?: string; /** 再上一次为什么打回：改这个毛病时别把那个又画回来 */ earlier?: string; /** 只差一两处的那张：下一次在它上面改，不整张重画。改过的不再接着改（挂绳可以接着改） */ fixFrom?: string; /** 挂绳：fixFrom 那张有几处毛病，毛病少的才换上来接着改 */ faults?: number; /** 已经换过一次更好画的画面：不再换，只多画一张 */ swapped?: true; /** 别的都合格，只是背景和原片几乎逐件一样的那张：再画一张，没更好就用它 */ alike?: { path: string; bottom?: number; box?: [number, number, number, number] }; /** 用上的这张和原片很像 */ near?: true; /** 改小过还是太大的有几张 */ tooBig?: number }
+export type ViralSetupImage = { path?: string; /** 画好了还没检查完的那张：停下、重启后接着检查，不重画 */ pendingPath?: string; /** 作废后重画时照着谁画（多半就是作废的那张）：只学是哪个人、哪个地方，不拿来出视频 */ voided?: string; /** 平台收下了、还没拿到图：先按任务号回查，不重新买。base = 这是在改小，改之前那张 */ asked?: { taskId: string; model?: string; base?: string; /** 刚收下就记的，还没等到头：点「再做一次」不当成「查过还没有」 */ live?: true; /** 什么时候交的 */ at?: number; /** 用户点了「再做一次」：只再查一回，没有就重画 */ last?: true }; tries: number; reason?: string; /** 再上一次为什么打回：改这个毛病时别把那个又画回来 */ earlier?: string; /** 只差一两处的那张：下一次在它上面改，不整张重画。改过的不再接着改（挂绳可以接着改） */ fixFrom?: string; /** 挂绳：fixFrom 那张有几处毛病，毛病少的才换上来接着改 */ faults?: number; /** 已经换过一次更好画的画面：不再换，只多画一张 */ swapped?: true; /** 点「再做一次」之前，照这张拍变款的有几条 */ badTakes?: number; /** 别的都合格，只是背景和原片几乎逐件一样的那张：再画一张，没更好就用它 */ alike?: { path: string; bottom?: number; box?: [number, number, number, number] }; /** 用上的这张和原片很像 */ near?: true; /** 改小过还是太大的有几张 */ tooBig?: number }
 export type ViralShootStatus = 'analyzing' | 'ready' | 'running' | 'done' | 'review' | 'failed' | 'stopped'
 /** 成片做好以后走到哪了：等审核、已通过、已打回、已排发布、已发布 */
 export type ViralClipOutcome = 'pending' | 'approved' | 'rejected' | 'scheduled' | 'published'
 export type ViralShootStep = 'card' | 'images' | 'videos' | 'compose' | 'check'
 
 /** 商品的样子只看一次，整条片子都照同一句描述画 */
-export type ViralProductKit = { images: string[]; design: string; mm?: number; /** 大小是资料写明的（耳环也算上照整只耳朵量出来的），不是按款式估的 */ mmSure?: true; /** 数得清的特征，两次独立看都对得上的 */ facts?: ViralFact[]; /** 最下面那块开始之前占整只长度的几成 */ share?: number; /** 看图结果存在哪一条，画不出来时好作废 */ seenKey?: string; /** 有看不清的地方（那几句已经从描述里去掉），或首饰在图里偏小：只提醒换图 */ unclear?: true; /** 首饰在图里不到 80 像素，钻和光面分不清：店长开的停下等换图 */ tooSmall?: true; /** 放大再看还是定不下来的小件：没写进描述，提醒人看 */ unsure?: string[]; /** 按哪一版认的；耳环以外旧版本要重新认一次 */ rev?: number; /** 侧坠、链上小件单独放大的一张，出图时一起给 */ sides?: string; /** 挂绳：整条切成前后两半（略有重叠）各放大一张，出图、改图时一起给 */ details?: string[]; /** 挂绳：商品图是不是一只手拎着、整条都露出来。是就照着商品图改出画面，不从零画 */ pose?: 'held' | 'other'; /** 小件逐个放大、编了号的一张，检查形状时对着比；shown 是格子对应清单第几样 */ parts?: string; shown?: number[]; /** 一眼最显眼的地方：凸出来的大钻、往外伸的尖角。清单只写「镶满小钻的圈」时，画成平的编织纹查不出来（A-67） */ standouts?: string[]; /** 吊着的几件怎么连、互相差多大（A-168） */ build?: string; /** 写明、或商品图看得出是男款；没有就照原来的拍 */ wearer?: ViralWearer }
+export type ViralProductKit = { images: string[]; design: string; mm?: number; /** 大小是资料写明的（耳环也算上照整只耳朵量出来的），不是按款式估的 */ mmSure?: true; /** 数得清的特征，两次独立看都对得上的 */ facts?: ViralFact[]; /** 最下面那块开始之前占整只长度的几成 */ share?: number; /** 看图结果存在哪一条，画不出来时好作废 */ seenKey?: string; /** 有看不清的地方（那几句已经从描述里去掉），或首饰在图里偏小：只提醒换图 */ unclear?: true; /** 首饰在图里不到 80 像素，钻和光面分不清：停下等换图 */ tooSmall?: true; /** 放大再看还是定不下来的小件：没写进描述，提醒人看 */ unsure?: string[]; /** 按哪一版认的；耳环以外旧版本要重新认一次 */ rev?: number; /** 侧坠、链上小件单独放大的一张，出图时一起给 */ sides?: string; /** 挂绳：整条切成前后两半（略有重叠）各放大一张，出图、改图时一起给 */ details?: string[]; /** 挂绳：商品图是不是一只手拎着、整条都露出来。是就照着商品图改出画面，不从零画 */ pose?: 'held' | 'other'; /** 小件逐个放大、编了号的一张，检查形状时对着比；shown 是格子对应清单第几样 */ parts?: string; shown?: number[]; /** 一眼最显眼的地方：凸出来的大钻、往外伸的尖角。清单只写「镶满小钻的圈」时，画成平的编织纹查不出来（A-67） */ standouts?: string[]; /** 吊着的几件怎么连、互相差多大（A-168） */ build?: string; /** 写明、或商品图看得出是男款；没有就照原来的拍 */ wearer?: ViralWearer }
 
 /** kept 没说错；rewritten 说错了、改写过；safe 换成了不提款式的通用句；user 用户自己改的字幕，不动 */
 export type ViralCaptionCheck = { result: 'kept' | 'rewritten' | 'safe' | 'user'; reason?: string; original?: string[] }
@@ -93,6 +99,8 @@ export type ViralShootJob = {
   captionCheck?: ViralCaptionCheck
   /** 这个商品没有一张够清楚的图，款式容易看错 */
   photoSmall?: true
+  /** 商品库、店铺标题、名称备注都没写明多大：照样拍，只提醒填 */
+  sizeMissing?: true
   kit?: ViralProductKit
   images: Record<string, ViralSetupImage>
   /** 每张画面里商品最低到哪（画面高度的比例），字幕避开它 */
@@ -103,6 +111,8 @@ export type ViralShootJob = {
   finalPath?: string
   /** 成片里剪进去的是哪几条视频，清理时要留着 */
   finalTakes?: string[]
+  /** 重做前留下的旧成片，新的排前面；不满意能换回来 */
+  oldFinals?: Array<{ path: string; at: number; problems?: string[]; takes?: string[] }>
   /** 中间文件什么时候清掉的 */
   cleanedAt?: number
   /** 用过哪些动作：分镜清掉以后还要按拍法算成绩 */
@@ -138,7 +148,7 @@ export const viralImageTries = (kind?: ViralKind) => (kind === 'phone_strap' ? 6
 export const MAX_TOO_BIG = 2
 /** 第一张画面就没过，整条没做成。每天出片靠这句话认，当天不再选这款 */
 export const FIRST_IMAGE_FAILED = '第一张画面'
-/** 店长自动开的，商品图看不清就不出图：再试也一样，今天不再选这款 */
+/** 商品图看不清就不出图，手动开的也一样；店长今天不再选这款 */
 export const PHOTO_UNCLEAR = '商品图看不清'
 export const isFirstImageFailure = (error?: string) => Boolean(error?.startsWith(PHOTO_UNCLEAR) || (error?.startsWith(FIRST_IMAGE_FAILED) && error.includes('不合格')))
 const MAX_SHOTS = 8
@@ -1022,6 +1032,11 @@ export function viralClaimPrompt(claim: string, kind: ViralKind = 'earring') {
 /** 这种画面怎么都画不合格时，换成哪一种更容易画对的 */
 export const viralActionFallback = (kind?: ViralKind) => viralKindSpec(kind).fallback
 export const VIRAL_ACTION_FALLBACK = viralActionFallback()
+/** 视频把款式拍变了，换成哪种更稳的动作；片子里已经有的尽量不重复。没有合适的就是 undefined */
+export function viralCalmAction(shot: ViralShot, shots: ViralShot[], kind?: ViralKind) {
+  const options = viralKindSpec(kind).calm?.[shot.action]
+  return options?.find((action) => !shots.some((item) => item.action === action)) ?? options?.[0]
+}
 
 /** 从出好的几条里挑一条：先合格的，再看把握 */
 /** 一样合格时，要剪的坏帧少的优先 */

@@ -49,6 +49,8 @@ export type AutoPublishPost = {
   guarded?: true
   /** 定规则之前就排好的：时间和号都不动，不按新规则拦 */
   kept?: true
+  /** 单独改过时间的：前面有空位也不挪 */
+  pinned?: true
   /** 被哪几条拦下了，人可以点「照样发」 */
   holds?: PublishHold[]
   /** 人点过「照样发」的 */

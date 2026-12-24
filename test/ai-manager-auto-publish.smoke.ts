@@ -401,6 +401,37 @@ async function main() {
     await autoPublish.tick(cfg('A'), 'VN'); assert.equal(sent.length, 0); assert.equal(only().music.id, 'm9')
   }
 
+  // 往前补空位：上限调高后后面的自动提前；定规则前排的、自己改过时间的、发布页改过的、暂停的不动；同款不挤到同一天
+  {
+    const H = 60 * MIN
+    const base = new Date(2027, 0, 10, 8, 0, 0).getTime(); now = base
+    const at = (day: number, hour: number) => new Date(2027, 0, 10 + day, hour, 0, 0).toISOString()
+    const list: any[] = []; const rules: any[] = [{ uid: 'A', dailyLimit: 1, minGapMinutes: 120, activeStartHour: 9, activeEndHour: 23 }]
+    const recs: any[] = []; const settings = normalizeAutoPublish({ mode: 'approved', accounts: [{ uid: 'A', name: '号A' }], perDay: 9, since: 1 })
+    const wired2 = { now: () => now, records: async () => structuredClone(recs), tasks: async () => structuredClone(list), accounts: async () => structuredClone(rules), updateTask: async (id: string, patch: any) => Object.assign(list.find((item) => item.id === id), patch), submit: async () => { throw new Error('没到点不该提交') }, inShowcase: async () => true, media: async () => ({ hasAudio: true, durationSec: 9 }) as any }
+    const load = (rows: Array<[string, string, string, any?]>) => {
+      list.length = 0; recs.length = 0
+      const posts = rows.map(([ref, when, product, extra]) => { recs.push({ ref, line: 'clone', decision: 'approved', firstSeenAt: 2, decidedAt: 2 }); list.push({ id: `T${ref}`, sourceRef: ref, state: 'draft', connectionUid: 'A', productId: '17', localProductId: product, scheduleAt: when, sourceVideoPath: `${ref}.mp4`, updatedAt: 1 }); return { ref, title: ref, status: 'scheduled', taskId: `T${ref}`, uid: 'A', accountName: '号A', scheduleAt: when, guarded: true, at: 1, ...extra } })
+      writeFileSync(join(getAppPaths().dbDir, 'ai-manager-publish.json'), JSON.stringify({ schemaVersion: 1, posts, failures: {} })); setAutoPublishTestDependencies(wired2)
+    }
+    const dayOf = (ref: string) => new Date(list.find((item) => item.sourceRef === ref).scheduleAt).getDate() - 10
+    const same = async (ref: string) => assert.equal((await post(ref))!.scheduleAt, list.find((item) => item.sourceRef === ref).scheduleAt, '任务和排期的时间要一致')
+    load([['viral:a', at(0, 12), 'p1'], ['viral:b', at(1, 12), 'p2'], ['viral:c', at(2, 12), 'p3']])
+    await autoPublish.tick(settings, 'VN'); assert.deepEqual(['viral:b', 'viral:c'].map(dayOf), [1, 2], '没空位不动')
+    rules[0].dailyLimit = 3; await autoPublish.tick(settings, 'VN')
+    assert.deepEqual(['viral:a', 'viral:b', 'viral:c'].map(dayOf), [0, 0, 0]); for (const ref of ['viral:a', 'viral:b', 'viral:c']) await same(ref)
+    const times = list.map((item) => Date.parse(item.scheduleAt)).sort((a, b) => a - b)
+    assert.ok(times[1]! - times[0]! >= 2 * H && times[2]! - times[1]! >= 2 * H && times[0]! >= new Date(2027, 0, 10, 9).getTime(), '间隔和时段照守')
+    const settled = JSON.stringify(list); await autoPublish.tick(settings, 'VN'); assert.equal(JSON.stringify(list), settled, '补好了不再来回改')
+    load([['viral:a', at(0, 12), 'p1'], ['viral:b', at(2, 12), 'p1'], ['viral:c', at(3, 12), 'p3', { guarded: undefined }], ['viral:d', at(4, 12), 'p4', { pinned: true }], ['viral:e', at(5, 12), 'p5']])
+    list.find((item) => item.sourceRef === 'viral:e').scheduleAt = at(6, 15)
+    await autoPublish.tick(settings, 'VN'); assert.deepEqual(['viral:a', 'viral:b', 'viral:c', 'viral:d', 'viral:e'].map(dayOf), [0, 1, 3, 4, 6])
+    // 总条数的上限也守；暂停的号不动；改时间就钉住
+    load([['viral:a', at(0, 12), 'p1'], ['viral:b', at(1, 12), 'p2']]); await autoPublish.tick({ ...settings, perDay: 1 }, 'VN'); assert.equal(dayOf('viral:b'), 1)
+    rules[0].paused = true; await autoPublish.tick(settings, 'VN'); assert.equal(dayOf('viral:b'), 1); delete rules[0].paused
+    await autoPublish.move('Tviral:b', at(3, 10)); await autoPublish.tick(settings, 'VN'); assert.equal(list[1].scheduleAt, at(3, 10)); assert.equal((await post('viral:b'))!.pinned, true)
+  }
+
   // 查橱窗：按编号对得上才算有；整个列表都空、报错都算没查成；结果记一会儿
   {
     const { inShowcase, isShowcaseRefusal } = await import('../src/main/modules/tiktok-publisher/showcase')

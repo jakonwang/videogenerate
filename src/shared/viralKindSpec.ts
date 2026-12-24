@@ -26,6 +26,8 @@ export type ViralKindSpec = {
   counted: ViralShotAction[]
   /** 怎么都画不合格时换哪种 */
   fallback: Partial<Record<ViralShotAction, ViralShotAction>>
+  /** 视频把款式拍变了，换成哪种更稳的动作，靠前的先用；没写的照旧原样补拍。按 12-24 的 295 条记录定的，别的品类还没有数据 */
+  calm?: Partial<Record<ViralShotAction, ViralShotAction[]>>
   /** 整条拍法卡、单个镜头两次看原片时的说法 */
   card: { changes: string; suitable: string; closePct: string; action: string; body: string }
   shot: { moves: string; action: string; framing: string; closePct: string }
@@ -63,6 +65,8 @@ const EARRING: ViralKindSpec = {
   alias: {},
   counted: ['pair', 'rest', 'tray', 'compare'],
   fallback: { tray: 'rest', rest: 'pair', pair: 'rest', compare: 'touch' },
+  // 戴着的先换成「耳边比一只」，还看得到戴上的样子
+  calm: { worn: ['compare', 'pair', 'turn', 'tray'], puton: ['compare', 'pair', 'turn', 'tray'], touch: ['compare', 'pair', 'turn', 'tray'], rest: ['pair', 'compare', 'tray', 'turn'] },
   card: {
     changes: 'ear with one hand / ear with a second earring held beside it / earrings lying on fingers / earrings pinched between fingers / the other side of the head',
     suitable: 'suitable: false when the video depends on someone speaking to camera, a celebrity, a story, or when our earrings cannot do the same action.',
@@ -208,6 +212,7 @@ const looseClose = (pct: number) => `The fingers with the jewelry fill about ${M
 const NECK_MM = 110
 const NECKLACE: ViralPieceSpec = {
   ...common({ label: '项链', unit: '条', noun: 'necklace', target: 'the pendant', body: 'neck', area: 'the part from the chin to the collarbones', turns: 'she turns her shoulders', avoid: 'a revealing neckline or the body instead of the jewelry' }),
+  calm: { hold: ['rest'], tray: ['rest'] },
   image: {
     body: 'neck and collarbones',
     neverCopy: 'neckline, other jewelry or necklace design',

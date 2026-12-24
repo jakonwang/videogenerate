@@ -6,7 +6,7 @@
 import { useSpendText } from '../ai-manager/spendText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, CopyPlus, FileVideo, FolderOpen, Gem, Layers, LoaderCircle, MoreHorizontal, Music, Play, Plus, RotateCcw, ScanSearch, Square, Trash2, Video, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, CopyPlus, FileVideo, FolderOpen, Gem, Info, Layers, LoaderCircle, MoreHorizontal, Music, Play, Plus, RotateCcw, ScanSearch, Square, Trash2, Undo2, Video, X } from 'lucide-vue-next'
 import type { ProductOption } from '../../components/ProductSelectDialog.vue'
 import ProductPickField from '../../components/ProductPickField.vue'
 import NearCopyTag from './NearCopyTag.vue'
@@ -98,6 +98,13 @@ function setFilter(key: FilterKey) {
   styleKey.value = ''
 }
 const viewing = computed(() => jobs.value.find((job) => job.id === viewId.value))
+/** 没填真实尺寸：认过商品的看认出来的准不准；还没认的看资料里写没写，刚在商品库填上的不再提醒 */
+const sizeMissing = computed(() => {
+  const job = viewing.value
+  if (!job) return false
+  if (job.kit) return !job.kit.mmSure
+  return Boolean(job.sizeMissing) && !products.value.find((item) => item.id === job.productId)?.realSizeMm
+})
 const estimate = computed(() => (viewing.value?.card ? viralShootEstimate(viewing.value.card, viewing.value.kind) : null))
 const fileName = (path?: string) => String(path || '').split(/[\\/]/).pop() || ''
 const errorText = (error: unknown) => String((error as Error)?.message || error).replace(/^Error invoking remote method '[^']*':\s*(Error:\s*)?/, '')
@@ -241,6 +248,16 @@ async function run(action: () => Promise<unknown>) {
   await load()
 }
 
+/** 能找回来的成片：重做前留下的几版；重做没成、旧片还在的 */
+const oldClips = (job: ViralShootJob): Array<{ path?: string; label: string }> => [
+  ...(job.oldFinals ?? []).map((old) => ({ path: old.path, label: ut('k_vs_restore_old', [when(old.at)]) })),
+  ...(!job.oldFinals?.length && job.finalPath && ['failed', 'stopped'].includes(job.status) ? [{ label: ut('k_vs_restore_last') }] : []),
+]
+const restoreClip = (job: ViralShootJob, path?: string) => run(async () => {
+  await viralApi.restoreFinal(job.id, path)
+  notify(ut('k_vs_restored'), 'success')
+})
+
 async function start() {
   if (!viewing.value || starting.value) return
   starting.value = true
@@ -327,6 +344,7 @@ const shellApi = window.api.shell
                 <button v-if="job.status === 'review'" type="button" :title="ut('k_vs_retry_hint')" @click="run(() => viralApi.retry(job.id))"><RotateCcw :size="14" />{{ ut('k_vs_retry') }}</button>
                 <button v-if="canReanalyze(job)" type="button" :title="ut('k_vs_reanalyze_hint')" @click="run(() => viralApi.reanalyze(job.id))"><ScanSearch :size="14" />{{ ut('k_vs_reanalyze') }}</button>
                 <button v-if="job.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(job.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
+                <button v-for="old in oldClips(job)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(job, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
                 <button type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
               </div>
             </span>
@@ -358,6 +376,7 @@ const shellApi = window.api.shell
                   <p class="vs__used">{{ ut('k_vs_usage', [item.top.usage.images, item.top.usage.videos]) }}<template v-if="costText(item.top)"> · {{ costText(item.top) }}</template></p>
                   <button v-if="item.top.finalPath" type="button" @click="play(item.top)"><Play :size="14" />{{ ut('k_vs_play') }}</button>
                   <button v-if="item.top.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(item.top.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
+                  <button v-for="old in oldClips(item.top)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(item.top, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
                   <button type="button" class="danger" @click="remove(item.top)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
                 </div>
               </span>
@@ -391,6 +410,7 @@ const shellApi = window.api.shell
                   <div v-if="menuId === job.id" class="vg-menu" @click="menuId = ''">
                     <button v-if="canReanalyze(job)" type="button" :title="ut('k_vs_reanalyze_hint')" @click="run(() => viralApi.reanalyze(job.id))"><ScanSearch :size="14" />{{ ut('k_vs_reanalyze') }}</button>
                     <button v-if="job.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(job.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
+                    <button v-for="old in oldClips(job)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(job, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
                     <button type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
                   </div>
                 </span>
@@ -462,6 +482,7 @@ const shellApi = window.api.shell
         <div class="vg-dialog__body">
           <div v-if="!viewing.card.suitable" class="km-banner warning"><AlertTriangle :size="15" />{{ ut('k_vs_unsuitable', [viewing.card.reason]) }}</div>
           <div v-if="viewing.photoSmall" class="km-banner warning" data-testid="viral-shoot-photo-small"><AlertTriangle :size="15" />{{ ut('k_vs_photo_small') }}</div>
+          <div v-if="sizeMissing" class="km-banner" data-testid="viral-shoot-size-missing"><Info :size="15" />{{ ut('k_vs_size_missing') }}</div>
           <div class="vs__card">
             <video class="vs__ref" :src="localMediaUrl(viewing.referencePath)" controls muted playsinline preload="metadata" />
             <div class="vs__plan">

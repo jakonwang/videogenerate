@@ -10,6 +10,7 @@ export function registerViralShootIpc(ipcMain: Pick<IpcMain, 'handle'>) {
   ipcMain.handle('viralShoot:retry', (_event, id: string) => viralShootService.retry(id))
   ipcMain.handle('viralShoot:reanalyze', (_event, id: string) => viralShootService.reanalyze(id))
   ipcMain.handle('viralShoot:keep', (_event, id: string) => viralShootService.keep(id))
+  ipcMain.handle('viralShoot:restoreFinal', (_event, id: string, path?: string) => viralShootService.restoreFinal(id, path))
   ipcMain.handle('viralShoot:outcomes', () => readViralOutcomes())
   ipcMain.handle('viralShoot:costs', async () => await (await import('../modules/ai-manager/spendLedger')).clipSpend())
   ipcMain.handle('viralShoot:stop', (_event, id: string) => viralShootService.stop(id))

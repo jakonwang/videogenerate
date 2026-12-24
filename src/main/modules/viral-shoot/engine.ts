@@ -381,11 +381,11 @@ async function pieceMm(product: Product, front: string, kind: ViralKind, photoKe
 /** 这个商品自己的图，最清楚的在前 */
 const productFiles = productPhotos
 
-/** 图太小就先换成店铺里同一张的原图；换不了就用原来的 */
-async function readyProduct(product: Product): Promise<{ product: Product; photoSmall: boolean }> {
+/** 图太小就先换成店铺里同一张的原图；换不了就用原来的。sizeMissing = 资料里都没写明多大，只提醒 */
+async function readyProduct(product: Product, kind: ViralKind = 'earring'): Promise<{ product: Product; photoSmall: boolean; sizeMissing: boolean }> {
   const { withClearImage } = await import('../product-codes/clearImages')
   const ready = await withClearImage(product)
-  return { product: ready, photoSmall: await photosTooSmall(ready) }
+  return { product: ready, photoSmall: await photosTooSmall(ready), sizeMissing: !(await statedSize(kind, ready).catch(() => undefined))?.mm }
 }
 
 /** 字幕写成了别的语言：只改字幕，不用重看视频。两家都没改对返回空 */
@@ -768,7 +768,7 @@ const frontOf = (flat: Buffer) => sharp(flat).resize(1400, 1400, { fit: 'inside'
 /** 真实商品图：第一张正面图 + 放大图（花纹、钻数看得清），用户拍的照片也带上 */
 async function productKit(product: Product, workDir: string, kind: ViralKind = 'earring', fresh = false): Promise<ProductKit> {
   const [source] = await productFiles(product)
-  if (!source) throw new Error('这个商品没有图片，请先到商品库添加')
+  if (!source) throw new Error('这个商品没有图片，还没出图、没拍视频。到商品库给这款加一张清楚的正面大图，再回来点「再做一次」')
   await mkdir(workDir, { recursive: true })
   const front = join(workDir, 'product.jpg')
   const zoom = join(workDir, 'product-zoom.jpg')
@@ -844,7 +844,7 @@ async function productKit(product: Product, workDir: string, kind: ViralKind = '
     }
     const unclear = isUnsureDesign(design)
     if (unclear) design = sureDesign(design)
-    if (!design) throw new Error('没看清商品的款式，请给商品换一张清楚的正面图')
+    if (!design) throw new Error('没看清商品的款式，这次还没出图、没拍视频。到商品库给这款换一张清楚的正面大图当封面，再回来点「再做一次」')
     // 中间有没答上来的，这次照用但不存
     return { value: { design, ...counted, ...worn, box: found, ...(unclear ? { unclear } : {}) }, keepMs: !answered || !located ? 0 : counted.facts?.length && !unclear ? undefined : SHORT_KEEP_MS }
   }, fresh)
@@ -1215,17 +1215,7 @@ async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: 
   /** 比款式两次打回，各说的是哪一类 */
   const blamed: string[] = []
   // 都是看同一张裁图，同时问；全等到，一次把毛病说完，下一张才不会改一处漏一处
-  const [design, look, shapes, whole] = await Promise.all([
-    secondOpinion(
-      (model) => callVision(model, system, [{ text: viralDesignCheckPrompt(input.kit.design, kind, kind === 'earring' ? pieces : 1) }, { imagePath: crop }, ...product]),
-      (raw) => {
-        const verdict = viralDesignVerdict(raw, kind)
-        if (verdict && !verdict.ok) blamed.push(String((raw as { kind?: unknown }).kind ?? ''))
-        return verdict
-      },
-      halted,
-      blank,
-    ),
+  const [look, shapes, whole] = await Promise.all([
     // 「像不像」都说像，还要一样一样数过：几条、几颗、是不是钻
     counted ? lookProblems(wide, input.kit, kind, pieces, true, area && kind === 'necklace' ? crop : undefined, isWornAction(input.shot.action)) : { diffs: [] } as NonNullable<Awaited<ReturnType<typeof lookProblems>>>,
     // 专门比形状、连法、位置、粗细、多出来的件；有定稿的，和它也要是同一件
@@ -1237,6 +1227,20 @@ async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: 
   const settled = await settleDiffs(wide, input.kit, kind, look?.diffs.filter((diff) => !diff.unsure) ?? [])
   const diffs = settled?.map((diff) => diff.fix) ?? []
   const shaped = shapes ? viralShapeFaults(shapes, facts) : []
+  // 「整体像不像」放最后：数零件、比形状已经说出毛病的，它怎么答都是打回，那句话也用不上，不花这份钱
+  const design = diffs.length || shaped.length
+    ? { verdict: null, silent: true }
+    : await secondOpinion(
+        (model) => callVision(model, system, [{ text: viralDesignCheckPrompt(input.kit.design, kind, kind === 'earring' ? pieces : 1) }, { imagePath: crop }, ...product]),
+        (raw) => {
+          const verdict = viralDesignVerdict(raw, kind)
+          if (verdict && !verdict.ok) blamed.push(String((raw as { kind?: unknown }).kind ?? ''))
+          return verdict
+        },
+        halted,
+        blank,
+      )
+  if (input.stop?.()) return unknown(true)
   // 笼统比一眼说「少了一颗」，一样一样数却都清清楚楚、一样不差：以数出来的为准。说花样、金属色不对的照样打回
   const miscounted = Boolean(design.verdict && !design.verdict.ok && look?.clear && !diffs.length && shapes && !shaped.length && blamed.length >= 2 && blamed.every((one) => one === 'stone_count' || one === 'missing_part'))
   // 只有笼统比那一眼说不像，数零件、比形状都说没毛病：拿它说的那一处，让列清单那个直接对着真图看一次；它也说不同才判坏（D-15）
@@ -1331,7 +1335,7 @@ async function download(url: string, path: string) {
 
 const UNSURE_CONFIDENCE = 0.4
 /** wrongDesign：从第一帧起款式就和商品对不上，多半是首帧图画错了 */
-type DesignVerdict = MatchVerdict & { wrongDesign?: true }
+type DesignVerdict = MatchVerdict & { wrongDesign?: true; /** 毛病是款式变了、多了少了，不是重影、切画面、指甲、没看清 */ design?: true }
 /** 它看见耳钉变成了吊坠，却说「只是被拉动后垂挂」就放过了（40fb78） */
 const TURNED_LINE = '; (turned) from some frame on the piece is attached another way than in image 1, for example a stud that sat on the skin now hangs from a hook, loop or chain, or it has another number of petals, stones or pendants. Being touched, pulled or swinging never explains this'
 
@@ -1398,7 +1402,7 @@ async function checkVideo(input: { jobId: string; productId: string; videoPath: 
   const bad = found.flatMap((item) => (item?.bad ? [item.bad] : [])).sort((x, y) => x.goodUntilSec - y.goodUntilSec)[0]
   if (bad) {
     drop()
-    return { ...(verdict ?? { confidence: 0.9 }), same: false, ...bad }
+    return { ...(verdict ?? { confidence: 0.9 }), same: false, ...bad, design: true }
   }
   // 有一样没人答：不能当合格。答过的记着，再来一遍只问没答的
   if (!verdict || found.includes(null)) return null
@@ -1518,7 +1522,7 @@ async function checkDesign(input: Parameters<typeof checkVideo>[0], piece: Retur
   const look = (await addTo(checkQueue, async () => compareWithReference(await visionTarget(), source, input.kit.images[1] ?? input.kit.images[0], false, words, size, input.kind, secondTarget(await visionTarget())))) ?? null
   // 比对说「太小太糊看不清就答一样、把握写低」：耳环以外没人盲比过，看不清不能当合格
   if (piece && look?.same && look.confidence < UNSURE_CONFIDENCE) return { ...look, same: false, goodUntilSec: 0, reason: `${piece.label}太小或太糊，没看清` }
-  if (!look?.same) return look && !look.glitch && look.goodUntilSec === 0 ? { ...look, wrongDesign: true } : look
+  if (!look?.same) return look && !look.glitch ? { ...look, design: true, ...(look.goodUntilSec === 0 ? { wrongDesign: true as const } : {}) } : look
   return look
 }
 

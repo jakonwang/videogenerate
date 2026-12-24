@@ -15,7 +15,7 @@ export const takeFileName = (shotId: string, taskId: string) => `${shotId}_${tas
 
 /** 还用得着的文件：成片、参考视频、商品图、合格画面、成片用到的视频、「再做一次」能接着用的视频 */
 export function neededFiles(job: ViralShootJob, dir: string) {
-  const keep = [job.referencePath, job.finalPath, job.musicPath, join(dir, 'final.mp4'), ...(job.kit?.images ?? []), job.kit?.sides, job.kit?.parts, ...(job.kit?.details ?? []), ...(job.finalTakes ?? []), ...Object.values(job.images).flatMap((image) => [image.path, image.pendingPath, image.voided, image.path ? undefined : image.fixFrom, image.path ? undefined : image.alike?.path])]
+  const keep = [job.referencePath, job.finalPath, job.musicPath, join(dir, 'final.mp4'), ...(job.kit?.images ?? []), job.kit?.sides, job.kit?.parts, ...(job.kit?.details ?? []), ...(job.finalTakes ?? []), ...(job.oldFinals ?? []).flatMap((old) => [old.path, ...(old.takes ?? [])]), ...Object.values(job.images).flatMap((image) => [image.path, image.pendingPath, image.voided, image.path ? undefined : image.fixFrom, image.path ? undefined : image.alike?.path])]
   for (const [shotId, takes] of Object.entries(job.takes)) {
     keep.push(pickViralTake(takes)?.path)
     for (const take of takes) {

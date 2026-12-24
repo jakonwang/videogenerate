@@ -127,7 +127,8 @@ async function main() {
   assert.equal((await check(() => undefined)).ok, true)
   const overlap = (a: Asked, b: Asked) => a.at < b.done && b.at < a.done
   assert.ok(overlap(of(is.scene)[0]!, of(is.place)[0]!), '人和背景同时问')
-  assert.ok(overlap(of(is.design)[0]!, of(is.count)[0]!) && overlap(of(is.design)[0]!, of(is.shape)[0]!), '款式、数量、形状同时问')
+  assert.ok(overlap(of(is.count)[0]!, of(is.shape)[0]!), '数量、形状同时问')
+  assert.ok(of(is.design)[0]!.at >= Math.max(of(is.count)[0]!.done, of(is.shape)[0]!.done), '整体像不像放最后')
   assert.deepEqual([is.scene, is.place, is.design, is.count, is.shape].map((rule) => of(rule).length), [1, 1, 1, 1, 1], '一项都没少')
 
   slow = 20
@@ -144,10 +145,12 @@ async function main() {
   answer = (prompt, model) => (is.shape.test(prompt) && model === 'gpt-6.2-sol' ? { ...same, build: builds({ what: 'thickness', real: 'fine wire', seen: 'thick tube', shape: 'different' }) } : good(prompt))
   const strict = await engine.checkImage({ shot, kit, imagePath: still })
   assert.match(strict.reason, /thick tube/)
+  assert.equal(of(is.design).length, 0, '形状已经查出毛病：整体像不像不再花钱问')
   assert.deepEqual([...of(is.shape), ...of(is.place)].map((item) => item.model), ['gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.2-sol'])
   const both = await check((prompt) => blame('missing_part')(prompt) ?? (is.count.test(prompt) ? { parts: [{ n: 1, clear: true, count: 3, made: 'metal' }], extra: [] } : undefined))
   assert.match(both.reason, /pointed tip of the star/)
   assert.doesNotMatch(both.reason, /wrong missing_part/, '数出来的说清楚了，不再加一句打架的')
+  assert.equal(of(is.design).length, 0, '数量已经查出毛病：整体像不像不再花钱问')
   assert.equal(both.edit, true, '只差一处：在这张上改')
   assert.equal((await check((prompt) => (is.shape.test(prompt) ? {} : undefined))).noAnswer, true, '有一项没答，不能当合格')
 

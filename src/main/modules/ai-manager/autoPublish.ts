@@ -343,6 +343,52 @@ function findSlot(settings: AutoPublishSettings, posts: AutoPublishPost[], round
   return null
 }
 
+/**
+ * 前面空出位置（上限调高、有人撤回）就把后面的往前挪：号、音乐、商品都不变，只改时间。
+ * 不动的：规则定下来之前排的、你自己改过时间的、快到点要交的、日常发的。同一款不挪到同一天。
+ */
+async function pullForward(settings: AutoPublishSettings, posts: AutoPublishPost[], round: Round, save: () => Promise<unknown>) {
+  const now = deps.now()
+  const soonest = now + SUBMIT_AHEAD_MS + MIN_LEAD_MS
+  const queue = posts.filter((post) => post.status === 'scheduled' && post.guarded && !post.kept && !post.pinned && !post.daily)
+    .sort((a, b) => Date.parse(a.scheduleAt || '') - Date.parse(b.scheduleAt || ''))
+  let moved = 0
+  for (const post of queue) {
+    const task = round.tasks.get(post.taskId || '')
+    const at = Date.parse(post.scheduleAt || '')
+    // 任务上的时间和这里对不上：你在发布页改过，不碰
+    if (task?.state !== 'draft' || task.scheduleAt !== post.scheduleAt || task.connectionUid !== post.uid || !(at > soonest) || !settings.accounts.some((item) => item.uid === post.uid)) continue
+    const rules = accountRules(round.rules, post.uid!)
+    if (rules.paused) continue
+    const existing = [...round.booked.entries()].filter(([id, entry]) => id !== task.id && entry.uid === post.uid).map(([, entry]) => entry)
+    const perDay = new Map<number, number>()
+    for (const other of posts) {
+      if (other === post || other.daily || !other.scheduleAt || (other.status !== 'scheduled' && other.status !== 'published')) continue
+      const day = dayStart(Date.parse(other.scheduleAt))
+      perDay.set(day, (perDay.get(day) || 0) + 1)
+    }
+    // 至少提前一个间隔才挪，免得来回改几分钟
+    const latest = at - rules.minGapMinutes * 60_000
+    const product = task.localProductId
+    let startAt = soonest
+    for (let i = 0; i < 40 && startAt <= latest; i += 1) {
+      const slot = planMatrixSchedule({ items: [{ key: post.ref, uid: post.uid! }], accounts: [rules], existing, startAt }).slots[0]
+      if (!slot || slot.at > latest) break
+      const day = dayStart(slot.at)
+      const same = product && existing.some((entry) => entry.productId === product && dayStart(entry.at) === day)
+      if (same || (perDay.get(day) || 0) >= settings.perDay) { startAt = day + DAY + 3_600_000; continue }
+      const scheduleAt = new Date(slot.at).toISOString()
+      await deps.updateTask(task.id, { scheduleAt })
+      track(round, task.id, { ...task, scheduleAt })
+      Object.assign(post, { scheduleAt, at: now })
+      moved += 1
+      await save()
+      break
+    }
+  }
+  return moved
+}
+
 /** 下一条排谁：剩得最多的款先排，但不和刚排的那条同款；同款里先通过的先排 */
 function takeNext(waiting: AutoPublishPost[], products: Map<string, string>, last: string) {
   const left = new Map<string, number>()
@@ -775,7 +821,7 @@ export const autoPublish = {
           await deps.removeTask(post.taskId)
           track(round, post.taskId)
         }
-        Object.assign(post, { daily: daily || undefined, status: 'blocked', reason: undefined, taskId: undefined, uid: undefined, accountName: undefined, scheduleAt: undefined, holds: undefined, released: undefined, kept: undefined, guarded: undefined, music: undefined })
+        Object.assign(post, { daily: daily || undefined, status: 'blocked', reason: undefined, taskId: undefined, uid: undefined, accountName: undefined, scheduleAt: undefined, holds: undefined, released: undefined, kept: undefined, pinned: undefined, guarded: undefined, music: undefined })
       }
       const used = new Set([...round.tasks.values()].filter((task) => task.state !== 'cancelled' && !isEmptyDraft(task)).map((task) => task.sourceRef))
       for (const record of [...records.filter((item) => item.decision === 'approved'), ...daily]) {
@@ -795,6 +841,8 @@ export const autoPublish = {
         saved.refused = db.refused
         saved.autoCount = db.autoCount
       })
+      // 前面有空位先往前补；补不成不影响下面照常发
+      await pullForward(settings, db.posts, round, save).catch(() => undefined)
       // 先推已经排好的（快到点的在前），再把没排的岔开款排进去
       const queued = db.posts.filter((post) => post.status === 'scheduled').sort((a, b) => Date.parse(a.scheduleAt || '') - Date.parse(b.scheduleAt || ''))
       const waiting = db.posts.filter((post) => post.status === 'blocked' && !post.daily)
@@ -851,7 +899,7 @@ export const autoPublish = {
     await deps.updateTask(taskId, { scheduleAt })
     await store.mutate((db) => {
       const saved = db.posts.find((item) => item.taskId === taskId && item.status === 'scheduled')
-      if (saved) Object.assign(saved, { scheduleAt, at: deps.now() })
+      if (saved) Object.assign(saved, { scheduleAt, pinned: true, at: deps.now() })
     })
   },
 

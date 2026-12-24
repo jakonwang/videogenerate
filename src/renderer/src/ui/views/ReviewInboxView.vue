@@ -249,6 +249,23 @@ async function undo() {
   }
 }
 
+/** 没过的、丢掉的找回来：回到待审核重新定，不会自己发出去 */
+async function restore(item: ReviewItem) {
+  if (busy.value) return
+  busy.value = true
+  loadId += 1
+  try {
+    await window.api.contentHub.reopenReview(item.ref)
+    dropRows([item.ref], 'pending')
+    flash(t('ai.inbox.restored'))
+  } catch (error) {
+    flash(reasonOf(error))
+  } finally {
+    busy.value = false
+    void load()
+  }
+}
+
 function move(delta: number) {
   if (!items.value.length) return
   currentRef.value = items.value[(index.value + delta + items.value.length) % items.value.length]!.ref
@@ -458,6 +475,10 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
             <button type="button" class="vg-btn" :disabled="busy" @click="redoFor = redoFor === 'one' ? '' : 'one'"><RotateCcw :size="15" /> {{ t('ai.inbox.redo') }} <kbd>R</kbd></button>
             <button v-if="canDaily" type="button" class="vg-btn" data-testid="inbox-daily" :disabled="busy" :title="t('ai.inbox.dailyHint')" @click="decide('daily')"><CalendarDays :size="15" /> {{ t('ai.inbox.daily') }} <kbd>N</kbd></button>
             <button type="button" class="vg-btn vg-btn--ghost" :disabled="busy" @click="decide('discarded')"><Trash2 :size="15" /> {{ t('ai.inbox.discard') }} <kbd>D</kbd></button>
+          </div>
+
+          <div v-else-if="(decision === 'discarded' || decision === 'redo') && playable" class="inbox__decide">
+            <button type="button" class="vg-btn vg-btn--primary" data-testid="inbox-restore" :disabled="busy" :title="t('ai.inbox.restoreHint')" @click="restore(current)"><Undo2 :size="15" /> {{ t('ai.inbox.restore') }}</button>
           </div>
 
           <div v-if="redoFor" class="inbox__redo" data-testid="inbox-redo">

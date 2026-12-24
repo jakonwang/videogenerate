@@ -26,7 +26,7 @@ async function main() {
   await mkdir(shots, { recursive: true })
   const base = { updatedAt: 1, referencePath: join(root, 'ref.mp4'), productId: 'x', images: {}, takes: {}, usage: { images: 0, videos: 0 }, card, step: 'card' }
   const jobs = [
-    { ...base, id: 'j1', createdAt: 5, productName: 'A-36', status: 'ready' },
+    { ...base, id: 'j1', createdAt: 5, productName: 'A-36', status: 'ready', sizeMissing: true },
     { ...base, id: 'j2', createdAt: 4, productName: 'A-111', status: 'done', step: 'check', finalPath: join(root, 'final.mp4'), usage: { images: 3, videos: 6 } },
     { ...base, id: 'j3', createdAt: 3, productName: 'A-235', status: 'failed', step: 'videos', error: '没有一条视频合格：蝴蝶结变成了花', usage: { images: 2, videos: 8 } },
     { ...base, id: 'j4', createdAt: 2, productId: 'y', productName: 'A-262', status: 'review', step: 'check', finalPath: join(root, 'final.mp4'), problems: ['第 3 个镜头没做出合格的，成片里先去掉了'] },
@@ -81,9 +81,12 @@ async function main() {
     const plan = page.locator('[data-testid="viral-shoot-card-dialog"]')
     await plan.waitFor()
     const planText = await plan.innerText()
-    assert.ok(planText.includes('预计出图 2 张、视频 4 条'), `开始前写明张数：${planText}`)
-    assert.ok(planText.includes('最多 6 张、8 条'))
+    assert.ok(planText.includes('预计出图 2 张、视频 2 条'), `开始前写明张数：${planText}`)
+    assert.ok(planText.includes('最多 7 张、8 条'))
     assert.ok(!/k_vs_/.test(planText))
+    assert.equal(await plan.locator('[data-testid="viral-shoot-size-missing"]').count(), 1)
+    assert.ok(planText.includes('没填真实尺寸，会照样拍'), '只提醒')
+    assert.equal(await plan.locator('[data-testid="viral-shoot-start"]').isDisabled(), false, '不拦')
     for (const node of [plan, create]) if (await node.count()) assert.ok((await node.evaluate((el) => el.scrollWidth - el.clientWidth)) <= 1, '弹窗没有横向溢出')
     await page.screenshot({ path: join(shots, '3-plan.png') })
     await plan.locator('.vg-dialog__foot-actions .vg-btn').first().click()
