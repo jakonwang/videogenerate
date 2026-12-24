@@ -1,0 +1,98 @@
+# 在 GitHub 的 Windows 云电脑上打包 KLIPMILL 桌面端：给客户的安装包不在个人电脑上打，环境每次都是干净的。
+# 手动触发：GitHub → Actions → win-build → Run workflow；或在本机 gh workflow run win-build.yml。
+# 产物（Setup.exe / blockmap / latest.yml）作为 artifact 保存 14 天，再上传到服务器的 /updates/ 目录。
+name: win-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      cloud_api_base:
+        description: 云端地址（写进安装包）
+        default: https://www.klipmill.com
+        required: true
+      update_base_url:
+        description: 更新文件地址
+        default: https://www.klipmill.com/updates
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      VG_CLOUD_API_BASE: ${{ inputs.cloud_api_base }}
+      VG_UPDATE_BASE_URL: ${{ inputs.update_base_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci --no-audit --no-fund
+
+      - name: 按 Electron 重新编译原生模块
+        run: npx electron-rebuild -f -w better-sqlite3 --arch x64
+
+      - name: 准备 creatok 命令行
+        run: |
+          mkdir -p tmp/creatok-cli/win
+          cd tmp/creatok-cli/win
+          npm pack @creatok/cli-win32-x64@1.2.16 --silent
+          tar -xzf creatok-cli-win32-x64-1.2.16.tgz
+          echo "5c7ea9cb68b583a49029206a946dc3af1e15512df3949ec058be006770bf1a44  package/bin/creatok.exe" | sha256sum -c -
+
+      # 大字体不进 git：公共字体现下载，其余从仓库的 resources/fonts/fonts 摊平；缺一个就停，别打出缺字的包
+      - name: 准备字体
+        run: |
+          npm run setup:fonts
+          cd resources/fonts
+          find fonts -name '*.ttf' -not -path '*/static/*' -exec cp {} . \;
+          curl -fsSL --retry 3 -o NotoColorEmoji.ttf https://raw.githubusercontent.com/googlefonts/noto-emoji/v2.051/fonts/NotoColorEmoji.ttf
+          for f in NotoSansSC-Regular.otf NotoSans-Regular.ttf NotoSansThai-Regular.ttf NotoColorEmoji.ttf \
+            LXGWWenKaiTC-Regular.ttf LongCang-Regular.ttf MaShanZheng-Regular.ttf ZCOOLKuaiLe-Regular.ttf \
+            'Nunito[wght].ttf' 'Nunito-Italic[wght].ttf' NunitoSans-VariableFont.ttf 'OpenSans-VariableFont_wdth,wght.ttf' \
+            Pacifico-Regular.ttf PlaywriteIE-VariableFont_wght.ttf 'Roboto-VariableFont_wdth,wght.ttf' 'Roboto-Italic-VariableFont_wdth,wght.ttf' \
+            TikTokSans-SemiBold.ttf SourceSerif4-SemiBold.ttf; do
+            test -s "$f" || { echo "缺字体：$f"; exit 1; }
+          done
+          ls -la
+
+      - name: 构建
+        run: npm run build
+
+      - name: 打包安装程序
+        run: npx electron-builder --win --publish never
+
+      - name: 检查产物
+        run: |
+          ls -la release
+          R=release/win-unpacked/resources
+          test -s "$R/creatok/creatok.exe"
+          NODE=$(find "$R/app.asar.unpacked" -name 'better_sqlite3.node' | head -1)
+          test -n "$NODE"
+          test -n "$(find "$R/app.asar.unpacked" -name 'ffmpeg.exe' | head -1)"
+          test -n "$(find "$R/app.asar.unpacked" -name 'ffprobe.exe' | head -1)"
+          # 数据库模块必须能在这版 Electron 里真的打开，否则程序一启动就崩
+          ELECTRON_RUN_AS_NODE=1 release/win-unpacked/KLIPMILL.exe -e "const D=require(process.argv[1]);new D(':memory:').exec('create table t(a)');console.log('sqlite ok')" "$(cygpath -w "$PWD/$R/app.asar/node_modules/better-sqlite3")"
+          grep -aq "builtIn = \"$VG_CLOUD_API_BASE\"" "$R/app.asar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klipmill-win-x64
+          retention-days: 14
+          path: |
+            release/*-Setup.exe
+            release/*-Setup.exe.blockmap
+            release/latest.yml
