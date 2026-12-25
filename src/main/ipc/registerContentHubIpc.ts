@@ -49,6 +49,10 @@ export function registerContentHubIpc(ipcMain: IpcMain, getWindow: () => Browser
   ipcMain.handle('contentHub:aiManagerUndo', async (_event, id: string) => await contentHubService.aiManagerUndo(String(id || '')))
   ipcMain.handle('contentHub:aiManagerDismissTip', async (_event, tool: string) => await contentHubService.aiManagerDismissTip(String(tool || '')))
   ipcMain.handle('contentHub:aiManagerAcknowledgeAlert', async (_event, id: string) => await contentHubService.aiManagerAcknowledgeAlert(String(id || '')))
+  // 先挑图再拍。「重新打开」会接着花钱画图，只在这台电脑上点，不开放给网页、手机
+  ipcMain.handle('contentHub:aiManagerStockPanel', async () => await contentHubService.aiManagerStockPanel())
+  ipcMain.handle('contentHub:aiManagerStockJudge', async (_event, input) => await contentHubService.aiManagerStockJudge(input || {}))
+  ipcMain.handle('contentHub:aiManagerStockRestart', async (_event, productId: string) => await contentHubService.aiManagerStockRestart(String(productId || '')))
   ipcMain.handle('contentHub:aiManagerCancelPost', async (_event, ref: string) => await contentHubService.aiManagerCancelPost(String(ref || '')))
   // 只在这台电脑上点，不开放给网页、手机和 Claude
   ipcMain.handle('contentHub:aiManagerReleasePost', async (_event, ref: string) => await contentHubService.aiManagerReleasePost(String(ref || '')))

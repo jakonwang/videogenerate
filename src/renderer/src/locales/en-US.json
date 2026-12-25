@@ -3670,7 +3670,7 @@
       "save": "Save",
       "bad": "That size looks wrong. Please measure again",
       "how": {
-        "earring": "Measure one earring from top to bottom",
+        "earring": "Measure one earring from top to bottom, drop included, not the hoop diameter",
         "necklace": "Measure the longest side of the pendant, without the chain",
         "bracelet": "Measure the largest decoration, without the chain",
         "anklet": "Measure the largest decoration, without the chain",

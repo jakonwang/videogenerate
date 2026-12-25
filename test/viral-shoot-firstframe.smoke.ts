@@ -116,7 +116,7 @@ async function main() {
   const still = join(root, 'still.png')
   await sharp({ create: { width: 600, height: 600, channels: 3, background: '#334455' } }).png().toFile(photo)
   await sharp({ create: { width: 1080, height: 1920, channels: 3, background: '#c8aa9b' } }).png().toFile(still)
-  const kit = { images: [photo, photo], design: 'gold star hoop', facts: star }
+  const kit = { images: [photo, photo], design: 'gold star stud', facts: star }
   const shot = { id: 's1', startSec: 0, endSec: 3, frameSec: 1, action: 'worn' as const, setup: 1, framing: '', motion: '', faceVisible: true }
   const check = async (over: (prompt: string) => unknown, extra: object = {}) => {
     asked.length = 0
@@ -355,7 +355,7 @@ async function main() {
   }
   job = await go(() => bad)
   greedy = undefined
-  assert.deepEqual([job.usage.images, refused > 0, job.status], [3, true, 'failed'])
+  assert.deepEqual([job.usage.images, refused > 0, job.status], [6, true, 'failed'], '耳环每张可以再放大重画一次')
   assert.match(job.error!, /次数已经用到上限/)
 
   // ---- 一张合格以后，另一张不许再花钱

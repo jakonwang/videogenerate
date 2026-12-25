@@ -126,8 +126,9 @@ async function main() {
       resetViralShootForTest()
     }
     job = await ended(id)
-    assert.deepEqual([job.status, job.error, log.subs.filter((item) => item.shot.id === 's2').length, log.clips.at(-1)], ['review', undefined, 1, [3]], String(restart))
-    assert.match(job.problems!.join(), /第 1 个镜头/)
+    assert.deepEqual([job.status, log.subs.filter((item) => item.shot.id === 's2').length, log.clips.at(-1)], ['failed', 1, [3]], String(restart))
+    assert.match(job.error!, /成片不完整.*第 1 个镜头/)
+    assert.ok(existsSync(job.finalPath!), '剪出来的留着能找回')
     const saved = (await service.list()).find((item) => item.id === id)!
     assert.equal(saved.images['1']!.path, undefined)
     assert.equal(saved.images['1']!.voided, first, '旧图留着当人物参考')
@@ -190,6 +191,12 @@ async function main() {
   // 回查说没做成（会退点）：那张不记，才重新出
   job = await go({ ...one, draw: (_: unknown, n: number) => { if (n === 1) throw paid('出图超时', true, 1); if (n === 2) throw paid('出图失败：内容', false) } })
   assert.deepEqual([job.status, job.usage.images, log.draws.map((item) => item.asked?.taskId), job.images['1']!.tries], ['done', 1, [undefined, 'g1', undefined], 2])
+  // 同步出图（小扳手）没有任务号：算花了一张、占一次次数，直接重画；一直这样也只画到上限，不会等一个查不到的任务
+  const noTask = () => Object.assign(new Error('小扳手出图失败 HTTP 524: '), { maybePaid: true, images: 1, model: 'm1' })
+  job = await go({ ...one, draw: (_: unknown, n: number) => { if (n === 1) throw noTask() } })
+  assert.deepEqual([job.status, job.usage.images, log.draws.map((item) => item.asked), job.images['1']!.tries, job.images['1']!.asked], ['done', 2, [undefined, undefined], 2, undefined])
+  job = await go({ ...one, draw: () => { throw noTask() } })
+  assert.deepEqual([job.status, job.usage.images === log.draws.length, log.draws.length <= shared.viralMaxImages(1)], ['failed', true, true], JSON.stringify([job.usage.images, log.draws.length]))
   // 一直查不到：停下，任务号留着，「再做一次」接着查，不买新的
   let lost = true
   const { id } = await start({ ...one, draw: (input: any) => { if (lost) throw paid('fetch failed', true, input.asked ? 0 : 1) } })

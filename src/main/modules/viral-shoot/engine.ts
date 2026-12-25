@@ -16,10 +16,11 @@ import { NAILS_CLAIM_LINE, EARRING_MATCH_WORDS, SAME_NAILS_FINAL, nailsOddShot, 
 import { EARRING_MEASURE_PROMPT, EARRING_STYLE_PROMPT, measuredByEar, parseEarringMm, parseEarringStyleMm } from '../../../shared/earringSize'
 import { cautiousSizeMm, cleanSizeMm, parseSizeMm, realSizeMm } from '../../../shared/productSize'
 import {
-  IMAGE_BUDGET_OUT, VIRAL_SCENE_FAULT_LINE, viralSceneTaste, viralFixPrompt, viralStrapPrompt, viralBackdropPrompt, viralBackdropFault, VIRAL_CARD_SYSTEM, VIRAL_PRODUCT_PHOTO_NOTE, viralPlacePrompt, viralPlaceVerdict, viralCaptionCopyLines, calmShot, normalizeViralCard, viralCaptionCheckPrompt, viralCaptionForeign, viralCaptionLanguageLock, viralCaptionRewritePrompt, viralCaptionVerdict, viralCardPrompt, viralClaimPrompt, viralDoubtPrompt, viralDoubtVerdict, viralHolderLine, viralCountPrompt, viralCountVerdict, viralRefitPrompt, viralEachBoxPrompt, isUnsureDesign, sureDesign, parseEachBox, viralCountedActions, viralDescribePrompt, viralExpectedPieces, viralDesignCheckPrompt, viralDesignVerdict, viralFinalCheckPrompt, viralHandSizePrompt, viralImageCheckPrompt, viralImagePrompt, viralMeasuredMm, viralMeasurePrompt, viralSceneVerdict, viralShotPrompt, viralShrinkPrompt, viralSizeText, viralSizeTolerance, viralTargetBoxPrompt, viralWholeCheckPrompt, viralWholeVerdict, isWornAction, viralHandCrop, viralHandMm, viralHandTarget, viralVideoPrompt,
+  IMAGE_BUDGET_OUT, PENDANT_ON_PROMPT, parsePendantOn, VIRAL_ROW_ELSEWHERE, VIRAL_SCENE_FAULT_LINE, viralSceneTaste, viralFixPrompt, METAL_SURFACE_PROMPT, metalBoxPrompt, parseMetalSurface, loopCover, viralMetalPrompt, type MetalSurface, viralStrapPrompt, viralBackdropPrompt, viralBackdropFault, VIRAL_CARD_SYSTEM, VIRAL_PRODUCT_PHOTO_NOTE, viralPlacePrompt, viralPlaceVerdict, viralCaptionCopyLines, calmShot, normalizeViralCard, viralCaptionCheckPrompt, viralCaptionForeign, viralCaptionLanguageLock, viralCaptionRewritePrompt, viralCaptionVerdict, viralCardPrompt, viralClaimPrompt, viralDoubtPrompt, viralDoubtVerdict, viralHolderLine, viralCountPrompt, viralCountVerdict, viralRefitPrompt, viralEachBoxPrompt, isUnsureDesign, sureDesign, parseEachBox, viralCountedActions, viralDescribePrompt, viralExpectedPieces, viralDesignCheckPrompt, viralDesignVerdict, viralFinalCheckPrompt, viralHandSizePrompt, viralImageCheckPrompt, viralImagePrompt, viralMeasuredMm, viralMeasurePrompt, viralSceneVerdict, viralShotPrompt, viralShrinkPrompt, viralSizeText, viralSizeTolerance, viralTargetBoxPrompt, viralWholeCheckPrompt, viralWholeVerdict, isWornAction, viralHandCrop, viralHandMm, viralHandTarget, viralVideoPrompt,
   type ViralProductKit, type ViralShot, type ViralShotAction, type ViralShotCard,
 } from '../../../shared/viralShoot'
-import { LOOK_FRAMES, isCaptionSwitch, withoutDoubles, sameExtra, matchInventories, parseViralFacts, parseViralInventory, parseViralLook, parseBuild, parseStandouts, parseViralShapes, viralBuildSettlePrompt, viralShapesFine, viralShapeFaults, settleDisputes, settleViralFacts, viralShapePrompt, viralDesignFromFacts, viralDisputePrompt, viralUnseen, viralFactLines, viralFactsPrompt, extraDiff, viralLookDiffs, viralLookPrompt, viralLookVerdict, viralPairPrompt, viralPairFaults, viralBox, viralShare, type ViralDiff, type ViralDispute, type ViralDoubt, type ViralFact, type ViralLook, type ViralPlaced } from '../../../shared/viralFacts'
+import { LOOK_FRAMES, isHoopDesign, isOpenRing, isRingDesign, HOOP_RING_PROMPT, HELD_PROMPT, parseHeld, POST_OUT_PROMPT, parsePostOut, HOOP_TURN_CONFIRM_PROMPT, HOOP_TURN_PROMPT, HOOP_TURN_TILES, hoopRingFaults, hoopTurnFault, parseHoopRing, parseHoopTurn, parseHoopTurnConfirm, isCaptionGarbled, isCaptionSwitch, missingStoneCounts, withoutDoubles, sameExtra, matchInventories, parseViralFacts, parseViralInventory, parseViralLook, parseBuild, parseStandouts, parseViralShapes, viralBuildSettlePrompt, viralShapesFine, viralShapeFaults, settleDisputes, settleViralFacts, viralShapePrompt, viralDesignFromFacts, viralDisputePrompt, viralUnseen, viralFactLines, viralFactsPrompt, extraDiff, viralLookDiffs, viralLookPrompt, viralLookVerdict, viralPairPrompt, viralPairFaults, viralBox, viralShare, type ViralDiff, type ViralDispute, type ViralDoubt, type ViralFact, type ViralLook, type ViralPlaced } from '../../../shared/viralFacts'
+import { pickViralImageModel } from '../../../shared/viralImageModels'
 import { fitKindWords, viralKindSpec, viralPieceSpec } from '../../../shared/viralKindSpec'
 import { VIRAL_KIND_RULES, type ViralKind } from '../../../shared/viralKinds'
 import { detectSceneCuts } from '../clone/analyzer'
@@ -30,7 +31,7 @@ import { cloneRepo } from '../clone/repo'
 import type { ModelCredentials } from '../clone/types'
 import { findVideoModelSpec } from '../../../shared/videoModels'
 import { isMaybePaid, isRefusal, markPaid, neverConnected, refusedByPlatform } from '../clone/paidTask'
-import { generateWithGrs, recheckGrsImage } from '../live-photo/pasteReplace'
+import { recheckGrsImage } from '../live-photo/pasteReplace'
 import { compareWithReference, isBlankImage, saysBlind, type MatchVerdict, type MatchWords } from '../mix-pool/matchCheck'
 import { callVision, resolveVisionTarget, secondVisionTarget, type VisionPart, type VisionTarget } from '../mix-pool/tagger'
 import { probeMedia } from '../ffmpeg/probe'
@@ -40,17 +41,24 @@ import { productTitles, statedSize, withinStated } from '../products/statedSize'
 import { MAN_CHECK, WEARER_ASK, fitWearer, titleWearer, type ViralWearer } from '../../../shared/viralWearer'
 import type { Product } from '../products/types'
 import type { BatchSubtitleStyleConfig } from '../web-platform/types'
+import { drawViralImage, viralImageModel } from './drawImage'
+import { closerView, cutMetal, metalArea, pasteMetal } from './metalDetail'
+import { findStarMark, isStarMark } from './watermark'
 import { shrinkInPlace, shrinkScale } from './shrinkInPlace'
+import { findGrewOutside, measureGrew, tailFrom, type GrewVerdict } from './grewOutside'
+import { parseSeenRow, parseViralRow, rowFault, sameRow, viralRowCheckPrompt, viralRowPrompt, viralTailPrompt, type ViralRow } from '../../../shared/viralRow'
+import { isCutout, runRealPaste } from './realPasteRun'
 import { SHORT_KEEP_MS, fileHash, forgetSeen, readSeen, saveSeen, seenOrAsk, visionKey } from './visionCache'
+import { varyLook, type LookInput } from './stockLook'
 
 /** 真正调平台、调 ffmpeg 的部分。service.ts 只管先后顺序和重试，测试时整个换掉 */
 
 export type ProductKit = ViralProductKit
 
 /** 真正花钱出图的那一下；测试时换成假的 */
-let draw: typeof generateWithGrs = generateWithGrs
+let draw: typeof drawViralImage = drawViralImage
 let recheck: typeof recheckGrsImage = recheckGrsImage
-export const setViralDrawForTest = (next: typeof generateWithGrs, nextRecheck = recheck) => {
+export const setViralDrawForTest = (next: typeof drawViralImage, nextRecheck = recheck) => {
   draw = next
   recheck = nextRecheck
 }
@@ -602,25 +610,34 @@ async function productInventory(flat: Buffer, box: unknown, images: string[], zo
 }
 
 /** 耳环上数得清的特征：一个模型列，另一个不看答案再数，对不上再数一次，两次对得上才算数 */
-async function productFacts(images: string[], zoom: string, kind: ViralKind): Promise<Pick<ProductKit, 'facts' | 'share' | 'standouts' | 'build'> & { /** 每一遍都有回答 */ answered: boolean }> {
+async function productFacts(images: string[], zoom: string, kind: ViralKind): Promise<Pick<ProductKit, 'facts' | 'share' | 'standouts' | 'build'> & { /** 每一遍都有回答 */ answered: boolean; /** 平台没回答，清单不能用：原因 */ silent?: string }> {
   const target = await visionTarget()
   const others = (await kitViews(images)).filter(({ imagePath }) => imagePath !== zoom)
   let raw: any = null
+  let why = '没有回答'
   for (const model of [await inventoryTarget(), secondTarget(target)]) {
-    raw = looseJson(await callVision(model, fitKindWords(kind, 'You inspect jewelry photos. Reply with JSON only.'), [{ text: viralFactsPrompt(kind) }, { imagePath: zoom }, ...others]).catch(() => ''))
+    raw = looseJson(await callVision(model, fitKindWords(kind, 'You inspect jewelry photos. Reply with JSON only.'), [{ text: viralFactsPrompt(kind) }, { imagePath: zoom }, ...others]).catch((error) => {
+      why = text((error as Error)?.message).slice(0, 120) || why
+      return ''
+    }))
     if (parseViralFacts(raw, kind).length) break
   }
   const listed = parseViralFacts(raw, kind)
-  if (!listed.length) return { answered: false }
+  if (!listed.length) return { answered: false, ...(Array.isArray(raw?.facts) ? {} : { silent: why }) }
   const { width = 1, height = 1 } = await sharp(zoom).metadata()
   const agreed = (list: ViralFact[]) => list.length === listed.length && list.every((fact, i) => fact.made === listed[i]!.made && fact.colour === listed[i]!.colour && fact.count === listed[i]!.count)
   const [first, build] = await Promise.all([lookOnce(secondTarget(target), zoom, listed, kind), settleBuild(secondTarget(target), [parseBuild(raw)], [zoom], kind, await inventoryTarget())])
   const looks = [first]
   if (!agreed(settleViralFacts(listed, looks))) looks.push(await lookOnce(target, zoom, listed, kind))
+  // 两个都没数清，钻就要从清单上掉了：让数得最准的再单独数一次。掉了的以后画少了也没人拦（A-111 大钻之间的两颗小钻，画成三颗照样过）
+  const stones = (list: ViralFact[]) => list.filter(({ made }) => made === 'stone' || made === 'pave').length
+  if (stones(settleViralFacts(listed, looks)) < stones(listed)) looks.push(await lookOnce(await inventoryTarget(), zoom, listed, kind))
   const shares = [viralShare(raw?.drop, width / height), ...looks.map((look) => look?.share)].filter((share): share is number => Boolean(share)).sort((a, b) => a - b)
   // 两次量得差不多才当真；量不准的，等第一张画面定下来再照它
   const near = shares.findIndex((share, i) => i > 0 && share - shares[i - 1]! <= 0.1)
   const standouts = parseStandouts(raw)
+  // 复核的一个都没回答，清单会被清空：后面数零件那一关就没了（A-36、A-68）
+  if (!looks.some(Boolean)) return { answered: false, silent: why }
   return { answered: looks.every(Boolean), ...(standouts.length ? { standouts } : {}), ...(build ? { build } : {}), facts: settleViralFacts(listed, looks), ...(near > 0 ? { share: (shares[near]! + shares[near - 1]!) / 2 } : {}) }
 }
 
@@ -697,7 +714,7 @@ const describePrompt = (kind: ViralKind) => viralDescribePrompt(kind) || DESCRIB
 const productKey = (kind: ViralKind, ...photos: string[]) => visionKey('product', kind, photos, viralTargetBoxPrompt(kind), WEARER_ASK, viralFactsPrompt(kind), viralLookPrompt([], kind), describePrompt(kind), ...(kind === 'necklace' ? [`crop ${NECKLACE_CROP}`] : []), ...(kind === 'earring' ? [] : [`rev ${KIT_REV}`]))
 
 /** 耳环以外认商品的版本。改了认法就加一：任务里存着的旧清单也会重新认一次 */
-export const KIT_REV = 4
+export const KIT_REV = 5
 /** 任务里存的清单是旧版本认的 */
 export const kitOutdated = (kit: ProductKit, kind: ViralKind) => kind !== 'earring' && kit.rev !== KIT_REV
 
@@ -766,6 +783,20 @@ async function strapDetails(kit: ProductKit, product: Product, workDir: string) 
 const frontOf = (flat: Buffer) => sharp(flat).resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 94 })
 
 /** 真实商品图：第一张正面图 + 放大图（花纹、钻数看得清），用户拍的照片也带上 */
+const isLooped = (kind?: ViralKind) => kind === 'bracelet' || kind === 'anklet'
+/** 正面那一排从左到右怎么排：两次看的一样才算数，三次都对不上就不写 */
+async function rowOf(front: string, kind: ViralKind, photoKey: string, fresh: boolean): Promise<ViralRow | null> {
+  const prompt = viralRowPrompt(viralKindSpec(kind).noun)
+  return await seenOrAsk<ViralRow | null>(visionKey('row', photoKey, prompt), async () => {
+    const target = await inventoryTarget()
+    const ask = async (model: VisionTarget) => parseViralRow(looseJson(await callVision(model, 'You list exactly what is visible in jewelry photos. Reply with JSON only.', [{ text: prompt }, { imagePath: await viewOf(front, 1280) }]).catch(() => '')))
+    const seen = await Promise.all([ask(target), ask(target), ask(secondTarget(target))])
+    const value = seen.find((one, i) => one && seen.some((other, j) => j !== i && other && sameRow(one, other)))
+    const none = seen.filter((one) => one === null).length >= 2
+    return { value: value ?? null, keepMs: value || none ? undefined : 0 }
+  }, fresh)
+}
+
 async function productKit(product: Product, workDir: string, kind: ViralKind = 'earring', fresh = false): Promise<ProductKit> {
   const [source] = await productFiles(product)
   if (!source) throw new Error('这个商品没有图片，还没出图、没拍视频。到商品库给这款加一张清楚的正面大图，再回来点「再做一次」')
@@ -779,12 +810,16 @@ async function productKit(product: Product, workDir: string, kind: ViralKind = '
   const copy = join(workDir, 'product-real.jpg')
   const photo = real && (await sharp(real).rotate().flatten({ background: '#cdcdcd' }).resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toFile(copy).then(() => copy, () => real))
   const images = [front, zoom, ...(photo ? [photo] : [])]
+  // 抠好底的真照片原样留一份，出图后拿它换掉 AI 画的
+  const cutout = join(workDir, 'product-cutout.png')
+  const bare = kind === 'earring' && (await isCutout(source).catch(() => false)) && (await sharp(source).rotate().png().toFile(cutout).then(() => true, () => false))
   const photoKey = await fileHash(source)
   const seenKey = productKey(kind, photoKey, real ? await fileHash(real) : '')
   let looked = false
   // 多大和是什么款互不相干，同时看
   const sizing = kind === 'earring' ? earringMm(product, front, workDir, photoKey, fresh) : pieceMm(product, front, kind, photoKey, fresh)
   sizing.catch(() => undefined)
+  const rowing = isLooped(kind) ? rowOf(front, kind, photoKey, fresh).catch((error) => void console.warn('[viral-shoot] 正面那一排没认成', String((error as Error)?.message || error).slice(0, 200))) : undefined
   const halves = kind === 'phone_strap' ? cutStrap(flat, front, photoKey, workDir, fresh).catch((error) => void console.warn('[viral-shoot] 挂绳分段放大图没切成', String((error as Error)?.message || error).slice(0, 200))) : undefined
   const widePath = join(workDir, 'product-wide.jpg')
   const wideView = async (found: unknown) => {
@@ -827,7 +862,9 @@ async function productKit(product: Product, workDir: string, kind: ViralKind = '
       return { value: { ...seen, ...worn, box: found, ...(unsure.length ? { unsure, unclear: true as const } : {}) }, keepMs: answered && located ? undefined : 0 }
     }
     // 商品说明里常有「像宝石一样闪」这类话，会把素圈画成钻，所以款式只听看图的
-    const { answered, ...counted } = kind !== 'earring' ? { answered: false } as Awaited<ReturnType<typeof productFacts>> : await productFacts(images, zoom, kind).catch((): Awaited<ReturnType<typeof productFacts>> => ({ answered: false }))
+    const { answered, silent, ...counted } = kind !== 'earring' ? { answered: false } as Awaited<ReturnType<typeof productFacts>> : await productFacts(images, zoom, kind).catch((): Awaited<ReturnType<typeof productFacts>> => ({ answered: false }))
+    // 密钥不对、余额不够等多久都没用，照实说；别的过一会儿再看
+    if (silent) throw new Error(/HTTP 40[123]|密钥|余额|点数不足|unauthori[sz]ed/i.test(silent) ? `看图平台不能用：${silent}。商品的零件没数成，这次还没出图、没拍视频` : `看图平台没回答，商品的零件没数成，这次还没出图、没拍视频。稍后点「再做一次」（${silent}）`)
     const checked = counted.facts?.length ? ` Counted twice, part by part, and right; describe them exactly so: ${viralFactLines(counted.facts)}.${counted.standouts?.length ? ` Say first, when you see it too, what stands out: ${counted.standouts.join('; ')}.` : ''}${counted.build ? ` How the pieces hang and their sizes, to be written too when you see it so: ${counted.build}` : ''}` : ''
     const ask = async (model: VisionTarget) => looseJson(await callVision(model, fitKindWords(kind, 'You describe jewelry exactly as photographed. Reply with JSON only.'), [{ text: describePrompt(kind) + checked }, ...(await kitViews(images))])) as { design?: string } | null
     const first = await ask(target).catch(() => null)
@@ -835,6 +872,12 @@ async function productKit(product: Product, workDir: string, kind: ViralKind = '
     // 这些词写进出图、出视频的提示词，素圈会长出钻
     const tidy = (value: unknown) => text(value).replace(/\bfaceted\b/gi, 'textured').replace(/\b(sparkl|glitter|glint|shimmer)\w*\s*/gi, '').slice(0, 700)
     let design = tidy(reply?.design)
+    // 描述常把数好的钻并成另一个数（A-111：3 大 2 小写成「四颗」），出图就照错的画：指出来再写一次，还不对就把数好的补在后面
+    const uncounted = missingStoneCounts(design, counted.facts ?? [])
+    if (design && uncounted) {
+      const again = tidy((looseJson(await callVision(await inventoryTarget(), fitKindWords(kind, 'You describe jewelry exactly as photographed. Reply with JSON only.'), [{ text: `${describePrompt(kind)}${checked} An earlier description got the stones wrong: ${JSON.stringify(design)}. Correct it: ${uncounted}. Write each of these groups with its own number, never one total.` }, ...(await kitViews(images))]).catch(() => '')) as { design?: string } | null)?.design)
+      design = again && !missingStoneCounts(again, counted.facts ?? []) ? again : `${design} Stones counted one by one, this is what holds: ${uncounted}.`
+    }
     if (isUnsureDesign(design)) {
       // 有看不清的地方：只拿放大图再看一次。还说不清，就把那几句去掉，不当标准答案
       const close = join(workDir, 'product-close.jpg')
@@ -853,11 +896,12 @@ async function productKit(product: Product, workDir: string, kind: ViralKind = '
   const sheets = places?.length ? await partSheets(places, sidesMatter(kind) ? front : zoom, (await wideView(box)) ?? front, workDir).catch(() => ({})) : {}
   const size = await sizing
   const strap = await halves
+  const row = await rowing
   // 图够大不等于首饰够大：A-105 图 800 像素，耳环只有 50 来个。用户另拍过照片的不提醒
   const px = photo ? undefined : await boxPixels(flat, box)
   // 标题写明的算准；没写才看商品图
   const wearer = titleWearer(await titles) ?? worn
-  return { images, ...known, ...(wearer === 'man' ? { wearer } : {}), ...sheets, ...(strap || {}), ...(px && px < SMALL_PIECE_PX ? { unclear: true as const } : {}), ...(px && px < CLEAR_PIECE_PX ? { tooSmall: true as const } : {}), ...size, seenKey, ...(kind === 'earring' ? {} : { rev: KIT_REV }) }
+  return { images, ...(bare ? { cutout } : {}), ...known, ...(wearer === 'man' ? { wearer } : {}), ...sheets, ...(row ? { row } : {}), ...(strap || {}), ...(px && px < SMALL_PIECE_PX ? { unclear: true as const } : {}), ...(px && px < CLEAR_PIECE_PX ? { tooSmall: true as const } : {}), ...size, seenKey, ...(kind === 'earring' ? {} : { rev: KIT_REV }) }
 }
 
 /** 照存下来的样子怎么画都不合格：可能那次就看错了，下次重新看 */
@@ -915,14 +959,82 @@ export async function looseMm(imagePath: string, kind: ViralKind = 'earring', st
   }
 }
 
-/**
- * 出图用哪个模型。用户 12-23 定的：先用 600 积分一张的 GPT Image，两个都连着报平台维护才用 1200 的 nano-banana，再轮回来。
- * platformRetry 只数平台维护的次数：画得不合格重画不会换到贵的。
- */
-const IMAGE_MODELS = ['gpt-image-2.6', 'gpt-image-2.5', 'nano-banana-2.1']
-export const viralImageModel = (platformRetry = 0) => IMAGE_MODELS[platformRetry % IMAGE_MODELS.length]!
+export { viralImageModel }
 
-type MakeImageInput = { /** 挂绳：第几个「拿着」的画面，好拍得不一样 */ variant?: number; shot: ViralShot; card: ViralShotCard; kit: ProductKit; referencePath: string; masterPath?: string; outPath: string; retryReason?: string; /** 在这张上改那一处，不整张重画 */ fixFrom?: string; /** 一边量大小一边就检查；给了才查。查完的结论从 checking 拿 */ check?: { person?: string; approved?: boolean }; platformRetry?: number; kind?: ViralKind; lessons?: string[]; /** 上次平台收下了没拿到图：先回查这个任务，不重新出 */ asked?: { taskId: string; model?: string; base?: string }; /** 每次要花钱出图前问一声：不让花返回 false；没花成就退回来 */ pay?: { take: () => boolean; back: () => void }; /** 平台收下了；base = 这是在改小，改之前那张 */ onTask?: (task: { taskId: string; model: string; base?: string }) => Promise<void> }
+type MakeImageInput = { /** 挂绳：第几个「拿着」的画面，好拍得不一样 */ variant?: number; shot: ViralShot; card: ViralShotCard; kit: ProductKit; referencePath: string; masterPath?: string; outPath: string; retryReason?: string; /** 在这张上改那一处，不整张重画 */ fixFrom?: string; /** 一边量大小一边就检查；给了才查。查完的结论从 checking 拿 */ check?: { person?: string; approved?: boolean }; platformRetry?: number; kind?: ViralKind; lessons?: string[]; /** 上次平台收下了没拿到图：先回查这个任务，不重新出 */ asked?: { taskId: string; model?: string; base?: string }; /** 每次要花钱出图前问一声：不让花返回 false；没花成就退回来 */ pay?: { take: () => boolean; back: () => void; /** 发出去之前先落盘 */ note?: () => Promise<void> }; /** 整张上次已经画好：不再画，从这张接着小修 */ drawn?: string; /** 整张画好了（outPath），小修还没开始 */ onDrawn?: () => Promise<void>; /** 平台收下了；base = 这是在改小，改之前那张 */ onTask?: (task: { taskId: string; model: string; base?: string }) => Promise<void> }
+
+/** 商品的花纹、材质、扣子放大了看清楚；同一张商品图只看一次 */
+async function metalSurface(images: string[]): Promise<MetalSurface | null> {
+  const keys = await Promise.all(images.slice(0, 2).map((path) => fileHash(path)))
+  return await seenOrAsk<MetalSurface | null>(visionKey('surface', keys.join(' '), METAL_SURFACE_PROMPT), async () => {
+    const target = await visionTarget()
+    for (const model of [await inventoryTarget(), target]) {
+      const value = parseMetalSurface(looseJson(await callVision(model, 'You look very carefully at jewelry photos. Reply with JSON only.', [{ text: METAL_SURFACE_PROMPT }, ...images.slice(0, 2).map((imagePath) => ({ imagePath }))]).catch(() => '')))
+      if (value) return { value }
+    }
+    return { value: null, keepMs: 0 }
+  })
+}
+
+/** 先关着：12-25 两轮盲看，贴上去款式全对，但看着不如 AI 画的自然（真实感 1.88 比 2.87）。用户看过说可以再打开 */
+const PASTE_REAL_PHOTO: boolean = false
+/** 真照片能对得上就换成真照片的像素：款式不会再错。对不上（角度、款式差太多）的不贴 */
+async function pasteRealPhoto(imagePath: string, kit: ProductKit, boxes: number[][], before?: string): Promise<boolean> {
+  if (!PASTE_REAL_PHOTO || !kit.cutout || !existsSync(kit.cutout) || !isRingDesign(kit.design)) return false
+  const out = `${imagePath}.real.png`
+  try {
+    const { ok, score, reason } = await runRealPaste({ image: imagePath, boxes: boxes as [number, number, number, number][], photos: [kit.cutout], before, out })
+    console.info('[viral-shoot] 贴真商品照片', ok ? '贴上了' : `没贴：${reason}`, score.toFixed(2))
+    if (ok) await copyFile(out, imagePath)
+    return ok
+  } finally {
+    await rm(out, { force: true }).catch(() => undefined)
+  }
+}
+
+/** 裁下耳环放大，照商品图重画金属再贴回，最后换成真照片。哪一步不成都留着原来那张，不影响出片 */
+async function sharpenMetal(imagePath: string, kit: ProductKit, worn: boolean, pieces: number, paint: (task: Parameters<typeof draw>[0]) => Promise<unknown>, creds: ModelCredentials, cover?: ReturnType<typeof loopCover>, /** 戴着的拍远了先裁近 */ closer = false): Promise<boolean> {
+  const [view, crop, patch, done, before] = ['metal-view.jpg', 'metal-crop.jpg', 'metal-new.png', 'metal-done.png', 'metal-before.png'].map((name) => `${imagePath}.${name}`) as [string, string, string, string, string]
+  try {
+    await sharp(imagePath).resize(1080).jpeg({ quality: 92 }).toFile(view)
+    const target = await visionTarget()
+    const locate = async () => {
+      for (const model of [target, await inventoryTarget()]) {
+        const boxes = parseEachBox(looseJson(await callVision(model, 'You locate parts in jewelry photos. Reply with JSON only.', [{ text: metalBoxPrompt() }, { imagePath: view }]).catch(() => '')))
+        // 少认一只的不画：一对会变成一只新、一只旧
+        if (boxes?.length === pieces) return boxes
+      }
+      return null
+    }
+    const [surface, found] = await Promise.all([metalSurface(kit.images).catch(() => null), locate()])
+    if (!found) return false
+    let boxes = found
+    const full = await sharp(imagePath).metadata()
+    const near = closer && worn && found.length === 1 && isRingDesign(kit.design) ? closerView(found[0]!, full.width ?? 0, full.height ?? 0) : null
+    if (near) {
+      await writeFile(imagePath, await sharp(imagePath).extract(near.area).resize(1080, 1920, { fit: 'fill', kernel: 'lanczos3' }).png().toBuffer())
+      boxes = [near.box]
+    }
+    // 不用盖圈底的，真照片直接对得上就不花钱重画了
+    if (!cover && (await pasteRealPhoto(imagePath, kit, boxes))) return true
+    if (!surface) return false
+    const { width = 0, height = 0 } = await sharp(imagePath).metadata()
+    const area = metalArea(boxes, width, height, Boolean(cover))
+    if (!area) return false
+    await cutMetal(imagePath, area, crop)
+    await paint({ credentials: creds, prompt: viralMetalPrompt({ design: kit.design, surface, worn, pieces: boxes.length, ring: isRingDesign(kit.design), cover, facts: kit.facts }), imagePaths: [crop, ...kit.images], aspectRatio: '1:1', outputPath: patch, uploadKeyPrefix: 'grsai-input/viral-shoot' })
+    if (!(await pasteMetal(imagePath, patch, area, done, Boolean(cover)))) return false
+    await copyFile(imagePath, before)
+    await copyFile(done, imagePath)
+    await pasteRealPhoto(imagePath, kit, boxes, cover ? before : undefined).catch(() => false)
+    return true
+  } catch (error) {
+    console.warn('[viral-shoot] 耳环没有放大重画，用原来那张', String((error as Error)?.message || error).slice(0, 200))
+    return false
+  } finally {
+    await Promise.all([view, crop, patch, done, before].map((path) => rm(path, { force: true }).catch(() => undefined)))
+  }
+}
 
 /** images = 真交给平台几次（含改小的、交了没拿到的）；出错时也写在错误上，钱花了就得记 */
 async function makeImage(input: MakeImageInput) {
@@ -939,17 +1051,19 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
   const kind = input.kind ?? 'earring'
   /** 改小的那张平台收下了、还没拿到 */
   let unsure: { error: Error; taskId: string } | undefined
-  const paint = async (task: Parameters<typeof draw>[0], base?: string) => {
+  const paint = async (task: Parameters<typeof draw>[0], base?: string, /** 放大重画的那一小块：丢了就算了，不留着回查，不然会被当成整张图 */ patch = false) => {
     if (input.pay && !input.pay.take()) throw Object.assign(new Error(IMAGE_BUDGET_OUT), { maybePaid: false, noPay: true })
+    const xibapiModel = pickViralImageModel(task.credentials.viralImageModels, { kind, action: input.shot.action, redraw: Boolean(input.retryReason), touchUp: patch || base !== undefined })
     try {
-      const done = await draw({ ...task, ...(input.onTask ? { onTask: (sent) => input.onTask!({ ...sent, ...(base ? { base } : {}) }) } : {}) })
+      await input.pay?.note?.()
+      const done = await draw({ ...task, xibapiModel, ...(input.onTask && !patch ? { onTask: (sent) => input.onTask!({ ...sent, ...(base ? { base } : {}) }) } : {}) })
       meter.images += 1
       return done
     } catch (error) {
       if (isMaybePaid(error)) {
         meter.images += 1
         const { taskId } = error as { taskId?: string }
-        if (taskId) unsure = { error: error as Error, taskId }
+        if (taskId && !patch) unsure = { error: error as Error, taskId }
       } else input.pay?.back()
       throw error
     }
@@ -959,11 +1073,12 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
   const frame = grab(input.referencePath, input.shot.frameSec, `${input.outPath}.raw.jpg`, 1080)
   const grabbed = input.shot.faceVisible ? void (await frame.catch((error) => console.warn('[viral-shoot] 原片这一帧没截到，背景只查有没有不该出现的东西', String(error?.message || error).slice(0, 200)))) : await frame
   const poseFile = grabbed && `${input.outPath}.pose.jpg`
-  const pose = poseFile
+  // 开口圈从戴着的换成放在托盘上：原片那一帧还是戴着的，给了就照着画成戴着
+  const pose = kind === 'earring' && input.shot.calm && isOpenRing(input.kit.design) && !isWornAction(input.shot.action) ? undefined : poseFile
   // 左右翻过来再给：只学远近和光线，不会画出跟原片几乎一样的画面；上下黑边也去掉
   if (grabbed && poseFile) await sharp(await sharp(grabbed).trim({ background: '#000000', threshold: 18 }).toBuffer().catch(() => grabbed)).flop().jpeg({ quality: 92 }).toFile(poseFile)
   const base = await credentials()
-  // 改大小也用同一个模型
+  // 退回 GRS 时用的；改大小也用同一个
   const creds = { ...base, livePhotoReplaceImageModel: imageModel }
   const sides = input.kit.sides && existsSync(input.kit.sides) ? input.kit.sides : undefined
   const details = kind === 'phone_strap' ? (input.kit.details ?? []).filter((path) => existsSync(path)) : []
@@ -976,8 +1091,9 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
   const person = plainNails(input.card.person)
   const same = samePersonImageLines({ person, action: input.shot.action, kind, masterNo: input.masterPath ? (pose ? 2 : 1) : undefined })
   const fixFrom = !traced && input.fixFrom && input.retryReason && existsSync(input.fixFrom) ? input.fixFrom : undefined
-  const prompt = fitWearer(input.kit.wearer, traced ? viralStrapPrompt({ shot: input.shot, card: input.card, person, fromMaster, hasOld: Boolean(old), variant: input.variant, retryReason: input.retryReason, lessons: input.lessons }) : fixFrom ? viralFixPrompt({ fault: input.retryReason!, design: input.kit.design, productImages: input.kit.images.length, hasSides: Boolean(sides), kind, details: details.length }) : [viralImagePrompt({ shot: input.shot, card: { ...input.card, person }, design: input.kit.design, mm: input.kit.mm, hasPose: Boolean(pose), hasMaster: Boolean(input.masterPath), productImages: input.kit.images.length, retryReason: input.retryReason, kind, lessons: input.lessons, parts: input.kit.facts?.length, hasSides: Boolean(sides), details: details.length }), same].filter(Boolean).join('\n'))
-  if (input.asked) {
+  const prompt = fitWearer(input.kit.wearer, traced ? viralStrapPrompt({ shot: input.shot, card: input.card, person, fromMaster, hasOld: Boolean(old), variant: input.variant, retryReason: input.retryReason, lessons: input.lessons }) : fixFrom ? viralFixPrompt({ fault: input.retryReason!, design: input.kit.design, productImages: input.kit.images.length, hasSides: Boolean(sides), kind, details: details.length }) : [viralImagePrompt({ shot: input.shot, card: { ...input.card, person }, design: input.kit.design, mm: input.kit.mm, hasPose: Boolean(pose), hasMaster: Boolean(input.masterPath), productImages: input.kit.images.length, retryReason: input.retryReason, kind, lessons: input.lessons, parts: input.kit.facts?.length, hasSides: Boolean(sides), details: details.length, row: input.kit.row }), same].filter(Boolean).join('\n'))
+  if (input.drawn) await copyFile(input.drawn, input.outPath)
+  else if (input.asked) {
     const { taskId } = input.asked
     const found = await recheck({ credentials: creds, taskId, outputPath: input.outPath, uploadKeyPrefix: 'grsai-input/viral-shoot', model: imageModel })
     if (found.status === 'running') throw Object.assign(markPaid(new Error('上一张图还在平台上，暂时没查到结果'), taskId), found.offline ? { offline: true } : {})
@@ -993,6 +1109,7 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
       await sharp(await sharp(input.outPath).resize(width, height, { fit: 'fill' }).png().toBuffer()).toFile(input.outPath)
     }
   } else await paint({ credentials: creds, prompt, imagePaths: fixFrom ? [fixFrom, ...input.kit.images, ...details, ...(sides ? [sides] : [])] : imagePaths, aspectRatio: '9:16', outputPath: input.outPath, uploadKeyPrefix: 'grsai-input/viral-shoot' })
+  if (!input.drawn) await input.onDrawn?.()
   const worn = isWornAction(input.shot.action)
   const sizeInput = { credentials: creds, imagePath: input.outPath, productImagePath: input.kit.images[0]!, targetMm: input.kit.mm }
   // 校色失败不影响出片
@@ -1005,6 +1122,16 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
     for (let pass = 0; pass < 2; pass += 1) if (!(await matchSkin(input.outPath, tone, Boolean(input.masterPath ?? fixFrom)).catch(() => false))) break
   }
   await evenSkin()
+  // 圈底只盖一次：再盖一遍会越埋越深
+  let cover = kind === 'earring' ? loopCover(input.shot.action, input.kit.design) : undefined
+  const sharpen = async () => {
+    if (await repaint()) cover = undefined
+    closer = false
+  }
+  // 只裁近一次
+  let closer = true
+  const repaint = async () => kind === 'earring' && (await sharpenMetal(input.outPath, input.kit, worn && input.shot.action !== 'compare', viralExpectedPieces(input.shot.action, kind, input.kit.design), (task) => paint(task, undefined, true), creds, cover, closer))
+  await sharpen()
   // 量大小和检查互不相干，同时做：大小没动过的，检查结论直接用；要改小的，这次检查停下，改好重查
   const early = input.check && { stop: false, bad: false, before: await fileHash(input.outPath) }
   const checking = early && checkImage({ shot: input.shot, kit: input.kit, imagePath: input.outPath, masterPath: input.masterPath, kind, ...input.check, stop: () => early.stop }).then((verdict) => {
@@ -1024,7 +1151,11 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
     : kind === 'earring' ? await keepEarringSize(sizeInput, deps)
       : await keepPieceSize(sizeInput, deps, pieceSizing(kind, input.shot, Boolean(input.kit.mmSure)), kind, Boolean(input.kit.mmSure))
   // 改小会带偏肤色，再校一次
-  if ((size as { fixed?: boolean }).fixed) await evenSkin()
+  if ((size as { fixed?: boolean }).fixed) {
+    await evenSkin()
+    // 改小是整张重画的，花纹又糊了。还是太大的反正要重画，不花这份钱
+    if (!size.drawnMm || !input.kit.mm || size.drawnMm <= input.kit.mm * viralSizeTolerance(kind, Boolean(input.kit.mmSure))) await sharpen()
+  }
   // 差三成以上一眼就看得出大，重画；同一条片子里戴着的和拿着的也要一样大
   const target = input.kit.mm
   const tolerance = viralSizeTolerance(kind, Boolean(input.kit.mmSure))
@@ -1034,7 +1165,7 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
     if (!drawn || !target || drawn <= target * 1.3) return false
     // 大小是估的就只收到估的 1.3 倍：估的常偏小（A-168 估 10、A-51 估 18，图里其实差不多），收多了反而比真的小
     const scale = shrinkScale(drawn, target, input.kit.mmSure ? 1.1 : 1.3)
-    if (scale && (await shrinkLoose(input.outPath, scale, viralExpectedPieces(input.shot.action, kind)))) drawn *= scale
+    if (scale && (await shrinkLoose(input.outPath, scale, viralExpectedPieces(input.shot.action, kind, input.kit.design)))) drawn *= scale
     return drawn > target * tolerance
   }
   if (target && !worn) {
@@ -1055,6 +1186,7 @@ async function paintImage(input: MakeImageInput, imageModel: string, meter: { im
           drawn = after
           // AI 常缩得不够，剩下的一点再在原图上收
           if (kind === 'earring') await shrink()
+          if (drawn <= target * tolerance) await sharpen()
         }
       } catch {
         // 没改成就按「太大」重画
@@ -1150,7 +1282,7 @@ export type ImageVerdict = { ok: boolean; reason: string; bottom?: number; box?:
 
 async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: string; masterPath?: string; /** 拍法卡里写的人，第一张看不见指甲时照这个比 */ person?: string; kind?: ViralKind; /** masterPath 是这条片子里已经合格的图（不是作废的）：首饰要和它是同一件 */ approved?: boolean; /** 图要改了，后面的不用再问 */ stop?: () => boolean }): Promise<ImageVerdict> {
   const kind = input.kind ?? 'earring'
-  const pieces = viralExpectedPieces(input.shot.action, kind)
+  const pieces = viralExpectedPieces(input.shot.action, kind, input.kit.design)
   const piece = viralPieceSpec(kind)
   const unknown = (silent: boolean): ImageVerdict => ({ ok: false, reason: piece && !silent ? `${piece.target} of the ${piece.noun} could not be seen clearly, show it larger, sharper and uncovered` : 'the check gave no answer', ...(silent ? { noAnswer: true as const } : {}) })
   const system = fitKindWords(kind, 'You are a strict quality inspector for jewelry photos. Reply with JSON only.')
@@ -1170,7 +1302,7 @@ async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: 
   backdrop?.catch(() => undefined)
   let hint = ''
   const { verdict: scene, silent } = await secondOpinion(
-    (model) => callVision(model, system, [{ text: fitWearer(input.kit.wearer, [viralImageCheckPrompt({ shot: input.shot, hasMaster: Boolean(master), kind }), fitKindWords(kind, VIRAL_SCENE_FAULT_LINE), ...(master ? [samePersonCheckLines(input.person)] : []), viralHolderLine(kind === 'phone_strap' && input.kit.pose === 'held' ? { ...input.shot, framing: '' } : input.shot), ...(input.kit.wearer === 'man' ? [MAN_CHECK] : [])].join('\n'), false) }, { imagePath: small }, ...(master ? [{ imagePath: master }] : [])]),
+    (model) => callVision(model, system, [{ text: fitWearer(input.kit.wearer, [viralImageCheckPrompt({ shot: input.shot, hasMaster: Boolean(master), kind, design: input.kit.design }), fitKindWords(kind, VIRAL_SCENE_FAULT_LINE), ...(master ? [samePersonCheckLines(input.person)] : []), viralHolderLine(kind === 'phone_strap' && input.kit.pose === 'held' ? { ...input.shot, framing: '' } : input.shot), ...(input.kit.wearer === 'man' ? [MAN_CHECK] : [])].join('\n'), false) }, { imagePath: small }, ...(master ? [{ imagePath: master }] : [])]),
     (raw) => {
       const taste = viralSceneTaste(raw)
       const seen = viralSceneVerdict(taste ? { ...raw, ok: true } : raw, kind, pieces)
@@ -1212,26 +1344,37 @@ async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: 
   const { parts, facts = [], standouts, build } = input.kit
   const shown = parts && existsSync(parts) ? input.kit.shown ?? [] : []
   const sibling = input.approved && input.masterPath && existsSync(`${input.masterPath}.zoom.jpg`) ? `${input.masterPath}.zoom.jpg` : undefined
+  const hoop = isHoopDesign(input.kit.design, kind)
   /** 比款式两次打回，各说的是哪一类 */
   const blamed: string[] = []
   // 都是看同一张裁图，同时问；全等到，一次把毛病说完，下一张才不会改一处漏一处
-  const [look, shapes, whole] = await Promise.all([
+  const row = isLooped(kind) && (isWornAction(input.shot.action) || input.shot.action === 'tray') ? input.kit.row : undefined
+  const counting = row ? `\n${VIRAL_ROW_ELSEWHERE}` : ''
+  const [look, shapes, whole, ring, post, held, order, cloth] = await Promise.all([
     // 「像不像」都说像，还要一样一样数过：几条、几颗、是不是钻
     counted ? lookProblems(wide, input.kit, kind, pieces, true, area && kind === 'necklace' ? crop : undefined, isWornAction(input.shot.action)) : { diffs: [] } as NonNullable<Awaited<ReturnType<typeof lookProblems>>>,
     // 专门比形状、连法、位置、粗细、多出来的件；有定稿的，和它也要是同一件
-    twoSay(system, [{ text: `${viralShapePrompt(facts, shown, kind, standouts, build, Boolean(sibling))}${standouts?.length ? '\nSTANDOUTS here: one entry for every thing the earlier look named, never an empty list; if the REAL picture itself does not show it, shape is "unclear".' : ''}` }, ...[...(shown.length ? [parts!] : []), input.kit.images[1] ?? input.kit.images[0]!, ...(shown.length && area ? [wide] : []), crop, ...(sibling ? [sibling] : [])].map((imagePath) => ({ imagePath }))], (raw) => parseViralShapes(raw, shown, { standouts: Boolean(standouts?.length), sibling: Boolean(sibling) }), viralShapesFine, halted),
+    twoSay(system, [{ text: `${viralShapePrompt(facts, shown, kind, standouts, build, Boolean(sibling), hoop)}${standouts?.length ? '\nSTANDOUTS here: one entry for every thing the earlier look named, never an empty list; if the REAL picture itself does not show it, shape is "unclear".' : ''}` }, ...[...(shown.length ? [parts!] : []), input.kit.images[1] ?? input.kit.images[0]!, ...(shown.length && area ? [wide] : []), crop, ...(sibling ? [sibling] : [])].map((imagePath) => ({ imagePath }))], (raw) => parseViralShapes(raw, shown, { standouts: Boolean(standouts?.length), sibling: Boolean(sibling), hoop }), viralShapesFine, halted),
     // 整条看一次：链子断没断、几层、扣头、戒圈正不正
-    piece ? secondOpinion((model) => callVision(model, system, [{ text: viralWholeCheckPrompt(kind, input.kit.design) }, { imagePath: small }, ...product]), viralWholeVerdict, halted, blank) : undefined,
+    piece ? secondOpinion((model) => callVision(model, system, [{ text: `${viralWholeCheckPrompt(kind, input.kit.design, input.shot.action)}${counting}` }, { imagePath: small }, ...product]), viralWholeVerdict, halted, blank) : undefined,
+    // 圈画对没有，单独问
+    hoop ? twoSay(system, [{ text: HOOP_RING_PROMPT }, { imagePath: input.kit.images[1] ?? input.kit.images[0]! }, { imagePath: crop }], parseHoopRing, (faults) => !faults.length, halted) : undefined,
+    isOpenRing(input.kit.design, kind) && (input.shot.action === 'worn' || input.shot.action === 'touch') ? twoSay(system, [{ text: POST_OUT_PROMPT }, { imagePath: crop }], parsePostOut, (faults) => !faults.length, halted) : undefined,
+    // 没戴着的圈要真有东西夹住、托住（12-25 拿 29 张标好的图试，25 张判对）
+    hoop && !(isWornAction(input.shot.action) && input.shot.action !== 'compare') ? twoSay(system, [{ text: HELD_PROMPT }, { imagePath: crop }], parseHeld, (faults) => !faults.length, halted) : undefined,
+    // 戴着的一排小件按顺序对：笼统问「少没少」会把绕到背面的也算上，或者干脆放过
+    row && piece ? twoSay(system, [{ text: viralRowCheckPrompt(row, piece.noun, isWornAction(input.shot.action) ? piece.image.body : 'pillow') }, { imagePath: wide }, ...product], parseSeenRow, (seen) => !rowFault(row, seen), halted) : undefined,
+    kind === 'necklace' && isWornAction(input.shot.action) ? twoSay(system, [{ text: PENDANT_ON_PROMPT }, { imagePath: crop }], parsePendantOn, (faults) => !faults.length, halted) : undefined,
   ])
   if (input.stop?.()) return unknown(true)
   const settled = await settleDiffs(wide, input.kit, kind, look?.diffs.filter((diff) => !diff.unsure) ?? [])
   const diffs = settled?.map((diff) => diff.fix) ?? []
-  const shaped = shapes ? viralShapeFaults(shapes, facts) : []
+  const shaped = [...(row && order?.length === 2 ? [rowFault(row, order[1]!)] : []), ...(cloth?.length === 2 ? cloth[0]! : []), ...(post?.length === 2 ? post[0]! : []), ...(held?.length === 2 ? held[0]! : []), ...(ring ? hoopRingFaults(ring) : []), ...(shapes ? viralShapeFaults(shapes, facts) : [])]
   // 「整体像不像」放最后：数零件、比形状已经说出毛病的，它怎么答都是打回，那句话也用不上，不花这份钱
   const design = diffs.length || shaped.length
     ? { verdict: null, silent: true }
     : await secondOpinion(
-        (model) => callVision(model, system, [{ text: viralDesignCheckPrompt(input.kit.design, kind, kind === 'earring' ? pieces : 1) }, { imagePath: crop }, ...product]),
+        (model) => callVision(model, system, [{ text: `${viralDesignCheckPrompt(input.kit.design, kind, kind === 'earring' ? pieces : 1)}${counting}` }, { imagePath: crop }, ...product]),
         (raw) => {
           const verdict = viralDesignVerdict(raw, kind)
           if (verdict && !verdict.ok) blamed.push(String((raw as { kind?: unknown }).kind ?? ''))
@@ -1262,7 +1405,7 @@ async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: 
   if (look?.unseen?.length) return { ok: false, reason: `these small parts cannot be made out: ${look.unseen.join(', ')}. Bring the phone closer so each one is large and sharp; the jewelry keeps its real size on her`.slice(0, 400) }
   // 有一项没答上来，不能当合格
   if (!design.verdict) return unknown(design.silent)
-  if (!look || !shapes || !settled) return unknown(true)
+  if (!look || !shapes || !settled || ring === null || post === null || held === null || order === null) return unknown(true)
   if (whole && !whole.verdict) return unknown(whole.silent)
   return { ok: true, reason: design.verdict.ok ? design.verdict.reason : 'ok', ...spot, share: look.share, ...(place.alike ? { alike: place.alike } : {}) }
 }
@@ -1338,14 +1481,16 @@ const UNSURE_CONFIDENCE = 0.4
 type DesignVerdict = MatchVerdict & { wrongDesign?: true; /** 毛病是款式变了、多了少了，不是重影、切画面、指甲、没看清 */ design?: true }
 /** 它看见耳钉变成了吊坠，却说「只是被拉动后垂挂」就放过了（40fb78） */
 const TURNED_LINE = '; (turned) from some frame on the piece is attached another way than in image 1, for example a stud that sat on the skin now hangs from a hook, loop or chain, or it has another number of petals, stones or pendants. Being touched, pulled or swinging never explains this'
+/** 转一下就露出直针变成耳钉、扣子忽有忽无、宽圈变细圈，它都说「一致」（338b6187、85e6d93e、92fd316f） */
+const HOOP_LINE = '; (hoop) from some frame on the hoop is built another way than in image 1: its fastening has gone or suddenly appears, it has become a seamless finger ring, a thin wire or a flat strip where it was a wide ring, or a straight stud post shows. Only the angle changing is fine'
 
 async function checkVideo(input: { jobId: string; productId: string; videoPath: string; imagePath: string; kit: ProductKit; action: ViralShotAction; kind?: ViralKind; /** 成片要用前面多少秒 */ needSec?: number; box?: [number, number, number, number] }): Promise<(DesignVerdict & { /** 一闪而过的坏帧，拼片时剪掉 */ cuts?: GlitchCut[] }) | null> {
   const piece = viralPieceSpec(input.kind)
   const own = piece ? { example: `${piece.target} lost or gained parts or became much bigger, or this happened: ${piece.final.design}`, broken: piece.broken } : undefined
   // 指甲颜色和首帧图对不对得上，并在款式比对里一次问完；没有手的镜头不提
   const nails = videoNailsLine(input.action, input.kind ?? 'earring', await personOf(input.jobId))
-  const pair = !piece && viralExpectedPieces(input.action) > 1 ? `${EARRING_MATCH_WORDS.example}, or only ONE earring of the pair is wrong: compare both when both are clear` : undefined
-  const words = { ...(own ?? EARRING_MATCH_WORDS), ...(pair ? { example: pair } : {}), broken: `${(own ?? EARRING_MATCH_WORDS).broken}${input.kind === 'phone_strap' || input.kind === 'other' ? '' : TURNED_LINE}${nails}` }
+  const pair = !piece && viralExpectedPieces(input.action, input.kind, input.kit.design) > 1 ? `${EARRING_MATCH_WORDS.example}, or only ONE earring of the pair is wrong: compare both when both are clear` : undefined
+  const words = { ...(own ?? EARRING_MATCH_WORDS), ...(pair ? { example: pair } : {}), broken: `${(own ?? EARRING_MATCH_WORDS).broken}${input.kind === 'phone_strap' || input.kind === 'other' ? '' : TURNED_LINE}${isHoopDesign(input.kit.design, input.kind) ? HOOP_LINE : ''}${nails}` }
   const { durationSec } = await probeMedia(input.videoPath)
   const needSec = Math.min(durationSec, input.needSec ?? durationSec)
   // 平台偶尔中途自己切镜头，换了房间、换了一边耳朵（A-125）。这个本机就能查，不花看图的钱
@@ -1374,11 +1519,28 @@ async function checkVideo(input: { jobId: string; productId: string; videoPath: 
   // 几样互不相干，同时问；有一样判死，还没问出去的就不问了
   const track = trackOf(input, needSec + 0.35)
   track.catch(() => undefined)
+  // 耳环外面凭空长出飘带、长杆、第二朵花：本机先看，明显的直接判坏，不花看图的钱。没跑成就当没看，照旧问
+  const grew = await grewOf(input, needSec + 0.35, track)
+  if (grew?.level === 'sure') {
+    glitchesSeen.delete(input.videoPath)
+    answersSeen.delete(input.videoPath)
+    // 首帧图多半是对的，不给 0；别的检查还没做，也不能只留前半截用
+    return { same: false, confidence: 0.9, reason: `从第 ${grew.fromSec!.toFixed(1)} 秒起耳环外面多长出一截`, goodUntilSec: Math.min(needSec - 0.01, Math.max(0.01, grew.fromSec! - 0.1)), design: true }
+  }
+  const tail = await tailOf(input, needSec + 0.35, track)
+  if (tail === null) return null
+  if (tail) {
+    glitchesSeen.delete(input.videoPath)
+    answersSeen.delete(input.videoPath)
+    return { same: false, confidence: 0.9, reason: `从第 ${tail.fromSec.toFixed(1)} 秒起旁边凭空甩出一截链子`, goodUntilSec: Math.min(needSec - 0.01, Math.max(0.01, tail.fromSec - 0.1)), design: true }
+  }
+  const doubt = grew?.level === 'maybe' ? `; (extra) a local check suspects that from about ${grew.fromSec!.toFixed(1)}s on something silver appears right beside or below the earring that image 1 does not have: compare those frames closely with the first one. Fingernails, reflections and the other earring are fine` : ''
   const asks = [
-    once('look', () => checkDesign(input, piece, words, untilSec)),
+    once('look', () => checkDesign(input, piece, doubt ? { ...words, broken: `${words.broken}${doubt}` } : words, untilSec, Boolean(doubt))),
     once('count', () => countPieces(input, piece, untilSec, race)),
     once('parts', () => checkParts(input, untilSec, track, race)),
     once('melts', () => meltsOf(input, needSec + 0.35, track, race)),
+    once('ring', () => checkRingTurns(input, untilSec, track, race)),
   ] as const
   for (const ask of asks) void ask.then((value) => {
     if (value && ((value as DesignVerdict).same === false || (value as { bad?: unknown }).bad)) race.dead = true
@@ -1398,7 +1560,7 @@ async function checkVideo(input: { jobId: string; productId: string; videoPath: 
     return verdict
   }
   // 有一样判了坏就是坏，不用等没答上来的
-  const found = await Promise.all([asks[1], asks[2], asks[3]])
+  const found = await Promise.all([asks[1], asks[2], asks[3], asks[4]])
   const bad = found.flatMap((item) => (item?.bad ? [item.bad] : [])).sort((x, y) => x.goodUntilSec - y.goodUntilSec)[0]
   if (bad) {
     drop()
@@ -1418,7 +1580,7 @@ async function checkVideo(input: { jobId: string; productId: string; videoPath: 
 type Found = { bad?: { reason: string; goodUntilSec: number } }
 type Race = { dead: boolean }
 /** 一条视频几样检查里已经答上来的 */
-type Known = { look?: DesignVerdict; count?: Found; parts?: Found; melts?: Found & { melts: MeltSpot[] } }
+type Known = { look?: DesignVerdict; count?: Found; parts?: Found; melts?: Found & { melts: MeltSpot[] }; ring?: Found }
 const checksLeft = new Map<string, Promise<void>>()
 const answersSeen = new Map<string, { key: string; known: Known }>()
 /** 平台没答上来会整条再查一遍：答过的不再问，商品图、首帧图、要用的长短变了就重来 */
@@ -1440,6 +1602,40 @@ async function trackOf(input: Pick<Parameters<typeof checkVideo>[0], 'videoPath'
   return track.frames.length ? track : null
 }
 
+/** compare 里另一只耳环本来就会靠过来，不算「只戴着一只」 */
+const ONE_WORN: ViralShotAction[] = ['worn', 'touch', 'turn', 'puton']
+async function grewOf(input: Parameters<typeof checkVideo>[0], untilSec: number, tracking: Promise<Track | null>): Promise<GrewVerdict | null> {
+  if ((input.kind ?? 'earring') !== 'earring' || !input.box) return null
+  try {
+    const track = await tracking
+    return track && (await addTo(frameQueue, () => findGrewOutside({ videoPath: input.videoPath, box: input.box!, worn: ONE_WORN.includes(input.action), untilSec, track })) as GrewVerdict)
+  } catch (error) {
+    console.warn('[viral-shoot] 有没有多长出东西没查成', String((error as Error)?.message || error).slice(0, 200))
+    return null
+  }
+}
+
+/** 戴着的手链、脚链：首图里没有的尾链，动起来忽然甩出来。本机先挑，挑出来的放大给看图 AI 确认。没有是 undefined，没人答是 null */
+async function tailOf(input: Parameters<typeof checkVideo>[0], untilSec: number, tracking: Promise<Track | null>): Promise<{ fromSec: number } | undefined | null> {
+  const kind = input.kind ?? 'earring'
+  if (!isLooped(kind) || !input.box || !isWornAction(input.action)) return undefined
+  const track = await tracking.catch(() => null)
+  const found = track && (await (addTo(frameQueue, () => measureGrew(input.videoPath, input.box!, untilSec, track)) as ReturnType<typeof measureGrew>).catch(() => null))
+  const fromSec = found ? tailFrom(found.samples) : undefined
+  if (fromSec === undefined) return undefined
+  const { width = 0, height = 0 } = await probeMedia(input.videoPath)
+  const [l, t, r, b] = input.box
+  const side = Math.min(width, height, Math.round(Math.max(((r - l) / 1000) * width, ((b - t) / 1000) * height) * 1.9))
+  const left = Math.max(0, Math.min(width - side, Math.round(((l + r) / 2000) * width - side / 2)))
+  const top = Math.max(0, Math.min(height - side, Math.round(((t + b) / 2000) * height - side * 0.4)))
+  const sheet = `${input.videoPath}.tail.jpg`
+  const crop = `crop=${side}:${side}:${left}:${top},scale=700:700`
+  await runFfmpeg({ args: ['-y', '-loglevel', 'error', '-i', input.videoPath, '-ss', Math.min(untilSec - 0.1, fromSec + 0.35).toFixed(3), '-i', input.videoPath, '-filter_complex', `[0:v]${crop}[a];[1:v]${crop}[b];[a][b]hstack`, '-frames:v', '1', '-q:v', '2', sheet] })
+  const { noun, image } = viralKindSpec(kind)
+  const seen = await twoSay('You compare frames of jewelry videos. Reply with JSON only.', [{ text: viralTailPrompt(noun, image.body) }, { imagePath: sheet }], (raw) => (typeof raw?.appeared === 'boolean' ? { appeared: raw.appeared as boolean } : null), ({ appeared }) => !appeared)
+  return !seen ? null : seen.every(({ appeared }) => appeared) ? { fromSec } : undefined
+}
+
 /** 坏帧不用再找一遍。没查成是 null，不记着，下次重查 */
 const glitchesSeen = new Map<string, Promise<Glitch[] | null>>()
 function glitchesOf(videoPath: string, untilSec: number, chain: boolean) {
@@ -1456,6 +1652,45 @@ function glitchesOf(videoPath: string, untilSec: number, chain: boolean) {
  * 商品有没有中途化掉、散成乱线、换了样子。先本机挑，挑不出不花钱；挑出来的跟着商品放大、合成一张图问一次，说坏了再请另一家看一遍。
  * 哪个品类都查（A-36 耳环化成乱线，以前只查项链）。返回 null = 没人答，不能当合格
  */
+/** 带扣的耳圈：跟着它放大成 12 格，专门看圈有没有冒出针、多一层、散开 */
+async function checkRingTurns(input: Parameters<typeof checkVideo>[0], untilSec: number, tracking: Promise<Track | null>, race: Race): Promise<Found | null> {
+  if (!input.box || !isRingDesign(input.kit.design, input.kind)) return {}
+  const track = await tracking.catch(() => null)
+  if (race.dead) return null
+  const workDir = `${input.videoPath}.ring`
+  await mkdir(workDir, { recursive: true })
+  try {
+    const secs = evenly(HOOP_TURN_TILES, 0.1, untilSec)
+    const side = 560
+    const tiles = await Promise.all(secs.map(async (sec, i) => {
+      const whole = await grab(input.videoPath, sec, join(workDir, `${i}.jpg`), 1080)
+      const { width = 0, height = 0 } = await sharp(whole).metadata()
+      const [l, t, r, b] = (track && placeAt(track, Math.round(sec * track.fps))?.box) || input.box!
+      const size = Math.round(Math.min(width, height, Math.max(((r - l) / 1000) * width, ((b - t) / 1000) * height, width * 0.12) * 1.5))
+      const at = (center: number, full: number) => Math.round(Math.min(full - size, Math.max(0, center - size / 2)))
+      const label = Buffer.from(`<svg width="${side}" height="${side}"><rect width="64" height="44" fill="#000"/><text x="8" y="34" font-size="32" fill="#fff" font-family="Arial">${i + 1}</text></svg>`)
+      return sharp(whole).extract({ left: at(((l + r) / 2000) * width, width), top: at(((t + b) / 2000) * height, height), width: size, height: size }).resize(side, side).composite([{ input: label }]).jpeg({ quality: 92 }).toBuffer()
+    }))
+    const sheets = await Promise.all([0, 6].map(async (from) => {
+      const path = join(workDir, `sheet${from}.jpg`)
+      await sharp({ create: { width: side * 3, height: side * 2, channels: 3, background: '#ffffff' } })
+        .composite(tiles.slice(from, from + 6).map((tile, i) => ({ input: tile, left: (i % 3) * side, top: Math.floor(i / 3) * side }))).jpeg({ quality: 90 }).toFile(path)
+      return path
+    }))
+    const seen = await twoSay('You are a strict quality inspector for jewelry videos. Reply with JSON only.', [{ text: HOOP_TURN_PROMPT }, { imagePath: input.kit.images[1] ?? input.kit.images[0]! }, ...sheets.map((imagePath) => ({ imagePath }))], parseHoopTurn, (faults) => faults.size < 2, () => race.dead)
+    if (!seen) return null
+    const fault = hoopTurnFault(seen)
+    if (!fault) return {}
+    const near = await Promise.all([1, ...fault.show].map((n, i) => sharp(tiles[n - 1]!).composite([{ input: Buffer.from('<svg width="64" height="44"><rect width="64" height="44" fill="#000"/></svg>'), left: 0, top: 0 }]).jpeg({ quality: 92 }).toBuffer()
+      .then((tile) => sharp(tile).resize(900, 900).jpeg({ quality: 92 }).toFile(join(workDir, `near${i}.jpg`))).then(() => join(workDir, `near${i}.jpg`))))
+    const sure = await twoSay('You are a fair quality inspector for jewelry videos. Reply with JSON only.', [{ text: HOOP_TURN_CONFIRM_PROMPT }, { imagePath: input.kit.images[1] ?? input.kit.images[0]! }, ...near.map((imagePath) => ({ imagePath }))], parseHoopTurnConfirm, (one) => !one.bad, () => race.dead)
+    if (!sure) return null
+    return sure.every((one) => one.bad) ? { bad: { reason: fault.reason, goodUntilSec: Math.max(0, secs[Math.max(0, fault.tile - 2)]!) } } : {}
+  } finally {
+    await rm(workDir, { recursive: true, force: true }).catch(() => undefined)
+  }
+}
+
 async function meltsOf(input: Parameters<typeof checkVideo>[0], untilSec: number, tracking: Promise<Track | null>, race: Race): Promise<NonNullable<Known['melts']> | null> {
   if (!input.box) return { melts: [] }
   const facts = input.kit.facts ?? []
@@ -1504,6 +1739,10 @@ async function meltsOf(input: Parameters<typeof checkVideo>[0], untilSec: number
 
 /** 不花钱就看得出来的：横屏、太糊、开头要用的那段是黑屏。没毛病是 undefined，没查成是 null */
 async function localFault(videoPath: string, needSec: number): Promise<MatchVerdict | undefined | null> {
+  // 不给 0：首帧图没错，不用回头花钱再查它
+  const mark = await findStarMark(videoPath, needSec).catch((error) => void console.warn('[viral-shoot] 水印没查成', String((error as Error)?.message || error).slice(0, 200)))
+  if (mark && isStarMark(mark)) return { same: false, confidence: 0.9, reason: '右下角有平台加的四角星水印', goodUntilSec: 0.01 }
+  if (!mark) return null
   const bad = (reason: string, goodUntilSec = 0): MatchVerdict => ({ same: false, confidence: 0.9, reason, goodUntilSec })
   const { width = 0, height = 0 } = await probeMedia(videoPath)
   if (width && height && width >= height) return bad('视频不是竖屏')
@@ -1515,8 +1754,8 @@ async function localFault(videoPath: string, needSec: number): Promise<MatchVerd
   return black === undefined ? undefined : bad('画面有一段全黑', Number(black))
 }
 
-async function checkDesign(input: Parameters<typeof checkVideo>[0], piece: ReturnType<typeof viralPieceSpec>, words: MatchWords | undefined, untilSec: number): Promise<DesignVerdict | null> {
-  const size = { width: matchWidth(input.kind), frames: Math.min(7, Math.max(5, Math.ceil(untilSec / 0.8) + 1)) }
+async function checkDesign(input: Parameters<typeof checkVideo>[0], piece: ReturnType<typeof viralPieceSpec>, words: MatchWords | undefined, untilSec: number, closely = false): Promise<DesignVerdict | null> {
+  const size = { width: matchWidth(input.kind), frames: closely ? 7 : Math.min(7, Math.max(5, Math.ceil(untilSec / 0.8) + 1)) }
   // 它抽到「片长 - 0.12 秒」为止
   const source = { id: `viral-${input.jobId}-${input.videoPath.split(/[\\/]/).pop()}`, productId: input.productId, filePath: input.videoPath, durationSec: untilSec + 0.12, refImagePath: input.imagePath }
   const look = (await addTo(checkQueue, async () => compareWithReference(await visionTarget(), source, input.kit.images[1] ?? input.kit.images[0], false, words, size, input.kind, secondTarget(await visionTarget())))) ?? null
@@ -1530,7 +1769,7 @@ async function checkDesign(input: Parameters<typeof checkVideo>[0], piece: Retur
  * 戴着的耳环也数：整条成片检查看不出多一只（A-51、A-262），单张数一数就数得出。成片就是从这一段截的，在这里拦最省 */
 async function countPieces(input: Parameters<typeof checkVideo>[0], piece: ReturnType<typeof viralPieceSpec>, untilSec: number, race: Race): Promise<Found | null> {
   const loose = viralCountedActions(input.kind).includes(input.action)
-  const count = await checkCount(input.videoPath, input.kind, loose, loose ? viralExpectedPieces(input.action, input.kind) : piece ? undefined : 2, untilSec, race)
+  const count = await checkCount(input.videoPath, input.kind, loose, loose ? viralExpectedPieces(input.action, input.kind, input.kit.design) : piece ? undefined : 2, untilSec, race)
   return count && (count.broken ? { bad: { reason: count.reason, goodUntilSec: count.goodUntilSec } } : {})
 }
 
@@ -1560,7 +1799,7 @@ async function checkParts(input: Parameters<typeof checkVideo>[0], untilSec: num
       const near = area && kind === 'necklace' && box ? viralHandCrop(box, width, height, place && !place.sure ? 3 : 2) : undefined
       const closer = near ? join(workDir, `${i}.near.jpg`) : undefined
       if (near) await sharp(whole).extract(near).resize(COUNT_WIDTH, COUNT_WIDTH, { fit: 'inside' }).jpeg({ quality: 92 }).toFile(closer!)
-      const seen = await addTo(countQueue, async () => (race.dead ? null : lookProblems(path, input.kit, kind, viralExpectedPieces(input.action, kind), false, closer, isWornAction(input.action))))
+      const seen = await addTo(countQueue, async () => (race.dead ? null : lookProblems(path, input.kit, kind, viralExpectedPieces(input.action, kind, input.kit.design), false, closer, isWornAction(input.action))))
       return { sec, path, diffs: seen?.diffs }
     }
     const frames = await Promise.all(secs.map(lookAt))
@@ -1745,7 +1984,9 @@ async function inspectFinal(input: { videoPath: string; shots: ContinuitySpan[];
       const nails: Found[] = odd ? [{ shotId: odd, kind: 'person', text: '指甲颜色和别的镜头不一样', guess: true }] : []
       if (reply.ok) return nails
       const list: Found[] = (Array.isArray(reply.problems) ? reply.problems : []).map((problem) => ({ shotId: ids.has(text(problem?.shot)) ? text(problem.shot) : undefined, kind: text(problem?.kind) || undefined, text: text(problem?.text).slice(0, 80) })).filter((problem) => problem.text)
-      const real = list.filter((problem) => !isCaptionSwitch(problem))
+      // 字幕缺字不算哪个镜头的错：不带镜头号，外面就不会拿好视频去重拍；几个镜头都说了也只留一条
+      const garbled = list.some(isCaptionGarbled)
+      const real: Found[] = [...list.filter((problem) => !isCaptionSwitch(problem) && !isCaptionGarbled(problem)), ...(garbled ? [{ kind: 'caption', text: '字幕有的字显示不出来，请自己看一眼' }] : [])]
       if (nails.length && !real.some((problem) => problem.kind === 'person' && problem.shotId === odd)) real.push(...nails)
       if (list.length && !real.length) return []
       return real.length ? real : [{ text: '看图模型觉得有问题，但没说清楚' }]
@@ -1838,5 +2079,8 @@ async function checkFinal(input: Parameters<typeof inspectFinal>[0] & { pieces?:
   return [...problems, ...found.filter((item) => !problems.some((problem) => problem.kind === kind && problem.shotId === item.shotId))]
 }
 
-export const viralEngine = { readCard, readyProduct, productFiles, productKit, strapDetails, forgetKit, checkCaptions, rewriteCaptions, makeImage, checkImage, videoModels, submitVideo, queryVideo, download, checkVideo, compose, checkFinal, clipSeconds: async (path: string) => (await probeMedia(path)).durationSec }
+/** 给图库画图用：换衣服、避开拍过的场景，并给固定短标签 */
+const varyCard = async (input: LookInput) => varyLook(input, async (system, prompt) => callVision(await visionTarget(), system, [{ text: prompt }]))
+
+export const viralEngine = { readCard, varyCard, readyProduct, productFiles, productKit, strapDetails, forgetKit, checkCaptions, rewriteCaptions, makeImage, checkImage, videoModels, submitVideo, queryVideo, download, checkVideo, compose, checkFinal, clipSeconds: async (path: string) => (await probeMedia(path)).durationSec }
 export type ViralEngine = typeof viralEngine

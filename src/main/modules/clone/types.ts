@@ -1298,6 +1298,7 @@ export type ModelTask = {
   error?: string
 }
 
+import type { ViralImageModelSettings } from '../../../shared/viralImageModels'
 import type {
   CapabilityStoredProviderKey,
   ChatPlatformProfile,
@@ -1337,6 +1338,8 @@ export type ModelCredentials = {
   grsaiImageModel?: string
   /** 图生视频「贴真实商品」擦除和融合用的出图模型（GRS /v1/api/generate），默认 nano-banana-2.1 */
   livePhotoReplaceImageModel?: string
+  /** 爆款拍法用哪两个出图模型、哪些算高难度；没有就用默认值 */
+  viralImageModels?: ViralImageModelSettings
   apifoxHubProfile?: Exclude<PlatformProfile, 'grsai'>
   videoApifoxHubProfile?: Exclude<PlatformProfile, 'grsai'>
   imageApifoxHubProfile?: ImagePlatformProfile

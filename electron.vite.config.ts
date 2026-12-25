@@ -35,6 +35,7 @@ export default defineConfig(({ command }) => {
           backgroundRecordStoreWorker: resolve(__dirname, 'src/main/workers/backgroundRecordStoreWorker.ts'),
           gmvMaxWorker: resolve(__dirname, 'src/main/workers/gmvMaxWorker.ts'),
           shopProfitWorker: resolve(__dirname, 'src/main/workers/shopProfitWorker.ts'),
+          realPasteWorker: resolve(__dirname, 'src/main/workers/realPasteWorker.ts'),
           creatorHubWorker: resolve(__dirname, 'src/main/workers/creatorHubWorker.ts'),
         },
         output: {

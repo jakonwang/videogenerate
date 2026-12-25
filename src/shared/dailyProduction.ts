@@ -18,8 +18,12 @@ export type DailyProductionSettings = {
   kinds: ProductionKinds
   /** 一天出图和对话最多花多少平台积分，到了就不开新的；0 = 不限 */
   maxCredits: number
+  /** 先挑图再拍：平时把图画好、挑好存着，出片只从图库取，没图就不拍 */
+  pickFirst: boolean
 }
 export const DAILY_PRODUCTION_MAX = 200
+/** 每款一天最多几条：能做的款少就少做，不把名额全堆给剩下的几款 */
+export const PRODUCT_PER_DAY = 2
 export const PRODUCTION_CREDITS_MAX = 1_000_000_000
 /** 新品类先少做几条试；默认几条在品类表里 */
 export const PRODUCTION_KIND_MAX = 5
@@ -27,7 +31,7 @@ export const PRODUCTION_KIND_MAX = 5
 export const isMainKind = (kind: ViralKind) => Boolean(VIRAL_KIND_RULES[kind].daily.main)
 const kindsFrom = (read: (kind: ViralKind) => { enabled: boolean; perDay: number }) => Object.fromEntries(SHOOT_KINDS.map((kind) => [kind, read(kind)])) as ProductionKinds
 export const DAILY_PRODUCTION_DEFAULTS: DailyProductionSettings = {
-  enabled: false, perDay: 50, parallel: 3, productIds: [], maxCredits: 0,
+  enabled: false, perDay: 50, parallel: 3, productIds: [], maxCredits: 0, pickFirst: false,
   kinds: kindsFrom((kind) => ({ enabled: VIRAL_KIND_RULES[kind].daily.enabled, perDay: VIRAL_KIND_RULES[kind].daily.perDay })),
 }
 /** 失败的不占成片名额，但一天最多开工这么多条，免得一直失败一直花钱 */
@@ -129,6 +133,7 @@ export function normalizeDailyProduction(input: any): DailyProductionSettings {
     perDay: int(src.perDay, d.perDay, 1, DAILY_PRODUCTION_MAX),
     parallel: int(src.parallel, d.parallel, 1, 6),
     maxCredits: int(src.maxCredits, d.maxCredits, 0, PRODUCTION_CREDITS_MAX),
+    pickFirst: src.pickFirst === true,
     productIds: [...new Set((Array.isArray(src.productIds) ? src.productIds : []).map((id: unknown) => String(id || '').trim()).filter(Boolean))].slice(0, 500) as string[],
     kinds: kindsFrom((kind) => {
       const value = src.kinds?.[kind]
@@ -142,16 +147,21 @@ export function normalizeDailyProduction(input: any): DailyProductionSettings {
 /** 待审压到一天的量就先不出新的：做了没人看，点数就白花了 */
 export const productionReviewLimit = (perDay: number) => Math.max(10, perDay)
 
+/** 给图库补画，一天最多画几张：一条用 1～2 张、4 张里合格 1 张，所以每条算 8 张 */
+export const DRAWS_PER_CLIP = 8
+export const productionDrawLimit = (perDay: number) => Math.max(1, perDay) * DRAWS_PER_CLIP
+
 /**
  * 平均分：每款先给一样多，除不尽的多出来几条按 order（近几天做得少的在前）往下给。
  * started 已经超过平均数的款不收回，差的从其他款里匀，总数不变。
- * limits：这个品类今天还能放几条（含 started）；满了就不再给这个品类的款。
+ * 每款最多 PRODUCT_PER_DAY 条，都满了就剩着不分。
+ * limits：这个品类今天还能放几条（含 started）；满了就不再给这个品类的款。most：一款最多几条，算几天的量时用。
  */
-export function allocateProduction(perDay: number, products: Array<{ id: string; started: number; kind?: ViralKind | null }>, limits: Partial<Record<ViralKind, number>> = {}): Map<string, number> {
+export function allocateProduction(perDay: number, products: Array<{ id: string; started: number; kind?: ViralKind | null }>, limits: Partial<Record<ViralKind, number>> = {}, most = PRODUCT_PER_DAY): Map<string, number> {
   const out = new Map(products.map((item) => [item.id, item.started]))
   const used = new Map<ViralKind, number>()
   for (const item of products) if (item.kind) used.set(item.kind, (used.get(item.kind) || 0) + item.started)
-  const open = (item: { kind?: ViralKind | null }) => !item.kind || (used.get(item.kind) || 0) < (limits[item.kind] ?? Infinity)
+  const open = (item: { id: string; kind?: ViralKind | null }) => out.get(item.id)! < most && (!item.kind || (used.get(item.kind) || 0) < (limits[item.kind] ?? Infinity))
   let left = perDay - products.reduce((sum, item) => sum + item.started, 0)
   while (left > 0) {
     const able = products.filter(open)

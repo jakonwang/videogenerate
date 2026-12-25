@@ -27,7 +27,7 @@ async function main() {
 
   // ---- 次数、预算
   assert.deepEqual([shared.viralImageTries('phone_strap'), ...(['earring', 'necklace', 'bracelet', 'anklet', 'ring', 'other', undefined] as const).map((kind) => shared.viralImageTries(kind))], [6, 3, 3, 3, 3, 3, 3, 3])
-  assert.deepEqual([shared.viralMaxImages(2, 'phone_strap'), shared.viralMaxImages(2, 'necklace'), shared.viralMaxImages(2)], [13, 7, 7])
+  assert.deepEqual([shared.viralMaxImages(2, 'phone_strap'), shared.viralMaxImages(2, 'necklace'), shared.viralMaxImages(2)], [13, 7, 14])
   assert.deepEqual([shared.viralShootEstimate(card, 'phone_strap').maxImages, shared.viralShootEstimate(card, 'ring').maxImages], [6, 3])
 
   // ---- 提示词：编号对得上，说清是同一条、不拼贴
@@ -81,7 +81,7 @@ async function main() {
   assert.equal(asked.filter((prompt) => /WHOLE strap/.test(prompt)).length, 1, '只有挂绳多问一次')
   assert.ok(neededFiles({ id: 'x', images: {}, takes: {}, kit } as never, strapDir).size > 4, '清理时留着')
   // 旧清单：版本没变，不重认；只补两张图，位置用存着的
-  assert.deepEqual([KIT_REV, kitOutdated({ ...kit, details: undefined }, 'phone_strap')], [4, false])
+  assert.deepEqual([KIT_REV, kitOutdated({ ...kit, details: undefined }, 'phone_strap')], [5, false])
   asked.length = 0
   for (const path of kit.details!) rmSync(path)
   const filled = await viralEngine.strapDetails({ ...kit, details: undefined }, product('phone_strap'), strapDir)

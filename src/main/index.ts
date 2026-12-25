@@ -819,6 +819,7 @@ function wireIpc() {
         apifoxHub?: import('./modules/clone/types').ApifoxHubCredentials
         replicateApiToken?: string
         livePhotoReplaceImageModel?: string
+        viralImageModels?: import('./modules/clone/types').ModelCredentials['viralImageModels']
         videoModelSwitches?: Record<string, boolean>
         videoDefaultModelId?: string
       },
@@ -889,6 +890,7 @@ function wireIpc() {
         // 后台下发的这几项以前没列在这里，保存时被丢掉：换商品一直用默认模型、模型开关和默认视频模型不生效
         replicateApiToken: payload?.replicateApiToken,
         livePhotoReplaceImageModel: payload?.livePhotoReplaceImageModel,
+        viralImageModels: payload?.viralImageModels,
         videoModelSwitches: payload?.videoModelSwitches,
         videoDefaultModelId: payload?.videoDefaultModelId,
       })

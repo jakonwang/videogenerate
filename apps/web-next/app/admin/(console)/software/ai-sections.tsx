@@ -5,7 +5,7 @@
  * 模型都从清单里选，不让管理员手填模型名；清单外的模型走「自定义」。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Copy, Eye, EyeOff, Film, Plug, SlidersHorizontal } from 'lucide-react'
+import { Check, Copy, Eye, EyeOff, Film, Plug, RotateCcw, SlidersHorizontal } from 'lucide-react'
 
 import {
   MANAGED_PLATFORM_KEYS,
@@ -16,7 +16,7 @@ import {
   type ManagedSoftwareSettings,
 } from '@shared/cloud/managedSettings'
 import { adminClient } from '@/lib/admin-client'
-import { CHAT_MODEL_OPTIONS, IMAGE_MODEL_OPTIONS, PLATFORM_DISPLAY_NAMES, REPLACE_IMAGE_MODEL_OPTIONS, type ModelOption } from '@shared/aiModels'
+import { CHAT_MODEL_OPTIONS, IMAGE_MODEL_OPTIONS, PLATFORM_DISPLAY_NAMES, REPLACE_IMAGE_MODEL_OPTIONS, VIRAL_IMAGE_MODEL_OPTIONS, type ModelOption } from '@shared/aiModels'
 import { CAPABILITY_PLATFORM_OPTIONS, type PlatformProfile } from '@shared/platformSettings'
 import {
   VIDEO_CATALOG_PLATFORM_LABELS,
@@ -26,6 +26,7 @@ import {
   type VideoCatalogPlatform,
   type VideoModelSpec,
 } from '@shared/videoModels'
+import { VIRAL_HARD_CASES, VIRAL_HARD_CASE_LABELS, cleanViralImageModels, type ViralHardCase, type ViralImageModelSettings } from '@shared/viralImageModels'
 import { AdminField, AdminPanel, AdminTag } from '@/components/admin/admin-ui'
 import { Button, Input } from '@/components/admin/controls'
 import { ModelSelect, type ModelSelectGroup } from '@/components/admin/model-select'
@@ -282,6 +283,92 @@ function cloneVideoOptions(): ModelOption[] {
   }))
 }
 
+/** 12-25 实测的约价和耗时，只给管理员参考 */
+const VIRAL_MODEL_COST: Record<string, string> = {
+  'gpt-image-2.6': '约 0.01 元/张 · 36 秒',
+  'gemini-nano-banana-3': '约 0.06 元/张 · 79 秒',
+}
+
+/** 爆款复刻画首图：一般款式和高难度各用一个模型 */
+function ViralImageRows({ form, value, onChange }: { form: ManagedSoftwareSettings; value: ViralImageModelSettings; onChange: (next: ViralImageModelSettings) => void }) {
+  const hasHub = Boolean(form.platforms.xibapi.apiKey)
+  const hasGrs = Boolean(form.platforms.grsai.apiKey)
+  const groups: ModelSelectGroup[] = [
+    {
+      key: 'xibapi',
+      title: PLATFORM_DISPLAY_NAMES.xibapi,
+      ready: hasHub,
+      items: VIRAL_IMAGE_MODEL_OPTIONS.map((option) => ({ value: option.model, label: option.label, meta: VIRAL_MODEL_COST[option.model] })),
+    },
+  ]
+  const toggle = (one: ViralHardCase) =>
+    onChange({ ...value, hardCases: VIRAL_HARD_CASES.filter((item) => (item === one ? !value.hardCases.includes(one) : value.hardCases.includes(item))) })
+  // 和 drawViralImage 的规则一致：没填小扳手 Key 时，允许改用且有 GRS.AI 才画得出来
+  const missing = hasHub
+    ? ''
+    : value.fallbackToGrs && hasGrs
+      ? '小扳手还没填 Key，现在会直接用 GRS.AI 画'
+      : value.fallbackToGrs
+        ? '小扳手和 GRS.AI 都没填 Key，现在画不了图'
+        : '小扳手还没填 Key，又选了「不改用」，现在画不了图；填上 Key 或选「改用 GRS.AI」'
+
+  return (
+    <div className="ai-viral" role="group" aria-label="爆款复刻 · 画首图">
+      <div className="ai-viral__head">
+        <b>爆款复刻 · 画首图</b>
+        <span className="ai-defaults__hint">一般款式用便宜的，容易画错的换更准的</span>
+        <Button variant="ghost" size="sm" onClick={() => onChange(cleanViralImageModels(undefined))}>
+          <RotateCcw size={14} /> 恢复推荐设置
+        </Button>
+      </div>
+      {missing ? <div className="vg-notice vg-notice--warning">{missing}</div> : null}
+      {(
+        [
+          ['normalModel', '一般款式用'],
+          ['hardModel', '高难度用'],
+        ] as const
+      ).map(([key, text]) => (
+        <div key={key} className="ai-defaults__row">
+          <span className="ai-defaults__label">{text}</span>
+          <ModelSelect className="ai-defaults__select" groups={groups} value={value[key]} onChange={(next) => onChange({ ...value, [key]: next })} />
+          <span className="ai-defaults__hint">{VIRAL_MODEL_COST[value[key]]}</span>
+        </div>
+      ))}
+      <div className="ai-defaults__row">
+        <span className="ai-defaults__label">哪些算高难度</span>
+        <div className="ai-chips" role="group" aria-label="哪些算高难度">
+          {VIRAL_HARD_CASES.map((one) => {
+            const on = value.hardCases.includes(one)
+            return (
+              <button key={one} type="button" role="checkbox" aria-checked={on} className={`ai-chip${on ? ' is-on' : ''}`} onClick={() => toggle(one)}>
+                {on ? <Check size={12} /> : null}
+                {VIRAL_HARD_CASE_LABELS[one]}
+              </button>
+            )
+          })}
+        </div>
+        {value.hardCases.length ? null : <span className="ai-defaults__hint">都没勾，全部用「一般款式」的模型</span>}
+      </div>
+      <div className="ai-defaults__row">
+        <span className="ai-defaults__label">小扳手出问题时</span>
+        <div className="ai-seg" role="group" aria-label="小扳手出问题时">
+          {(
+            [
+              [true, '改用 GRS.AI'],
+              [false, '不改用'],
+            ] as const
+          ).map(([on, text]) => (
+            <button key={text} type="button" aria-pressed={value.fallbackToGrs === on} className={value.fallbackToGrs === on ? 'is-on' : ''} onClick={() => onChange({ ...value, fallbackToGrs: on })}>
+              {text}
+            </button>
+          ))}
+        </div>
+        <span className="ai-defaults__hint">只有平台明确没画成、没扣费才换，不会付两次</span>
+      </div>
+    </div>
+  )
+}
+
 export function DefaultModelsSection({ form, setForm }: { form: ManagedSoftwareSettings; setForm: SetForm }) {
   const caps = form.capabilities
   const setCap = <K extends keyof ManagedSoftwareSettings['capabilities']>(key: K, patch: Partial<ManagedSoftwareSettings['capabilities'][K]>) =>
@@ -334,6 +421,9 @@ export function DefaultModelsSection({ form, setForm }: { form: ManagedSoftwareS
         />
         <span className="ai-defaults__hint">图生视频擦掉旧商品、融合真实商品用，走 GRS.AI</span>
         </div>
+
+        {/* 服务器还没更新时没有这个字段，按推荐设置显示 */}
+        <ViralImageRows form={form} value={cleanViralImageModels(caps.image.viral)} onChange={(viral) => setCap('image', { viral })} />
 
         <div className="ai-defaults__row">
         <span className="ai-defaults__label">脚本分析 / 对话</span>

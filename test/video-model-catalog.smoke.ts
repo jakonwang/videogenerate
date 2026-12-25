@@ -146,6 +146,28 @@ async function main() {
   assert.equal(applied.videoDefaultModelId, 'gaorui:veo_3_1-fl')
   assert.equal(normalizeManagedSettings({ capabilities: { video: { defaultModelId: 'nope' } } }).capabilities.video.defaultModelId, '')
 
+  // 爆款复刻画首图：默认、旧数据、清洗、去密钥下发、映射到本机
+  const { DEFAULT_VIRAL_IMAGE_MODELS } = await import('../src/shared/viralImageModels')
+  const { createDefaultManagedSettings, stripManagedSecretsForClient, toProxiedManagedSettings } = await import('../src/shared/cloud/managedSettings')
+  const { normalizeCredentials: cleanCreds } = await import('../src/main/modules/clone/credentials')
+  const viralOf = (viral: unknown) => normalizeManagedSettings({ capabilities: { image: { viral } } }).capabilities.image.viral
+  assert.deepEqual(createDefaultManagedSettings().capabilities.image.viral, DEFAULT_VIRAL_IMAGE_MODELS)
+  createDefaultManagedSettings().capabilities.image.viral.hardCases.pop()
+  assert.deepEqual(createDefaultManagedSettings().capabilities.image.viral, DEFAULT_VIRAL_IMAGE_MODELS, '默认值不能被改到')
+  assert.deepEqual(managed.capabilities.image.viral, DEFAULT_VIRAL_IMAGE_MODELS, '旧数据没有这个字段')
+  assert.deepEqual(applied.viralImageModels, DEFAULT_VIRAL_IMAGE_MODELS)
+  assert.deepEqual(viralOf({ normalModel: 'nope', hardCases: ['nope'], fallbackToGrs: 'x' }), DEFAULT_VIRAL_IMAGE_MODELS)
+  const picked = { normalModel: 'gemini-nano-banana-3', hardModel: 'gpt-image-2.6', hardCases: ['tray', 'ringWorn'], fallbackToGrs: false }
+  assert.deepEqual(viralOf({ ...picked, extra: 1 }), picked)
+  assert.deepEqual(viralOf({ ...picked, hardCases: [] }).hardCases, [], '全部不勾要留住')
+  // 服务器去密钥 → 过网络 → 电脑换成代理地址 → 本机设置
+  const sent = JSON.parse(JSON.stringify(stripManagedSecretsForClient(normalizeManagedSettings({ enabled: true, capabilities: { image: { viral: picked } } }))))
+  const landed = applyManagedSettings({ viralImageModels: DEFAULT_VIRAL_IMAGE_MODELS }, toProxiedManagedSettings(sent, { cloudBaseUrl: 'https://cloud.test', token: 't' }))
+  assert.deepEqual(cleanCreds(landed).viralImageModels, picked)
+  // 保存本机设置的入参是一项项列出来的，漏了就会被丢掉
+  const { readFileSync } = await import('node:fs')
+  assert.match(readFileSync('src/main/index.ts', 'utf8'), /viralImageModels: payload\?\.viralImageModels,/)
+
   // 图片、对话都可以走小扳手 / 高瑞；不认识的平台落回默认 GRS.AI
   const hubManaged = normalizeManagedSettings({
     enabled: true,

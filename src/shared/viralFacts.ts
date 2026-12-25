@@ -107,7 +107,7 @@ export function viralFactsPrompt(kind: ViralKind = 'earring') {
     `count: how many of it on ONE ${noun}. ${madeWords(kind)}.`,
     // A-36：清单只写「一颗星」，主钻没了、五个角剩三个都没拦住
     'A large stone set in the middle of a star, flower or other motif is its OWN entry, beside the motif. For a star or flower also make one entry for its pointed tips or petals and count them.',
-    `${LARGEST} Never count single tiny stones. Leave out the back, the clasp, and everything you cannot see clearly.`,
+    `${LARGEST} For a row of separate stones, go from one end of the row to the other and count every stone on the way, one by one: narrow, sunken or half-hidden ones squeezed between the large ones belong to the row too. When the row mixes sizes, make the smaller ones their own entry and count them too. Never count single tiny stones. Leave out the back, the clasp, and everything you cannot see clearly.`,
     DROP,
     STANDOUTS,
     buildAsk(kind),
@@ -206,8 +206,96 @@ const BUILD_POINTS: Record<string, string> = {
   connection: 'how the pieces hang', place: 'where the ornaments sit', thickness: 'how thick it is', outline: 'the overall form', added: '', proportion: 'size of the pieces beside each other',
 }
 
+/** 带扣的耳圈最容易画错：扣子没了变成闭合的戒指、圈压成一片、转一下变成耳钉（A-235、A-291） */
+export const isHoopDesign = (design = '', kind: ViralKind = 'earring') => kind === 'earring' && /\b(hoops?|huggies?)\b/i.test(design)
+  // 「不是圈」的耳钉、真货就开口带直针的不算
+  && !/\b(not|no|without)\b[^.;,]{0,20}\b(hoops?|huggies?)\b|\bopen hoop|open-ended|\bC-shaped|\bstraight\b[^.;]{0,40}\bpost\b|^[^.;:]{0,60}\bstuds?\b/i.test(design)
+/** 圈形耳环，真货开口的也算：视频里一样会长出铁丝把口封上（碎银子小耳圈，12-25 六条全是） */
+export const isRingDesign = (design = '', kind: ViralKind = 'earring') => kind === 'earring' && /\b(hoops?|huggies?)\b/i.test(design)
+  && !/\b(not|no|without)\b[^.;,]{0,20}\b(hoops?|huggies?)\b|^[^.;:]{0,60}\bstuds?\b/i.test(design)
+/** 开口、带一根直针的圈；会合上的不算 */
+export const isOpenRing = (design = '', kind: ViralKind = 'earring') => isRingDesign(design, kind) && !isHoopDesign(design, kind) && /\bposts?\b/i.test(design) && /\bopen\b/i.test(design) && !/\b(hing|clasp|latch|snap)/i.test(design)
+const CLOSING = 'closing'
+
+/** 没戴着的圈有没有真东西托住、夹住（用户 12-25：「违背物理规律」） */
+export const HELD_PROMPT = `The picture shows loose hoop earrings that nobody wears, or one worn and one held. Judge only the ones that are NOT in an ear: could they really stay like this under gravity?
+For EVERY loose earring one entry. "seen": in at most 25 words, what touches its lowest part and its top, and whether its lowest part is hidden behind something or fully visible.
+"held": "yes" = its lowest part is hidden in a slit, in velvet or behind a finger that grips it; or two fingers clearly pinch it; or it hangs from a finger, bar or card hole by its top; or it lies tipped over on its side; "no" = the ring stands upright on its lower edge although its whole lower edge is visible in front of the skin, thumb, velvet or dish and nothing grips it; or it floats, sticks to a flat card or surface without going through it, or is linked into the other one; "unclear" otherwise.
+JSON: {"earrings":[{"seen":"","held":"yes"}]}`
+export const parseHeld = (raw: any): string[] | null => {
+  const rows = Array.isArray(raw?.earrings) ? raw.earrings.filter((row: any) => ['yes', 'no', 'unclear'].includes(row?.held)) : []
+  return rows.length ? [...new Set<string>(rows.filter((row: any) => row.held === 'no').map(() => HELD_FAULT))] : null
+}
+const HELD_FAULT = 'an earring stands or floats with nothing holding it: its lowest part must be gripped behind the finger or sunk in the velvet, or it must hang by its top'
+
+/**
+ * 只问圈。上面那张一次问十来件事，圈常被一眼带过：圈没了、画成双层，照样说一样。
+ * 12-25 拿 46 张盲看过的图考过：单独问，12 张坏的拦下 9 张，34 张好的一张没误拦。图的顺序：真商品放大图、新画面
+ */
+export const HOOP_RING_PROMPT = `Image 1 is the REAL hinged hoop earring. Image 2 is a new picture of it that may be drawn wrong. Look only at the RING of the hoop, not at the ornament. For EVERY earring in image 2, one entry:
+where: "worn" or "loose".
+follow: trace the ring once around and say in at most 25 words what is really visible: front band, opening, back half, fastening, anything that sticks out.
+ring: "good" = one single ring like the real one, also when its back half is hidden behind the lobe, a finger or the ornament by a natural angle; "double" = two rings or two walls side by side like a double band or a frame, where the real one is one band; "gone" = the earring is loose and turned so that the ring should be seen beside or behind the ornament, but there is none, only an ornament with a drop; "stud" = worn, sits flat on the lobe, and no part of the band reaches the lower edge of the lobe; "bent" = a U, drop or pointed shape where the real ring is round or oval; "extra" = a rod, wire or ball sticks out or floats beside it that the real one does not have; "closed" = a seamless finger ring although the place of the fastening is plainly visible.
+JSON: {"earrings":[{"where":"","follow":"","ring":"good"}]}`
+/** 开口带直针的圈戴着时，针该在耳洞里。常被画成一根针横在皮肤上，花纹再像也不能用（碎银子，12-25） */
+export const POST_OUT_PROMPT = `The picture shows an earring worn in an ear: an open ring with a straight post at one end. Worn rightly the post is inside the lobe and cannot be seen from the front; a tiny stub right at the hole, shorter than the ring is thick, is fine.
+First "seen": in at most 25 words, what lies between the upper end of the ring and the skin, and where the post goes.
+"post": "hidden" = no post is seen, or only a tiny stub at the hole; "out" = a straight rod or needle is plainly seen lying on or floating in front of the lobe.
+JSON: {"seen":"","post":"hidden"}`
+export const parsePostOut = (raw: any): string[] | null =>
+  raw?.post === 'hidden' ? [] : raw?.post === 'out' ? ['the straight post lies on the skin in front of the lobe; it must be inside the piercing and not seen at all, the ring starts right at the piercing'] : null
+
+/**
+ * 视频里圈有没有动着动着变样：12 格放大图一次看完。
+ * 12-25 考过 46 条：原来的几样检查 16 条坏的只拦下 3 条，漏的都是圈上冒出针、多一层内圈、多出铁丝
+ */
+export const HOOP_TURN_TILES = 12
+export const HOOP_TURN_PROMPT = `Image 1 is the REAL hoop earring. Images 2 and 3 show twelve moments of one video, tiles 1 to 12 in order, each enlarged around the jewelry. AI video often changes a hoop while it moves: find the tiles in which the metal can no longer be the same object as in tile 1.
+First write "real": whether the real hoop is closed or stays open, and how it closes: the thin curved post that goes through the ear, the hinge, the catch or ball at its end, its inner side. All of these are part of it. They were hidden in tile 1 and may come into view when it is moved: that is "good". Two earrings of the pair that overlap, one seen through the other, are also "good".
+Then for every tile look at EVERY earring in it, follow its ring once around, and give one entry:
+ring: "good" = the same object, also from another angle, partly hidden by a finger, hair or the lobe, or in other light; "wire" = a needle, spike, rod, wire or small extra ring sticks out into the air, hangs down from it or stands loose beside it, and it cannot be the post, hinge or catch in its place on the ring; "inner" = a second wall, bar or band has appeared inside its opening, not the inner side of the band and not the other earring; "open" = the ring has come apart; "surface" = its pattern or stones became something else, for example small rough facets became wide smooth stripes, or a wide band became a thin wire; "number" = an earring more or fewer than in tile 1, or a new part hangs from it; "melted" = its form dissolves or runs into a finger; "unclear" = too blurred to tell.
+what: at most ten words, only when it is not "good".
+JSON: {"real":"","tiles":[{"n":1,"ring":"good","what":""}]}`
+const TURN_FAULTS: Record<string, string> = {
+  wire: '耳圈上冒出多余的针或铁丝', inner: '圈里多出一层', open: '耳圈散开了', surface: '花纹或钻变了样', melted: '耳环化掉了',
+}
+/** 每格一个毛病名，没毛病的不在里面。没答全 12 格算没答。number 不算：放大后另一只常在画面外，几只由数件那项管 */
+export function parseHoopTurn(raw: any): Map<number, string> | null {
+  const tiles = Array.isArray(raw?.tiles) ? raw.tiles : []
+  if (new Set(tiles.map((tile: any) => Number(tile?.n))).size < HOOP_TURN_TILES) return null
+  return new Map(tiles.flatMap((tile: any) => (TURN_FAULTS[tile?.ring] ? [[Number(tile.n), String(tile.ring)] as [number, string]] : [])))
+}
+/** 两次都说坏的格才算，至少两格：只闪一下的由别的检查剪掉。返回第一格坏的（从 1 数）、怎么坏、拿哪两格去复核 */
+export function hoopTurnFault(seen: Map<number, string>[]): { tile: number; reason: string; show: [number, number] } | null {
+  const both = seen.length < 2 ? [] : [...seen[0]!.keys()].filter((n) => seen.every((one) => one.has(n))).sort((a, b) => a - b)
+  return both.length < 2 ? null : { tile: both[0]!, reason: TURN_FAULTS[seen[0]!.get(both[0]!)!]!, show: [both[Math.floor(both.length / 3)]!, both[Math.floor((both.length * 2) / 3)]!] }
+}
+/** 上面那一问会把原有的耳针、扣子当成多出来的：放大两格再问一次是不是真货本来就有的。72 条里 14 条坏的全留下，A-291 误判的全放过（12-25） */
+export const HOOP_TURN_CONFIRM_PROMPT = `Image 1 is the REAL hoop earring. Image 2 is the first moment of a video of it. Images 3 and 4 are later moments of the same video. An inspector says that in image 3 or 4 the metal has something the real earring does not have. Inspectors often mistake a real part for a fault, so judge yourself.
+Real parts that may appear when the hoop turns: ONE thin post, curved over its opening only if the real one is closed there, a hinge, a catch with its small ball or box, the smooth inner side of the band, a small seam. The other earring of the pair may be seen beside or through it. A blurred or shiny edge is no fault.
+First "seen": in at most 40 words, everything in images 3 and 4 on, in and around each ring, piece by piece, and where it goes. Then judge:
+"fault": "none" = every piece can be a real part in its real place; "spike" = a needle or rod ends free in the air outside the ring; "second" = there is one curved wire, wall or ring more than the real one has; "broken" = the ring is in pieces, or its closing part sits at a wrong place; "other_design" = its band width, pattern or stones are plainly another design than in image 2; "melted" = its shape dissolves.
+"plain": 0 to 10, how plainly a shopper looking at the video would see it.
+JSON: {"seen":"","fault":"none","plain":0}`
+/** 买家看得出来（6 分起）才算 */
+export function parseHoopTurnConfirm(raw: any): { bad: boolean } | null {
+  const plain = Number(raw?.plain)
+  return typeof raw?.fault === 'string' && raw.fault && Number.isFinite(plain) ? { bad: raw.fault !== 'none' && plain >= 6 } : null
+}
+const RING_FAULTS: Record<string, string> = {
+  double: 'the hoop must be one single band, not two rings side by side', gone: 'the open ring of the hoop must be seen behind the ornament', stud: 'it must be a hoop whose band goes around under the ear lobe, not a stud lying flat on it',
+  bent: 'the ring must be as round as the real one, not a U or a drop', extra: 'no rod, wire or ball may stick out or float beside the ring', closed: 'the hoop must show its hinge and fastening, not a seamless finger ring',
+}
+/** 没按格式回答返回 null */
+export function parseHoopRing(raw: any): string[] | null {
+  const list: any[] = Array.isArray(raw?.earrings) ? raw.earrings : []
+  return list.length && list.every((one) => one?.ring === 'good' || String(one?.ring) in RING_FAULTS) ? list.map((one) => one.ring as string).filter((ring) => ring !== 'good') : null
+}
+/** 两次都说圈有毛病才算；说的不是同一种，照第一次的写 */
+export const hoopRingFaults = (seen: string[][]) => (seen.length >= 2 && seen.every((one) => one.length) ? [...new Set(seen[0])].map((ring) => RING_FAULTS[ring]!) : [])
+
 /** 清单上的小件、最显眼的凸出件，和新画面逐件比形状。图的顺序：真商品的放大格子（有才给）、真商品放大图、新画面 */
-export function viralShapePrompt(facts: ViralFact[], shown: number[], kind: ViralKind, standouts: string[] = [], build = '', /** 最后还有一张同一条片子里已经定稿的 */ sibling = false) {
+export function viralShapePrompt(facts: ViralFact[], shown: number[], kind: ViralKind, standouts: string[] = [], build = '', /** 最后还有一张同一条片子里已经定稿的 */ sibling = false, /** 是带扣的耳圈 */ hoop = false) {
   if (isGoods(kind)) return goodsShapePrompt(facts, shown, kind, standouts, build, sibling, Object.keys(BUILD_POINTS))
   const carrier = carrierOf(kind)
   return [
@@ -223,28 +311,30 @@ export function viralShapePrompt(facts: ViralFact[], shown: number[], kind: Vira
     'what "outline": the overall form of the whole piece: a ring that closes behind or a flat strip, round, oval, or angular with corners. For a hoop say whether it is a true circle. "different" only when it is plain in both pictures, for example a round hoop drawn as a long narrow bar, a rectangle or a stretched oval although its side is turned to the camera; a circle narrowed only by the angle, with the front face turned to the camera, is "same".',
     `what "added": "different" = the new picture has a solid part on the piece that the real one does not have (a disc, a second ring, a wedge, a bar, another star), or one of its pieces is drawn broken or half missing although nothing hides it. Small claws, the hinge and the fastening behind it are fine.`,
     `what "proportion": how wide are the main pieces beside each other (for example the lower charm beside the upper one, or beside the piece on the front)? Never use the width of the hoop, ring or band: it changes with the angle. Estimate both pictures; "different" only when a ratio is off by more than a third and both pieces face the camera in both pictures. A large stone and the motif that holds it are such a pair too: a main stone that shrank to the size of the small ones is "different". A piece turned sideways is "unclear".`,
+    hoop ? 'what "closing": how the hoop itself is built on the real one: its depth as a ring, its inner side, and where the hinge and the fastening sit. "different" = the whole ring can be seen in the new picture and it is a closed seamless finger ring with no fastening, or a flat disc or wire behind the front motif instead of a ring with depth, or a stud with a straight post, or, worn in the ear, a flat ornament lying on the lobe like a stud with no band seen going around under or behind the lobe, or the ring runs in front of the lobe without going through it, or its opening became a U, a drop or a pointed egg where the real one is a round or oval ring, or a rod, wire, pin or ball sticks out or floats beside the ring that the real one does not have, or the ornament sits at another place on the ring than on the real one (for example at the bottom instead of the front). Follow the whole ring once around, on BOTH earrings when two are shown, before you decide. "unclear" = a finger or hair hides that part.' : '',
     sibling ? 'SIBLING: the very last image is an approved picture of the same piece from the same video, never the new picture. Is the piece in the new picture the same object: same thickness, same number of pieces, same form of each? seen = what differs. "different" only when a shopper would think it is another piece; another angle, light or size in the picture is "same". nearer: which of the two is closer to the REAL one, "new" or "approved".' : '',
     'seen: in at most eight words, what is there in the new picture instead.',
-    `JSON: {"tiles":[${shown.length ? '{"n":1,"shape":"same","seen":""}' : ''}],"standouts":[{"what":"","seen":"","shape":"same"}],"build":[${Object.keys(BUILD_POINTS).map((what) => `{"what":"${what}","real":"","seen":"","shape":"same"}`).join(',')}]${sibling ? ',"sibling":{"seen":"","shape":"same","nearer":"approved"}' : ''}}`,
+    `JSON: {"tiles":[${shown.length ? '{"n":1,"shape":"same","seen":""}' : ''}],"standouts":[{"what":"","seen":"","shape":"same"}],"build":[${[...Object.keys(BUILD_POINTS), ...(hoop ? [CLOSING] : [])].map((what) => `{"what":"${what}","real":"","seen":"","shape":"same"}`).join(',')}]${sibling ? ',"sibling":{"seen":"","shape":"same","nearer":"approved"}' : ''}}`,
   ].filter(Boolean).join('\n')
 }
 export type ViralShapes = { /** 清单第几样 → 画成了什么 */ tiles: Map<number, string>; /** 没了、变平了的凸出件 */ standouts: string[]; /** 连法、位置、粗细、大小比例变了：哪一项 → 该怎样、画成了怎样 */ build: Map<string, string>; /** 和同一条片子里定稿的那张不是同一件 */ sibling?: string }
 /** 一排三颗以上的小钻都还在，只是看着一样高：轻微差别，不是变款（A-111）。单独一颗高出来的大钻、少了的、变成金属的照样算 */
 const levelRow = (what: string, seen: string) => /^(three|four|five|six|[3-9])\b.*\bstones\b/i.test(what) && /\bstones\b.*\b(uniform(ly)?|even(ly)?|alike|row)\b/i.test(seen) && !/\b(no|missing|gone|fewer|metal|without|only)\b/i.test(seen)
 /** 没按格式回答返回 null */
-export function parseViralShapes(raw: any, shown: number[], /** 商品图上本来就有凸出件；给了定稿那张 */ asked: { standouts?: boolean; sibling?: boolean } = {}): ViralShapes | null {
+export function parseViralShapes(raw: any, shown: number[], /** 商品图上本来就有凸出件；给了定稿那张 */ asked: { standouts?: boolean; sibling?: boolean; hoop?: boolean } = {}): ViralShapes | null {
   if (!Array.isArray(raw?.standouts) || !Array.isArray(raw.build)) return null
   // 问了的每一项都要有「一样 / 不一样 / 看不清」：漏答不能当成没毛病
   const answered = (item: any) => ['same', 'different', 'unclear'].includes(item?.shape)
   const tiles: any[] = Array.isArray(raw.tiles) ? raw.tiles : []
   if (shown.some((i) => !tiles.some((tile) => Number(tile?.n) === i + 1 && answered(tile)))) return null
-  if (Object.keys(BUILD_POINTS).some((what) => !raw.build.some((item: any) => item?.what === what && answered(item)))) return null
+  const points: Record<string, string> = { ...BUILD_POINTS, ...(asked.hoop ? { [CLOSING]: 'how the hoop is built and fastened' } : {}) }
+  if (Object.keys(points).some((what) => !raw.build.some((item: any) => item?.what === what && answered(item)))) return null
   if (raw.standouts.some((item: any) => !answered(item)) || (asked.standouts && !raw.standouts.length) || (asked.sibling && !answered(raw.sibling))) return null
   const said = (value: unknown, most: number) => String(value ?? '').replace(/\s+/g, ' ').replace(/[.;\s]+$/, '').trim().slice(0, most)
   const wrong = (list: any): any[] => (Array.isArray(list) ? list : []).filter((item) => item?.shape === 'different')
   return {
     tiles: new Map(wrong(raw.tiles).filter((tile) => shown.includes(Number(tile.n) - 1)).map((tile) => [Number(tile.n) - 1, said(tile.seen, 80)])),
-    build: new Map(wrong(raw.build).filter((item) => item.what in BUILD_POINTS && (item.what === 'added' ? said(item.seen, 9) : said(item.real, 9))).map((item) => [item.what as string, item.what === 'added' ? `the real piece has no such part and none is broken; the picture shows ${said(item.seen, 80)}` : `${BUILD_POINTS[item.what]} must be: ${said(item.real, 120)}${said(item.seen, 80) ? `; the picture shows ${said(item.seen, 80)}` : ''}`])),
+    build: new Map(wrong(raw.build).filter((item) => item.what in points && (item.what === 'added' ? said(item.seen, 9) : said(item.real, 9))).map((item) => [item.what as string, item.what === 'added' ? `the real piece has no such part and none is broken; the picture shows ${said(item.seen, 80)}` : `${points[item.what]} must be: ${said(item.real, 120)}${said(item.seen, 80) ? `; the picture shows ${said(item.seen, 80)}` : ''}`])),
     standouts: wrong(raw.standouts).filter((item) => said(item.what, 9) && !levelRow(said(item.what, 120), said(item.seen, 80))).map((item) => `it must have: ${said(item.what, 120)}${said(item.seen, 80) ? `; the picture shows ${said(item.seen, 80)}` : ''}`),
     // 新的这张反而更像真的，就不照旧的那张打回
     ...(raw.sibling?.shape === 'different' && raw.sibling.nearer !== 'new' && said(raw.sibling.seen, 9) ? { sibling: `it must be the very same piece as in the approved photo of this video; the difference: ${said(raw.sibling.seen, 120)}` } : {}),
@@ -494,6 +584,13 @@ export function viralLookDiffs(look: ViralLook, facts: ViralFact[], share?: numb
   return diffs
 }
 
+/** 清单上数清的几颗钻（2～9 颗），款式描述里没写对数目的，照写出来；都写对了返回空 */
+const NUMBER_WORDS = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+export function missingStoneCounts(design: string, facts: ViralFact[]) {
+  const groups = facts.filter(({ made, count }) => made === 'stone' && count >= 2 && count <= 9)
+  return groups.some(({ count }) => !new RegExp(`\\b(${count}|${NUMBER_WORDS[count]})\\b`, 'i').test(design)) ? groups.map(({ part, count }) => `${part}: exactly ${count}`).join('; ') : ''
+}
+
 /** 列清单的说几个、是什么，别的回答独立再数：两次对得上才留下；对不上的整条丢掉，不拿不确定的去卡画面 */
 export function settleViralFacts(listed: ViralFact[], looks: Array<ViralLook | null>): ViralFact[] {
   return listed.flatMap((fact, i) => {
@@ -517,6 +614,10 @@ export function viralLookVerdict(frames: Array<{ sec: number; diffs: ViralDiff[]
   }).sort((a, b) => a.first - b.first)[0]
   return bad ? { key: bad.diff.key, reason: bad.diff.text, goodUntilSec: bad.first ? frames[bad.first - 1]!.sec : 0 } : null
 }
+
+/** 字幕是我们后加的：有字显示不出来是字体的事，重拍视频没用，只留给人看（A-172 因此白拍 4 条，12-25） */
+export const isCaptionGarbled = (problem: { kind?: string; text: string }) =>
+  problem.kind !== 'covered' && /字幕|caption|subtitle/i.test(problem.text) && /乱码|错字|缺字|方块|garbled|broken|unreadable|missing (letter|glyph|character)/i.test(problem.text)
 
 /** 我们自己加的字幕前后两句不一样，不是毛病（A-41、A-105 的好视频因此白重做） */
 export const isCaptionSwitch = (problem: { kind?: string; text: string }) =>

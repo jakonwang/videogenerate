@@ -170,13 +170,13 @@ async function main() {
   // 第三张一直画不出来：够一条片了就不等，写明白；它后来画好了也不再拍
   let late = () => {}
   const never = new Promise<void>((resolve) => { late = resolve })
-  setup({ readCard: async () => ({ suitable: true, reason: '', summary: '', person: 'p', room: 'r', captions: ['a'], shots: [shot(1, 'worn', 5), shot(2, 'worn', 5), shot(3, 'worn', 5)] }), makeImage: async (input: any) => { if (input.shot.id === 's3') await never; return draw(input) } })
+  setup({ readCard: async () => ({ suitable: true, reason: '', summary: '', person: 'p', room: 'r', captions: ['a'], shots: [shot(1, 'worn', 5), shot(2, 'worn', 5), shot(3, 'worn', 5), shot(4, 'worn', 5)] }), makeImage: async (input: any) => { if (input.shot.id === 's3') await never; return draw(input) } })
   const slow = await ended(await start())
-  assert.ok(slow.finalPath && slow.finalTakes!.length === 2, slow.error)
+  assert.ok(slow.finalPath && slow.finalTakes!.length === 3, slow.error)
   assert.match(JSON.stringify([slow.problems, slow.error, slow.reviewNote]), /第 3 个镜头一直没画好，没再等它/)
   late()
   await wait(80)
-  assert.deepEqual(videos().sort(), ['video s1', 'video s2'], '去掉的镜头不再交')
+  assert.deepEqual(videos().sort(), ['video s1', 'video s2', 'video s4'], '去掉的镜头不再交')
 
   // 画图时点停止：后来画好了也不交视频
   let go = () => {}

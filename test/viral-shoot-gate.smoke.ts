@@ -157,7 +157,8 @@ async function main() {
   // 只有别的镜头的图不合格：那个镜头不拍，换了动作也一样
   use({ image: (input) => (input.shot.setup === 2 ? { ok: false, reason: 'bad' } : undefined) })
   job = await ended(await byHand())
-  assert.deepEqual([job.status, log.subs.map((input) => input.shot.id)], ['review', ['s1']])
+  assert.deepEqual([job.status, log.subs.map((input) => input.shot.id)], ['failed', ['s1']])
+  assert.match(job.error!, /成片不完整.*第 2 个镜头/)
 
   // ---- 5 第一张没过、别的画面还留着：换图后也要重新认商品，留着的画面照新图重查，不直接拿去拍
   let first = ''

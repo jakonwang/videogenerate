@@ -151,6 +151,9 @@ async function main() {
 
   // ---- 字幕切换不是毛病；真乱码、水印还算
   for (const text of ['视频中字幕内容发生了变化', '字幕内容在视频中途发生了改变']) assert.equal(facts.isCaptionSwitch({ kind: 'text', text }), true, text)
+  // 字幕缺字是字体的事，不能算镜头拍坏（A-172 因此白拍 4 条）；视频自己长出来的怪字照旧算
+  for (const text of ['字幕出现乱码', '字幕有的字变成方块', 'garbled subtitle letters']) assert.equal(facts.isCaptionGarbled({ kind: 'text', text }), true, text)
+  for (const [kind, text] of [['text', '背景本子上有乱码文字'], ['covered', '字幕挡住耳环，有乱码'], ['design', '耳环变成了花']]) assert.equal(facts.isCaptionGarbled({ kind, text }), false, text)
   for (const [kind, text] of [['text', '字幕是乱码，前后不同'], ['covered', '字幕换行后挡住耳环'], ['design', '耳环变成了花'], ['text', '右下角有水印']]) assert.equal(facts.isCaptionSwitch({ kind, text: text! }), false, text)
   assert.match(shared.viralFinalCheckPrompt([1], [{ id: 's1', from: 0, to: 2 }], 'earring', ['a', 'b']), /\["a","b"\][\s\S]*never a fault/)
 
@@ -258,6 +261,8 @@ async function main() {
     return viralEngine.checkFinal({ videoPath: path, shots: [{ id: 's1', from: 0, to: 2 }, { id: 's2', from: 2, to: 5 }], workDir: join(root, 'final'), captions: ['một', 'hai'] })
   }
   assert.deepEqual(await finalOf(() => ({ ok: false, problems: [{ shot: 's1', kind: 'text', text: '字幕内容在视频中途发生了改变' }] })), [])
+  // 两个镜头都说字幕乱码：只留一条、不带镜头号，外面就不会重拍
+  assert.deepEqual((await finalOf(() => ({ ok: false, problems: [{ shot: 's1', kind: 'text', text: '字幕出现乱码' }, { shot: 's2', kind: 'text', text: '字幕出现乱码' }] }))).map((problem: any) => [problem.shotId, problem.text]), [[undefined, '字幕有的字显示不出来，请自己看一眼']])
   assert.match(asked.find((item) => /s1 at/.test(item.prompt))!.prompt, /s1 at 0\.1s:[\s\S]*s2 at/, '每张抽帧写明是哪个镜头')
   let nthLook = 0
   const split = await finalOf((prompt) => {

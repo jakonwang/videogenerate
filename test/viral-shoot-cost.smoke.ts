@@ -65,6 +65,7 @@ async function main() {
     if (/checks? ad captions|printed on the video and used as its title/.test(prompt)) return { claims: [], ok: true, captions: ['Xinh từng góc nhìn'], reason: '' }
     if (/loose earrings held in the hand/.test(prompt)) return { earring_px: ((handMm.length > 1 ? handMm.shift()! : handMm[0]!) / 16) * 100, finger_width_px: 100, box: [300, 420, 660, 520] }
     if (/around EACH single earring/.test(prompt)) return { boxes }
+    if (/An illustrator who cannot see them/.test(prompt)) return { material: 'opaque silver', texture: 'plain', closing: 'post', band: 'one-fifth' }
     if (/Expected in Image 1/.test(prompt)) return { ok: true, reason: 'ok', box: [300, 420, 660, 520] }
     if (/enlarged cut-out/.test(prompt)) return { parts: [], same: true, reason: 'ok' }
     if (/STANDOUTS: on the real picture/.test(prompt)) return { tiles: [{ n: 1, shape: 'same' }], standouts: [], build: ['connection', 'place', 'thickness', 'outline', 'added', 'proportion'].map((what) => ({ what, shape: 'same' })) }
@@ -93,8 +94,16 @@ async function main() {
   let drawPrompt = ''
   const paintedBy: string[] = []
   let drawnFrom: string[] = []
-  setViralDrawForTest(async ({ outputPath, prompt, credentials, imagePaths }) => {
+  let patches = 0
+  setViralDrawForTest(async ({ outputPath, prompt, credentials, imagePaths, aspectRatio, onTask }) => {
     drawn += 1
+    if (aspectRatio === '1:1') {
+      // 放大重画的那一小块：不留任务号，重启后不会把它当成整张图
+      assert.equal(onTask, undefined)
+      patches += 1
+      await sharp(imagePaths[0]!).png().toFile(outputPath)
+      return { model: 'fake' }
+    }
     drawnFrom = imagePaths
     paintedBy.push(String(credentials.livePhotoReplaceImageModel))
     drawPrompt = prompt
@@ -148,7 +157,7 @@ async function main() {
     const result = await make(pair, join(root, 'j1', 'image_3_a.png'), paths.worn)
     if (!baseline) assert.equal(result.tooBig, false)
   })
-  if (!baseline) assert.equal(bigRow.drawn, 1, '只花原来那张，收小不花出图的钱')
+  if (!baseline) assert.equal(bigRow.drawn, 2, '只花原来那张和放大重画，收小不花出图的钱')
   console.table(table.map(([step, calls, images, mp, drawnImages]) => ({ 步骤: step, 看图次数: calls, 图片张数: images, 百万像素: mp, 出图张数: drawnImages })))
   if (baseline) return void server.close()
 
@@ -161,13 +170,14 @@ async function main() {
 
   // ---- 出图先用 600 积分的 GPT Image；两个都报维护才用 1200 的 nano-banana。设置里填了贵的也不听它的
   assert.deepEqual([...new Set(paintedBy)], ['gpt-image-2.6'], '出图、改小都是便宜的')
-  assert.ok(whole[3]! * 600 <= 1200, `一条片子两张画面 ${whole[3]! * 600} 积分`)
+  assert.ok(patches >= 2, '每张画面都放大重画过')
+  assert.ok(whole[3]! * 600 <= 2400, `一条片子两张画面、各放大重画一次，画面 ${whole[3]! * 600} 积分`)
   const { viralImageModel } = await import('../src/main/modules/viral-shoot/engine')
   assert.deepEqual([0, 1, 2, 3].map((n) => viralImageModel(n)), ['gpt-image-2.6', 'gpt-image-2.5', 'nano-banana-2.1', 'gpt-image-2.6'])
 
   // ---- 上限
-  // 12-23 每张画面多两次看图（背景雷同、形状连法），从 90 张放到 95；12-24 视频隔半秒看一张、成片每个镜头放大比真商品，放到 105
-  assert.ok(whole[0]! <= 56 && whole[1]! <= 105, `一条片子 ${whole}`)
+  // 12-23 每张画面多两次看图（背景雷同、形状连法），从 90 张放到 95；12-24 视频隔半秒看一张、成片每个镜头放大比真商品，放到 105；12-25 每张画面放大重画前先找耳环、看花纹，放到 60 次、110 张
+  assert.ok(whole[0]! <= 60 && whole[1]! <= 110, `一条片子 ${whole}`)
   assert.ok(wornRow.calls <= 12 && pairRow.calls <= 12 && finalRow.images <= 28)
   assert.ok(again[0]! <= 1 && again[1]! <= 1, '同款同参考只再问一次合不合适、写字幕')
   assert.ok(asked.length > 0 && kitRow.calls <= 5)
@@ -187,7 +197,13 @@ async function main() {
   const photo3 = join(root, 'photo3.png')
   await sharp({ create: { width: 900, height: 900, channels: 3, background: '#553344' } }).png().toFile(photo3)
   const other = { ...(product as object), coverImagePath: photo3 } as never
-  assert.equal((await engine.productKit(other, join(root, 'j6'))).facts, undefined)
+  await assert.rejects(engine.productKit(other, join(root, 'j6')), /看图平台没回答/)
+  // 列出来了、复核的一个都没回答：清单会被清空，也不能照拍（A-36）
+  answer = (prompt) => (/^Close-up of/.test(prompt) ? {} : good(prompt))
+  await assert.rejects(engine.productKit(other, join(root, 'j6b')), /看图平台没回答/)
+  // 真的没有数得清的零件：照常做
+  answer = (prompt) => (/that a shopper can count/.test(prompt) ? { facts: [] } : good(prompt))
+  assert.equal((await engine.productKit(other, join(root, 'j6c'), 'earring', true)).facts, undefined)
   answer = good
   assert.equal((await engine.productKit(other, join(root, 'j7'))).facts!.length, 2, '那次没答上来，下次重新看')
 
@@ -332,14 +348,17 @@ async function main() {
   const missed = await make(pair, join(root, 'j1', 'image_4_a.png'), paths.worn)
   assert.deepEqual([missed.tooBig, drawn > 0], [true, true], '认不全两只就不动，标准不放松')
   boxes = [[300, 420, 360, 520], [600, 420, 660, 520]]
-  // ---- 交给平台几次就记几次：戴着的改小两次，一共 3 张；没拿到图的写在错误上，回查不算新的
+  // ---- 交给平台几次就记几次：戴着的放大重画一次、改小两次，一共 4 张；没拿到图的写在错误上，回查不算新的
   const lengths = [200, 150, 120]
   answer = (prompt) => (/^Measure this photo/.test(prompt) ? { earring: [[300, 400], [300 + (lengths.length > 1 ? lengths.shift()! : lengths[0]!), 400]], ear: null, fingers: [[[500, 300], [500, 420]]] } : good(prompt))
   drawn = 0
+  boxes = [[300, 420, 360, 520]]
   const thrice = await make(worn, join(root, 'j1', 'image_5_a.png'))
-  assert.deepEqual([thrice.images, drawn], [3, 3])
+  assert.deepEqual([thrice.images, drawn, thrice.tooBig], [4, 4, true], '改完还是太大的要作废，不再花钱放大重画')
   answer = good
   const { markPaid } = await import('../src/main/modules/clone/paidTask')
+  // 下面只看回查和记账：找不到耳环，就不放大重画
+  boxes = []
   const checked: string[] = []
   setViralDrawForTest(async () => { drawn += 1; throw markPaid(new Error('fetch failed'), 'g9') }, async ({ taskId, outputPath }) => {
     checked.push(taskId)
@@ -377,6 +396,7 @@ async function main() {
   const back = await engine.makeImage({ shot: worn, card, kit, referencePath: reference, outPath: join(root, 'j1', 'image_10_a.png'), asked: askedSmall })
   assert.deepEqual([back.images, drawn, existsSync(join(root, 'j1', 'image_10_a.png'))], [-1, 2, true], '没做成：用回改之前那张，不整张重画')
   answer = good
+  boxes = [[300, 420, 360, 520], [600, 420, 660, 520]]
   const { shrinkInPlace, sourceRadius, shrinkScale } = await import('../src/main/modules/viral-shoot/shrinkInPlace')
   assert.equal(shrinkScale(40, 18, 1.1), undefined, '差太多收不了')
   for (let r = 0.01, last = 0; r < 3; r += 0.01) {

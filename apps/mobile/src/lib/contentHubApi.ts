@@ -240,6 +240,10 @@ export function installContentHubApi() {
     }),
     aiManagerAcknowledgeAlert: managerCall(relay, 'aiManagerAcknowledgeAlert', (id) => queueManagerDecision('acknowledgeAlert', { target: String(id) })),
     aiManagerDismissTip: managerCall(relay, 'aiManagerDismissTip', (tool) => queueManagerDecision('dismissTip', { target: String(tool) })),
+    // 先挑图再拍：看图、点合格经电脑代办；「重新打开」会接着花钱画图，只能在电脑上点
+    aiManagerStockPanel: managerCall(relay, 'aiManagerStockPanel', async () => ({ enabled: false, needsYou: true, rows: [], waiting: [], note: '电脑不在线：打开电脑上的 KLIPMILL 才能看图库' })),
+    aiManagerStockJudge: managerCall(relay, 'aiManagerStockJudge', async () => { throw new Error('电脑不在线，这次没记上：打开电脑上的 KLIPMILL 再点') }),
+    aiManagerStockRestart: async () => { throw new Error('重新打开会接着花钱画图，请到电脑上的 KLIPMILL 里点') },
     aiManagerResumeTool: managerCall(relay, 'aiManagerResumeTool', (tool) => queueManagerDecision('resumeTool', { target: String(tool) })),
     aiManagerCancelPost: managerCall(relay, 'aiManagerCancelPost', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),
     aiManagerReview: managerCall(relay, 'aiManagerReview', async () => { throw new Error(OFFLINE_ONLY_DESKTOP) }),

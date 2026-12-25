@@ -429,6 +429,16 @@ export function resolvePasteReplaceImageModel(credentials: ModelCredentials) {
   return String(credentials.livePhotoReplaceImageModel || '').trim() || DEFAULT_PASTE_REPLACE_IMAGE_MODEL
 }
 
+const grsTaskKey = async (input: { prompt: string; aspectRatio: string; imagePaths: string[]; resumeKey?: string }) =>
+  await imageRequestKey(['grs', input.resumeKey ?? input.prompt, input.resumeKey ? '' : input.aspectRatio], input.resumeKey ? [] : input.imagePaths)
+
+/** 同一张图是不是还在平台上没拿到（generateWithGrs 会接着等它） */
+export async function hasOpenGrsTask(input: Parameters<typeof grsTaskKey>[0]): Promise<boolean> {
+  const open = await takeOpenTask(await grsTaskKey(input))
+  if (open) releaseTask(open.taskId)
+  return Boolean(open)
+}
+
 /** 先用自己的账号出图（内部版打开了才有）；没成就提交到 GRS 并等结果（最多 6 分钟），存到 outputPath */
 export async function generateWithGrs(input: {
   credentials: ModelCredentials
@@ -444,7 +454,7 @@ export async function generateWithGrs(input: {
   /** 平台一收下就告诉调用的地方：关了软件也能按任务号回查 */
   onTask?: (task: { taskId: string; model: string }) => Promise<void>
 }): Promise<{ model: string; own?: boolean }> {
-  const taskKey = await imageRequestKey(['grs', input.resumeKey ?? input.prompt, input.resumeKey ? '' : input.aspectRatio], input.resumeKey ? [] : input.imagePaths)
+  const taskKey = await grsTaskKey(input)
   // 上次平台收下了、没等到图的：先接着等那张，平台说没做成或没有了才重新出
   for (let open = await takeOpenTask(taskKey); open; open = await takeOpenTask(taskKey)) {
     console.log('[grs-image] 接着查上次那张', open.taskId)
@@ -553,9 +563,13 @@ async function readGrsTask(credentials: ModelCredentials, taskId: string): Promi
   }
 }
 
-/** 图已经出好：下载失败就用同一个地址再下几次，不重新出图 */
 async function saveGrsImage(input: { url: string; outputPath: string; model: string; purpose: string; taskId: string }) {
   noteImageSpend(input.model, input.purpose, 'grsai', input.taskId)
+  await downloadImage(input)
+}
+
+/** 图已经出好：下载失败就用同一个地址再下几次，不重新出图 */
+export async function downloadImage(input: { url: string; outputPath: string }) {
   await ensureSharp()
   await mkdir(dirname(input.outputPath), { recursive: true })
   for (let attempt = 0; ; attempt += 1) {

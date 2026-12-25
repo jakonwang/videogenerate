@@ -5,9 +5,10 @@ import { useRouter } from 'vue-router'
 import { ChevronDown, Clapperboard, X } from 'lucide-vue-next'
 import ProductSelectDialog, { type ProductOption } from '@/ui/components/ProductSelectDialog.vue'
 import { CREDITS_PER_YUAN } from '../../../../../shared/aiSpend'
-import { DAILY_PRODUCTION_MAX, PRODUCTION_CREDITS_MAX, PRODUCTION_KIND_MAX, allocateProduction, isMainKind, normalizeDailyProduction, productionKindLimits, type DailyProductionSettings, type ProductionKinds, type ProductionSkip } from '../../../../../shared/dailyProduction'
+import { DAILY_PRODUCTION_MAX, PRODUCTION_CREDITS_MAX, PRODUCTION_KIND_MAX, PRODUCT_PER_DAY, allocateProduction, isMainKind, normalizeDailyProduction, productionKindLimits, type DailyProductionSettings, type ProductionKinds, type ProductionSkip } from '../../../../../shared/dailyProduction'
 import { SHOOT_KINDS, VIRAL_KIND_RULES, shootKindOf, type ViralKind } from '../../../../../shared/viralKinds'
 import type { useAiManager } from './useAiManager'
+import { useStockPanel } from './useStockPanel'
 
 /** 设置 · 每天出片：一天做几条、哪些款，平均分；打开和加量先说清楚大约花多少再存 */
 const props = defineProps<{ manager: ReturnType<typeof useAiManager> }>()
@@ -49,6 +50,12 @@ async function push(patch: Partial<DailyProductionSettings>) {
   }
 }
 
+/** 先挑图再拍：旧版电脑、网页没有图库就不放这一行 */
+const stock = useStockPanel(() => settings.value.pickFirst)
+const { panel: stockPanel } = stock
+const toLook = computed(() => (draft.value.pickFirst && stockPanel.value?.needsYou ? stockPanel.value.waiting.length : 0))
+const togglePick = () => (draft.value.pickFirst ? void push({ pickFirst: false }) : ask('pick', { pickFirst: true }))
+
 /** 正在输入的数字；null = 没在输入，显示存着的 */
 const typed = ref<string | null>(null)
 const toCount = (text: string) => {
@@ -58,9 +65,9 @@ const toCount = (text: string) => {
 const count = computed(() => (typed.value === null ? null : toCount(typed.value)) ?? draft.value.perDay)
 
 /** 等你确认的改动：打开，或者开着的时候加量 */
-const asking = ref<{ kind: 'on' | 'more'; patch: Partial<DailyProductionSettings> } | null>(null)
+const asking = ref<{ kind: 'on' | 'more' | 'pick'; patch: Partial<DailyProductionSettings> } | null>(null)
 const okButton = ref<HTMLButtonElement | null>(null)
-function ask(kind: 'on' | 'more', patch: Partial<DailyProductionSettings>) {
+function ask(kind: 'on' | 'more' | 'pick', patch: Partial<DailyProductionSettings>) {
   asking.value = { kind, patch }
   void nextTick(() => okButton.value?.focus())
 }
@@ -153,23 +160,27 @@ const skipped = computed(() => {
   return [...groups].map(([skip, products]) => t('aiManager.production.skipGroup', { reason: skipText(skip), products })).join(t('aiManager.production.sep'))
 })
 
-/** 50 条分给 29 款：21 款各 2 条、8 款各 1 条 */
+/** 每款分到几条；还在重算、没有能做的款时是空的 */
+const plan = computed(() => (stale.value ? [] : [...allocateProduction(count.value, ready.value.map((row) => ({ id: row.productId, started: row.taken ?? row.started, kind: row.kind })), productionKindLimits(draft.value.kinds)).values()]))
+/** 实际能做几条：每款有上限，款少就做不满；算不出来时按你定的数 */
+const amount = computed(() => (plan.value.length ? plan.value.reduce((sum, each) => sum + each, 0) : count.value))
+const capped = computed(() => (amount.value < count.value ? t('aiManager.production.capped', { each: PRODUCT_PER_DAY, count: amount.value }) : ''))
+/** 30 条分给 20 款：10 款各 2 条、10 款各 1 条 */
 const preview = computed(() => {
   if (stale.value) return t('aiManager.loading')
   if (!ready.value.length) return t('aiManager.production.noProducts')
-  const plan = [...allocateProduction(count.value, ready.value.map((row) => ({ id: row.productId, started: row.taken ?? row.started, kind: row.kind })), productionKindLimits(draft.value.kinds)).values()]
   const groups = new Map<number, number>()
-  for (const each of plan) groups.set(each, (groups.get(each) || 0) + 1)
+  for (const each of plan.value) groups.set(each, (groups.get(each) || 0) + 1)
   const idle = groups.get(0) || 0
   const parts = [...groups].filter(([each]) => each > 0).sort((a, b) => b[0] - a[0]).map(([each, products]) => t('aiManager.production.each', { products, count: each }))
-  const text = t('aiManager.production.split', { count: plan.reduce((sum, each) => sum + each, 0), products: plan.length - idle, parts: parts.join(t('aiManager.production.sep')) })
+  const text = t('aiManager.production.split', { count: amount.value, products: plan.value.length - idle, parts: parts.join(t('aiManager.production.sep')) })
   return idle ? `${text}${t('aiManager.production.idle', { products: idle })}` : text
 })
 const cost = computed(() => {
   const per = view.value?.perClip
   if (!per) return null
-  const hours = (count.value * per.minutes) / draft.value.parallel / 60
-  return { images: num(count.value * per.images), videos: num(count.value * per.videos), hours: hours >= 10 ? num(hours) : String(Math.max(0.1, Math.round(hours * 10) / 10)), tooLong: hours > 24, estimated: per.estimated }
+  const hours = (amount.value * per.minutes) / draft.value.parallel / 60
+  return { images: num(amount.value * per.images), videos: num(amount.value * per.videos), hours: hours >= 10 ? num(hours) : String(Math.max(0.1, Math.round(hours * 10) / 10)), tooLong: hours > 24, estimated: per.estimated }
 })
 const capacity = computed(() => view.value?.publishCapacity || 0)
 // 客户走云端扣点数，不花平台积分：读不到花费就不显示这一项
@@ -220,11 +231,21 @@ void window.api.contentHub.aiManagerSpend?.().then((spend) => { showCredits.valu
       </span>
     </div>
 
+    <div v-if="stock.supported" class="aim-prod__line" data-testid="ai-manager-production-pick-first">
+      <div>
+        <b>{{ t('aiManager.stock.switch') }}</b>
+        <small>{{ t('aiManager.stock.switchDesc') }}</small>
+        <small v-if="toLook"><button type="button" class="vg-link" data-testid="ai-manager-production-look" @click="router.push({ path: '/ai-manager', query: { tab: 'overview', look: '1' } })">{{ t('aiManager.stock.goLook', { count: toLook }) }}</button></small>
+      </div>
+      <button type="button" class="vg-switch" :class="{ 'is-on': draft.pickFirst }" role="switch" :aria-checked="draft.pickFirst" :aria-label="t('aiManager.stock.switch')" :disabled="locked && !draft.pickFirst" data-testid="ai-manager-production-pick-first-toggle" @click="togglePick"><span class="vg-switch__track"></span></button>
+    </div>
+
     <div v-if="view" class="aim-prod__sum">
       <b data-testid="ai-manager-production-preview">{{ preview }}</b>
+      <small v-if="capped" class="is-warn" data-testid="ai-manager-production-capped">{{ capped }}</small>
       <small v-if="cost" data-testid="ai-manager-production-cost">{{ t('aiManager.production.cost', cost) }}<template v-if="cost.estimated"> {{ t('aiManager.production.estimated') }}</template></small>
       <small v-if="cost?.tooLong" class="is-warn" data-testid="ai-manager-production-too-long">{{ t('aiManager.production.tooLong') }}</small>
-      <small v-if="capacity > 0 && capacity < count" class="is-warn" data-testid="ai-manager-production-capacity">{{ t('aiManager.production.capacity', { count: capacity }) }}</small>
+      <small v-if="capacity > 0 && capacity < amount" class="is-warn" data-testid="ai-manager-production-capacity">{{ t('aiManager.production.capacity', { count: capacity }) }}</small>
     </div>
 
     <details class="aim-prod__adv">
@@ -247,24 +268,29 @@ void window.api.contentHub.aiManagerSpend?.().then((spend) => { showCredits.valu
             <div class="vg-dialog__title">
               <span class="vg-dialog__title-icon"><Clapperboard /></span>
               <div>
-                <h2 id="aim-prod-ask">{{ t('aiManager.production.confirmTitle', { count }) }}</h2>
-                <p>{{ t('aiManager.production.confirmDesc') }}</p>
+                <h2 id="aim-prod-ask">{{ asking.kind === 'pick' ? t('aiManager.stock.confirmTitle') : t('aiManager.production.confirmTitle', { count }) }}</h2>
+                <p>{{ asking.kind === 'pick' ? t('aiManager.stock.confirmDesc') : t('aiManager.production.confirmDesc') }}</p>
               </div>
             </div>
             <button type="button" class="vg-icon-btn" :aria-label="t('common.close')" @click="closeAsk"><X :size="20" /></button>
           </header>
-          <div class="vg-dialog__body aim-prod__ask">
+          <div v-if="asking.kind === 'pick'" class="vg-dialog__body aim-prod__ask">
+            <p>{{ t('aiManager.stock.confirmNote') }}</p>
+            <p v-if="!draft.enabled">{{ t('aiManager.stock.confirmOff') }}</p>
+          </div>
+          <div v-else class="vg-dialog__body aim-prod__ask">
             <dl v-if="cost" class="vg-kv">
               <dt>{{ t('aiManager.production.confirmImages') }}</dt><dd>{{ t('aiManager.production.about', { value: cost.images }) }}</dd>
               <dt>{{ t('aiManager.production.confirmVideos') }}</dt><dd>{{ t('aiManager.production.about', { value: cost.videos }) }}</dd>
               <dt>{{ t('aiManager.production.confirmHours') }}</dt><dd>{{ t('aiManager.production.about', { value: cost.hours }) }}</dd>
             </dl>
+            <p v-if="capped">{{ capped }}</p>
             <p>{{ t('aiManager.production.confirmNote') }}<template v-if="cost?.estimated"> {{ t('aiManager.production.estimated') }}</template></p>
           </div>
           <footer class="vg-dialog__foot">
             <div class="vg-dialog__foot-actions">
               <button type="button" class="vg-btn" data-testid="ai-manager-production-cancel" @click="closeAsk">{{ t('common.cancel') }}</button>
-              <button ref="okButton" type="button" class="vg-btn vg-btn--primary" data-testid="ai-manager-production-ok" @click="confirmAsk">{{ asking.kind === 'on' ? t('aiManager.production.confirmOn') : t('aiManager.production.confirmMore', { count }) }}</button>
+              <button ref="okButton" type="button" class="vg-btn vg-btn--primary" data-testid="ai-manager-production-ok" @click="confirmAsk">{{ asking.kind !== 'more' ? t('aiManager.production.confirmOn') : t('aiManager.production.confirmMore', { count }) }}</button>
             </div>
           </footer>
         </section>

@@ -59,7 +59,7 @@ export function buildReferences(input: ReferenceInput): ProductionReference[] {
       if (sum.orders < MIN_ORDERS || sum.cost <= 0 || sum.revenue / sum.cost < MIN_ROI || seen.has(sum.creativeId)) continue
       const kind = kindOf(sum.tiktokId)
       const roi = Number((sum.revenue / sum.cost).toFixed(2))
-      if (kind) found.push({ creativeId: sum.creativeId, productId: sum.productId, kind, source: 'ad', orders: sum.orders, roi, why: `近 ${days} 天投放出了 ${sum.orders} 单、ROI ${roi}` })
+      if (kind) found.push({ creativeId: sum.creativeId, productId: sum.productId, kind, source: 'ad', orders: sum.orders, roi, days, why: `近 ${days} 天投放出了 ${sum.orders} 单、ROI ${roi}` })
     }
     // 一条视频挂了几个款：每个款都留着，这样轮到哪个款都算「同款」
     for (const item of found) seen.add(item.creativeId)
@@ -75,7 +75,7 @@ export function buildReferences(input: ReferenceInput): ProductionReference[] {
     const kind = kinds.size === 1 ? [...kinds][0] : null
     if (!kind) continue
     seen.add(creativeId)
-    out.push({ creativeId, productId: video.productIds.map((id) => owner.get(String(id))?.id).find(Boolean) || '', kind, source: 'creator', orders: video.orders, roi: 0, why: `达人带货近 28 天出了 ${video.orders} 单` })
+    out.push({ creativeId, productId: video.productIds.map((id) => owner.get(String(id))?.id).find(Boolean) || '', kind, source: 'creator', orders: video.orders, roi: 0, days: 28, why: `达人带货近 28 天出了 ${video.orders} 单` })
   }
   for (const video of [...input.radar].sort((a, b) => b.multiple - a.multiple)) {
     const creativeId = referenceIdOf(`radar:${video.id}`)!

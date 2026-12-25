@@ -47,7 +47,7 @@ async function main() {
   assert.doesNotMatch(picturePrompt('touch'), /about to touch it/)
   const motionOf = (motion: string, kind: 'necklace' | 'earring' = 'necklace') => shared.normalizeViralCard({ shots: [{ startSec: 0, endSec: 3, action: 'touch', setup: 1, motion }] }, 3, kind)!.shots[0]!.motion
   const keep = 'She turns her shoulders to the left and back.'
-  for (const bad of ['The index fingertip taps the pendant twice.', 'At 5.9s the nail reaches the bail.', 'The hand sweeps right, with the middle finger covering the stone.', 'The thumb rolls the charm.']) {
+  for (const bad of ['The index fingertip taps the pendant twice.', 'At 1.9s the nail reaches the bail.', 'The hand sweeps right, with the middle finger covering the stone.', 'The thumb rolls the charm.']) {
     assert.equal(motionOf(`${bad} ${keep}`), keep, bad)
     assert.equal(motionOf(`${bad} ${keep}`, 'earring'), `${bad} ${keep}`, '耳环照旧')
   }
@@ -78,7 +78,9 @@ async function main() {
 
   // ---- D 吊坠贴着皮肤，不落在衣服上
   assert.match(picturePrompt('touch'), /never on the cloth/)
-  assert.match(shared.viralImageCheckPrompt({ shot: shot('touch'), hasMaster: false, kind: 'necklace' }), /lies on the clothes instead of on bare skin/)
+  // 和别的一起问，明明贴着皮肤也说搭在衣服上：放大了单独问，两次都说布料才算
+  assert.doesNotMatch(shared.viralImageCheckPrompt({ shot: shot('touch'), hasMaster: false, kind: 'necklace' }), /lies on the clothes/)
+  assert.deepEqual([shared.parsePendantOn({ behind: 'skin' }), shared.parsePendantOn({ behind: 'unclear' }), shared.parsePendantOn({}), shared.parsePendantOn({ behind: 'cloth' })?.length], [[], [], null, 1])
   assert.doesNotMatch(shared.viralImageCheckPrompt({ shot: shot('tray'), hasMaster: false, kind: 'necklace' }), /lies on the clothes/)
 
   // ---- 假看图平台
@@ -238,7 +240,7 @@ async function main() {
     ['round hoop behind the crescent', 1, 'metal'], ['round accent at the upper left join', 1, 'stone'], ['round accent at the upper right tip', 1, 'stone'], ['four-point star on the left rim', 1, 'metal'],
     ['crescent along the lower right rim', 1, 'stone'], ['marquise on the lower left rim', 1, 'stone'], ['four-point star at the bottom of the drop', 1, 'stone'],
   ])
-  assert.deepEqual([known.unsure, known.unclear, known.rev], [['small round accent at bottom join'], true, 4])
+  assert.deepEqual([known.unsure, known.unclear, known.rev], [['small round accent at bottom join'], true, 5])
   assert.match(known.design, /upper right tip: exactly one, stone, clear and colourless; four-point star on the left rim: exactly one, bare polished metal without any stone/)
   assert.doesNotMatch(known.design, /cluster|tiny|small round accent|Nothing else/, '清单一颗，描述不许写一簇；拿不准的不写')
   assert.match(facts.viralDesignFromFacts('A chain.', known.facts!), /Complete list[\s\S]*Nothing else sits on it/)
@@ -298,7 +300,7 @@ async function main() {
   const fits = { place: true, light: true, clutter: true, off: '', copy: false, same: [], banned: [] }
   const placeOf = (over: object, drift = true) => shared.viralPlaceVerdict({ ...fits, ...over }, { compared: true, drift })
   assert.deepEqual(placeOf({}), { ok: true, reason: '' }, '同类地方、别的物件：A-67 这种放行')
-  assert.match(placeOf({ clutter: false, off: 'an empty black glass table' })!.reason, /^the background is no longer the kind of place[\s\S]*how full and casual it is \(an empty black glass table\)/)
+  assert.match(placeOf({ clutter: false, off: 'an empty black glass table' })!.reason, /^the background is no longer the kind of place[\s\S]*how many things lie around \(an empty black glass table\)/)
   assert.deepEqual([placeOf({ light: false })!.ok, placeOf({ place: false })!.ok, placeOf({ light: false }, false)!.ok], [false, false, true], '后面的镜头跟着第一张的房间，不拦跑偏')
   // 逐件一样（A-34、A-104、A-291）：方向对，不算不合格，只说要换哪几样
   const twinned = placeOf({ copy: true, same: ['octagonal box', 'eyeglass rack'] })!
@@ -308,6 +310,11 @@ async function main() {
   for (const point of ['place', 'light', 'clutter', 'copy', 'banned']) assert.equal(placeOf({ [point]: undefined }), null, `漏答 ${point}`)
   assert.match(shared.viralPlacePrompt(true), /SAME KIND of place[\s\S]*"clutter"[\s\S]*"copy"/)
   assert.doesNotMatch(shared.viralPlacePrompt(false), /"clutter"|"copy"|reference video/)
+  // 好图误拦（12-25 拿 34 对标好的真图比过）：东西比原片多不算错，变空才算；只拍到脖子不算露肩
+  assert.match(shared.viralPlacePrompt(true), /More everyday things than in the reference[\s\S]*none covers the jewelry/)
+  assert.doesNotMatch(placeOf({ light: false, off: 'much darker' })!.reason, /amount of things/, '只是光线不对，别叫它把东西减回去')
+  const neckRule = shared.viralImageCheckPrompt({ shot: shot('touch'), hasMaster: false, kind: 'necklace' })
+  assert.match(neckRule, /; cleavage, a thin strap lying on bare skin, or a bare shoulder \([^;]*a picture that ends before the shoulder shows none[^;]*\); a whole face/)
   assert.match(shared.viralCardPrompt({ durationSec: 9, frameSecs: [1], cuts: [], product: 'x' }), /room: the SAME KIND of place[\s\S]*Never make it cleaner, emptier or prettier/)
   assert.match(shared.viralFixPrompt({ fault: twinned.alike!, design: 'd', productImages: 2 }), /Repaint only those things around[\s\S]*stays pixel for pixel/)
   assert.equal(shared.viralPlaceVerdict({ same: [] }), null)

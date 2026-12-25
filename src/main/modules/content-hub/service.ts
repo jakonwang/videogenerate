@@ -213,6 +213,15 @@ async function productionRound() {
   }
 }
 
+/** 先挑图再拍：补画、挑图要好几分钟，也单独走。没打开时什么都不做 */
+async function stockRound() {
+  try {
+    if (await aiManager.produceStock()) await emitChange('aiManager')
+  } catch (error) {
+    console.warn('[content-hub] stock round failed', error)
+  }
+}
+
 /** Claude 直接办事：几秒看一眼有没有新指令，平时只查一下文件时间 */
 async function claudeDoRound() {
   try {
@@ -233,6 +242,7 @@ let tickingAt = 0
 /** 上一轮还没做完就等下一轮（卡住超过 1 小时的不等） */
 async function runScheduledAutomations() {
   void productionRound()
+  void stockRound()
   void postCheckRound()
   void sourceRound()
   await publishRound()
@@ -607,6 +617,23 @@ export const contentHubService = {
     await emitChange('aiManager')
     return result
   },
+  /** 先挑图再拍：图库面板、点合格、重新打开停掉的款 */
+  async aiManagerStockPanel() {
+    return await aiManager.stockPanel()
+  },
+  async aiManagerStockJudge(input: import('../../../shared/viralStockPanel').StockJudgeInput) {
+    const panel = await aiManager.stockJudge(input)
+    // 有合格的图了，不用等下一轮定时
+    if (initialized) void productionRound()
+    await emitChange('aiManager')
+    return panel
+  },
+  async aiManagerStockRestart(productId: string) {
+    const panel = await aiManager.stockRestart(productId)
+    if (initialized) void stockRound()
+    await emitChange('aiManager')
+    return panel
+  },
   async aiManagerAcknowledgeAlert(id: string) {
     const result = await aiManager.acknowledgeAlert(id)
     await emitChange('aiManager')
@@ -648,7 +675,10 @@ export const contentHubService = {
   async aiManagerSaveSettings(input: Partial<import('../../../shared/aiManager').AiManagerSettings>) {
     const result = await aiManager.saveSettings(input || {})
     // 一打开、一调大就开工，不用等下一轮
-    if (input?.production) void productionRound()
+    if (input?.production) {
+      void productionRound()
+      void stockRound()
+    }
     await syncAlwaysOn()
     await emitChange('aiManager')
     return result

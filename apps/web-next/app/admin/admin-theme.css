@@ -195,6 +195,11 @@
 .ai-defaults__select { flex: 0 1 340px; width: 340px; min-width: 0; }
 .ai-defaults__quality { flex: 0 0 120px; width: 120px; }
 .ai-defaults__hint { font-size: 12px; color: var(--km-muted); }
+.ai-viral { padding: 10px 0 0; border-top: 1px solid var(--km-line); }
+.ai-viral__head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 32px; font-size: 13px; color: var(--km-text); }
+.ai-viral__head .vg-btn { margin-left: auto; }
+.ai-viral .ai-defaults__row { border-top: 0; padding: 8px 0; }
+.ai-viral .ai-chip:focus-visible, .ai-viral .ai-seg button:focus-visible { outline: 2px solid var(--km-focus); outline-offset: 2px; }
 .ai-matrix td, .ai-matrix th { vertical-align: middle; }
 .ai-matrix__platform { display: inline-flex; align-items: center; gap: 6px; }
 .ai-matrix__platform small { font-size: 12px; font-weight: 500; color: var(--km-muted); }

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { extname, isAbsolute } from 'node:path'
 import type { AiManagerAction } from '../../../../shared/aiManager'
-import { DAILY_PRODUCTION_MAX, productionKindLimits, productionReviewLimit, productionStartLimit, productionTries } from '../../../../shared/dailyProduction'
+import { DAILY_PRODUCTION_MAX, PRODUCT_PER_DAY, productionKindLimits, productionReviewLimit, productionStartLimit, productionTries } from '../../../../shared/dailyProduction'
 import { findBannedWords } from '../../../../shared/productLaunch'
 import { shootKindOf } from '../../../../shared/viralKinds'
 import type { ViralShootJob } from '../../../../shared/viralShoot'
@@ -26,10 +26,12 @@ async function jobOf(id: unknown): Promise<ViralShootJob> {
 const needJob = (command: any) => need(text(command.job, 80), '没写任务编号（job）')
 
 /** 花点数之前过一遍现有的上限；有一项过不去就不做。mine：自己已经占了一个「正在开」的名额 */
-async function room(productId: string, now: number, self?: string, mine = 0) {
+async function room(productId: string, now: number, self?: ViralShootJob, mine = 0) {
   const [settings, today, products, guard, pending, wait] = await Promise.all([deps.settings(), deps.usedToday(now), deps.products(), deps.guard(), deps.pendingReviews(), deps.waiting(productId)])
   const { production, goals } = settings
   need(settings.enabled, 'AI 店长没打开，不开拍')
+  // 从图库取图的那条接着做不会重画，可以
+  need(!production.pickFirst || self?.stock, '「先挑图再拍」开着，只能拍图库里挑过的图，不能直接照参考开拍。图库有合格的图，软件会自己拍；要直接拍，先在「每天出片」里关掉它')
   need(!guard.unknown, '店长的上限这会儿读不出来，先不开拍')
   // 「只建议」只管店长自己做，你点过头的可以；其他停下的原因都照听
   need(!guard.hold || guard.hold.kind === 'permission', `现在不能开拍：${guard.hold?.reason}`)
@@ -44,10 +46,12 @@ async function room(productId: string, now: number, self?: string, mine = 0) {
   need(wait !== 'photo_small', '这款没有一张够清楚的商品图，先补一张')
   // 按真开拍的时间算，不按任务哪天建的；店长开的和 Claude 开的一起数
   const others = today.starting - mine
-  const used = today.taken.filter((work) => work.ref !== `viral:${self}`)
+  const used = today.taken.filter((work) => work.ref !== `viral:${self?.id}`)
   const limit = production.enabled ? production.perDay : VIRAL_AUTO_PER_DAY
   need(used.length + others < limit, `今天已经拍了 ${used.length + others} 条，到每天上限 ${limit} 条了`)
   need(productionTries(today.works, limit) + others < productionStartLimit(limit), '今天开工数到上限了（没做成的也算），明天再拍')
+  const same = used.filter((work) => work.productId === productId).length
+  need(same < PRODUCT_PER_DAY, `这款今天已经拍了 ${same} 条，到每款每天上限 ${PRODUCT_PER_DAY} 条了，换一款或明天再拍`)
   const kinds = new Map(products.map((item) => [item.id, shootKindOf(item)]))
   const kind = kinds.get(productId)
   need(!kind || production.kinds[kind].enabled, '这个品类的出片没打开，不开拍；要拍先在「每天出片」里打开它')
@@ -59,7 +63,7 @@ async function room(productId: string, now: number, self?: string, mine = 0) {
 async function spend<T>(job: ViralShootJob, title: string, context: ClaudeSkillContext, run: () => Promise<T>): Promise<T> {
   return await deps.starting(async () => {
     const at = context.now()
-    await room(job.productId, at, job.id, 1)
+    await room(job.productId, at, job, 1)
     await needOn(context)
     const ref = `viral:${job.id}`
     const action: AiManagerAction = { id: randomUUID(), at, key: `claude_shoot:${job.productId}:${job.sourceRef || job.id}`, tool: 'variants', title, reason: 'Claude 办的', by: 'auto', status: 'running', route: '/clone', cloneProjectId: ref, result: '已开工，每步自动检查，做完进审核收件箱' }

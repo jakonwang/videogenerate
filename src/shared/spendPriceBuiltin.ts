@@ -17,6 +17,7 @@ export const BUILTIN_PRICES: SpendPriceList = {
     'gemini-4-hydrogen': { unit: 'token', in: 20, out: 100, cached: 1 },
     'gemini-4-neon': { unit: 'token', in: 40, out: 200, cached: 2 },
     'gemini-nano-banana-2.1': { unit: 'image', yuan: 0.12 },
+    'gemini-nano-banana-3': { unit: 'image', yuan: 0.12 },
     'gpt-6-astra': { unit: 'token', in: 30, out: 120, cached: 3 },
     'gpt-6-sol': { unit: 'token', in: 6, out: 25, cached: 0.6 },
     'gpt-6.2-sol': { unit: 'token', in: 6, out: 25, cached: 0.6 },

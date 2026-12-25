@@ -52,6 +52,25 @@ export async function startViralWork(input: { productId: string; referencePath: 
   return { projectId: ref }
 }
 
+/** 从图库取一组挑好的图拍一条；现在没有能用的图就抛 NoStock，不现画 */
+export async function startStockWork(input: { productId: string; dailyCount: number; avoidRefs: string[] }) {
+  const product = (await productsRepo.list()).find((item) => item.id === input.productId)
+  const kind = product && shootKindOf(product)
+  const lessons = kind ? await lessonsForKind(kind, input.productId) : []
+  const job = await viralShootService.create({ productId: input.productId, autoStart: true, stock: { dailyCount: input.dailyCount, avoidRefs: input.avoidRefs }, ...(lessons.length ? { lessons } : {}) })
+  const ref = `${VIRAL_REF}${job.id}`
+  await lineage.record({ fromRef: `product:${input.productId}`, toRef: ref, relation: 'product_of', productId: input.productId, meta: { by: 'ai-manager', sourceRef: job.sourceRef } }).catch(() => null)
+  return { projectId: ref, sourceRef: job.sourceRef }
+}
+
+/** 给图库画图的任务：不是出片，不进 viralWorks()，也不占出片条数 */
+export async function stockDrawJobs() {
+  return (await viralShootService.stockDraws()).map((job) => ({
+    id: job.id, productId: job.productId, creativeId: referenceIdOf(job.sourceRef), kind: job.kind, at: job.createdAt, endedAt: job.updatedAt, error: job.error, images: job.usage?.images || 0, before: job.paidFrom || 0,
+    status: job.status === 'done' ? 'done' as const : job.status === 'failed' ? 'failed' as const : job.status === 'stopped' ? 'removed' as const : 'running' as const,
+  }))
+}
+
 /** 「照爆款多做几条 / 补素材」：品类没开、或没有投放视频编号，返回 null。maySwap：参考下不下来能不能换一条，只有店长自己做的才行；点过同意的只照那一条 */
 export async function startViralVariant(proposal: AutopilotProposal, { maySwap }: { maySwap: boolean }) {
   if (!proposal.productId || !proposal.creativeId || !(await isViralProduct(proposal.productId))) return null
@@ -121,6 +140,7 @@ export async function viralWorks(): Promise<{ works: ProductionWork[]; inFlight:
       error: job.error,
       images: job.usage?.images || 0,
       videos: job.usage?.videos || 0,
+      ...(job.stock ? { stock: true as const } : {}),
       singleTake: open(job.status) ? undefined : singleTake(job.takes),
       ...(tooBig(job) ? { tooBig: true as const } : {}),
     })),

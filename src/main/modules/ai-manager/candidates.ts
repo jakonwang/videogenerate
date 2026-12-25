@@ -90,7 +90,7 @@ export function candidatesFromAutopilot(proposals: AutopilotProposal[]): Array<O
       out.push({
         key, tool: 'variants', area: 'content', title: proposal.title, reason: proposal.reason, priority, guard: '亏钱的商品不补；同一条素材 3 天内不重复', undoable: false, payload: { type: 'autopilot', proposal },
         ...(proposal.needsApproval ? { forceApprove: true } : {}),
-        evidence: { metrics: [], confidence: GENERATION_KINDS.has(proposal.kind) ? 3 : 2, cost: '耳环按爆款拍法出整条（约 8 张图、7 条视频），其他花 1 次生成' },
+        evidence: { metrics: [], confidence: GENERATION_KINDS.has(proposal.kind) ? 3 : 2, cost: '耳环按爆款拍法出整条（约 14 张图、7 条视频），其他花 1 次生成' },
         product: proposal.productId ? { kind: 'local', id: proposal.productId, name: proposal.productName } : undefined,
       })
     }
@@ -446,7 +446,7 @@ export function candidatesFromCloneRefs(input: {
       undoable: false,
       route: '/clone',
       payload: { type: 'clone', productId: need.productId, productName: need.productName, reference: { id: ref.id, source: ref.source, title: ref.title, videoPath: ref.videoPath, radarVideoId: ref.radarVideoId } },
-      evidence: { metrics: [{ label: '参考', value: ref.source === 'library' ? '自己出过单的成片' : '竞品爆款' }], confidence: ref.source === 'library' ? 3 : 2, cost: '耳环约 8 张图、7 条视频，其他花 1 次生成；约几十分钟' },
+      evidence: { metrics: [{ label: '参考', value: ref.source === 'library' ? '自己出过单的成片' : '竞品爆款' }], confidence: ref.source === 'library' ? 3 : 2, cost: '耳环约 14 张图、7 条视频，其他花 1 次生成；约几十分钟' },
       product: { kind: 'local', id: need.productId, name: need.productName },
     })
   }

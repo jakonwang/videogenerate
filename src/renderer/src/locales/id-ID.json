@@ -3539,7 +3539,7 @@
       "save": "Simpan",
       "bad": "Angka ini sepertinya salah, coba ukur lagi",
       "how": {
-        "earring": "Ukur satu anting dari atas ke bawah",
+        "earring": "Ukur satu anting dari atas ke bawah, termasuk liontinnya, bukan diameter lingkarannya",
         "necklace": "Ukur sisi terpanjang liontin, tanpa rantai",
         "bracelet": "Ukur hiasan terbesar, tanpa rantai",
         "anklet": "Ukur hiasan terbesar, tanpa rantai",

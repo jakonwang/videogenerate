@@ -42,6 +42,15 @@ export const IMAGE_MODEL_OPTIONS: ModelOption[] = [
 ]
 
 /**
+ * 爆款拍法出图用的小扳手模型（什么时候用哪个见 viralImageModels.ts）。
+ * Nano Banana 3 只能走 /v1/chat/completions，上面「默认模型」的出图走 /v1/images/*，所以不放进那张清单。
+ */
+export const VIRAL_IMAGE_MODEL_OPTIONS: ModelOption[] = [
+  { platform: 'xibapi', model: 'gpt-image-2.6', label: 'GPT Image 2.6' },
+  { platform: 'xibapi', model: 'gemini-nano-banana-3', label: 'Gemini Nano Banana 3' },
+]
+
+/**
  * 图生视频「贴真实商品」擦除和融合用的出图模型（只走 GRS.AI 的 /v1/api/generate）。
  * 2026-11-27 实测：同一张参考图 + 商品图，Nano Banana 商品画得完整、款式对；GPT Image 2.6 会丢结构。
  */

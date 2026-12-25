@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import type { AiSpendEntry } from '../../../shared/aiSpend'
 import type { SpendFill, SpendReal, SpendRow } from '../../../shared/spendLedger'
 import { getAppPaths } from '../../lib/paths'
+import { CREDITS_PER_YUAN } from '../../../shared/aiSpend'
+import { isMaybePaid } from './paidTask'
 
 /** GRS.AI 公开价目（2026-12-23）：出一张图多少积分。没把握的不写，只记次数 */
 const GRSAI_IMAGE_PRICE: Record<string, number> = {
@@ -79,7 +81,7 @@ async function moneyOf(line: Record<string, unknown>): Promise<Partial<SpendFill
   return (await spendPrices.estimate({ ...(line as object), platform, model: String(line.model || '') })) ?? {}
 }
 
-/** 出成一张图记一笔。platform 不是 grsai 的不知道价钱，只记次数 */
+/** 出成一张图记一笔。platform 不是 grsai 的按单价表估成元，表里没有的只记次数 */
 const noted = new Set<string>()
 export function noteImageSpend(model: string, purpose: string, platform = 'grsai', taskId?: string) {
   // 同一个任务回查、重下几次都只记一笔
@@ -89,6 +91,14 @@ export function noteImageSpend(model: string, purpose: string, platform = 'grsai
   }
   const credits = platform === 'grsai' ? GRSAI_IMAGE_PRICE[model] : undefined
   appendSpend({ kind: 'image', platform, model, purpose: purpose.slice(0, 60), ...(taskId ? { taskId } : {}), ...(credits ? { credits } : {}) })
+}
+
+/** 小扳手出图没有任务号，超时、没给图的查不回来：可能已经扣了，按单价估一笔，标上「说不准」。同一个错误层层往外抛只记一次 */
+const notedErrors = new WeakSet<object>()
+export function noteImageMaybePaid(charge: { capability: string; platform: string; model: string }, error: unknown) {
+  if (charge.capability !== 'image' || charge.platform !== 'xibapi' || !isMaybePaid(error) || notedErrors.has(error as object)) return
+  notedErrors.add(error as object)
+  appendSpend({ kind: 'image', platform: charge.platform, model: charge.model, unsure: true })
 }
 
 /** 平台明说这一条扣了多少才算；别的数（比如余额）不拿来凑 */
@@ -234,7 +244,13 @@ export async function saveSpendReals(reals: Array<{ key: string } & SpendReal>, 
   if (lines.length) await write(REALS, lines)
 }
 
-function toEntries(rows: SpendRow[]): AiSpendEntry[] {
+/** 记的是元的出图（小扳手），按 1 元 = 20000 积分折算；记账时还不知道倍率的，现在知道了再乘 */
+function imageCredits(row: SpendRow, rates: Record<string, number>) {
+  if (row.kind !== 'image' || !row.platform || row.platform === 'grsai' || row.yuan === undefined) return row.credits
+  return Math.round(row.yuan * (row.rate === undefined && !row.real ? rates[row.platform] ?? 1 : 1) * CREDITS_PER_YUAN)
+}
+
+function toEntries(rows: SpendRow[], rates: Record<string, number>): AiSpendEntry[] {
   const images = new Set<string>()
   return rows.flatMap((row) => {
     // 视频走别的平台，积分不能和 GRS.AI 的加在一起
@@ -248,7 +264,8 @@ function toEntries(rows: SpendRow[]): AiSpendEntry[] {
       images.add(key)
     }
     const kind = row.kind === 'image' || row.kind === 'vision' || row.kind === 'chat' ? row.kind : (row.images || 0) > 0 ? 'vision' : 'chat'
-    return [{ at: row.at, kind, own: row.own === true, ...(row.credits === undefined ? {} : { credits: row.credits }) }]
+    const credits = imageCredits(row, rates)
+    return [{ at: row.at, kind, own: row.own === true, ...(credits === undefined ? {} : { credits }) }]
   })
 }
 
@@ -256,7 +273,8 @@ function toEntries(rows: SpendRow[]): AiSpendEntry[] {
 export async function readSpend(from: number): Promise<{ entries: AiSpendEntry[]; since?: number }> {
   const files = await monthFiles()
   if (!files.length) return { entries: [] }
-  const first = toEntries(await readRows(join(spendDir(), files[0]!)))
-  const entries = (await Promise.all(files.filter((name) => name >= fileOf(from)).map(async (name) => toEntries(await readRows(join(spendDir(), name)))))).flat()
+  const { rates } = await (await import('./spendPrices')).spendPrices.book()
+  const first = toEntries(await readRows(join(spendDir(), files[0]!)), rates)
+  const entries = (await Promise.all(files.filter((name) => name >= fileOf(from)).map(async (name) => toEntries(await readRows(join(spendDir(), name)), rates)))).flat()
   return { entries: entries.filter((entry) => entry.at >= from), since: first[0]?.at ?? entries[0]?.at }
 }

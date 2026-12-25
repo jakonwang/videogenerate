@@ -113,19 +113,27 @@ async function main() {
   const star = [{ part: 'round setting along the outer front', count: 4, made: 'stone' as const }, { part: 'curved front band of the hoop', count: 1, made: 'pave' as const }]
   const kit = { images: [photo, photo], design: 'hoop', facts: star }
   const shot = { id: 's1', startSec: 0, endSec: 2, frameSec: 1, action: 'tray' as const, setup: 1, framing: 'hoops on a card', motion: '', faceVisible: false }
-  const build = ['connection', 'place', 'thickness', 'outline', 'added', 'proportion'].map((what) => ({ what, real: 'a', seen: 'a', shape: 'same' }))
+  const build = ['connection', 'place', 'thickness', 'outline', 'added', 'proportion', 'closing'].map((what) => ({ what, real: 'a', seen: 'a', shape: 'same' }))
   let band = 'metal'
   let confirm: 'same' | 'different' | '' = 'same'
   let design: object = { same: true, reason: 'ok' }
   let doubt = true
+  let rings = ['good', 'good']
+  let held = ['yes', 'yes']
+  let turns: Record<number, string> = {}
+  let plain = 8
   const reply = (prompt: string): unknown => {
     if (isPair(prompt)) return confirm ? { parts: [1, 2].map((n) => ({ n, answer: confirm, real: 1, new: 1, real_made: 'pave', new_made: confirm === 'same' ? 'pave' : 'metal' })) } : {}
     if (/sometimes wrong, said/.test(prompt)) return { real: 'one bare star, one with a stone', photo: 'the same', different: doubt }
+    if (/Look only at the RING/.test(prompt)) return { earrings: rings.map((ring) => ({ ring })) }
+    if (/show twelve moments/.test(prompt)) return { real: '', tiles: Array.from({ length: 12 }, (_, i) => ({ n: i + 1, ring: turns[i + 1] ?? 'good' })) }
+    if (/An inspector says that in image 3 or 4/.test(prompt)) return { seen: '', fault: plain ? 'spike' : 'none', plain }
     if (/"banned"/.test(prompt)) return { banned: [] }
     if (/Expected in Image 1/.test(prompt)) return { earrings: 2, ok: true, reason: 'ok', fault: 'none', box: [400, 400, 600, 540] }
     if (/enlarged cut-out/.test(prompt)) return design
     if (/STANDOUTS: on the real picture/.test(prompt)) return { tiles: [], standouts: [], build }
     if (/^Close-up of/.test(prompt)) return { parts: [{ n: 1, clear: true, count: 4, made: 'stone' }, { n: 2, clear: true, count: 1, made: band }], extra: [] }
+    if (/could they really stay like this under gravity/.test(prompt)) return { earrings: held.map((one) => ({ held: one })) }
     if (/^Count the earrings/.test(prompt)) return { where: [], count: 2 }
     return { same: true, broken: false, first_bad_frame: 0, confidence: 1, reason: '一致' }
   }
@@ -133,6 +141,17 @@ async function main() {
   const image = () => (asked.length = 0, viralEngine.checkImage({ shot, kit, imagePath: still }))
   assert.equal((await image()).ok, true)
   assert.match(asked.find((item) => /Expected in Image 1/.test(item.prompt))!.prompt, /hoops on a card/)
+  held = ['yes', 'no']
+  const floating = await image()
+  assert.ok(!floating.ok && /nothing holding it/.test(floating.reason), '没东西夹住的立着：打回')
+  held = ['unclear']
+  assert.equal((await image()).ok, true)
+  held = ['yes', 'yes']
+  rings = ['good', 'double']
+  assert.match((await image()).reason, /one single band, not two rings/, '别的都说一样，圈画成双层也要打回')
+  rings = []
+  assert.deepEqual([(await image()).ok, (await image()).noAnswer], [false, true], '圈没人答，不能当合格')
+  rings = ['good', 'good']
   confirm = 'different'
   assert.match((await image()).reason, /curved front band/)
   confirm = ''
@@ -150,6 +169,22 @@ async function main() {
   confirm = 'same'
   assert.equal((await video())!.same, true)
   assert.ok(asked.filter(({ prompt }) => isPair(prompt)).length <= 3 && asked.filter(({ prompt }) => /^Close-up of/.test(prompt)).length <= 8, '每张只数一遍，可疑的最多并排看三张')
+  // 圈动着动着冒出一根针（12-25 十六条坏的漏了十三条）：两格以上、放大复核也说有，才打回，前面好的一段留着
+  turns = { 6: 'wire', 7: 'wire', 8: 'wire' }
+  const spiked = (await video())!
+  assert.equal(spiked.same, false)
+  assert.match(spiked.reason, /多余的针或铁丝/)
+  assert.ok(spiked.goodUntilSec! > 0.6 && spiked.goodUntilSec! < 1.6, '第 5 格之前是好的')
+  plain = 0
+  assert.equal((await video())!.same, true, '放大看是真货本来就有的耳针，放行')
+  plain = 5
+  assert.equal((await video())!.same, true, '买家看不出来的不算')
+  plain = 8
+  turns = { 6: 'wire' }
+  assert.equal((await video())!.same, true, '只有一格的不算')
+  turns = { 6: 'number', 7: 'number' }
+  assert.equal((await video())!.same, true, '放大后另一只在画面外，不算少一只')
+  turns = {}
   confirm = 'different'
   assert.match((await video())!.reason, /本来是镶满小钻，变成了光面金属/)
   confirm = ''

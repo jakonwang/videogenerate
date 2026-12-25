@@ -63,6 +63,9 @@ const upstream = http.createServer((req, res) => {
       return json(200, { id, status: taskStatus.get(id) ?? 'failed', video_url: taskStatus.get(id) === 'completed' ? 'https://cdn.example.com/v.mp4' : '' })
     }
     if (req.method === 'POST' && p === '/ve/v1/images/generations') return json(200, { data: [{ url: 'https://cdn.example.com/a.png' }] })
+    // 小扳手：同步出图，直接回图
+    if (req.method === 'POST' && p === '/xb/v1/images/edits') return json(200, { data: [{ b64_json: 'aGk=' }] })
+    if (req.method === 'POST' && p === '/xb/v1/chat/completions') return json(200, { id: 'chatcmpl-2', choices: [{ message: { content: '![image](data:image/png;base64,aGk=)' } }] })
     if (req.method === 'POST' && p === '/ve/v1/chat/completions') {
       if (parsed.stream) {
         res.statusCode = 200
@@ -343,6 +346,26 @@ async function main() {
   assert.equal(beforeMulti - (await balance()), 6, 'n=3 costs three images')
   assert.equal((await post('ai666', '/v1/images/generations', { model: 'gpt-image-1', prompt: 'x', n: 99 })).status, 400)
   console.log('  ✓ TikHub / 对话每天有上限，一次多份按份扣点')
+
+  // ---- 小扳手两种出图接口（爆款拍法首图用）：放行，各按一张图扣点，当场确认
+  const { configureAppPathRuntime } = await import('../src/main/lib/paths')
+  // 花费账本写在临时文件夹里
+  configureAppPathRuntime({ dataDir: dir, userDataDir: dir })
+  managed.platforms.xibapi = { apiKey: 'sk-REAL-XB-KEY', baseUrl: `${up}/xb` }
+  app.repo.upsertConfig({ key: MANAGED_SETTINGS_KEY, value: managed, scope: 'private', description: '', updatedBy: null, now: Date.now() })
+  const { generateWithXibapi } = await import('../src/main/modules/clone/xibapiImage')
+  const sharp = (await import('sharp')).default
+  const ref = join(dir, 'ref.png')
+  await sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } }).png().toFile(ref)
+  for (const model of ['gpt-image-2.6', 'gemini-nano-banana-3']) {
+    const before = await balance()
+    // 假平台回的不是真图，存不下来；这里只看代理放不放行、扣几点
+    await assert.rejects(generateWithXibapi({ credentials: { ...creds, xibapiHub: { apiKey: token, baseUrl: `${base}/api/v1/ai-proxy/xibapi` } } as never, model, prompt: 'x', imagePaths: [ref], aspectRatio: '9:16', outputPath: join(dir, 'x.png'), uploadKeyPrefix: 't' }), (error: any) => error.maybePaid === true && !/HTTP/.test(error.message))
+    assert.equal(before - (await balance()), 2, model)
+    assert.equal(seen.at(-1)!.auth, 'Bearer sk-REAL-XB-KEY')
+    assert.deepEqual({ ...(app.db.prepare('SELECT capability, platform, model, units, status FROM usage_holds ORDER BY rowid DESC LIMIT 1').get() as object) }, { capability: 'image', platform: 'xibapi', model, units: 1, status: 'committed' })
+  }
+  console.log('  ✓ 小扳手的 images/edits、chat/completions 出图都放行，一张扣一次')
 
   console.log('  ✓ TikHub 走云端代理，不扣点，Key 只在服务器')
 

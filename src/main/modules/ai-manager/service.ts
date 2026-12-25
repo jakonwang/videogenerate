@@ -54,10 +54,11 @@ import { publishMatrixService } from '../tiktok-publisher/matrix'
 import { creatokPublisherRepo } from '../tiktok-publisher/repo'
 import { planDay, ruleBrief, type CompleteFn } from './brain'
 import { VIRAL_AUTO_PER_DAY, VIRAL_REF, VIRAL_REVIEW_BACKLOG, closedGoods, isViralProduct, needOldCloneAllowed, startViralVariant, startViralWork, viralWorkStatus, viralWorks } from './viralWork'
-import { madeToday, repeatedIds, scopesOf, soloOf, workKeyOf, workProduct } from './bulk'
+import { madeToday, repeatedIds, scopesOf, soloOf, workKeyOf, workOf, workProduct } from './bulk'
 import { inApproveAll } from '../../../shared/managerBulk'
 import { autoPublish } from './autoPublish'
 import { dailyProduction, type ProductionContext } from './dailyProduction'
+import { stockDaily } from './stockDaily'
 import { productionReviewLimit, type DailyProductionView } from '../../../shared/dailyProduction'
 import { claudeCandidates, claudeDesk, creativeOfKey, topicOf } from './claudeDesk'
 import { adSyncDue, adSyncErrorText, yesterdayOf } from './adRefresh'
@@ -1007,7 +1008,7 @@ async function execute(input: { key?: string; tool: AiManagerToolKey; title: str
   try {
     if (input.payload.type === 'autopilot') {
       const { proposal } = input.payload
-      const viral = input.tool === 'variants' ? await dailyProduction.starting(() => deps.startViralVariant(proposal, { maySwap: input.by === 'auto' && !input.byClaude })) : null
+      const viral = input.tool === 'variants' ? await dailyProduction.starting(() => deps.startViralVariant(proposal, { maySwap: input.by === 'auto' && !input.byClaude }), proposal.productId) : null
       const started = viral ? null : await deps.startVariant(input.payload.proposal)
       if (viral) {
         action.cloneProjectId = viral.projectId
@@ -1065,7 +1066,7 @@ async function execute(input: { key?: string; tool: AiManagerToolKey; title: str
     } else if (input.payload.type === 'clone') {
       // 无人值守复刻：开跑就返回，跑完由 sync() 收尾（成片进内容库）
       const { payload } = input
-      const { projectId } = await (await deps.isViralProduct(payload.productId) ? dailyProduction.starting(() => deps.startClone(payload)) : deps.startClone(payload))
+      const { projectId } = await (await deps.isViralProduct(payload.productId) ? dailyProduction.starting(() => deps.startClone(payload), payload.productId) : deps.startClone(payload))
       action.cloneProjectId = projectId
       action.route = projectId.startsWith(VIRAL_REF) ? '/clone' : `/clone/${projectId}`
       action.result = '已开始复刻：分析参考视频 → 写脚本 → 出图 → 出视频 → 合成，全程自动挑，做完进内容库'
@@ -1153,6 +1154,14 @@ function productionContext(db: Db, now: number, stats: AiManagerStats, brakes: B
     margins: deps.margins([...new Set(adRows.map((row) => row.productId))], true),
     publish: settings.enabled && settings.areas.publish && settings.autoPublish.mode !== 'off' ? settings.autoPublish : null,
   }
+}
+
+/** 每次都重新读：中途改设置、刹车马上算数 */
+async function readProductionContext(): Promise<ProductionContext> {
+  const db = await store.read()
+  const now = deps.now()
+  const stats = computeStats(db, now)
+  return productionContext(db, now, stats, readBrakes(db, now, stats).brakes)
 }
 
 function productionLine(view: DailyProductionView | undefined, settings: AiManagerSettings) {
@@ -1327,6 +1336,7 @@ export const aiManager = {
       return db.settings
     }).then(async (settings) => {
       if (patch.production) await dailyProduction.setParallel(settings.production).catch((error) => console.warn('[ai-manager] set parallel failed', errorText(error)))
+      if (patch.production || patch.enabled === false) await stockDaily.settingsChanged(settings.enabled && settings.production.enabled && settings.production.pickFirst).catch((error) => console.warn('[ai-manager] stop stock draws failed', errorText(error)))
       return settings
     })
   },
@@ -1338,12 +1348,7 @@ export const aiManager = {
     if (!settings.enabled || !settings.production.enabled) return 0
     await this.sync()
     await prepareAdMoney().catch(() => undefined)
-    return dailyProduction.tick(async () => {
-      const db = await store.read()
-      const now = deps.now()
-      const stats = computeStats(db, now)
-      return productionContext(db, now, stats, readBrakes(db, now, stats).brakes)
-    }, async ({ ref, product, reference, index }) => {
+    return dailyProduction.tick(readProductionContext, async ({ ref, product, reference, index }) => {
       const action: AiManagerAction = {
         id: randomUUID(), at: deps.now(), key: `${PRODUCTION_KEY}${product.id}:${reference.creativeId}`, tool: 'variants', title: `每天出片：给「${product.name}」做一条`,
         reason: `今天第 ${index} 条。照着${reference.productId === product.id ? '同款' : '同品类'}的视频拍：${reference.why}`,
@@ -1351,6 +1356,26 @@ export const aiManager = {
       }
       await store.mutate((db) => addAction(db, action))
     })
+  },
+
+  /** 先挑图再拍：给图库补画、挑图。和出片分开走，互不等。返回有几组变化 */
+  async produceStock(): Promise<number> {
+    const settings = await this.settings()
+    if (settings.enabled && settings.production.enabled && settings.production.pickFirst) await prepareAdMoney().catch(() => undefined)
+    return stockDaily.tick(readProductionContext)
+  },
+  async stockPanel() {
+    await migrateIfNeeded()
+    await prepareAdMoney().catch(() => undefined)
+    return stockDaily.panel(await readProductionContext())
+  },
+  async stockJudge(input: import('../../../shared/viralStockPanel').StockJudgeInput) {
+    await stockDaily.judge(input, deps.now())
+    return this.stockPanel()
+  },
+  async stockRestart(productId: string) {
+    await stockDaily.restart(productId, deps.now())
+    return this.stockPanel()
   },
 
   /** 看一遍全店：收候选 → 大模型排序写简报 → 按护栏执行或放进待批准 */
@@ -1516,7 +1541,7 @@ export const aiManager = {
           if (wait !== 'need_size') propose(candidate, 'needs_approval')
           continue
         }
-        if (tool.generation && candidate.area === 'content' && await viralFull(productOf(candidate), candidate.payload.type === 'autopilot' ? candidate.payload.proposal.creativeId : undefined) && await deps.isViralProduct(productOf(candidate))) { propose(candidate, 'over_limit'); continue }
+        if (tool.generation && candidate.area === 'content' && await viralFull(productOf(candidate), workOf(candidate.payload)?.reference) && await deps.isViralProduct(productOf(candidate))) { propose(candidate, 'over_limit'); continue }
         if (tool.generation && tasks >= settings.goals.monthlyTaskCap) { propose(candidate, 'over_monthly_cap'); continue }
         const checked = await checkAd(candidate, settings, now)
         if ('ask' in checked) { propose(candidate, 'over_cap', checked.ask); continue }

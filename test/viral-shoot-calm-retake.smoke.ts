@@ -28,6 +28,7 @@ async function main() {
   writeFileSync(reference, 'video')
 
   let shots: any[] = []
+  let design = 'small bow earring'
   let submits: Submit[] = []
   let images: Array<{ setup: number; action: string; master?: string; out: string }> = []
   let looks = 0
@@ -51,7 +52,7 @@ async function main() {
     readyProduct: async (product: any) => ({ product, photoSmall: false }), productFiles: async () => ['p.jpg'],
     readCard: async () => ({ suitable: true, reason: '', summary: 's', person: 'p', room: 'r', captions: [], shots: structuredClone(shots) }),
     rewriteCaptions: async () => [], checkCaptions: async (input: any) => ({ ok: true, captions: input.captions, reason: '' }),
-    productKit: async () => ({ images: ['p.jpg', 'z.jpg'], design: 'hoop', mm: 14, rev: 99 }),
+    productKit: async () => ({ images: ['p.jpg', 'z.jpg'], design, mm: 14, rev: 99 }),
     makeImage: async (input: any) => {
       if (frozen?.(input.shot.action)) await new Promise(() => undefined)
       while (holdImage?.(input.shot.action)) await wait(2)
@@ -164,6 +165,32 @@ async function main() {
     assert.equal(job.status, to ? 'done' : 'failed')
   }
 
+  // ---- 圈形耳环反过来：手里那只一动就变样，坏 1 条就换成戴着的；戴着的不换成手拿
+  const hoop = 'One small hinged hoop of plain polished metal'
+  assert.equal(shared.viralCalmAction(one('compare'), [one('compare')], 'earring', hoop), 'worn')
+  // 圈形耳环：手拿的开拍前就换掉；耳钉、别的首饰、已经画好的图不动；同一张画面的几个镜头一起换
+  {
+    const at = (action: string, setup: number) => ({ ...one(action), setup })
+    const list = (shots: any[]) => shots.map((shot) => shot.action).join()
+    const plan = [at('worn', 1), at('pair', 2), at('pair', 2), at('compare', 3), at('touch', 4)]
+    assert.equal(list(shared.withoutRingInHand(plan, hoop, 'earring')), 'worn,tray,tray,turn,touch')
+    assert.equal(list(shared.withoutRingInHand([at('rest', 1)], hoop, 'earring')), 'worn')
+    assert.equal(list(shared.withoutRingInHand(plan, hoop, 'earring', (setup) => setup === 2)), 'worn,pair,pair,tray,touch')
+    assert.equal(shared.withoutRingInHand(plan, 'Round stud with one stone', 'earring'), plan)
+    assert.equal(list(shared.withoutRingInHand([1, 2, 3, 4].map((setup) => at('pair', setup)), hoop, 'earring')), 'worn,tray,turn,worn')
+  }
+  assert.equal(shared.viralCalmAction(one('pair'), [one('pair'), one('worn')], 'earring', hoop), 'tray')
+  assert.equal(shared.viralCalmAction(one('worn'), [one('worn')], 'earring', hoop), 'tray')
+  assert.equal(shared.isRingInHand(one('pair'), 'Flower stud, not a hoop', 'earring'), false)
+  design = hoop
+  for (const [action, wants] of [['pair', ['worn']], ['compare', ['worn']], ['touch', ['touch', 'touch', 'worn']]] as const) {
+    reset(); card([action, 1])
+    video = (submit) => (submit.action === action ? changed : good)
+    job = await run()
+    assert.deepEqual([of('s1'), job.status], [[...wants], 'done'], `圈 ${action}`)
+  }
+  design = 'small bow earring'
+
   // ---- 换了还是坏：总数还是最多 4 条，只换一次
   reset(); card(['worn', 1], ['puton', 2], ['tray', 3])
   video = (submit) => (submit.shot === 's2' ? changed : good)
@@ -171,8 +198,8 @@ async function main() {
   assert.deepEqual(of('s2'), ['puton', 'compare', 'compare', 'compare'])
   assert.deepEqual(submits.filter((item) => item.shot === 's2').map((item) => item.model), ['m1', 'm1', 'm1', 'm2'])
   assert.deepEqual(drawn(2), ['puton', 'compare'])
-  assert.equal(job.status, 'review')
-  assert.match(job.problems!.join(), /第 2 个镜头没做出合格的/)
+  assert.equal(job.status, 'failed', '三个镜头少一个，不到七成')
+  assert.match(job.error!, /第 2 个镜头没做出合格的/)
 
   // ---- 和款式无关的都不算：照旧原样补拍
   const others: Array<[string, () => void]> = [
@@ -201,7 +228,7 @@ async function main() {
   video = (submit) => (submit.action === 'puton' ? changed : good)
   imageOk = (action) => action !== 'compare'
   job = await run()
-  assert.deepEqual([job.status, submits.length, drawn(2).filter((action) => action === 'compare').length], ['review', 3, 2], '一张画面还是最多画 3 张')
+  assert.deepEqual([job.status, submits.length, drawn(2).filter((action) => action === 'compare').length], ['failed', 3, 2], '一张画面还是最多画 3 张')
   assert.ok(job.finalPath)
   // 再做一次：不换第二回，也不再照旧动作拍
   imageOk = () => true
@@ -250,7 +277,7 @@ async function main() {
     const paid = submits.filter((item) => item.shot === 's2')
     const byOld = paid.filter((item) => item.image === old).length
     assert.equal(byOld, 1, `作废后又照错图交了 ${byOld - 1} 条`)
-    assert.deepEqual([job.status, paid.length, of('s1').length], ok ? ['done', 2, 2] : ['review', 1, 1], `${slow} ${ok}`)
+    assert.deepEqual([job.status, paid.length, of('s1').length], ok ? ['done', 2, 2] : ['failed', 1, 1], `${slow} ${ok}`)
     assert.equal(job.usage.videos, submits.length)
   }
   // 还在排队没交出去，图就作废了：一条都不照错图交
@@ -283,6 +310,37 @@ async function main() {
   final = () => (checks++ ? [] : [{ shotId: 's2', kind: 'person', text: '换了个人' }])
   assert.deepEqual([(await run()).status, of('s2')], ['done', ['puton', 'puton']])
 
+  // ---- 残片：只有前面一小段能用的镜头，再做一次要真的重拍，不能一直卡着
+  reset(); card(['turn', 1])
+  video = (_submit, _count, needSec) => (needSec > 0.95 ? { ...changed, goodUntilSec: 1.3 } : good)
+  job = await run()
+  assert.deepEqual([job.status, job.partial, job.thin, submits.length], ['failed', true, ['s1'], 4], job.error)
+  assert.match(job.error!, /成片不完整：计划 2\.0 秒/)
+  video = () => good
+  await viralShootService.retry(job.id)
+  job = await until(job.id, ended)
+  assert.deepEqual([job.status, job.partial, job.thin, submits.length, job.oldFinals?.length ?? 0], ['done', undefined, undefined, 5, 0], '重拍一条就好；残片不留旧版')
+
+  // ---- 完整的那版不会被残片盖掉，连着重做几次也还在
+  reset(); card(['turn', 1], ['tray', 2])
+  job = await run()
+  assert.equal(job.status, 'done')
+  const whole = job.finalTakes!
+  assert.equal(whole.length, 2)
+  video = (submit) => (submit.shot === 's2' ? changed : good)
+  for (let round = 0; round < 4; round += 1) {
+    const saved = (await viralJobStore.read()).get(job.id)!
+    saved.takes.s2 = []
+    await viralJobStore.save(saved)
+    resetViralShootForTest()
+    await viralShootService.retry(job.id)
+    job = await until(job.id, ended)
+    assert.deepEqual([job.status, job.partial, job.finalTakes], ['failed', undefined, whole], `第 ${round + 1} 次`)
+  }
+  assert.match(job.error!, /以前那版还在/)
+  await viralShootService.restoreFinal(job.id)
+  assert.equal((await get(job.id)).status, 'review')
+
   // ---- 重启：正在重画换了动作的第一张。接着画，不重拍旧动作、不多花；还是同一个人；画不成也不拖垮整条
   for (const works of [true, false]) {
     reset(); card(['worn', 1], ['puton', 2], ['tray', 3])
@@ -298,7 +356,7 @@ async function main() {
     frozen = undefined
     await wait(60)
     job = await until(id, ended)
-    assert.deepEqual([job.status, of('s1')], works ? ['done', ['worn', 'compare']] : ['review', ['worn']])
+    assert.deepEqual([job.status, of('s1')], works ? ['done', ['worn', 'compare']] : ['failed', ['worn']])
     assert.ok(job.finalPath)
     assert.equal(submits.length, works ? 4 : 3)
     const made = images.filter((item) => item.action === 'compare')

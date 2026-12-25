@@ -28,6 +28,34 @@ async function main() {
   const golden = JSON.parse(readFileSync(join(process.cwd(), 'test/fixtures/viral-earring-prompts.json'), 'utf8'))
   assert.deepEqual(earringOutputs(shared, match), golden, '耳环提示词变了：耳环的话不能改')
 
+  // ---- 动作里的秒数换成镜头自己的；说「多久」的不动；超出片长的不写
+  assert.equal(shared.clipTimes('At 9.2s both hands wait. From 9.5 to 10.1 s the hand lifts 2 hoops by 30 degrees. At 13.0s she smiles. Then she leaves.', 9.1, 2.5), 'At 0.1s both hands wait. From 0.4 to 1 s the hand lifts 2 hoops by 30 degrees.')
+  assert.equal(shared.clipTimes('At 5.2s it rolls within 0.5 seconds. Every 2 seconds the earring swings.', 5, 3), 'At 0.2s it rolls within 0.5 seconds. Every 2 seconds the earring swings.')
+  assert.equal(shared.clipTimes('For the first 3 seconds she waits. 0.8s-1.4s: Hand rises.', 5, 3), 'For the first 3 seconds she waits. 0.8s-1.4s: Hand rises.', '本来就从 0 写起')
+  const moved = shared.normalizeViralCard({ shots: [{ startSec: 0, endSec: 12, action: 'pair', setup: 1, motion: `At 0.4s the fingers roll the hoop, while the phone stays steady, then lift it to the lens. ${'The fingers turn it to the left and back again. '.repeat(16)}At 11s they lower it.` }] }, 12)!.shots[0]!.motion
+  assert.match(moved, /^At 0\.4s the fingers roll the hoop, then lift it to the lens\./, '只去掉不动的那半句')
+  assert.match(moved, /At 11s they lower it\.$/, '后半段的动作不截掉')
+  assert.deepEqual(shared.cleanLessons(['手慢慢动、动作简单，不挡住首饰']), ['不挡住首饰'], '以前存的旧话也去掉')
+
+  // ---- 哪些算带扣的耳圈
+  const { isHoopDesign, missingStoneCounts, parseHoopRing, hoopRingFaults } = await import('../src/shared/viralFacts')
+  const row = [{ part: 'large round stone', count: 3, made: 'stone' as const }, { part: 'small stone between', count: 2, made: 'stone' as const }, { part: 'hoop', count: 1, made: 'metal' as const }]
+  assert.match(missingStoneCounts('A hoop with four round stones.', row), /large round stone: exactly 3; small stone between: exactly 2/)
+  assert.equal(missingStoneCounts('A hoop with three large stones and 2 small ones between them.', row), '')
+  assert.equal(parseHoopRing({ earrings: [{ ring: 'what' }] }), null)
+  assert.equal(parseHoopRing({ earrings: [] }), null)
+  assert.deepEqual(hoopRingFaults([['stud']]), [], '只有一次说不对，不算')
+  assert.equal(hoopRingFaults([['stud'], ['gone']]).length, 1)
+  for (const design of ['Silver-colored thick hoop earring with a smooth curved fastening post across the top opening', 'One round stone projects from the hoop’s outer foot']) assert.ok(isHoopDesign(design), design)
+  for (const design of ['Stud drop, not a hoop. Round stone at top', 'A straight, smooth silver-tone post extends from one upper end of a single open, nearly circular hoop.', 'Silver-tone open hoop with one ball', 'Stud earring with a flower', '']) assert.ok(!isHoopDesign(design), design)
+  assert.ok(!isHoopDesign('hoop pendant', 'necklace'))
+
+  // ---- 夜里闪光灯：真说了才算
+  for (const light of ['Hard phone flash straight from the camera, the room behind is dark.', 'Direct flash; underexposed background.']) assert.ok(shared.isNightFlash(light), light)
+  for (const light of ['Soft indoor light, no obvious flash; the wall stays bright, contrast comes from the dark hair.', 'Warm light, more like a nearby lamp than a hard phone flash. The brown room is dim.', 'Hard phone flash. The background is bright rather than dark.', '']) assert.ok(!shared.isNightFlash(light), light)
+  assert.ok(!shared.hasStones('Plain polished hoop. Zero large or tiny stones.'))
+  assert.ok(shared.hasStones('One large round clear stone. No tiny stones.'))
+
   // ---- 认品类
   const kinds: Array<[string, string, string | null]> = [
     ['earring', 'A-1', 'earring'], ['necklace', 'D-20', 'necklace'], ['necklace', '配耳环的项链', 'necklace'], ['necklace', 'key pendant', 'necklace'], ['ring', 'hairline band', 'ring'],
@@ -147,6 +175,15 @@ async function main() {
   }
   assert.match(viralKindSpec('ring').moves.touch!.move, /never the ring itself/)
   assert.match(viralPieceSpec('ring')!.whole, /hidden under the finger when worn/, '开口在手指下面，看不见不算毛病')
+  const held = shared.viralWholeCheckPrompt('ring', 'A band. round centerpiece: exactly one, stone (outline: round, with four prominent claws)', 'hold')
+  assert.match(held, /is NOT worn, and that is how it must be/, '拿在手里的不能说没戴着')
+  assert.match(held, /open, closed, overlapping or adjustable is never a fault/, '接口捏在手指里，不许猜开口')
+  assert.doesNotMatch(held, /four prominent claws/, '爪子数不拿来比')
+  assert.match(held, /exactly one, stone \(outline: round\)/, '去掉爪子，别的话要留着')
+  assert.doesNotMatch(shared.viralWholeCheckPrompt('ring', 'd', 'rest'), /adjustable is never a fault/, '平放看得见接口，照样要比')
+  assert.doesNotMatch(shared.viralWholeCheckPrompt('ring', 'd', 'worn'), /is NOT worn/)
+  // 12-25 放宽过「戴着只看得见一半，少几朵没关系」，结果 6 朵画成 4 朵也放过了：别再放宽
+  assert.doesNotMatch(shared.viralWholeCheckPrompt('bracelet', 'd', 'worn'), /fewer motifs are right/)
   assert.match(viralPieceSpec('bracelet')!.whole, /behind the wrist out of sight are not missing/)
   assert.ok(shared.viralSceneVerdict({ ok: true }, 'earring'), '耳环照旧')
   // 碰首饰的镜头不照抄原片手势（耳环照旧）
@@ -202,12 +239,12 @@ async function main() {
   const shot = { id: 's1', startSec: 0, endSec: 2, frameSec: 1, action: 'worn' as const, setup: 1, framing: '', motion: '', faceVisible: false }
   const check = async (scene: unknown, design: unknown, whole: unknown) => {
     asked.length = 0
-    answer = (prompt) => (/enlarged cut-out/.test(prompt) ? design : /from one end to the other/.test(prompt) ? whole : scene)
+    answer = (prompt) => (/straight behind the pendant/.test(prompt) ? { behind: 'skin' } : /enlarged cut-out/.test(prompt) ? design : /from one end to the other/.test(prompt) ? whole : scene)
     return engine.viralEngine.checkImage({ shot, kit, imagePath: wide, kind: 'necklace' })
   }
   const good = { ok: true, reason: 'ok', box: [450, 400, 550, 600] }
   const same = { visible: true, same: true, reason: 'ok' }
-  assert.deepEqual([(await check(good, same, { seen: true, ok: true, reason: 'ok' })).ok, asked.length], [true, 3])
+  assert.deepEqual([(await check(good, same, { seen: true, ok: true, reason: 'ok' })).ok, asked.length], [true, 4])
   for (const [scene, design, whole] of [
     [{ ok: true, reason: 'ok' }, same, { seen: true, ok: true }],
     [good, { same: true, reason: 'ok' }, { seen: true, ok: true }],
@@ -290,6 +327,33 @@ async function main() {
   }
   const manual = await viralShootService.create({ referencePath: reference, productId: 'n' })
   assert.equal((await ended(manual.id, ['ready', 'failed'])).status, 'ready', '手动开的只提醒，由人决定')
+  // ---- 12-25：圈形耳环手里不翻面；带吊坠的不去拨；绒布夹住圈底，带吊坠的挂在杆上
+  {
+    const ring = (action: string, design: string, motion = '') => ({ design, shot: { id: 's', startSec: 0, endSec: 3.5, frameSec: 1, action, setup: 1, framing: '', motion, faceVisible: true } }) as any
+    const plain = 'One small hinged hoop of plain polished metal. Nothing dangles'
+    const drop = 'One small hinged hoop. Two linked rings suspend one round stone below'
+    const flipped = shared.viralVideoPrompt(ring('compare', plain, 'The hand comes up beside the ear lobe and stays there for a while. The wrist rolls over and the hoops turn edge-on, openings to the phone.'))
+    assert.doesNotMatch(flipped, /rolls over|edge-on/)
+    assert.doesNotMatch(shared.viralVideoPrompt(ring('compare', plain)), /40 degrees/, '手里那只不转')
+    assert.match(shared.viralVideoPrompt(ring('touch', drop, 'The finger flicks the hanging stone again and again until it swings and glitters in the light.')), /nothing touches it/)
+    assert.doesNotMatch(shared.viralVideoPrompt(ring('touch', drop)), /flicks|longer hangs/)
+    assert.doesNotMatch(shared.viralVideoPrompt(ring('touch', plain)), /nothing touches it/, '「Nothing dangles」不是有吊坠')
+    const image = (design: string) => shared.viralImagePrompt({ ...ring('tray', design), card: { person: 'a woman', room: 'a room', light: 'soft light', shots: [] }, hasPose: false, hasMaster: false, productImages: 1, kind: 'earring' } as any)
+    assert.match(image(plain), /front roll is IN FRONT of the metal/)
+    assert.match(image(drop), /hangs on it from the inner side/)
+    for (const action of ['pair', 'rest', 'tray', 'compare']) for (const design of [plain, drop]) assert.doesNotMatch(shared.viralImagePrompt({ ...ring(action, design), card: { person: 'a woman', room: 'a room', light: 'soft light', shots: [] }, hasPose: false, hasMaster: false, productImages: 1, kind: 'earring' } as any), /stands upright|first joints|earring card/, '没东西夹住的摆法不能再写')
+    assert.deepEqual(['tray', 'pair', 'rest', 'worn', 'compare'].map((action) => shared.loopCover(action as any, plain)), ['velvet', undefined, undefined, undefined, undefined])
+    // 手里只拿一只：出图、检查、数数、视频说的都是一只
+    assert.deepEqual([shared.viralExpectedPieces('pair', 'earring', plain), shared.viralExpectedPieces('rest', 'earring', drop), shared.viralExpectedPieces('tray', 'earring', plain), shared.viralExpectedPieces('pair', 'earring', 'Round stud with one stone'), shared.viralExpectedPieces('rest', 'necklace', plain)], [1, 1, 2, 2, 1])
+    for (const design of [plain, drop]) {
+      const held = shared.viralImagePrompt({ ...ring('pair', design), card: { person: 'a woman', room: 'a room', light: 'soft light', shots: [] }, hasPose: false, hasMaster: false, productImages: 1, kind: 'earring' } as any)
+      assert.match(held, /Exactly ONE earring/)
+      assert.doesNotMatch(held, /two earrings/i)
+      assert.match(shared.viralImageCheckPrompt({ shot: ring('pair', design).shot, hasMaster: false, design } as any), /exactly one loose earring/)
+    }
+    assert.doesNotMatch(shared.viralVideoPrompt(ring('pair', plain, 'The thumb and index finger bring both hoops up to the phone and hold them there for a long while.')), /both hoops/)
+    assert.equal(shared.loopCover('tray', drop), undefined)
+  }
   console.log('viral-shoot-kinds smoke OK')
 }
 

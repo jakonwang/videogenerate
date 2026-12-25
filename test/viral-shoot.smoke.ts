@@ -41,7 +41,7 @@ async function main() {
   assert.equal(card.shots[1]!.frameSec, 3, '取景帧不在镜头里就取中间')
   assert.notEqual(card.shots[0]!.setup, card.shots[1]!.setup, '戴着的和手拿的不能共用一张画面')
   assert.equal(card.shots[0]!.setup, card.shots[2]!.setup)
-  assert.deepEqual(shared.viralShootEstimate(card), { images: 2, videos: 3, maxImages: 7, maxVideos: 12 })
+  assert.deepEqual(shared.viralShootEstimate(card), { images: 4, videos: 3, maxImages: 14, maxVideos: 12 })
   assert.equal(shared.normalizeViralCard({ shots: [] }, 8), null)
   const long = shared.normalizeViralCard({ shots: [{ startSec: 0, endSec: 30, action: 'tray', motion: 'm' }] }, 30)!
   assert.equal(long.shots[0]!.endSec, shared.MAX_ONE_TAKE_SEC)
@@ -65,7 +65,15 @@ async function main() {
     assert.ok(!/sparkl|glint|diamond|facet/i.test(all), '这些词会让素圈长出钻')
   }
   const prompt = shared.viralImagePrompt({ shot: card.shots[1]!, card, design: 'hoop', mm: 14, hasPose: true, hasMaster: true, productImages: 2 })
-  assert.match(prompt, /Image 1 is the framing to copy/)
+  // 带扣的小圈拍近：不照原片的远近，也不写原片的构图
+  assert.match(prompt, /Image 1 is only for the light and the angle: come clearly closer/)
+  assert.match(prompt, /The one earring is in the middle/)
+  assert.ok(!prompt.includes('Image 1 is the framing to copy'))
+  const stud = shared.viralImagePrompt({ shot: card.shots[1]!, card, design: 'bow stud', mm: 14, hasPose: true, hasMaster: true, productImages: 2 })
+  assert.match(stud, /Image 1 is the framing to copy/)
+  assert.doesNotMatch(stud, /macro shot/)
+  // 托盘上不写「侧着躺」：主花会跑到圈底
+  assert.match(shared.viralImagePrompt({ shot: { ...card.shots[1]!, action: 'tray' }, card, design: 'hoop', hasPose: false, hasMaster: false, productImages: 1 }), /same side as in the product photo/)
   assert.match(prompt, /Image 3 and Image 4 show the real product/)
   assert.equal(shared.hasStones('plain metal hoop. There are no large or tiny stones'), false, '写明没有钻就不能提钻反光')
   assert.equal(shared.hasStones('butterfly with two marquise-cut stones'), true)
@@ -257,7 +265,8 @@ async function main() {
   await viralShootService.start(second.id)
   const failed = await until(second.id, ['failed'])
   assert.match(failed.error!, /变成了花/)
-  assert.equal(calls.submit.length, 12)
+  // 每个镜头最多 4 条；一个镜头用完 4 条还不行，成片就凑不齐了，别的镜头不再补
+  assert.ok(calls.submit.length >= 4 && calls.submit.length <= 12, String(calls.submit.length))
   assert.ok(calls.submit.filter((item) => item.endsWith('m2')).length >= 3, '补的时候换模型')
   videoVerdict = () => ({ same: true, confidence: 0.9, reason: '' })
   const imagesBefore = calls.image.length

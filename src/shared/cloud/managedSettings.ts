@@ -5,6 +5,7 @@
  */
 import type { ChatPlatformProfile, ImagePlatformProfile, PlatformProfile } from '../platformSettings'
 import { findVideoModelSpec, normalizeVideoModelSwitches } from '../videoModels'
+import { cleanViralImageModels, type ViralImageModelSettings } from '../viralImageModels'
 
 export const MANAGED_PLATFORM_KEYS = ['grsai', 'ai666', 'xibapi', 'gaorui'] as const
 export type ManagedPlatformKey = (typeof MANAGED_PLATFORM_KEYS)[number]
@@ -22,8 +23,11 @@ export type ManagedSoftwareSettings = {
      * modelSwitches / defaultModelId：图生视频的模型清单开关和默认模型（清单 id，见 src/shared/videoModels.ts）。
      */
     video: { platform: PlatformProfile; model: string; modelSwitches: Record<string, boolean>; defaultModelId: string }
-    /** replaceModel：图生视频「贴真实商品」擦除、融合用的出图模型（GRS.AI，默认 nano-banana-2.1） */
-    image: { platform: ImagePlatformProfile; model: string; quality: 'low' | 'medium' | 'high'; replaceModel: string }
+    /**
+     * replaceModel：图生视频「贴真实商品」擦除、融合用的出图模型（GRS.AI，默认 nano-banana-2.1）。
+     * viral：爆款复刻画首图用哪两个模型、哪些算高难度（规则见 src/shared/viralImageModels.ts）。
+     */
+    image: { platform: ImagePlatformProfile; model: string; quality: 'low' | 'medium' | 'high'; replaceModel: string; viral: ViralImageModelSettings }
     chat: { platform: ChatPlatformProfile; model: string }
   }
   qiniu: { accessKey: string; secretKey: string; bucket: string; domain: string; uploadHost: string; prefix: string }
@@ -83,7 +87,7 @@ export function createDefaultManagedSettings(): ManagedSoftwareSettings {
     tikhubApiKey: '',
     capabilities: {
       video: { platform: 'grsai', model: '', modelSwitches: {}, defaultModelId: '' },
-      image: { platform: 'grsai', model: '', quality: 'high', replaceModel: '' },
+      image: { platform: 'grsai', model: '', quality: 'high', replaceModel: '', viral: cleanViralImageModels(undefined) },
       chat: { platform: 'grsai', model: '' },
     },
     qiniu: { accessKey: '', secretKey: '', bucket: '', domain: '', uploadHost: '', prefix: '' },
@@ -127,7 +131,7 @@ export function normalizeManagedSettings(input: unknown): ManagedSoftwareSetting
         modelSwitches: normalizeVideoModelSwitches(cap.video?.modelSwitches),
         defaultModelId: findVideoModelSpec(cap.video?.defaultModelId)?.id ?? '',
       },
-      image: { platform: imagePlatform, model: str(cap.image?.model, 120), quality, replaceModel: str(cap.image?.replaceModel, 120) },
+      image: { platform: imagePlatform, model: str(cap.image?.model, 120), quality, replaceModel: str(cap.image?.replaceModel, 120), viral: cleanViralImageModels(cap.image?.viral) },
       chat: { platform: chatPlatform, model: str(cap.chat?.model, 120) },
     },
     qiniu: {
@@ -206,6 +210,7 @@ export type LocalModelCredentials = {
   grsaiVideoModel?: string
   grsaiImageModel?: string
   livePhotoReplaceImageModel?: string
+  viralImageModels?: ViralImageModelSettings
   grsaiAnalysisModel?: string
   openaiImageQuality?: 'low' | 'medium' | 'high'
   videoProviderPrimary?: string
@@ -286,6 +291,7 @@ export function applyManagedSettings(current: LocalModelCredentials, managed: Ma
   const image = managed.capabilities.image
   next.openaiImageQuality = image.quality
   next.livePhotoReplaceImageModel = image.replaceModel || undefined
+  next.viralImageModels = cleanViralImageModels(image.viral)
   if (image.platform === 'grsai') {
     next.imageProviderPrimary = 'grsai'
     if (image.model) next.grsaiImageModel = image.model

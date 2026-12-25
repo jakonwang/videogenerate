@@ -2,6 +2,7 @@
  * 模型凭据归一化（纯函数，无数据库依赖）：桌面端读写凭据、云端 AI 网关都用同一套规则。
  */
 
+import { cleanViralImageModels } from '../../../shared/viralImageModels'
 import { findVideoModelSpec, normalizeVideoModelSwitches } from '../../../shared/videoModels'
 import type { AiProviderName, ApifoxHubCredentials, ImageProviderName, ModelCredentials } from './types'
 
@@ -181,6 +182,7 @@ export function normalizeCredentials(parsed: any): ModelCredentials {
     imageProviderPrimary: normalizedImageProviderPrimary,
     grsaiImageModel: String(parsed?.grsaiImageModel ?? '').trim() || 'gpt-image-2',
     livePhotoReplaceImageModel: String(parsed?.livePhotoReplaceImageModel ?? '').trim() || undefined,
+    viralImageModels: parsed?.viralImageModels ? cleanViralImageModels(parsed.viralImageModels) : undefined,
     apifoxHubProfile: profile,
     videoApifoxHubProfile: persistedVideoProfile,
     imageApifoxHubProfile: persistedImageProfile,

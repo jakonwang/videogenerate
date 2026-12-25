@@ -91,7 +91,8 @@ export async function keepEarringSize(
     drawnMm = await measure(imagePath)
     for (let round = 0; round < MAX_FIXES && drawnMm && sizing.tooBig(drawnMm, targetMm) && aspectRatio.gap < 0.04; round += 1) {
       await deps.edit({ credentials, prompt: sizing.shrinkPrompt(drawnMm, targetMm), imagePaths: [imagePath, productImagePath], aspectRatio: aspectRatio.ratio, outputPath: edited, uploadKeyPrefix: 'grsai-input/earring-size' })
-      const after = await measure(edited)
+      // 图已经花钱改好了，复量超时就再量一次，别白丢（A-264，12-25）
+      const after = (await measure(edited).catch(() => undefined)) ?? (await measure(edited))
       console.log('[earring-size]', { targetMm, before: Math.round(drawnMm), after: after && Math.round(after) })
       // 没变小、或缩得快看不见了：不用这张
       if (!after || after >= drawnMm * 0.95 || after < targetMm * 0.55) break

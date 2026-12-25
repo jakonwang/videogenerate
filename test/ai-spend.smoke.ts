@@ -102,6 +102,28 @@ async function main() {
     assert.deepEqual(rows.filter((line) => line.end).map((line) => [line.taskId, line.end]), [['v1', 'failed']], '没做成的补记一次，好把它扣掉')
     assert.equal(await creditsToday(now), 1580, '视频的积分不混进出图和对话')
 
+    /* 小扳手出图按单价表的元折成积分，和 GRS 的不重复；超时、没给图的也估一笔，一个错误只记一次，明说没画成的不记 */
+    const before = (await lines()).length
+    const { withUsageCharge, setUsageMeter } = await import('../src/main/modules/clone/usageMeter')
+    const hub = (model: string, error?: Error) => withUsageCharge({ capability: 'image', platform: 'xibapi', model }, async () => { if (error) throw error })
+    noteImageSpend('gpt-image-2.6', 'viral', 'xibapi')
+    noteImageSpend('gemini-nano-banana-3', 'viral', 'xibapi')
+    await until(before + 2)
+    assert.equal(await creditsToday(now), 1580 + 400 + 2400, '0.02 元 + 0.12 元')
+    const timeout = Object.assign(new Error('小扳手出图超时'), { maybePaid: true })
+    setUsageMeter({ hold: async () => 'h', settle: async () => undefined })
+    await assert.rejects(withUsageCharge({ capability: 'image', platform: 'xibapi', model: 'gemini-nano-banana-3' }, () => hub('gemini-nano-banana-3', timeout)), /超时/)
+    setUsageMeter(null)
+    await assert.rejects(hub('gemini-nano-banana-3', new Error('HTTP 503 维护中')))
+    await assert.rejects(withUsageCharge({ capability: 'image', platform: 'grsai', model: 'gpt-image-2.6' }, async () => { throw Object.assign(new Error('x'), { maybePaid: true, taskId: 't' }) }))
+    noteImageSpend('gpt-image-2.6', 'viral', 'grsai', 'grs-1')
+    assert.deepEqual((await until(before + 4)).filter((line) => line.unsure).map((line) => [line.platform, line.model]), [['xibapi', 'gemini-nano-banana-3']])
+    assert.equal(await creditsToday(now), 1580 + 400 + 2400 + 2400 + 600)
+    // 后来才知道倍率的，以前估的也跟着乘
+    const { spendPrices } = await import('../src/main/modules/clone/spendPrices')
+    await spendPrices.setRate('xibapi', 0.5)
+    assert.equal(await creditsToday(now), 1580 + 2600 + 600)
+
     /* 近 7 天跨月、坏行跳过、老的行没有 kind */
     await rm(dir, { recursive: true })
     await mkdir(dir)

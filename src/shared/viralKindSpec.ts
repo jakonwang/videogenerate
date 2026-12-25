@@ -6,6 +6,9 @@ import { productSizeRule } from './productSize'
 import type { ViralShotAction } from './viralShoot'
 import { VIRAL_KIND_RULES, type ViralKind } from './viralKinds'
 
+/** 只拍到脖子、手腕的近景里没有肩膀，却常被说成露肩（D-15，12-25） */
+const SHOULDER_SEEN = 'the rounded top of the shoulder or the upper arm itself is in the picture and has no cloth on it, a picture that ends before the shoulder shows none, so never guess one'
+
 type Move = { move: string; keep: string }
 
 export type ViralKindSpec = {
@@ -54,6 +57,11 @@ export type ViralKindSpec = {
   hidden: string
 }
 
+/** 摆放要合物理：12-25 每种摆法都盲看过，悬空还是圆圈、尾链飘着、没夹住却立着的都不合格 */
+const GRAVITY = 'Real gravity: the metal is soft or heavy, it lies, hangs or is gripped exactly as real metal would; nothing floats or stands on an edge by itself.'
+/** 链子上的小件最容易漏 */
+const CHAIN_PARTS = 'Every small part that sits on the chain in the product photos is there, wherever that piece of chain is visible.'
+
 const EARRING: ViralKindSpec = {
   label: '耳环',
   unit: '只',
@@ -99,7 +107,7 @@ const EARRING: ViralKindSpec = {
       switch (action) {
         case 'pair': return 'The pair is held up by the fingertips, side by side, decorated fronts facing the camera, fully visible. Exactly two earrings.'
         case 'rest': return 'The pair lies on the first joints of the index and middle finger, side by side, fronts facing the camera. Exactly two earrings.'
-        case 'tray': return 'The pair lies loose and flat, some distance apart, with small soft contact shadows. Exactly two earrings.'
+        case 'tray': return `The pair is in a small open velvet jewelry box that one hand holds. The post or wire of each earring is pushed down into the slit between two thick velvet rolls and cannot be seen; the decorated front leans on the velvet of the front roll, facing the camera, and anything that dangles hangs down in front of that roll. Nobody wears an earring in this picture and nobody holds one between fingers. A thin dark shadow is where the metal touches the velvet. ${GRAVITY} Exactly two earrings.`
         case 'compare': return 'She wears one earring in the ear lobe; thumb and index finger pinch the second earring of the pair just beside and below the lobe. Both have exactly the same size. Exactly two earrings.'
         default: return 'She wears ONE earring in the ear lobe, front facing the camera, the whole ear uncovered and in sharp focus. The fingertips of one hand are in the picture two or three centimetres below or beside the lobe, about to touch it; no finger touches or covers the earring yet, even if the reference shows that. No other earring or piercing.'
       }
@@ -111,8 +119,8 @@ const EARRING: ViralKindSpec = {
   check: {
     expected: {
       pair: 'exactly two loose earrings held by fingers',
-      rest: 'exactly two loose earrings lying on fingers or palm',
-      tray: 'exactly two loose earrings lying on a surface',
+      rest: 'exactly two loose earrings lying on or held by one hand',
+      tray: 'exactly two loose earrings lying on, stuck in or hanging on something, not held between fingers',
       compare: 'one earring in the ear lobe and one held by fingers',
     },
     worn: 'exactly one earring, worn in the ear lobe, none in the fingers',
@@ -121,7 +129,7 @@ const EARRING: ViralKindSpec = {
   moves: {
     pair: { move: 'The fingers roll and twist the pair left and right by about 40 degrees, two or three times, and bring it closer to the phone, so front and side show in turn.', keep: 'The earrings stay pinched in the same fingertips.' },
     rest: { move: 'The hand tilts left and right by about 30 degrees and comes closer to the phone, then back, the free fingers move naturally.', keep: 'The earrings lie on the skin at the same places and do not slide, turn over or multiply.' },
-    tray: { move: 'The hand tilts and turns the tray by about 30 degrees and brings it closer to the phone, then back.', keep: 'The earrings lie at the same places and do not slide, turn over or multiply.' },
+    tray: { move: 'The hand tilts and turns the box by about 30 degrees and brings it closer to the phone, then back.', keep: 'The earrings lie at the same places and do not slide, turn over or multiply.' },
     // 从已经戴好的画面开始拍，成片时倒着放 → 看起来是刚戴好、手放开，款式不会变
     puton: { move: 'In the first second the hand rises to the ear lobe. Thumb and index finger close around the earring, one finger in front of it and one behind the lobe, like someone fastening a small earring, press and wiggle it.', keep: 'The earring stays in the lobe.' },
     compare: { move: 'The hand holds the second earring beside the lobe, twists it left and right by about 40 degrees, and moves it up to the lobe and back twice.', keep: 'The worn earring stays in the lobe, the second one stays pinched in the same fingertips. Exactly two earrings in every frame.' },
@@ -226,9 +234,9 @@ const NECKLACE: ViralPieceSpec = {
       : looseClose(pct)),
     placement: (action) => {
       switch (action) {
-        case 'hold': return 'One hand holds the necklace up: the chain runs over the index and middle finger and the pendant hangs free and straight below them, decorated front facing the camera, fully visible. No finger, thumb or nail touches the pendant. The chain is one unbroken line without knots. Exactly one necklace.'
-        case 'rest': return 'The necklace lies in the open palm: the pendant face up in the middle, decorated front facing the camera, the chain in loose soft curves around it without knots. Exactly one necklace.'
-        case 'tray': return 'The necklace lies loose on the surface: the pendant face up, decorated front facing the camera, the chain in one loose curve without knots, small soft contact shadows. Exactly one necklace.'
+        case 'hold': return `One relaxed hand holds the necklace up, the index finger level, the other fingers curled away below it. Both strands of the chain come over the top of this one index finger, on its skin and not on a nail, about two centimetres apart, touch it and bend sharply down; the pulled chain falls straight down in two straight lines that meet at the pendant like a narrow V. The rest of the chain hangs down behind the hand: a short piece of it is seen behind the finger. The pendant hangs lowest, decorated front facing the camera, fully visible. No finger, thumb or nail touches the pendant. No chain and no trace of a chain is on her neck. ${CHAIN_PARTS} ${GRAVITY} Exactly one necklace.`
+        case 'rest': return `The necklace lies in the open palm: the pendant face up in the middle, decorated front facing the camera, the chain in loose soft curves around it without knots, on the skin the whole way. ${CHAIN_PARTS} Exactly one necklace.`
+        case 'tray': return `The necklace is in a small open jewelry box that one hand holds. A flat soft velvet pad lies in the box; the chain goes into two small slits at the top edge of the pad and disappears there, the visible part of the chain lies on the velvet in a V and the pendant lies flat on the velvet at its lowest point, decorated front facing the camera, with a soft contact shadow all along. The pendant keeps its real small size compared with the fingers. ${CHAIN_PARTS} ${GRAVITY} Exactly one necklace.`
         default: return `She wears ONE necklace. The chain goes round her neck in one smooth unbroken curve and lies on the skin the whole way, with the same links and the same number of strands as the product; it never sinks into the skin or ends in the air. The pendant rests on the skin just below the hollow of the throat, no more than three finger widths under it, upright, decorated front facing the camera, in sharp focus, with a small contact shadow. Her hair is behind the shoulders and covers neither chain nor pendant.${action === 'touch' ? ' The fingertips of one hand without jewelry are at the side of her neck, at the hair behind her shoulder, a hand width away from the pendant. No finger touches, covers or points at the pendant or the chain, even if the reference shows that.' : ' No hand near the pendant.'} No other necklace and no other jewelry.`
       }
     },
@@ -240,16 +248,16 @@ const NECKLACE: ViralPieceSpec = {
     expected: {
       hold: 'exactly one necklace, held up by a hand, its pendant hanging free with the front visible',
       rest: 'exactly one necklace lying in a palm or on fingers, pendant front up',
-      tray: 'exactly one necklace lying on a surface, pendant front up',
+      tray: 'exactly one necklace lying on a surface or on the pad of a jewelry box, pendant front up',
     },
     worn: 'exactly one necklace, worn round the neck, its pendant front visible',
   },
   // 领口离吊坠远近不影响卖货，不算不合格（D-16 手拿着的镜头也因此作废）；出图提示词里照样要求圆领
-  modest: 'cleavage, or a bare shoulder or straps',
+  modest: `cleavage, a thin strap lying on bare skin, or a bare shoulder (${SHOULDER_SEEN}, and bare skin on the neck, the collarbones and the upper chest above a collar is as planned, also when the collar is wide or low)`,
   moves: {
     hold: { move: 'The raised hand brings the necklace slowly closer to the phone, once, and holds it there; the pendant hangs straight down with only a very small natural sway.', keep: 'No finger, thumb or nail ever touches, pushes or turns the pendant, and no other hand comes in. The pendant keeps its decorated front toward the phone and never spins round to show its back. The chain stays over the same fingers in one piece. Exactly one necklace.' },
     rest: { move: 'The open hand comes slowly closer to the phone while it tilts once by about 15 degrees.', keep: 'No finger closes over, touches or pushes the pendant, and no other hand comes in. The pendant lies at the same place on the palm, front up, and does not turn over; the chain does not break, knot or multiply.' },
-    tray: { move: 'A hand tilts and turns the tray by about 20 degrees and brings it closer to the phone, then back.', keep: 'The pendant lies at the same place, front up, and does not turn over; the chain does not break, knot or multiply.' },
+    tray: { move: 'The hand tilts and turns the box by about 20 degrees and brings it closer to the phone, then back.', keep: 'The pendant lies at the same place, front up, and does not turn over; the chain does not break, knot or multiply.' },
     // 手指沿链子滑，链子会碎掉、发白（12-23 的 27 处坏帧）；改成从下面点吊坠，宝石又在碰到那一刻化掉（D-12、D-15）：手只理头发，首饰一下都不碰
     touch: { move: 'One hand gesture only: the hand at the side of her neck brushes the hair back behind her shoulder once and then sinks out of the picture at that side. After that she leans softly toward the phone and turns her shoulders a little.', keep: 'The hand stays at the side: no finger touches, crosses or covers the pendant or the chain, and both are visible in every frame. The pendant rests on the skin with its front toward the phone and moves only a tiny bit as she breathes. The chain stays closed, in one piece, with every link solid, and on the skin.' },
     turn: { move: 'She turns her shoulders to one side by about 20 degrees and back, twice, and lifts her chin a little, so the light runs over the pendant.', keep: 'The pendant stays at the same place on the skin with its front visible, the chain follows the neck in one piece.' },
@@ -291,9 +299,9 @@ function wristOrAnkle(w: {
       close: (worn, pct) => (worn ? w.crop.replace('{pct}', String(Math.min(75, Math.max(45, pct)))) : looseClose(pct)),
       placement: (action) => {
         switch (action) {
-          case 'hold': return `Thumb and index finger hold the open ${noun} up by one end; it hangs down in one natural unbroken line, the main motif facing the camera, fully visible. Exactly one ${noun}.`
-          case 'rest': return `The ${noun} lies in the open palm in one loose curve without knots, the main motif face up, facing the camera. Exactly one ${noun}.`
-          case 'tray': return `The ${noun} lies loose on the surface in one curve without knots, the main motif face up, small soft contact shadows. Exactly one ${noun}.`
+          case 'hold': return `Thumb and index finger pinch the ${noun} at its clasp, with the short extender hidden inside the hand. A chain that is held at one point is limp and never keeps the round shape of the product photo: both halves fall straight down close together, not more than two fingers apart, and meet at the bottom in a narrow pointed loop, long and thin like a drop. The main motif is at the lowest point, facing the camera, fully visible, and charms hang straight down from it. ${GRAVITY} Exactly one ${noun}.`
+          case 'rest': return `The whole ${noun}, with its clasp and the short extender, lies inside the open palm; the fingers are closed together and no part of it reaches over the edge of the hand. It is limp: it lies in an uneven loose curve, not in the neat circle of the product photo, touches the skin the whole way and sinks into the hollow of the palm, with a thin contact shadow. The main motif is face up, facing the camera. ${GRAVITY} Exactly one ${noun}.`
+          case 'tray': return `The ${noun} is closed around a small soft velvet jewelry pillow in an open box that one hand holds. It runs tightly across the middle of the pillow, its front half lies on the velvet and presses into it a little, both ends with the clasp disappear round the sides of the pillow. The main motif is in the middle, facing the camera, charms lie on the velvet below it. Every motif of the front half is there, in the order of the product photos. ${GRAVITY} Exactly one ${noun}.`
           default: return `She wears ONE ${noun}. ${w.wear} It is a closed loop: it runs all the way round at a right angle to the ${body === 'wrist' ? 'forearm' : 'leg'}, touches the skin, has a little slack like a real chain and disappears naturally behind the ${body}. The main motif faces the camera, fully visible, in sharp focus, with a small contact shadow.${action === 'touch' ? ` ${w.touch}` : ` No finger near the ${noun}.`} No other jewelry.`
         }
       },
@@ -305,15 +313,15 @@ function wristOrAnkle(w: {
       expected: {
         hold: `exactly one ${noun} held up by fingers, its main motif visible`,
         rest: `exactly one ${noun} lying in a palm or on fingers, main motif up`,
-        tray: `exactly one ${noun} lying on a surface, main motif up`,
+        tray: `exactly one ${noun} lying on a surface or round a jewelry pillow, main motif up`,
       },
       worn: `exactly one ${noun}, worn round the ${body}, its main motif visible`,
     },
     modest: w.modest,
     moves: {
-      hold: { move: `The raised hand sways left and right by a few centimetres, two or three times, so the ${noun} swings below the fingers, then the hand brings it closer to the phone.`, keep: `The main motif keeps its decorated front toward the phone. The ${noun} stays in the same fingertips, in one piece. Exactly one ${noun}.` },
+      hold: { move: `The raised hand sways left and right by a few centimetres, two or three times, so the ${noun} swings below the fingers, then the hand brings it closer to the phone.`, keep: `The ${noun} stays a limp, long narrow loop that hangs straight down and never opens into a circle. The main motif keeps its decorated front toward the phone. The ${noun} stays in the same fingertips, in one piece. Exactly one ${noun}.` },
       rest: { move: 'The open hand tilts left and right by about 20 degrees and comes closer to the phone, then back, the free fingers move naturally.', keep: `The ${noun} lies at the same place, front up, and does not turn over, break, knot or multiply.` },
-      tray: { move: 'A hand tilts and turns the tray by about 20 degrees and brings it closer to the phone, then back.', keep: `The ${noun} lies at the same place, front up, and does not turn over, break, knot or multiply.` },
+      tray: { move: 'The hand tilts and turns the box by about 20 degrees and brings it closer to the phone, then back.', keep: `The ${noun} lies at the same place, front up, and does not turn over, break, knot or multiply.` },
       // 和项链一样：手指顺着链子滑、挡住链子，链子就容易碎、发白。只从没有链子的那一侧点一下主花的边
       touch: { move: `One index fingertip comes in from the ${body === 'wrist' ? 'hand' : 'foot'} side, where no chain lies, and taps the near edge of the main motif twice, so it rocks a little and settles back; then the finger draws back and rests a few centimetres beside the ${noun} while the ${body} turns a little toward the phone. Once more the fingertip taps that edge, then it draws back again.`, keep: `No finger strokes, crosses, pulls or covers the chain, and the front of the main motif is visible in every frame. The ${noun} stays a closed loop round the same ${body}, fastened, in one piece, with every link solid, and on the skin.` },
       turn: w.turn,
@@ -341,11 +349,11 @@ const BRACELET = wristOrAnkle({
   clothes: 'Clothes, where visible, are ordinary, cover the shoulders, and the sleeve ends above the bracelet.',
   look: 'visible pores, fine hairs and skin lines on hand and wrist, uneven skin tone',
   crop: 'Hand and wrist fill about {pct}% of the picture height, the bracelet sits near the middle. No face, no chest, no whole arm.',
-  modest: 'bare shoulders',
+  modest: `bare shoulders (${SHOULDER_SEEN})`,
   close: 'The phone stays this close from the first to the last frame and never backs away: wrist and bracelet are always at least as big as in the photo. No face comes into the picture. The sleeve never slides over the bracelet.',
   touch: 'The fingertips of the other hand are in the picture two or three centimetres beside the bracelet, about to touch it; no finger touches or covers it yet, even if the reference shows that.',
   turn: { move: 'The forearm rolls to one side by about 25 degrees and back, twice, like someone looking at a new bracelet, and the fingers open and close loosely.', keep: 'The bracelet stays a closed loop round the same wrist, its main motif stays on the side facing the phone.' },
-  worn: { move: 'The relaxed hand lifts a little and comes closer to the phone and back, the fingers move one after another, the phone sways, the chain swings.', keep: 'The bracelet stays a closed loop round the same wrist, its main motif stays visible.' },
+  worn: { move: 'The relaxed hand lifts a little and comes closer to the phone and back, the fingers move one after another, the phone sways, the bracelet slides a little on the skin.', keep: 'The bracelet stays a closed loop round the same wrist, its main motif stays visible.' },
   bodyEdge: 'the bare wrist, right beside the bracelet',
 })
 
@@ -360,8 +368,8 @@ const ANKLET = wristOrAnkle({
   modest: 'any leg above the lower calf, or a suggestive pose',
   close: 'The phone stays this close from the first to the last frame and never moves up the leg: ankle and anklet are always at least as big as in the photo. Only ankle, foot and hem are visible. The hem never slides over the anklet.',
   touch: 'The fingertips of one hand are in the picture two or three centimetres beside the anklet, about to touch it; no finger touches or covers it yet, even if the reference shows that.',
-  turn: { move: 'The heel stays on the floor and the front of the foot turns outward by about 20 degrees and back, twice, so the chain swings.', keep: 'The anklet stays a closed loop round the same ankle, its main motif stays on the side facing the phone.' },
-  worn: { move: 'The front of the foot taps the floor twice, the phone sways and comes closer to the ankle, the chain swings.', keep: 'The anklet stays a closed loop round the same ankle, its main motif stays visible.' },
+  turn: { move: 'The heel stays on the floor and the front of the foot turns outward by about 20 degrees and back, twice, so the light runs over the anklet.', keep: 'The anklet stays a closed loop round the same ankle, its main motif stays on the side facing the phone.' },
+  worn: { move: 'The front of the foot taps the floor twice, the phone sways and comes closer to the ankle, the anklet slides a little on the skin.', keep: 'The anklet stays a closed loop round the same ankle, its main motif stays visible.' },
   bodyEdge: 'the bare ankle, right beside the anklet',
 })
 
@@ -379,9 +387,9 @@ const RING: ViralPieceSpec = {
     close: (worn, pct) => (worn ? `The hand fills about ${Math.min(80, Math.max(55, pct))}% of the picture height, the ring sits near the middle. No face, no chest.` : looseClose(pct)),
     placement: (action) => {
       switch (action) {
-        case 'hold': return 'Thumb and index finger pinch the band from below; the ornament stands on top, facing the camera, fully visible. Exactly one ring, on no finger.'
-        case 'rest': return 'The ring lies in the middle of the open palm, the ornament facing the camera, fully visible. Exactly one ring, on no finger.'
-        case 'tray': return 'The ring lies or stands on the surface, the ornament facing the camera, with a small soft contact shadow. Exactly one ring.'
+        case 'hold': return `Thumb and index finger of one hand pinch the plain lower band of the ring firmly from both sides, the lowest part of the band is hidden between the finger pads, the ornament stands free above the fingertips, facing the camera, fully visible. The skin is pressed a little. ${GRAVITY} Exactly one ring, on no finger.`
+        case 'rest': return 'The ring lies in the middle of the open palm, the ornament facing the camera, fully visible, seen from the same side as in the product photo. Exactly one ring, on no finger.'
+        case 'tray': return `The ring is in a small open ring box that one hand holds. The band is pushed down into the slit between two thick velvet rolls, the front roll covers the lower half of the band, the ornament sits just above the velvet, facing the camera, with a thin dark shadow where the band goes in. ${GRAVITY} Exactly one ring, on no finger.`
         default: return `She wears ONE ring at the base of the ring finger. The band sits between the knuckle and the base of that finger, runs straight across it at a right angle and wraps snugly round it with no gap to the skin; only the upper part of the band is visible, the rest is hidden behind the finger. The ornament is centred on top of the finger, facing the camera, in sharp focus. If the product is an open ring, its opening looks as in the product photos, but an opening or overlap at the back, opposite the ornament, is hidden under the finger: then no gap is seen beside the ornament. A closed band stays closed. The back of the relaxed hand is shown with exactly five fingers.${action === 'touch' ? ' One fingertip of the other hand is in the picture two or three centimetres beside the ring, about to touch it; it neither touches nor covers it yet, even if the reference shows that.' : ''} No other ring and no other jewelry.`
       }
     },
@@ -393,15 +401,15 @@ const RING: ViralPieceSpec = {
     expected: {
       hold: 'exactly one ring, pinched by fingers and not worn, its ornament visible',
       rest: 'exactly one ring lying in a palm or on fingers and not worn, its ornament visible',
-      tray: 'exactly one ring on a surface, its ornament visible',
+      tray: 'exactly one ring on a surface or in a ring box, its ornament visible',
     },
     worn: 'exactly one ring, worn at the base of the ring finger, its ornament visible',
   },
-  modest: 'bare shoulders',
+  modest: `bare shoulders (${SHOULDER_SEEN})`,
   moves: {
     hold: { move: 'The fingertips tilt the ring left and right by about 20 degrees, two or three times, and bring it closer to the phone.', keep: 'The ornament always keeps its front toward the phone. The ring stays pinched in the same fingertips and is never put on. Exactly one ring.' },
     rest: { move: 'The open hand tilts left and right by about 20 degrees and comes closer to the phone, then back, the free fingers move naturally.', keep: 'The ring lies at the same place on the palm and does not roll, turn over or multiply.' },
-    tray: { move: 'A hand tilts and turns the tray by about 20 degrees and brings it closer to the phone, then back.', keep: 'The ring stays at the same place and does not roll, turn over or multiply.' },
+    tray: { move: 'The hand tilts and turns the box by about 20 degrees and brings it closer to the phone, then back.', keep: 'The ring stays at the same place and does not roll, turn over or multiply.' },
     // 手指拨戒圈，戒圈会变形、转位、换手指：只点旁边的皮肤
     touch: { move: 'The fingertip of the other hand taps the skin of the same finger beside the ring twice, never the ring itself, then draws back and rests a few centimetres away while the hand with the ring tilts left and right by about 15 degrees, so the light runs over the ornament. Once more it taps the skin, then draws back again.', keep: 'No finger touches, crosses or covers the ring: band and ornament are visible in every frame. The ring stays at the base of the same finger, the band straight across it.' },
     turn: { move: 'The hand turns at the wrist by about 25 degrees to one side and back, twice, and the fingers spread a little and close again.', keep: 'The back of the hand always faces the phone. The ring stays at the base of the same finger, the band straight across it, the ornament on top. Five fingers in every frame.' },
@@ -416,8 +424,8 @@ const RING: ViralPieceSpec = {
     normal: 'the lower half of the band hidden behind the finger, parts hidden behind a fingertip, the ring worn in one shot and held in the hand in another',
   },
   hidden: 'the finger that wears it or another finger',
-  design: 'outline of the ornament, motif and its number of petals or points, number, shape and colour of the large stones (count only the stones; metal prongs are not stones), where tiny stones are, plain, twisted or textured metal, width of the band, whether the band is open or closed, and how wide the ornament is compared with the band (clearly more than in the product photos is a difference)',
-  whole: 'when worn: the ring is not at the base of the finger between knuckle and hand, the band does not run straight across the finger, stands off the skin, cuts into it or lies on the back of the hand; the hand does not have exactly five normal fingers where all are visible; an open ring became a closed one or a closed band shows a gap (an opening at the back, opposite the ornament, is hidden under the finger when worn: not seeing it is no fault); the band is broken or clearly much thicker or thinner than the product; there is a second ring',
+  design: 'outline of the ornament, motif and its number of petals or points, number, shape and colour of the large stones (count only the stones; metal prongs are not stones, and how many prongs hold a stone is not a difference), where tiny stones are, plain, twisted or textured metal, width of the band, whether the band is open or closed, and how wide the ornament is compared with the band (clearly more than in the product photos is a difference)',
+  whole: 'when worn: the ring is not at the base of the finger between knuckle and hand, the band does not run straight across the finger, stands off the skin, cuts into it or lies on the back of the hand; the hand does not have exactly five normal fingers where all are visible; the two cut ends of the band are in plain view in this photo while the product has a closed band, or the whole band, its lowest part too, is in plain view and closed while the product is open (many real bands are adjustable, with ends that overlap opposite the ornament; that part is hidden under the finger when worn, and between the fingertips when held: then say nothing about open or closed); the band is broken or clearly much thicker or thinner than the product; there is a second ring',
   measure: { piece: 'the ornament on top of the ring, straight across, without the band', body: 'the finger that wears the ring, right beside the band; if the ring is not worn, the inner opening of the band instead' },
   broken: '(a) two pictures blended over each other, such as a see-through or doubled ring; (b) the view swings away from the jewelry to a face or only bare skin; (c) the ring jumps to another finger, floats, or its band breaks; (d) a hand that is badly deformed, has extra, missing or detached fingers, or in the next frame has become another hand (for example the back of the hand turns into an open palm)',
   one: 'A ring with several stones or several bands joined together is ONE ring.',
@@ -476,7 +484,7 @@ function goods(w: GoodsWords): ViralPieceSpec {
       expected: { hold: `exactly one ${noun}, held up by a hand`, rest: `exactly one ${noun} lying in a palm or on fingers`, tray: `exactly one ${noun} on a surface` },
       worn: `exactly one ${noun}, ${w.use}, clearly visible`,
     },
-    modest: 'bare shoulders',
+    modest: `bare shoulders (${SHOULDER_SEEN})`,
     moves: w.moves,
     video: {
       close: `The phone stays this close from the first to the last frame and never backs away: the ${noun} is always at least as big as in the photo. No face comes into the picture.`,

@@ -118,7 +118,7 @@ export function claudeCandidates(orders: ClaudeOrders | null, actions: Array<{ k
     priority: 1,
     fromClaude: true,
     payload: { type: 'autopilot' as const, proposal: { id: `claude:${item.ref}`, kind: 'scale_winner' as const, productId: item.productId, productName: item.productName, creativeId: item.creativeId, title: `照「${item.creativeName}」出一条`, reason: why, action: { type: 'plan' as const, source: 'creative' as const }, status: 'pending' as const } },
-    evidence: { metrics: [{ label: '近 14 天', value: `${item.orders} 单` }, { label: 'ROI', value: item.roi.toFixed(2), tone: 'good' as const }], confidence: 3 as const, cost: '整条约 8 张图、7 条视频' },
+    evidence: { metrics: [{ label: '近 14 天', value: `${item.orders} 单` }, { label: 'ROI', value: item.roi.toFixed(2), tone: 'good' as const }], confidence: 3 as const, cost: '整条约 14 张图、7 条视频' },
     product: { kind: 'local' as const, id: item.productId, name: item.productName },
   }))
 }
@@ -142,10 +142,11 @@ const defaultDeps: Deps = {
     const [{ productCodesService }, { gmvMaxRepo }, { isViralProduct }] = await Promise.all([import('../product-codes/service'), import('../tiktok-gmv-max/sqlite'), import('./viralWork')])
     const out: ClaudeMenuItem[] = []
     const { dailyProduction } = await import('./dailyProduction')
-    const [bad, waiting] = await Promise.all([dailyProduction.badReferences(now), dailyProduction.waiting(now)])
+    const [badOf, waiting] = await Promise.all([dailyProduction.badReferences(now), dailyProduction.waiting(now)])
     const from = aiManagerDayKey(now - 13 * 86_400_000)
     for (const product of (await productCodesService.linkedProducts()).filter((item) => item.tiktokProductIds?.length && !item.tiktokProductIds.every((id) => losing.has(id))).slice(0, 30)) {
       if (waiting.has(product.id) || !(await isViralProduct(product.id))) continue
+      const bad = badOf(product.id)
       const sums = new Map<string, { name: string; cost: number; revenue: number; orders: number }>()
       for (const row of gmvMaxRepo.listCreativeDailyForProducts(product.tiktokProductIds!, from, aiManagerDayKey(now))) {
         if (!/^\d{8,25}$/.test(row.creativeId) || bad.has(row.creativeId)) continue

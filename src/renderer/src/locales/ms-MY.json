@@ -3539,7 +3539,7 @@
       "save": "Simpan",
       "bad": "Nombor ini nampak salah, sila ukur semula",
       "how": {
-        "earring": "Ukur sebelah anting-anting dari atas ke bawah",
+        "earring": "Ukur sebelah anting-anting dari atas ke bawah, termasuk loket, bukan diameter gelang",
         "necklace": "Ukur sisi terpanjang loket, tanpa rantai",
         "bracelet": "Ukur hiasan terbesar, tanpa rantai",
         "anklet": "Ukur hiasan terbesar, tanpa rantai",

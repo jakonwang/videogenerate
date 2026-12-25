@@ -4,7 +4,8 @@
  * 每个品类的动作、戴法、量大小、检查点在 viralKindSpec.ts，这里只管拼成提示词。
  */
 import { fitKindWords, viralKindSpec, viralPieceSpec } from './viralKindSpec'
-import type { ViralFact } from './viralFacts'
+import { rowPlacement, saysTail, tailHidden, withoutTail, type ViralRow } from './viralRow'
+import { isHoopDesign, isOpenRing, isRingDesign, viralBox, viralFactLines, type ViralFact } from './viralFacts'
 import type { ViralWearer } from './viralWearer'
 import { VIRAL_KIND_RULES, type ViralKind } from './viralKinds'
 
@@ -57,14 +58,14 @@ export type ViralTake = { taskId?: string; modelId: string; status: 'running' | 
   /** 什么时候交的 */
   at?: number
 }
-export type ViralSetupImage = { path?: string; /** 画好了还没检查完的那张：停下、重启后接着检查，不重画 */ pendingPath?: string; /** 作废后重画时照着谁画（多半就是作废的那张）：只学是哪个人、哪个地方，不拿来出视频 */ voided?: string; /** 平台收下了、还没拿到图：先按任务号回查，不重新买。base = 这是在改小，改之前那张 */ asked?: { taskId: string; model?: string; base?: string; /** 刚收下就记的，还没等到头：点「再做一次」不当成「查过还没有」 */ live?: true; /** 什么时候交的 */ at?: number; /** 用户点了「再做一次」：只再查一回，没有就重画 */ last?: true }; tries: number; reason?: string; /** 再上一次为什么打回：改这个毛病时别把那个又画回来 */ earlier?: string; /** 只差一两处的那张：下一次在它上面改，不整张重画。改过的不再接着改（挂绳可以接着改） */ fixFrom?: string; /** 挂绳：fixFrom 那张有几处毛病，毛病少的才换上来接着改 */ faults?: number; /** 已经换过一次更好画的画面：不再换，只多画一张 */ swapped?: true; /** 点「再做一次」之前，照这张拍变款的有几条 */ badTakes?: number; /** 别的都合格，只是背景和原片几乎逐件一样的那张：再画一张，没更好就用它 */ alike?: { path: string; bottom?: number; box?: [number, number, number, number] }; /** 用上的这张和原片很像 */ near?: true; /** 改小过还是太大的有几张 */ tooBig?: number }
+export type ViralSetupImage = { path?: string; /** 画好了还没检查完的那张：停下、重启后接着检查，不重画 */ pendingPath?: string; /** pendingPath 是刚画好的整张，放大重画金属、量大小还没做完：接着做，不重画 */ rough?: true; /** 正在交、可能已付：次数和张数已经先算上，关了软件也不会漏 */ sending?: number; /** 作废后重画时照着谁画（多半就是作废的那张）：只学是哪个人、哪个地方，不拿来出视频 */ voided?: string; /** 平台收下了、还没拿到图：先按任务号回查，不重新买。base = 这是在改小，改之前那张 */ asked?: { taskId: string; model?: string; base?: string; /** 刚收下就记的，还没等到头：点「再做一次」不当成「查过还没有」 */ live?: true; /** 什么时候交的 */ at?: number; /** 用户点了「再做一次」：只再查一回，没有就重画 */ last?: true }; tries: number; reason?: string; /** 再上一次为什么打回：改这个毛病时别把那个又画回来 */ earlier?: string; /** 只差一两处的那张：下一次在它上面改，不整张重画。改过的不再接着改（挂绳可以接着改） */ fixFrom?: string; /** 挂绳：fixFrom 那张有几处毛病，毛病少的才换上来接着改 */ faults?: number; /** 已经换过一次更好画的画面：不再换，只多画一张 */ swapped?: true; /** 点「再做一次」之前，照这张拍变款的有几条 */ badTakes?: number; /** 别的都合格，只是背景和原片几乎逐件一样的那张：再画一张，没更好就用它 */ alike?: { path: string; bottom?: number; box?: [number, number, number, number] }; /** 用上的这张和原片很像 */ near?: true; /** 改小过还是太大的有几张 */ tooBig?: number }
 export type ViralShootStatus = 'analyzing' | 'ready' | 'running' | 'done' | 'review' | 'failed' | 'stopped'
 /** 成片做好以后走到哪了：等审核、已通过、已打回、已排发布、已发布 */
 export type ViralClipOutcome = 'pending' | 'approved' | 'rejected' | 'scheduled' | 'published'
 export type ViralShootStep = 'card' | 'images' | 'videos' | 'compose' | 'check'
 
 /** 商品的样子只看一次，整条片子都照同一句描述画 */
-export type ViralProductKit = { images: string[]; design: string; mm?: number; /** 大小是资料写明的（耳环也算上照整只耳朵量出来的），不是按款式估的 */ mmSure?: true; /** 数得清的特征，两次独立看都对得上的 */ facts?: ViralFact[]; /** 最下面那块开始之前占整只长度的几成 */ share?: number; /** 看图结果存在哪一条，画不出来时好作废 */ seenKey?: string; /** 有看不清的地方（那几句已经从描述里去掉），或首饰在图里偏小：只提醒换图 */ unclear?: true; /** 首饰在图里不到 80 像素，钻和光面分不清：停下等换图 */ tooSmall?: true; /** 放大再看还是定不下来的小件：没写进描述，提醒人看 */ unsure?: string[]; /** 按哪一版认的；耳环以外旧版本要重新认一次 */ rev?: number; /** 侧坠、链上小件单独放大的一张，出图时一起给 */ sides?: string; /** 挂绳：整条切成前后两半（略有重叠）各放大一张，出图、改图时一起给 */ details?: string[]; /** 挂绳：商品图是不是一只手拎着、整条都露出来。是就照着商品图改出画面，不从零画 */ pose?: 'held' | 'other'; /** 小件逐个放大、编了号的一张，检查形状时对着比；shown 是格子对应清单第几样 */ parts?: string; shown?: number[]; /** 一眼最显眼的地方：凸出来的大钻、往外伸的尖角。清单只写「镶满小钻的圈」时，画成平的编织纹查不出来（A-67） */ standouts?: string[]; /** 吊着的几件怎么连、互相差多大（A-168） */ build?: string; /** 写明、或商品图看得出是男款；没有就照原来的拍 */ wearer?: ViralWearer }
+export type ViralProductKit = { images: string[]; /** 抠好底的真商品照片，出图后拿它换掉 AI 画的 */ cutout?: string; design: string; mm?: number; /** 大小是资料写明的（耳环也算上照整只耳朵量出来的），不是按款式估的 */ mmSure?: true; /** 数得清的特征，两次独立看都对得上的 */ facts?: ViralFact[]; /** 手链、脚链正面那一排从左到右怎么排；没有这样一排是 undefined */ row?: ViralRow; /** 最下面那块开始之前占整只长度的几成 */ share?: number; /** 看图结果存在哪一条，画不出来时好作废 */ seenKey?: string; /** 有看不清的地方（那几句已经从描述里去掉），或首饰在图里偏小：只提醒换图 */ unclear?: true; /** 首饰在图里不到 80 像素，钻和光面分不清：停下等换图 */ tooSmall?: true; /** 放大再看还是定不下来的小件：没写进描述，提醒人看 */ unsure?: string[]; /** 按哪一版认的；耳环以外旧版本要重新认一次 */ rev?: number; /** 侧坠、链上小件单独放大的一张，出图时一起给 */ sides?: string; /** 挂绳：整条切成前后两半（略有重叠）各放大一张，出图、改图时一起给 */ details?: string[]; /** 挂绳：商品图是不是一只手拎着、整条都露出来。是就照着商品图改出画面，不从零画 */ pose?: 'held' | 'other'; /** 小件逐个放大、编了号的一张，检查形状时对着比；shown 是格子对应清单第几样 */ parts?: string; shown?: number[]; /** 一眼最显眼的地方：凸出来的大钻、往外伸的尖角。清单只写「镶满小钻的圈」时，画成平的编织纹查不出来（A-67） */ standouts?: string[]; /** 吊着的几件怎么连、互相差多大（A-168） */ build?: string; /** 写明、或商品图看得出是男款；没有就照原来的拍 */ wearer?: ViralWearer }
 
 /** kept 没说错；rewritten 说错了、改写过；safe 换成了不提款式的通用句；user 用户自己改的字幕，不动 */
 export type ViralCaptionCheck = { result: 'kept' | 'rewritten' | 'safe' | 'user'; reason?: string; original?: string[] }
@@ -124,12 +125,30 @@ export type ViralShootJob = {
   usage: { images: number; videos: number }
   /** 背景几乎逐件和原片一样，重画过一次还是像：不算不合格，发之前给人看。不像了就去掉 */
   nearCopy?: { why: string; at: number }
+  /** finalPath 是不完整的残片 */
+  partial?: true
+  /** 截得太短、不够一条片的镜头：再做一次时重新拍 */
+  thin?: string[]
   /** 这一轮从第几张开始算：每点一次「再做一次」，出图总数的上限重新算 */
   paidFrom?: number
   /** 用户要重新看一遍：这一轮不用以前存的看图结果 */
   fresh?: true
   /** 「请看一眼」的用户看过、留下了：只影响列表放在哪一块，不等于审核通过 */
   kept?: true
+  /** 首帧图是从图库取的：不再画图，图拍出来不对就换一条，不当场重画 */
+  stock?: { groupId: string; imageIds: string[]; dailyCount: number }
+  /** 只给图库画图：画好就入库，不拍视频，也不出现在列表里 */
+  imagesOnly?: true
+  /** 关掉补画了：手上那张画完、查完就结束，不再开新的 */
+  finish?: true
+  /** 给图库画图的任务接着做过几次：每次没过的各记各的，不重复也不漏 */
+  round?: number
+  /** 这一次画出来判了不合格的，进图库时算进合格率 */
+  fails?: Array<{ setup: number; reason: string }>
+  /** 给图库画图时要避开的：7 天内拍过或库里已有的摆法加场景、最近穿过的衣服 */
+  vary?: { combos: Array<{ pose: ViralShotAction; scene: string }>; outfits: string[] }
+  /** 场景、衣服、光线的固定短标签：同一处地方不会换个说法就认不出 */
+  labels?: { scene: string; outfit: string; light: string }
   /** 只在列表里带：还没轮到，在排队；不存进资料库 */
   queued?: true
 }
@@ -175,14 +194,16 @@ export function viralFilms(shots: ViralShot[]): ViralFilm[] {
 }
 
 /** 一条片子一轮最多花钱出几张（改小的也算）：每个画面几次，第一张以外的还能换一次画面、再画一张 */
-export const viralMaxImages = (setups: number, kind?: ViralKind) => setups * viralImageTries(kind) + Math.max(0, setups - 1)
+/** 耳环每张画好后再放大重画一次金属，多算一张 */
+const paintsPerTry = (kind?: ViralKind) => (!kind || kind === 'earring' ? 2 : 1)
+export const viralMaxImages = (setups: number, kind?: ViralKind) => (setups * viralImageTries(kind) + Math.max(0, setups - 1)) * paintsPerTry(kind)
 export const IMAGE_BUDGET_OUT = '这条片子的出图次数已经用到上限，没有再花钱。点「再做一次」可以接着画'
 
 /** 全部一次成功要出多少；重出另算 */
 export function viralShootEstimate(card: ViralShotCard, kind?: ViralKind) {
   const images = new Set(card.shots.map((shot) => shot.setup)).size
   const films = viralFilms(card.shots).length
-  return { images, videos: films * TAKES_PER_SHOT, maxImages: viralMaxImages(images, kind), maxVideos: films * MAX_TAKES_PER_SHOT }
+  return { images: images * paintsPerTry(kind), videos: films * TAKES_PER_SHOT, maxImages: viralMaxImages(images, kind), maxVideos: films * MAX_TAKES_PER_SHOT }
 }
 
 /** 太长就截到最后一个完整的句子；一句都放不下才截到整个词。拦腰截断的半句话会让模型乱猜（"no obvious flas"） */
@@ -199,6 +220,10 @@ const unstub = (line: string, from = 399) => (line.length < from || /[.!?;。！
 
 /** 参考可能是别的首饰，提到耳朵耳环的话不能带进项链、戒指的提示词；翻面会让模型编出看不到的背面 */
 const dropLines = (line: string, split: RegExp, bad: RegExp) => line.split(split).filter((part) => part && !bad.test(part)).join(' ').trim()
+/** 手链、脚链戴着：扣头、尾链在背面 */
+const isLooped = (kind?: ViralKind) => kind === 'bracelet' || kind === 'anklet'
+const CLAUSES = /(?<=[.!?;,])\s+/
+const TAIL_SAID = { test: saysTail } as RegExp
 const EAR_WORDS = /\b(ears?|earlobes?|lobes?|earrings?|studs?)\b/i
 /** 原片里的耳堵、塑料管、包装：照着写进视频提示词，手里会凭空多出一颗透明珠子（A-172） */
 const PROP_WORDS = /\b(backings?|clutch|stoppers?|tubes?|plastic|packets?|packag\w*)\b/i
@@ -230,6 +255,35 @@ export function withoutNecklace(person: string) {
     .replace(/ {2,}/g, ' ').replace(/\s+([,;.])/g, '$1').replace(/([,;.])(?:\s*[,;.])+/g, '$1').replace(/([,;])(?=[a-z])/gi, '$1 ').replace(/^[\s,;.]+|[\s,;]+$/g, '')
 }
 
+/** 说不动、说闪光的只去掉那半句，后面真动的留着 */
+const STILL_WORDS = /\b(sparkl|glitter|diamond|facet|crystal)|\b(static|motionless|steady|subtl\w*|imperceptibl\w*|remains?|no movement|mostly still|stud earring|stand in frame)\b/i
+function withoutStill(sentence: string) {
+  if (!STILL_WORDS.test(sentence)) return sentence
+  const kept = sentence.split(/(?<=[,;])\s+/).filter((part) => !STILL_WORDS.test(part)).join(' ').replace(/^(and|then|while|but|as|with)\s+/i, '').replace(/[,;.!?\s]+$/, '')
+  // 只剩一个时间、一两个词，不成句子
+  return kept.replace(/\b(at|by|from|to|and)\b|[\d.,;:–-]+\s*s?\b/gi, '').trim().split(/\s+/).length < 4 ? '' : `${kept[0]!.toUpperCase()}${kept.slice(1)}.`
+}
+
+const TIMES = /\d+(?:\.\d+)?(?:\s*s)?(?:\s*(?:-|–|—|to|and)\s*\d+(?:\.\d+)?)?\s*(?:s|secs?|seconds?)\b/gi
+/** 动作里写的是原片的第几秒：换成这个镜头自己的第几秒，超出片长的不写。本来就从 0 写起的不动 */
+export function clipTimes(motion: string, startSec: number, length: number) {
+  // 「持续 2 秒、每 2 秒一次」说的是多久，不是第几秒
+  const lasting = (line: string, at: number) => /\b(for|within|every|in|takes?|about|around|lasts?|first|last|another|next)\s+$/i.test(line.slice(0, at))
+  const numbers = (line: string) => [...line.matchAll(TIMES)].filter((match) => !lasting(line, match.index)).flatMap(([found]) => (found.match(/\d+(?:\.\d+)?/g) ?? []).map(Number))
+  const all = numbers(motion)
+  const shift = all.length && Math.min(...all) >= startSec - 0.3 ? startSec : 0
+  const out: string[] = []
+  let past = false
+  for (const part of motion.split(/(?<=[.!?;])\s+/)) {
+    const first = numbers(part)[0]
+    // 超出片长的不写，紧跟着没写时间的那几句也是它的
+    if (first !== undefined) past = first - shift >= length - 0.2
+    if (past) continue
+    out.push(part.replace(TIMES, (found, at: number) => lasting(part, at) ? found : found.replace(/\d+(?:\.\d+)?/g, (value) => String(Math.round(Math.max(0, Number(value) - shift) * 10) / 10))))
+  }
+  return out.join(' ').replace(/;$/, '.')
+}
+
 /** 把看图模型写的拍法卡收拾干净；没有能用的镜头返回 null */
 export function normalizeViralCard(raw: any, durationSec: number, kind: ViralKind = 'earring'): ViralShotCard | null {
   if (!raw || typeof raw !== 'object') return null
@@ -251,8 +305,10 @@ export function normalizeViralCard(raw: any, durationSec: number, kind: ViralKin
     const frame = Number(item?.frameSec)
     const said = spec.alias[item?.action as ViralShotAction] ?? item?.action
     const action = spec.actions.includes(said) ? (said as ViralShotAction) : 'worn'
-    const motion = str(item?.motion)
-    if (!motion) continue
+    // 一条 12 秒的镜头要写一千多字，截短了后半段就没有动作
+    const told = str(item?.motion, 1200)
+    if (!told) continue
+    const motion = clipTimes(told, startSec, length)
     total += length
     coveredTo = wanted
     shots.push({
@@ -264,7 +320,7 @@ export function normalizeViralCard(raw: any, durationSec: number, kind: ViralKin
       setup: Math.max(1, Math.round(Number(item?.setup)) || shots.length + 1),
       framing: own(str(item?.framing)),
       // 提到光和闪的句子会让素圈长出钻
-      motion: /[\u4e00-\u9fff]/.test(motion) ? '' : dropLines(piece ? dropLines(dropLines(kind === 'necklace' ? dropLines(own(motion), /(?<=[.!?;])\s+/, TOUCHES_PENDANT) : own(motion), /(?<=[.!?;])\s+/, FLIP_WORDS), /(?<=[.!?;])\s+/, PUTON_WORDS) : motion, /(?<=[.!?;])\s+/, PROP_WORDS).split(/(?<=[.!?])\s+/).filter((line) => !/\b(sparkl|glitter|diamond|facet|crystal)|\b(static|motionless|steady|subtl\w*|imperceptibl\w*|remains?|no movement|mostly still|stud earring|stand in frame)\b/i.test(line)).join(' '),
+      motion: /[\u4e00-\u9fff]/.test(motion) ? '' : dropLines(piece ? dropLines(dropLines(kind === 'necklace' ? dropLines(own(motion), /(?<=[.!?;])\s+/, TOUCHES_PENDANT) : own(motion), /(?<=[.!?;])\s+/, FLIP_WORDS), /(?<=[.!?;])\s+/, PUTON_WORDS) : motion, /(?<=[.!?;])\s+/, PROP_WORDS).split(/(?<=[.!?])\s+/).map(withoutStill).filter(Boolean).join(' '),
       faceVisible: item?.faceVisible === true,
       closePct: Number(item?.closePct) >= 10 && Number(item?.closePct) <= 100 ? Math.round(Number(item.closePct)) : undefined,
     })
@@ -435,8 +491,16 @@ const look = (skin: string) => `It must look like a frame of an unedited phone v
 /** 参考帧是左右翻过来给的，文字里的左右也要跟着换 */
 export const mirrorWords = (line: string) => line.replace(/\b(left|right)\b/gi, (word) => (word.toLowerCase() === 'left' ? 'right' : 'left'))
 
+/** 真的是黑屋子里开闪光灯拍的。「没有闪光灯」「深色头发、深色衣服」不算：写错了整张会画成全黑（A-291、A-118） */
+export const isNightFlash = (light = '') => {
+  // 「背后暗但看得清」的不写成近乎全黑：A-235 四张款式都对，全因背景太黑被打回（12-25）
+  if (/\b(?:but|yet|though)\b[^.;]{0,25}\b(?:readable|visible|legible)\b/i.test(light)) return false
+  const said = light.replace(/\bthan\b[^.;,]*/gi, '').split(/[.;,]|\bbut\b/i).filter((part) => !/\b(no|not|without|rather than|instead of|never)\b/i.test(part)).join(' ; ')
+  return /flash|ring light/i.test(said) && /underexpos|\bat night\b|near-black|\b(dark|darker|black|dim)\b[^;]{0,30}\b(background|room|surroundings?|behind|environment|scene|setting|interior|walls?)\b|\b(background|room|surroundings?|behind|environment|scene|setting|interior|walls?)\b[^;]{0,40}\b(dark|darker|black|dim)\b/i.test(said)
+}
+
 /** 款式描述里真的有钻才许写钻反光；素圈写了会长出钻 */
-export const hasStones = (design: string) => /stone|crystal|pav[eé]|zircon|gem/i.test(design.replace(/[^.;]*\b(no|without|not any)\b[^.;]*\b(stones?|crystals?|gems?)\b[^.;]*/gi, ''))
+export const hasStones = (design: string) => /stone|crystal|pav[eé]|zircon|gem/i.test(design.replace(/[^.;]*\b(no|without|not any|zero)\b[^.;]*\b(stones?|crystals?|gems?)\b[^.;]*/gi, ''))
 const WORN = new Set<ViralShotAction>(['puton', 'touch', 'turn', 'worn', 'compare'])
 export const isWornAction = (action: ViralShotAction) => WORN.has(action)
 
@@ -480,7 +544,7 @@ export function viralFraming(shot: ViralShot, kind: ViralKind = 'earring') {
 export const MAX_LESSONS = 5
 export const MAX_LESSON_CHARS = 120
 export const cleanLessons = (value: unknown): string[] =>
-  [...new Set((Array.isArray(value) ? value : []).map((line) => str(line, MAX_LESSON_CHARS)).filter(Boolean))].slice(0, MAX_LESSONS)
+  [...new Set((Array.isArray(value) ? value : []).map((line) => str(line, MAX_LESSON_CHARS).replace(/^手慢慢动、动作简单，/, '')).filter(Boolean))].slice(0, MAX_LESSONS)
 
 function lessonLine(lessons?: string[]) {
   const list = cleanLessons(lessons)
@@ -510,12 +574,12 @@ const thingsLine = (pose: number, tray: boolean) => `THINGS AROUND: ${pose ? `fi
 export function viralPlacePrompt(hasReference: boolean, kind: ViralKind = 'earring') {
   return fitKindWords(kind, [
     hasReference ? 'Image 1 is a frame of a reference video. Image 2 is a new photo that should look filmed again at the SAME KIND of place, with another woman and other single things. Ignore the jewelry, the hands, the ear, the pose and any subtitle. The new photo may be mirrored left to right: mirror it in your mind first.' : 'Look at this new photo. Ignore the hand, the person and the jewelry; look only at the things around.',
-    hasReference ? 'First, did the background drift away? Each is true when it still fits, false only when it is clearly off, true when too little of the background can be seen to tell: "place" = the same kind of place (a car seat stays a car seat, a market stall stays a market stall, a home table stays a home table); "light" = about the same direction and brightness of the light and the same colour tone: a bright room that became near-black, or a warm one that became cold, is false; "clutter" = about as full, as casual and as blurred: a desk full of things that became an empty table, a studio or a plain backdrop is false. Other models, colours or patterns of the things are wanted and never make these false; alcohol, brands, text and patterned phone cases had to go, their absence is fine too as long as other things are there. "off": what is off, in a few words, empty when nothing is.' : '',
+    hasReference ? 'First, did the background drift away? Each is true when it still fits, false only when it is clearly off, true when too little of the background can be seen to tell: "place" = the same kind of place. Name both in "places" first, such as "gravel yard at night / wooden table indoors": outdoors that became indoors, or ground, shop, car and home that became one another, is false. It is the same kind for (a car seat stays a car seat, a market stall stays a market stall, a home table stays a home table), also when the reference shows only its curtain or wall and the new photo also shows a table or a few things in front of that same curtain or wall; "light" = about the same direction and brightness of the light and the same colour tone: a bright room that became near-black, or a warm one that became cold, is false; "clutter" = has it NOT become emptier or more staged? False when most of the things of the reference are gone and little or nothing stands there instead: an empty table, bare ground, a studio, a plain or black backdrop, or one or two things left of many. More everyday things than in the reference, sharper or softer, is true, as long as they stay at the edges and none covers the jewelry or is brighter and more eye-catching than it. Other models, colours or patterns of the things are wanted and never make these false; alcohol, brands, text and patterned phone cases had to go, their absence is fine too as long as other things are there. "off": what is off, in a few words, empty when nothing is.' : '',
     hasReference ? 'Then, is it a copy? "copy" = true only when nearly every single thing around, the card, tray or box that holds the jewelry included, is the very same object at the same (or mirrored) spot, so that a viewer who saw both would take it for the same picture or the same table: for example the same glass, plant and window shadows with only the fruit swapped, or the same box in front of the same shelf. The same kind of place with other objects is NOT a copy. Dark, plain or blurred surroundings with nothing special in them are NOT a copy.' : '',
     hasReference && !VIRAL_KIND_RULES[kind].jewelry ? 'The product for sale, a phone and a plain single-colour phone case belong to such a video: when they are alike in both pictures this is NOT a copy, never name them in "same".' : '',
     hasReference ? '"same": name each single thing, garment or nail decoration that is the very same, a few words each.' : '',
     '"banned": what is clearly recognizable in the new photo of: a wine, beer or liquor bottle or a glass of alcohol, cigarettes, medicine, brand packaging or a readable brand, a phone case with a pattern. A plain perfume bottle, cup or vase is fine. Empty list if there is none.',
-    hasReference ? 'JSON: {"place":true,"light":true,"clutter":true,"off":"","copy":false,"same":[""],"banned":[""]}' : 'JSON: {"banned":[""]}',
+    hasReference ? 'JSON: {"places":"","place":true,"light":true,"clutter":true,"off":"","copy":false,"same":[""],"banned":[""]}' : 'JSON: {"banned":[""]}',
   ].filter(Boolean).join('\n'))
 }
 /** alike = 地方对，但几乎逐件一样：不算不合格，重画一次只换物件 */
@@ -525,9 +589,10 @@ export function viralPlaceVerdict(raw: any, { compared = false, drift = true } =
   if (!Array.isArray(raw?.banned) || (compared && ['place', 'light', 'clutter', 'copy'].some((point) => typeof raw[point] !== 'boolean'))) return null
   const list = (value: unknown) => (Array.isArray(value) ? value : []).map((item) => str(item, 60)).filter((item) => item && !/^(none|no|nothing|n\/a)\b/i.test(item)).slice(0, 5)
   const [same, banned] = [list(raw.same), list(raw.banned)]
-  const off = compared && drift ? [raw.place ? '' : 'the kind of place', raw.light ? '' : 'the light and colour tone', raw.clutter ? '' : 'how full and casual it is'].filter(Boolean) : []
+  // 东西多了不算错：拍法说明里本来就写了要放什么，照着放反而被打回（C-24 连着三次，12-25）
+  const off = compared && drift ? [raw.place ? '' : 'the kind of place', raw.light ? '' : 'the light and colour tone', raw.clutter ? '' : 'how many things lie around'].filter(Boolean) : []
   const reason = [
-    off.length ? `${DRIFTED_PLACE}: wrong is ${off.join(', ')}${str(raw.off, 120) ? ` (${str(raw.off, 120)})` : ''}; go back to the same kind of place, light, colour tone and amount of things as the reference` : '',
+    off.length ? `${DRIFTED_PLACE}: wrong is ${off.join(', ')}${str(raw.off, 120) ? ` (${str(raw.off, 120)})` : ''}; go back to the same kind of place, light and colour tone${raw.clutter ? '' : ' and amount of things'} as the reference` : '',
     banned.length ? `remove from the picture: ${banned.join(', ')}` : '',
   ].filter(Boolean).join('; ')
   const alike = !reason && compared && raw.copy ? `${COPIED_PLACE}${same.length ? ` (${same.join(', ')})` : ''}: keep the kind of place, the light, the colour tone and where things stand, and give each of these single things another model, colour or pattern` : ''
@@ -535,12 +600,17 @@ export function viralPlaceVerdict(raw: any, { compared = false, drift = true } =
 }
 
 /** imagePaths 的顺序：[原片这一帧（可没有）]、[已定好的人和房间（可没有）]、商品图、放大图 */
-export function viralImagePrompt(input: { shot: ViralShot; card: ViralShotCard; design: string; mm?: number; hasPose: boolean; hasMaster: boolean; productImages: number; retryReason?: string; kind?: ViralKind; lessons?: string[]; /** 清单上有几样 */ parts?: number; /** 商品图后面还有一张侧坠、小件的放大图 */ hasSides?: boolean; /** 商品图和侧坠图之间，挂绳分段放大的有几张 */ details?: number }) {
+export function viralImagePrompt(input: { shot: ViralShot; card: ViralShotCard; design: string; mm?: number; hasPose: boolean; hasMaster: boolean; productImages: number; retryReason?: string; kind?: ViralKind; lessons?: string[]; /** 清单上有几样 */ parts?: number; /** 商品图后面还有一张侧坠、小件的放大图 */ hasSides?: boolean; /** 商品图和侧坠图之间，挂绳分段放大的有几张 */ details?: number; /** 手链、脚链正面那一排 */ row?: ViralRow }) {
   const { mm } = input
   const shot = calmShot(input.shot, input.kind, input.parts)
   const card = { ...input.card, person: unstub(input.card.person), room: withoutProps(unstub(input.card.room)) || 'a plain tidy room at home', light: input.card.light && withoutProps(unstub(input.card.light), true) }
   const { image: words } = viralKindSpec(input.kind)
   const worn = isWornAction(shot.action)
+  // 盒子里绕在枕垫上的，正面也是那一排，最外面两组一样会被省掉（C-25）
+  const looped = (worn || shot.action === 'tray') && isLooped(input.kind)
+  const around = worn ? words.body : 'pillow'
+  const design = looped ? withoutTail(input.design) : input.design
+  if (looped) shot.framing = dropLines(shot.framing, CLAUSES, TAIL_SAID)
   const earring = !viralPieceSpec(input.kind)
   const one = viralPieceSpec(input.kind)?.noun ?? 'earring'
   // 参考图里手指常常就贴着吊坠：只学远近和光线，手指放哪听文字的
@@ -555,23 +625,25 @@ export function viralImagePrompt(input: { shot: ViralShot; card: ViralShotCard; 
   const details = Array.from({ length: input.details ?? 0 }, () => ++n)
   const sides = input.hasSides && !earring ? ++n : 0
   const size = !mm ? words.small : worn ? words.sizeWorn(mm) : words.sizeLoose(mm)
-  const night = /flash|ring light/i.test(card.light ?? '') && /dark|underexpos/i.test(card.light ?? '')
+  const night = isNightFlash(card.light)
   const near = isDetailed(input.kind, shot.action, input.parts)
+  const hoop = earring && isHoopDesign(input.design)
   // 脖子两边要留在画面里：大小是照脖子的宽度量的
-  const close = near ? 'Closer than usual, because the pendant has many tiny parts and each one must be seen sharply: her neck fills nearly the whole width of the picture, both sides of the neck only just in it, from the lower half of the neck down to the round collar edge of her top. The pendant is in the middle. No mouth, no chin, no chest. The phone is closer; the pendant keeps its real size on her.' : closerIn ? 'Closer than usual, because the pendant has many tiny parts and each one must be seen sharply: the pendant is in the middle, with only a short piece of the chain and the nearest fingertips or surface around it. The phone is closer; the pendant keeps its real size next to the fingers. No face, no chest.' : words.close(worn, shot.closePct ?? 0, shot.faceVisible)
+  const close = hoop ? hoopClose(worn, oneInHand(shot.action, input.design)) : near ? 'Closer than usual, because the pendant has many tiny parts and each one must be seen sharply: her neck fills nearly the whole width of the picture, both sides of the neck only just in it, from the lower half of the neck down to the round collar edge of her top. The pendant is in the middle. No mouth, no chin, no chest. The phone is closer; the pendant keeps its real size on her.' : closerIn ? 'Closer than usual, because the pendant has many tiny parts and each one must be seen sharply: the pendant is in the middle, with only a short piece of the chain and the nearest fingertips or surface around it. The phone is closer; the pendant keeps its real size next to the fingers. No face, no chest.' : words.close(worn, shot.closePct ?? 0, shot.faceVisible)
   return fitKindWords(input.kind, [
-    pose && (near || closerIn) ? `Image ${pose} is only for the light and the angle: come clearly closer than it, as written under distance. The result must clearly be ANOTHER girl on another day: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks. ${closerIn ? ' Do NOT copy its hand pose or where its fingers are.' : ''} Never copy its subtitle, ${words.neverCopy}.` : pose && ownHands ? `Image ${pose} is only for the camera distance, the crop and the light: the ${worn ? words.body : 'hand'} the SAME SIZE in the picture as there. Extend the picture up and down if it is less tall, never step back. Do NOT copy its hand pose or where its fingers are: the fingers go only where it is written below, even if this image shows them on the jewelry. The result must clearly be ANOTHER girl on another day, not an edit of that picture: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks. Never copy its subtitle, ${words.neverCopy}.` : pose ? `Image ${pose} is the framing to copy: same camera distance, same crop, the ${worn ? words.body : 'hand'} at the same place and the SAME SIZE in the picture${!earring || (worn && shot.action !== 'compare') ? '' : ', same hand pose'}. Extend the picture up and down if it is less tall, never step back. Learn only camera distance, crop, light and the kind of place from it. The result must clearly be ANOTHER girl on another day, not an edit of that picture: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks, fingers in a somewhat different position. Never copy its subtitle, ${words.neverCopy}.` : '',
+    pose && (near || closerIn || hoop) ? `Image ${pose} is only for the light and the angle: come clearly closer than it, as written under distance. The result must clearly be ANOTHER girl on another day: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks. ${closerIn ? ' Do NOT copy its hand pose or where its fingers are.' : ''} Never copy its subtitle, ${words.neverCopy}.` : pose && ownHands ? `Image ${pose} is only for the camera distance, the crop and the light: the ${worn ? words.body : 'hand'} the SAME SIZE in the picture as there. Extend the picture up and down if it is less tall, never step back. Do NOT copy its hand pose or where its fingers are: the fingers go only where it is written below, even if this image shows them on the jewelry. The result must clearly be ANOTHER girl on another day, not an edit of that picture: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks. Never copy its subtitle, ${words.neverCopy}.` : pose ? `Image ${pose} is the framing to copy: same camera distance, same crop, the ${worn ? words.body : 'hand'} at the same place and the SAME SIZE in the picture${!earring || (worn && shot.action !== 'compare') ? '' : ', same hand pose'}. Extend the picture up and down if it is less tall, never step back. Learn only camera distance, crop, light and the kind of place from it. The result must clearly be ANOTHER girl on another day, not an edit of that picture: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks, fingers in a somewhat different position. Never copy its subtitle, ${words.neverCopy}.` : '',
     master ? `Image ${master} is another photo from the same video: keep the same person, hair, nails, clothes, room and light.` : '',
     `${products} show the real product and are the only source of truth for the ${one} design. Do not copy any hand, person or background from them.`,
     details.length ? strapHalves(details) : '',
     sides ? `Image ${sides} shows the small side pieces of the same product, enlarged one by one in separate tiles. Copy the outline of each exactly: a pointed snowflake, star or flower keeps all its points and never turns into a round stone in round claws. In the photo they stay small, each at its own place on the chain; never draw the tiles or draw them twice.` : '',
     // 小件多的拍得比原片近，原片的构图（带嘴唇、下巴、手）和下面写的远近打架，不写
-    `Make a new vertical phone photo. ${near ? '' : mirrorWords(withoutProps(viralFraming(shot, input.kind)))}`.trim(),
+    `Make a new vertical phone photo. ${near || hoop ? '' : mirrorWords(withoutProps(viralFraming(shot, input.kind)))}`.trim(),
     close ? `VERY IMPORTANT, distance: this is a close-up. ${close}` : '',
     card.light ? `LIGHT AND LOOK, exactly like this: ${card.light}${night ? ` Phone flash straight from the camera at night: skin and ${one} bright, everything behind much darker, in places near-black, no window, no daylight.` : ''}` : '',
     `Person: ${card.person}. Pretty and natural, about 23, adult, very fair skin with a cool pinkish tint, not tanned, not yellow. ${words.clothes} Place, only as far as it is in the picture: ${card.room.replace(/[.\s]+$/, '')}${night ? ', at night, far darker than the hand' : ''}.`,
     thingsLine(pose, shot.action === 'tray' || shot.action === 'rest' || shot.action === 'pair'),
-    `${words.placement(shot.action)} Design: ${input.design}. ${size}`,
+    `${hoop ? hoopPlacement(shot.action, input.design) : (earring && isOpenRing(input.design) && openRingPlacement(shot.action)) || words.placement(shot.action)} Design: ${design}. ${size}`,
+    looped ? `${input.row ? `${rowPlacement(input.row, around)} ` : ''}${tailHidden(one, around)}` : '',
     `The jewelry is sharp and clearly lit, with clean bright reflections on ${hasStones(input.design) ? 'its stones and metal' : 'its polished metal'}.${hasStones(input.design) ? '' : ' There is not a single stone on it: textured or braided parts are engraved solid metal, never tiny diamonds.'} Come closer to show it bigger, never draw it bigger compared with ${words.relative}.`,
     // 画面里不该有手的，别提手，一提就会画进来
     (input.kind === 'necklace' || input.kind === 'anklet') && worn && shot.action !== 'touch' ? '' : HANDS,
@@ -582,6 +654,62 @@ export function viralImagePrompt(input: { shot: ViralShot; card: ViralShotCard; 
     input.retryReason ? `The last try was rejected: ${input.retryReason}. Fix exactly that.` : '',
   ].filter(Boolean).join('\n'))
 }
+
+/** 真货就开口、带直针的圈（碎银子）。通用的说法会把直针画成横在耳垂外面，「放着」会画成戴一只拿一只（12-25） */
+const openRingPlacement = (action: ViralShotAction) => {
+  if (action === 'tray') return 'Nobody wears an earring in this picture and nobody holds one: no ear, no face, no neck. Only the pair, lying on a small plain matt ceramic dish on the table, side by side with a finger-wide gap, each open ring on its side as in the product photo, so that its gap and its straight post are seen, with small soft contact shadows. The tip of one finger rests on the edge of the dish. Exactly two earrings.'
+  if (action === 'worn' || action === 'touch') return 'She wears ONE earring in the ear lobe. Its straight post is already pushed all the way through the piercing and is hidden inside the lobe: no needle, rod or post is seen anywhere on or in front of the skin. The ring starts right at the piercing on the front of the lobe, comes down in front, passes under the lower edge of the lobe and its open end disappears behind it. The whole ear is uncovered and in sharp focus. The fingertips of one hand are in the picture two or three centimetres below or beside the lobe; no finger touches or covers the earring yet. No other earring or piercing.'
+  return undefined
+}
+
+/** 圈下面还挂着东西的，立在台面上会倒 */
+const HANGING_PART = /\b(?:drops?|pendants?|dangl\w*|charms?|hang(?:s|ing)?|suspend\w*)\b|(?:below|beneath|under) (?:the|this) hoop/i
+/** 说明里常写「nothing dangles」，带否定的那半句不算 */
+const hasHanging = (design: string) => design.split(/[.;,]/).some((part) => HANGING_PART.test(part) && !/\b(?:no|not|nothing|never|none|without|neither)\b/i.test(part))
+
+/** 带扣的圈拿在手里只拿一只 */
+export const oneInHand = (action: ViralShotAction, design = '', kind?: ViralKind) => (action === 'pair' || action === 'rest') && isHoopDesign(design, kind)
+
+/** 要不要用绒布盖住圈底。只在首图里写「圈底看不见」没用（12-25 试 15 张都露在前面），重画时再写一遍才盖得住（7/7） */
+export const loopCover = (action: ViralShotAction, design: string): 'velvet' | undefined =>
+  (action === 'tray' && isHoopDesign(design) && !hasHanging(design) ? 'velvet' : undefined)
+
+/**
+ * 带扣的耳圈每个镜头怎么摆。通用的说法是「正面朝镜头」「平放」，照着画圈就没了：
+ * 戴着的变成贴在耳垂上的平片，拿着的变成闭合的戒指（12-25 看 39 条成片，A-291 四条都这样）
+ */
+const hoopPlacement = (action: ViralShotAction, design: string) => {
+  const ring = 'It is a small hinged hoop, a real ring with depth, not a stud and not a flat ornament.'
+  // 用户 12-25：直直立在手指上、贴在卡片前面「违背物理规律」。商品图常只有一个角度，躺下来露出别的面 AI 就乱编（12-25 试六视图 15 张没有一张全对）：
+  // 所以角度不变，改成真有东西夹住。圈底那一截出图时常画漏，放大重画时再盖住（见 loopCover）
+  const falls = 'Gravity is real: nothing floats, nothing balances on its edge.'
+  const gravity = `${falls} Exactly two earrings`
+  const seen = 'seen from the same side as in the product photo'
+  const hanging = hasHanging(design)
+  switch (action) {
+    // 两只一起捏，常有一只悬着、贴在指甲边；只捏一只给镜头看，12 款里 11 款两个人盲看都说能用（12-25）
+    case 'pair':
+    case 'rest': return hanging
+      ? `Exactly ONE earring, a small hinged hoop with a small part that dangles below, and nobody wears it. Thumb and index finger of one hand pinch the very top of its ring, the thin closing wire is hidden between the finger pads. Below the fingers the ring and its dangling part hang straight down in one line by their own weight, free in the air, ${seen}. The background is far away and blurred. ${falls} Exactly one earring in the whole picture, none in an ear.`
+      : `Exactly ONE earring, a small hinged hoop, and nobody wears it. Thumb and index finger of one hand hold it up to the phone, the way a girl shows an earring in a video: the pads of the two fingers grip the plain back half of the ring from both sides, so that this back part is hidden between the finger pads and the decorated front sticks out free toward the camera, ${seen}. The skin is pressed a little where it touches the metal. The background is far away and blurred. ${falls} Exactly one earring in the whole picture, none in an ear.`
+    case 'tray': return hanging
+      ? `It is a pair of small hinged hoops hanging on a small earring stand on the table: one thin straight round metal bar, thinner than a pencil lead, held level by a short post. The bar passes through the open hole of each ring, and each hoop hangs on it from the inner side of its thin curved closing wire at the top, so that the wire rests on the bar and the whole ring hangs straight down below it by its own weight, a finger-wide gap between the two. The phone looks at them from the front and clearly to one side, so each ring is ${seen}: decorated front, open round hole, inner side, closing wire over the bar, both turned the same way. The tip of one finger touches the foot of the stand. ${gravity}, none in an ear.`
+      : `It is a pair of small hinged hoops in a small open jewelry box that one hand holds. The box has two thick soft velvet rolls pressed against each other, like a ring box. The hoops are pushed down between the two rolls, side by side. The front roll is IN FRONT of the metal: its rounded upper edge covers the lowest quarter of each ring, so that part is NOT in the picture and each ring is seen only as an arch coming up out of the velvet. No metal lies on top of the front roll. The velvet is dented a little where it squeezes the metal, with a thin dark shadow along the line where the metal goes in. The visible arch is ${seen}, both turned the same way, the closing wire at the top. ${gravity}, none in an ear.`
+    default: {
+      const worn = 'It goes through the piercing and hugs the lobe: the band comes down in front, passes under the lower edge of the lobe and curves back up behind it. Seen from slightly in front of the ear, about 35 degrees to the side, so that behind the decorated front the side of the band and its curve under and behind the lobe are clearly seen, with a little gap and a small shadow between ring and lobe.'
+      return action === 'compare'
+        ? `${ring} She wears one in the ear lobe. ${worn} Beside the lobe, one or two centimetres in front of it toward the cheek, thumb and index finger hold up the second earring of the pair: one fingertip presses on the top of its ring, the other on the bottom, and the metal really touches both. It is seen from the same side as in the product photo: decorated front, open round hole. It does not touch the ear. Both have exactly the same size. ${gravity}: one in the ear, one between the fingers.`
+        : `${ring} She wears ONE in the ear lobe. ${worn} The whole ear is uncovered and in sharp focus. The fingertips of one hand are in the picture two or three centimetres below or beside the lobe, about to touch it; no finger touches or covers the earring yet, even if the reference shows that. No other earring or piercing.`
+    }
+  }
+}
+
+/**
+ * 小圈在画面里只有一百来个像素，出图模型画不清钻和扣子，只好编。拍近了再画：12-25 盲看 16 个镜头，能用的从 52% 到 67%，A-291 戴着的从 0/4 到 4/4
+ */
+const hoopClose = (worn: boolean, one: boolean) => worn
+  ? 'One ear seen almost like a macro shot, the phone about 12 cm away. The ear fills more than half of the picture height, the ear lobe is in the middle, the earring is seen large and sharp with every part readable. Only the ear, a little cheek edge, hair and neck are in the picture: no eyes, no mouth, no shoulders. The phone is closer; the earring keeps its real small size compared with the lobe.'
+  : `Almost like a macro shot, the phone about 12 cm away. ${one ? 'The one earring is' : 'The two earrings together fill about half of the picture width and are'} in the middle, large and sharp with every part readable; only the part of the hand or surface right around them is in the picture. The phone is closer; ${one ? 'the earring keeps its' : 'the earrings keep their'} real small size compared with the fingers.`
 
 /** 分段放大图：同一条挂绳的两半，不是两条，也不是拼贴 */
 const strapHalves = (numbers: number[]) => `Images ${numbers.join(' and ')} are the two halves of that SAME one strap, first one end, then the other, enlarged and slightly overlapping. Read from them what is really there: every flower, also the small ones, what hangs at each end or tail, and the colour of every bigger bead; draw all of that, each once and at its own place, and add nothing. It is one whole strap in the photo: never two straps, never a collage or a split picture, and no hand or background from them.`
@@ -800,15 +928,15 @@ export const viralDoubtPrompt = (claim: string, kind: ViralKind = 'earring') => 
 /** true = 真的不同，false = 看错了，null = 没答 */
 export const viralDoubtVerdict = (raw: any): boolean | null => (typeof raw?.different === 'boolean' && str(raw.real, 300) && str(raw.photo, 300) ? raw.different : null)
 
-export function viralImageCheckPrompt(input: { shot: ViralShot; hasMaster: boolean; kind?: ViralKind }) {
+export function viralImageCheckPrompt(input: { shot: ViralShot; hasMaster: boolean; kind?: ViralKind; design?: string }) {
   const spec = viralKindSpec(input.kind)
-  const expected = spec.check.expected[input.shot.action] || spec.check.worn
+  const expected = oneInHand(input.shot.action, input.design, input.kind) ? 'exactly one loose earring, held by fingers, none in an ear' : spec.check.expected[input.shot.action] || spec.check.worn
   const piece = viralPieceSpec(input.kind)
   if (piece) {
     return fitKindWords(input.kind, [
       `Image 1 is a new photo for a jewelry video.${input.hasMaster ? ' Image 2 is the approved photo of the same person and place.' : ''} The jewelry design itself is judged elsewhere: ignore it.`,
       `Expected in Image 1: ${expected}. Count first. ${piece.one} A hand elsewhere in the picture is fine.`,
-      `ok is false only when you clearly see one of these in Image 1: the number of ${piece.noun}s is not as expected, or other jewelry is there; a finger, hair or clothes cover a large part of ${piece.target}; a hand or foot with wrong fingers or toes; text, a watermark or a border; a pasted-looking patch; a child; ${piece.modest}${input.kind === 'necklace' && isWornAction(input.shot.action) ? '; the pendant lies on the clothes instead of on bare skin' : ''}; a whole face; old or wrinkled hands${input.hasMaster ? '; a different person, hair, clothes or room than in the approved photo (another angle or a closer view is fine).' : '.'}`,
+      `ok is false only when you clearly see one of these in Image 1: the number of ${piece.noun}s is not as expected, or other jewelry is there; a finger, hair or clothes cover a large part of ${piece.target}; a hand or foot with wrong fingers or toes; text, a watermark or a border; a pasted-looking patch; a child; ${piece.modest}; a whole face; old or wrinkled hands${input.hasMaster ? '; a different person, hair, clothes or room than in the approved photo (another angle or a closer view is fine).' : '.'}`,
       `box: one tight box around ONLY ${piece.target}, not the whole ${piece.noun}, in Image 1 as [left, top, right, bottom] on a 0-1000 scale of the image width and height.`,
       'JSON: {"pieces":0,"ok":boolean,"reason":"one short sentence in English naming what to fix, or ok","box":[0,0,0,0]}',
     ].join('\n'))
@@ -816,7 +944,7 @@ export function viralImageCheckPrompt(input: { shot: ViralShot; hasMaster: boole
   return fitKindWords(input.kind, [
     `Image 1 is a new photo for a jewelry video.${input.hasMaster ? ' Image 2 is the approved photo of the same person and place.' : ''} The earring design itself is judged elsewhere: ignore it.`,
     `Expected in Image 1: ${expected}. First count ALL earrings in the whole picture, also one lying in a box, on a card or blurred in the background. A hand elsewhere in the picture is fine, also when it touches the neck, chin or hair.`,
-    'ok is false only when you clearly see one of these in Image 1: the number of earrings is not as expected; a finger or thick hair covers a large part of an earring (a few loose hairs near it are fine); a hand with wrong fingers; text, a watermark or a border; a pasted-looking patch; a child; bare shoulders; a clearly visible necklace, choker or neck chain on her (a collar seam or a hair is none); old or wrinkled hands' + (input.hasMaster ? '; a different person, hair, clothes or room than in the approved photo (another angle or a closer view is fine).' : '.'),
+    'ok is false only when you clearly see one of these in Image 1: the number of earrings is not as expected; a finger or thick hair covers a large part of an earring (a few loose hairs near it are fine); a hand with wrong fingers; text, a watermark or a border; a pasted-looking patch; a child; bare shoulders (a shoulder itself is in the picture and has no cloth on it; a close-up that ends at the ear, neck or hand, with little or no clothing in view, is as planned); a clearly visible necklace, choker or neck chain on her (a collar seam or a hair is none); old or wrinkled hands' + (input.hasMaster ? '; a different person, hair, clothes or room than in the approved photo (another angle or a closer view is fine).' : '.'),
     'box: one box around all earrings in Image 1 as [left, top, right, bottom] on a 0-1000 scale of the image width and height.',
     'JSON: {"earrings":0,"ok":boolean,"reason":"one short sentence in English naming what to fix, or ok","box":[0,0,0,0]}',
   ].join('\n'))
@@ -835,6 +963,9 @@ export const isUnsureDesign = (design: string) => UNSURE.test(design)
 export const sureDesign = (design: string) => design.split(/(?<=[.;。；])\s*/).filter((line) => line.trim() && !UNSURE.test(line)).join(' ').trim()
 
 /** 款式单独比：图 1 是从原图里放大裁出来的耳环，图 2 起是真实商品 */
+/** 一排小件有几个、怎么排，由专门按顺序数的那一问说了算：别的问法常漏掉手腕边上侧着的（C-24 好图因此被打回，12-25） */
+export const VIRAL_ROW_ELSEWHERE = 'How many motifs there are along it, and in which order, is counted elsewhere and is never a fault here, also when some are half hidden at the edge.'
+
 export function viralDesignCheckPrompt(design: string, kind: ViralKind = 'earring', /** 画面里该有几只 */ pieces = 1) {
   const piece = viralPieceSpec(kind)
   if (piece) {
@@ -861,11 +992,61 @@ const validBox = (value: unknown) => {
 }
 
 /** 每只耳环各在哪：在原图上收小时一只一只来 */
-export const viralEachBoxPrompt = () => 'Find every earring in this photo that is held, lying or fixed on a card. Give one tight box around EACH single earring, from its very top to its lowest tip and including everything that hangs from it, as [left, top, right, bottom] on a 0-1000 scale of the image width and height. JSON: {"boxes":[[0,0,0,0]]}'
+/** 放大重画金属时照着写的：图小了模型看不清花纹，先替它看清楚 */
+export type MetalSurface = { material: string; texture: string; closing: string; band: string; /** 星、花中间那颗大钻的宽占整个星、花的百分之几 */ mainStone?: number }
+export const METAL_SURFACE_PROMPT = `Image 1 is a product photo of a pair of earrings, image 2 the same photo enlarged. An illustrator who cannot see them must draw them right. Look closely and write short, exact English.
+"material": what the metal surface really looks like: opaque or see-through, mirror-like or satin; if there is not one real stone, say plainly that nothing on it is glass, crystal or transparent.
+"texture": the pattern of the outer face: the form of one single element, its size compared with the width of the band, how many lie side by side across the band, about how many along the whole ring, whether they are orderly or overlap at random angles, whether they stick out of the outline. If there are holes in it, how many, how large compared with the solid part.
+"closing": how it goes through the ear and closes, part by part from one end to the other: post or wire, its form and thickness, where it starts, what it goes into; or that the ring stays open.
+"band": width and thickness of the band compared with the diameter of the ring, and its inner side.
+For an earring that is not a ring, "band" is its body: width and thickness compared with its height. Each at most 45 words. Only what is really visible.
+"main": only when ONE stone, clearly the biggest, sits in the middle of a star, flower or cluster: in image 2, on the most visible earring, "stone" is a tight box around that one stone, without its claws, and "motif" a tight box around the whole star, flower or cluster with all its tips, without the ring. Numbers in thousandths of the width and height of image 2. Otherwise null.
+JSON: {"material":"","texture":"","closing":"","band":"","main":{"stone":{"left":0,"top":0,"right":0,"bottom":0},"motif":{"left":0,"top":0,"right":0,"bottom":0}}}`
+/** 大钻占整个花样多宽：长宽一起算，斜着看也差不多。框得不像话的不要 */
+function mainStoneShare(main: any): number | undefined {
+  const [stone, motif] = [main?.stone, main?.motif].map((box) => validBox(viralBox(box)))
+  if (!stone || !motif) return undefined
+  const area = (box: number[]) => (box[2]! - box[0]!) * (box[3]! - box[1]!)
+  const inside = stone[0]! >= motif[0]! - 15 && stone[1]! >= motif[1]! - 15 && stone[2]! <= motif[2]! + 15 && stone[3]! <= motif[3]! + 15
+  const share = Math.round(Math.sqrt(area(stone) / area(motif)) * 100)
+  return inside && share >= 25 && share <= 85 ? share : undefined
+}
+export function parseMetalSurface(reply: any): MetalSurface | null {
+  const line = (value: unknown) => (typeof value === 'string' ? value.trim().slice(0, 420) : '')
+  const found = { material: line(reply?.material), texture: line(reply?.texture), closing: line(reply?.closing), band: line(reply?.band) }
+  const mainStone = mainStoneShare(reply?.main)
+  return found.material && found.texture ? { ...found, ...(mainStone ? { mainStone } : {}) } : null
+}
+/** 锤出来、切出来的花纹，没有钻：AI 爱画成一颗颗圆石子（A-235） */
+const isHammered = (design: string, surface: MetalSurface) => !hasStones(design) && /\b(hammer|facet|chisel)/i.test(`${design} ${surface.texture}`)
+export const metalBoxPrompt = () => 'Find every earring in this photo, worn, held or lying. Give one tight box around EACH single earring, metal and stones only, not the ear, from its very top to its lowest tip. left and right are in thousandths of the image WIDTH, top and bottom in thousandths of the image HEIGHT. JSON: {"boxes":[{"left":0,"top":0,"right":0,"bottom":0}]}'
+/** 图一是裁下来放大的那一块，后面是商品图 */
+const COVER_LINE = `ONE MORE CHANGE, as important as the metal: in image 1 the lowest part of each ring lies on top of the front velvet roll, that is a mistake. Paint the front velvet roll over it: its upper edge comes a little higher and runs in front of both rings, so the lowest quarter of each ring is completely covered by velvet and cannot be seen. The metal ends at that edge with a thin dark contact shadow. Nothing of the ring is seen below the edge.`
 
+export function viralMetalPrompt(input: { design: string; surface: MetalSurface; /** 一只戴着、一只拿在手里的画面不算 */ worn: boolean; pieces: number; ring: boolean; /** 圈底该被什么盖住 */ cover?: 'velvet'; /** 数过两遍的零件 */ facts?: ViralFact[] }) {
+  const { surface, worn } = input
+  const [noun, was, one] = input.pieces > 1 ? ['earrings', 'were', 'they are the real ones'] : ['earring', 'was', 'it is the real one']
+  return [
+    `Image 1 is an enlarged cut-out of a phone photo. The ${noun} in it ${was} drawn from memory and the small details are wrong. The other images show the REAL one. Repaint only the metal and stones of the ${noun} in image 1 so that ${one}, down to every small part.`,
+    // 戴着的不写针怎么穿：一写就画一根针浮在耳垂外面
+    `The real one: ${input.design} MATERIAL: ${surface.material} SURFACE: ${surface.texture}${worn ? '' : ` CLOSING: ${surface.closing}`} BODY: ${surface.band}`,
+    input.facts?.length ? `COUNTED one by one on one real earring; where the words above say something else, this holds: ${viralFactLines(input.facts)}. Large and small stones stay clearly different in size, in the same order as in the product photo. Between two parts there is exactly the ring or loop that the photo shows, none more.` : '',
+    surface.mainStone ? `THE BIG STONE: the middle is ONE single large stone, its width is ${surface.mainStone}% of the width of the whole motif, tips included. Paint it that big, with one table and long clean facets running to its rim; its claws are as many, as big and as round as in the product photo and stand clearly out on its rim. The tiny stones sit only where the photo has them, on the tips and the band: never one more between two tips or right under the big stone, and never several small stones in its place. All tips of a star are equally long and pointed, none shrinks or melts into the band.` : '',
+    isHammered(input.design, surface) ? 'THE PATTERN is cut into one continuous polished band: flat, shallow, mirror-bright facets of uneven outline that meet edge to edge at a fine bright ridge, some white, some mid-grey, as the light falls. They are not raised: no rounded pebbles, no scales, no dark line around each one, no gaps between them. The outline of the band stays smooth.' : '',
+    worn ? 'It is worn: it enters the lobe exactly where it does in image 1, and what is inside or behind the lobe stays hidden. If image 1 shows the straight post lying on or in front of the skin, that is a mistake: remove it, paint skin there, and let the ring start right at the piercing.' : input.ring ? 'If the ring in image 1 is thinner, flatter or wider than the real one, correct that too: the band gets its real width and depth, with its real outer face, inner side and fastening.' : '',
+    worn ? '' : 'Each earring stays lying, leaning, held or hanging exactly as in image 1, even if the product photo shows it from another side: never turn it upright or toward the camera. Where fingers, cloth or a card hide a part of it, that part stays hidden, and where it touches them, the contact and its small dark shadow stay.',
+    `Keep exactly: the framing of image 1, the place, the outer size, the angle and the number of earrings, the skin, fingers, hair, background, light direction and colours. Not one other thing changes.`,
+    'It must look like the same phone photo, only sharper on the metal: natural reflections of the room, no glow, no sparkle stars, no white halo, no text.',
+    input.cover ? COVER_LINE : '',
+  ].filter(Boolean).join('\n')
+}
+
+export const viralEachBoxPrompt = () => 'Find every earring in this photo that is held, lying or fixed on a card. Give one tight box around EACH single earring, from its very top to its lowest tip and including everything that hangs from it. left and right are in thousandths of the image WIDTH, top and bottom in thousandths of the image HEIGHT. JSON: {"boxes":[{"left":0,"top":0,"right":0,"bottom":0}]}'
+
+/** 只写四个数时，两只的左右、上下常写乱（12-25 手里一对的 5 张全乱），所以要它写明是哪边 */
 export function parseEachBox(reply: any) {
   if (!Array.isArray(reply?.boxes)) return null
-  const boxes = reply.boxes.map(validBox)
+  const boxes = reply.boxes.map((box: any) => validBox(viralBox(box)))
   return boxes.length && boxes.every(Boolean) ? (boxes as Array<[number, number, number, number]>) : null
 }
 
@@ -890,13 +1071,19 @@ export function viralDesignVerdict(reply: any, kind: ViralKind = 'earring') {
 }
 
 /** 吊坠对了不等于整条对：链子、扣头、戒圈再看一遍整件。耳环不用 */
-export function viralWholeCheckPrompt(kind: ViralKind, design: string) {
+export function viralWholeCheckPrompt(kind: ViralKind, design: string, action?: ViralShotAction) {
   const piece = viralPieceSpec(kind)
   if (!piece) return ''
+  // 清单里顺口写的「四个爪」不拿来比：写了它就会数爪子
+  const told = design.replace(/,? with (?:[\w-]+ ){0,3}(?:claws?|prongs?)\b/gi, '')
   return fitKindWords(kind, [
-    `Image 1 is a new photo of one ${piece.noun}. The other images show the real product${design ? `: ${design}` : ''}. The details of ${piece.target} are judged elsewhere.`,
+    `Image 1 is a new photo of one ${piece.noun}. The other images show the real product${told ? `: ${told}` : ''}. The details of ${piece.target} are judged elsewhere.`,
     `Follow the whole ${piece.noun} from one end to the other. seen: true only when the visible part is clear enough to judge.`,
     `ok is false when you clearly see one of these: ${piece.whole}. Parts that leave the picture or are hidden behind ${piece.hidden} are fine.`,
+    ...(action && !isWornAction(action) ? [`In this photo the ${piece.noun} is NOT worn, and that is how it must be: it is held or lying. Never call "not worn" a fault and skip everything said about how it is worn.`] : []),
+    ...(kind === 'phone_strap' || kind === 'other' ? [] : ['How many small metal claws hold a stone, and how its facets sparkle, is never a fault here.']),
+    // 戒圈的接口只有平放时看得见，别的画面里说开口闭口都是猜的（12-25：5 张对的图全被这一句打回）
+    ...(kind === 'ring' && action && action !== 'rest' ? ['The part of the band opposite the ornament cannot be judged in this photo: whether the band is open, closed, overlapping or adjustable is never a fault here.'] : []),
     'JSON: {"follow":"what you see along it","seen":boolean,"ok":boolean,"reason":"one short sentence in English naming what to fix, or ok"}',
   ].join('\n'))
 }
@@ -921,34 +1108,57 @@ export function viralDescribePrompt(kind: ViralKind) {
 /** 另一只手在前面扫来扫去（A-125、A-67）：照着写，视频里就会凭空多出一只手 */
 const OTHER_HAND = /\b(other|another|second|opposite|free|empty|assisting) hands?\b|\b(sweep\w*|swept|swip\w+|wav(e|es|ed|ing)|waft\w*)\b/i
 
+/** 圈转起来，看不见的那面就得现编：冒出针、铁丝、圈中圈（A-235，12-25 试拍 14 条坏 9 条）。原片写的「搓着转、手腕翻过来、开口转向镜头」整句不要 */
+const HOOP_TURNS = /\b(roll(s|ed|ing)?|twist\w*|rotat\w*|spin\w*|swivel\w*|pivot\w*|edge-on|stacked arcs?|side-on)\b|\bturn\w*\b[^.;]{0,40}\b(opening|hoops?|pair|earrings?|side|edge|face)\b|\b(hoops?|pair|earrings?)\b[^.;]{0,30}\bturn\w*\b/i
+/** 手带着圈整个动：靠近、左右、上下都行，圈朝镜头的那一面不换 */
+const HOOP_MOVES: Partial<Record<ViralShotAction, string>> = {
+  pair: 'The whole hand carries the one earring toward the phone until it is large in the picture, sways left and right by a few centimetres, and goes back a little, twice. Wrist and fingertips stay locked: hand and earring move as one piece, the same side of the earring toward the phone.',
+  rest: 'The hand comes up toward the phone until the one earring is large in the picture, sways left and right by a few centimetres and sinks back, twice; the free fingers spread and close a little. The fingers that hold the earring stay locked, the same side of the earring toward the phone.',
+  tray: 'The phone comes closer until the earrings are large in the picture, drifts left and right by a few centimetres and goes back, twice; the fingertips shift a little on what they touch. The earrings stay exactly where they are, held the same way, the same side toward the phone.',
+  compare: 'The hand lifts the second earring up right beside the worn one, holds it there for a moment, lowers it a little and lifts it again. Wrist and fingertips stay locked, the same side of the earring toward the phone.',
+}
+
+const HANGING_WORN_MOVE = 'She tilts her head by about 10 degrees and back, twice; the hand goes up behind the ear, smooths the hair back there and sinks out of the picture. The earring swings gently by itself, nothing touches it.'
+
 export function viralVideoPrompt(input: { shot: ViralShot; design: string; light?: string; kind?: ViralKind; lessons?: string[]; /** 清单上有几样 */ parts?: number }) {
   const calm = calmShot(input.shot, input.kind, input.parts)
   const shot = { ...calm, motion: unstub(calm.motion, 150) }
   const light = input.light && withoutProps(unstub(input.light), true)
   const { moves, video } = viralKindSpec(input.kind)
-  const { move, keep } = moves[shot.action] ?? moves.worn
+  const { move: usual, keep: usualKeep } = moves[shot.action] ?? moves.worn
+  const one = oneInHand(shot.action, input.design, input.kind)
+  const keep = one ? 'The earring stays pinched in the same fingertips. Exactly one earring in every frame, no second one comes in.' : usualKeep
   // 「戴上」要倒着放，动作只能用固定的
   // 照原片的手势会反复划过链子、转动戒指，首饰就碎、就变形：耳环以外碰首饰的、捏着戒指的，只用我们写好的动作
   const ownMove = Boolean(viralPieceSpec(input.kind)) && (shot.action === 'touch' || (input.kind === 'ring' && shot.action === 'hold') || (input.kind === 'necklace' && (shot.action === 'hold' || shot.action === 'rest')))
-  const long = !ownMove && shot.action === 'touch' && shot.endSec - shot.startSec > 3
+  // 带吊坠的圈戴着，会多长一颗吊钻（A-264，12-25）：手只撩头发，也别提「没有东西挂下来」——去掉那句 3/3 不变样，留着 2/3
+  const hanging = !viralPieceSpec(input.kind) && (shot.action === 'touch' || shot.action === 'worn') && isRingDesign(input.design) && hasHanging(input.design)
+  const long = !ownMove && !hanging && shot.action === 'touch' && shot.endSec - shot.startSec > 3
   // 耳环以外的画面从来不拍脸，原片露不露脸都要守住远近
   const close = isWornAction(shot.action) && (!shot.faceVisible || Boolean(viralPieceSpec(input.kind)))
   const earring = !viralPieceSpec(input.kind)
   const held = earring && (shot.action === 'pair' || shot.action === 'rest')
-  const motion = held ? dropLines(shot.motion, /(?<=[.!?;])\s+/, OTHER_HAND) : shot.motion
-  const real = shot.action === 'puton' || ownMove || motion.length < 60 ? move : `${mirrorWords(motion)} ${move}`
+  const hoop = earring && isHoopDesign(input.design) && (held || shot.action === 'tray' || shot.action === 'compare')
+  const move = hanging ? HANGING_WORN_MOVE : (hoop && HOOP_MOVES[shot.action]) || usual
+  const seen = held ? dropLines(shot.motion, /(?<=[.!?;])\s+/, OTHER_HAND) : shot.motion
+  const looped = isLooped(input.kind) && isWornAction(shot.action)
+  const design = looped ? withoutTail(input.design) : input.design
+  const motion = looped ? dropLines(seen, CLAUSES, TAIL_SAID) : hoop ? dropLines(dropLines(seen, /(?<=[.!?;])\s+/, FLIP_WORDS), /(?<=[.!?;])\s+/, HOOP_TURNS) : seen
+  const real = shot.action === 'puton' || ownMove || hanging || one || motion.length < 60 ? move : hoop ? mirrorWords(motion) : `${mirrorWords(motion)} ${move}`
   return fitKindWords(input.kind, [
     'Unedited phone video filmed by hand in one continuous take, no cuts. The phone sways and drifts a little like a real hand holding it, comes closer once, and the focus breathes for a moment. The movement starts at once, in the first frame, and never pauses.',
     `${input.kind === 'necklace' && ownMove ? 'Calm, natural movement at normal human speed, exactly one hand gesture' : 'Lively, clearly visible movement at normal human speed'}: ${real} ${keep}${long ? ` The hand never leaves for good: every second or two the fingertip comes back and flicks ${video.longTouch} again, until the very last frame.` : ''}`,
     close ? video.close : '',
+    looped ? `${tailHidden(viralKindSpec(input.kind).noun, viralKindSpec(input.kind).image.body)} It stays that way in every frame, also when the ${viralKindSpec(input.kind).image.body} moves.` : '',
     isDetailed(input.kind, shot.action, input.parts) ? 'The pendant has several tiny parts. Every one of them, also the smallest star or stone, stays there, sharp, with the same outline and the same colour as in the photo, from the first to the last frame.' : '',
     // 首帧是侧脸，转正了就是另一张脸（A-51、A-264）
     earring && isWornAction(shot.action) ? 'Her face never turns further toward the phone than it is in the photo: a side view stays a side view.' : '',
+    hoop ? 'The hoop keeps its form while it moves: the same ring, just as thick, with the same inner side and the same fastening at the same place in every frame. It is tilted by no more than about 10 degrees and what is hidden in the photo stays hidden; it never opens, never closes into a seamless ring, never flattens and never becomes a stud with a post.' : '',
     held ? 'No empty hand sweeps across the picture, and no hand comes in that is not already in the photo.' : '',
     earring && shot.action !== 'worn' ? 'No ring on any finger, in any frame.' : '',
     'The background keeps the brightness and colours it has in the photo from the first to the last frame: a dark one stays dark, a light one stays light.',
     `${light ? `Light: ${light} ` : ''}As ${video.moving} move, small bright reflections run over ${hasStones(input.design) ? 'the stones and the metal' : 'the polished metal'}, change from moment to moment and go out again, exactly as with real jewelry under a phone light. No star-shaped flares, no added glitter.`,
-    `The jewelry is the same real object as in the photo in every frame: same design, size, metal color and number of pieces. ${input.design}. It never gets bigger relative to ${video.relative} and stays in sharp focus. Same person, nails, clothes, hairstyle and place. Real skin texture stays. Nothing new appears.`,
+    `The jewelry is the same real object as in the photo in every frame: same design, size, metal color and number of pieces. ${earring ? `The photo alone shows what it looks like: whatever a finger covers for a moment comes back exactly as it was${hanging ? '' : '. No part is added to it, nothing longer hangs from it, and no second piece or pair slides into the picture'}` : design}. It never gets bigger relative to ${video.relative} and stays in sharp focus. Same person, nails, clothes, hairstyle and place. Real skin texture stays. Nothing new appears.`,
     lessonLine(input.lessons),
     'Sound: only quiet natural room tone. No speech, no voice, no music.',
   ].filter(Boolean).join('\n\n'))
@@ -960,7 +1170,7 @@ export const viralCountedActions = (kind?: ViralKind) => viralKindSpec(kind).cou
 export const VIRAL_COUNTED_ACTIONS = viralCountedActions()
 
 /** 这种画面里一共该有几件：耳环没戴着、或戴一只拿一只时是一对 */
-export const viralExpectedPieces = (action: ViralShotAction, kind: ViralKind = 'earring') => (viralCountedActions(kind).includes(action) ? VIRAL_KIND_RULES[kind].pieces : 1)
+export const viralExpectedPieces = (action: ViralShotAction, kind: ViralKind = 'earring', design?: string) => (oneInHand(action, design, kind) ? 1 : viralCountedActions(kind).includes(action) ? VIRAL_KIND_RULES[kind].pieces : 1)
 
 /** 问「有没有问题」它总说没有；一次给一串图它又照抄第一张的数字。所以每张单独问，只数数，对不对由程序判断 */
 export function viralCountPrompt(kind: ViralKind = 'earring') {
@@ -1033,8 +1243,32 @@ export function viralClaimPrompt(claim: string, kind: ViralKind = 'earring') {
 export const viralActionFallback = (kind?: ViralKind) => viralKindSpec(kind).fallback
 export const VIRAL_ACTION_FALLBACK = viralActionFallback()
 /** 视频把款式拍变了，换成哪种更稳的动作；片子里已经有的尽量不重复。没有合适的就是 undefined */
-export function viralCalmAction(shot: ViralShot, shots: ViralShot[], kind?: ViralKind) {
-  const options = viralKindSpec(kind).calm?.[shot.action]
+/**
+ * 圈形耳环反过来：变样的都是手里那只（一动就看到侧面，AI 只好编），耳朵上那只一直稳（12-25 盲看 A-235 二十多条）。
+ * 手拿的换成戴着，戴着的不换成手拿
+ */
+const RING_CALM: Partial<Record<ViralShotAction, ViralShotAction[]>> = {
+  pair: ['worn', 'tray'], rest: ['worn', 'tray'], compare: ['worn', 'tray'], tray: ['worn'], touch: ['worn', 'tray'], turn: ['worn', 'tray'], worn: ['tray', 'turn'], puton: ['tray', 'turn'],
+}
+/** 手里拿着圈的镜头：坏一条就换，同一个动作再拍多半还是坏 */
+export const isRingInHand = (shot: ViralShot, design?: string, kind?: ViralKind) => isRingDesign(design, kind) && ['pair', 'rest', 'compare'].includes(shot.action)
+/**
+ * 圈形耳环拿在手里的镜头，开拍前就换成戴着或放首饰盒：首图画对了，手一动照样长针、变花纹（12-25 三条 0 条能发）。
+ * 已经在画的画面（keep）不动。没有要换的，原样返回
+ */
+export function withoutRingInHand(shots: ViralShot[], design?: string, kind?: ViralKind, keep: (setup: number) => boolean = () => false): ViralShot[] {
+  const moved = new Map<number, ViralShotAction>()
+  const used = new Set(shots.filter((shot) => !isRingInHand(shot, design, kind)).map((shot) => shot.action))
+  for (const shot of shots) {
+    if (!isRingInHand(shot, design, kind) || moved.has(shot.setup) || keep(shot.setup)) continue
+    const action = ([...RING_CALM[shot.action]!, 'turn'] as const).find((item) => !used.has(item)) ?? 'worn'
+    used.add(action)
+    moved.set(shot.setup, action)
+  }
+  return moved.size ? shots.map((shot) => (moved.has(shot.setup) && isRingInHand(shot, design, kind) ? { ...shot, action: moved.get(shot.setup)!, framing: '', motion: '', faceVisible: true, calm: true } : shot)) : shots
+}
+export function viralCalmAction(shot: ViralShot, shots: ViralShot[], kind?: ViralKind, design?: string) {
+  const options = (isRingDesign(design, kind) ? RING_CALM : viralKindSpec(kind).calm)?.[shot.action]
   return options?.find((action) => !shots.some((item) => item.action === action)) ?? options?.[0]
 }
 
@@ -1052,3 +1286,12 @@ export function viralCutRange(shot: ViralShot, take: Pick<ViralTake, 'goodUntilS
   const from = usable - want >= 0.3 ? 0.3 : Math.max(0, usable - want)
   return { from, to: Math.min(usable, from + want), reverse: shot.action === 'puton' }
 }
+
+/** 吊坠搭没搭在衣服上：单独放大了问。和别的一起问，两张明明贴着皮肤的都被说成搭在衣服上（D-12、D-15，12-25） */
+export const PENDANT_ON_PROMPT = [
+  'Close-up of a necklace pendant worn on a chest. Look only at what is straight behind the pendant and its lowest stone or charm.',
+  'behind: "skin" when smooth skin is all round them, also when a collar edge runs a little below; "cloth" when knitted or woven threads or a collar seam pass straight behind them or touch them; "unclear" otherwise. A pink or peach top can have nearly the colour of skin: go by threads and seams, not by colour.',
+  'JSON: {"seen":"what is right under the lowest stone, at most 12 words","behind":"skin|cloth|unclear"}',
+].join('\n')
+export const parsePendantOn = (raw: any): string[] | null =>
+  raw?.behind === 'cloth' ? ['The pendant lies on the clothes. It must hang on bare skin, with the round collar edge running below it.'] : raw?.behind === 'skin' || raw?.behind === 'unclear' ? [] : null

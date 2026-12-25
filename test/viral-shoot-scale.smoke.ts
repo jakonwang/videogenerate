@@ -219,11 +219,14 @@ async function main() {
   st.submitError = () => Object.assign(new Error('timeout'), { unsure: true })
   st.submits.length = 0
   const unsure = await until((await auto()).id, 'failed')
-  assert.equal(st.submits.length, 2, '两个镜头各交一次，没有重交')
-  assert.equal(unsure.usage.videos, 2)
+  // 第一个没了，成片凑不齐：另一个还没交的就不交了；已经交出去的不重交
+  const sent = st.submits.length
+  assert.ok(sent === 1 || sent === 2, String(sent))
+  assert.equal(new Set(st.submits.map((item) => JSON.stringify(item))).size, sent, '没有重交')
+  assert.equal(unsure.usage.videos, sent)
   st.submitError = null
   await service.retry(unsure.id)
-  assert.equal((await until(unsure.id, 'done')).usage.videos, 4, '用户点再做一次才重交')
+  assert.equal((await until(unsure.id, 'done')).usage.videos, sent + 2, '用户点再做一次才重交')
 
   // ---- 没检查成：再做一次只重新检查，不重新出视频
   st.verdict = () => null
@@ -232,6 +235,28 @@ async function main() {
   st.verdict = () => ({ same: true, confidence: 0.9, reason: '' })
   await service.retry(blind.id)
   assert.equal((await until(blind.id, 'done')).usage.videos, 2)
+
+  // ---- 一条坏了、补的一条没检查成：视频在手里，不再买第三条，再做一次先重查它
+  const looked = new Map<string, number>()
+  st.verdict = (path) => {
+    const key = path.replace(/_t\d+\.mp4$/, '')
+    looked.set(key, (looked.get(key) ?? 0) + 1)
+    return looked.get(key) === 1 ? { same: false, confidence: 0.9, reason: '变款' } : null
+  }
+  const half = await until((await auto()).id, 'failed')
+  assert.ok(half.usage.videos <= 4 && Object.values(half.takes).every((list) => list.length <= 2), JSON.stringify(half.usage))
+  const kept = half.takes.s1!.find((take) => take.unsure)!.id
+  st.verdict = () => ({ same: true, confidence: 0.9, reason: '' })
+  await service.retry(half.id)
+  assert.deepEqual((await until(half.id, 'done')).takes.s1!.map((take) => [take.id, take.status]), [[kept, 'ok']], '重查就行，不另买')
+
+  // ---- 成片检查只答了一半时说的毛病：不拿它去重拍
+  st.final = [[{ shotId: 's1', text: '多了一颗钻', half: true }, { text: '没看成', missing: 'look' }], [], []]
+  const unsaid = await auto()
+  const seenAs = async () => (await service.list()).find((item: any) => item.id === unsaid.id)!
+  for (let i = 0; i < 400 && !['done', 'review', 'failed'].includes((await seenAs()).status); i += 1) await wait(5)
+  assert.equal((await seenAs()).usage.videos, 2, '只答一半的不重拍')
+  st.final = []
 
   // ---- 交到一半关软件：没拿到编号，不自动重交
   st.hangSubmit = true

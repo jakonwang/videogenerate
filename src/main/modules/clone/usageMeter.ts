@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { BillingCapability, UsageClient } from '../../../shared/cloud/billing'
+import { noteImageMaybePaid } from './spendLog'
 
 /**
  * 点数计费挂钩：每次向 AI 平台发起视频 / 图片生成前先冻结点数，成功确认，失败退回。
@@ -75,7 +76,9 @@ export function createCloudUsageMeter(options: { client: () => MeterClient | nul
   }
 }
 
-export async function withUsageCharge<T>(charge: UsageCharge, fn: () => Promise<T>): Promise<T> {
+export async function withUsageCharge<T>(charge: UsageCharge, run: () => Promise<T>): Promise<T> {
+  // 没拿到图、但可能已经扣费的也要记进花费账本，不然一天的花费上限管不住
+  const fn = () => run().catch((error) => { noteImageMaybePaid(charge, error); throw error })
   const current = meter
   const store = scope.getStore()
   if (!current || store?.inside) return await fn()

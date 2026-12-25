@@ -2451,7 +2451,7 @@
       "save": "Lưu",
       "bad": "Số này có vẻ không đúng, hãy đo lại",
       "how": {
-        "earring": "Đo một chiếc bông tai từ trên xuống dưới",
+        "earring": "Đo một chiếc bông tai từ trên xuống dưới, gồm cả mặt treo, không phải đường kính vòng",
         "necklace": "Đo cạnh dài nhất của mặt dây, không tính dây",
         "bracelet": "Đo chi tiết trang trí lớn nhất, không tính dây",
         "anklet": "Đo chi tiết trang trí lớn nhất, không tính dây",
