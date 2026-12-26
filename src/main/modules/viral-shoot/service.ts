@@ -915,8 +915,8 @@ const frameFix = (kind: string | undefined, earring: boolean) => kind === 'desig
   ? 'the background is not the same place as in the approved photo; same wall, same furniture, same colours, same light'
   : earring ? 'she wears a necklace or another one than in the approved photo; her neck is bare, no necklace and no chain at all' : 'her jewelry is not the same as in the approved photo'
 
-/** 图库的片子：字幕说的动作片里没有，就把那一句换成通用句。用户自己写的不动 */
-const captionsOnShots = (job: ViralShootJob, lines: string[], shots: ViralShot[], language: string) => (!job.stock || job.captionCheck?.result === 'user' ? lines
+/** 字幕说的动作片里没有，就把那一句换成通用句：图库的、直接开拍的都查（A-282 直接拍的，戴在耳朵上却写「侧一下手」）。用户自己写的不动 */
+const captionsOnShots = (job: ViralShootJob, lines: string[], shots: ViralShot[], language: string) => (job.captionCheck?.result === 'user' ? lines
   : [...new Set(lines.map((line) => (stockCaptionOff(line, shots, viralJobKind(job)) ? viralSafeCaption(language) : line)))])
 
 /**
@@ -929,7 +929,7 @@ async function settleCaptions(id: string, product: Product, kit: ProductKit) {
   const original = job.card!.captions
   if (job.captionCheck || !original.length) return
   const language = await captionLanguage()
-  // 图库的片子只留了几个画面、还可能换过动作：字幕说的动作片里没有的，先换成通用句再核对，不多问
+  // 只留了几个画面、还可能换过动作：字幕说的动作片里没有的，先换成通用句再核对，不多问
   const fits = (lines: string[]) => captionsOnShots(job, lines, job.card!.shots, language)
   let captions = fits(original)
   const moved = captions.join('\n') !== original.join('\n')
@@ -1060,9 +1060,6 @@ async function produce(id: string) {
   // 图还没交给平台就停下的，也会留一格空记录，不算画过
   const drawnBefore = Object.values(job.images).some((image) => image.path || image.pendingPath || image.asked || image.voided || image.reason || image.tries > 0)
   if (kit.tooSmall && !drawnBefore) throw new Error(`${PHOTO_UNCLEAR}：首饰在商品图里太小或太糊，看不清款式，拍出来多半是错的款。这次还没出图、没拍视频，没花这两样的钱。到商品库给这款换一张清楚的正面大图当封面（首饰占满画面），再回来点「再做一次」`)
-  // 字幕和画面互不相干：第一张出着图，同时核对字幕
-  const captions = job.imagesOnly ? Promise.resolve() : settleCaptions(id, product, kit)
-  captions.catch(() => undefined)
   // 小件多的项链不拍手：还没出过视频的，镜头整个改掉，后面的检查才跟着改
   const untouched = !Object.keys(job.takes).length
   const calmer = untouched ? job.card!.shots.map((shot) => calmShot(shot, job.kind, kit.facts?.length)) : job.card!.shots
@@ -1080,6 +1077,9 @@ async function produce(id: string) {
   }
   // 换掉的记下来：中断后接着做，画好的图和镜头才对得上
   if (shots !== calmer || job.imagesOnly) await update(id, (item) => void (item.card!.shots = shots.map((shot) => ({ ...shot }))))
+  // 动作换完、记下来了才核对字幕，不然照着换掉的动作说；和第一张出图同时进行
+  const captions = job.imagesOnly ? Promise.resolve() : settleCaptions(id, product, kit)
+  captions.catch(() => undefined)
   const skipped: string[] = []
 
   if (job.step === 'card') await update(id, (item) => void (item.step = 'images'))

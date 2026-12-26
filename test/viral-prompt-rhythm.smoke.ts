@@ -57,11 +57,34 @@ for (const move of shared.SAFE_WORN_MOVES) {
   assert.doesNotMatch(move, /pinch|twist|roll|flick|cover/i)
   assert.match(video(shotOf({ motion: '' }), DROP), /nothing touches it/)
 }
+// ---- 画面里手在哪，跟着这个镜头的动作走，不再全是「手指停在耳垂下面」（12-26 合格 23 张 19 张同一个构图）
+const starts = (action: 'worn' | 'touch' | 'turn', design = RING) => Array.from({ length: 24 }, (_, i) => {
+  const shot = shotOf({ action, calm: true, startSec: i, endSec: i + 3, frameSec: i + 1 })
+  const [text, move] = [image(shot, { design }), shared.safeWornMove(shot, design)]
+  const none = /no hand and no phone is in the picture/.test(text)
+  assert.equal(none, /^The phone itself moves/.test(move), move)
+  assert.equal(none, !/hand model/.test(text), '没有手的不提手')
+  if (/points at the earring/.test(move)) assert.match(text, /Only the index finger/)
+  if (/behind the ear, smooths/.test(move)) assert.match(text, /holding it back; the lobe/)
+  assert.doesNotMatch(text, /The fingertips of one hand are in the picture/)
+  return /no hand and no phone|Only the index finger|One hand is behind|One hand is low in|One hand is low at|Only the fingertips of one/.exec(text)![0]
+})
+assert.equal(new Set(starts('worn')).size, 6)
+assert.ok(!starts('touch').includes('no hand and no phone'), '碰耳朵的手要在')
+assert.ok(new Set(starts('touch')).size >= 3 && new Set(starts('turn')).size === 3)
+for (const design of ['A twisted open ring with a straight post', 'A plain bow stud']) starts('worn', design)
+assert.match(image(shotOf({ action: 'puton' })), /about to fasten the earring/)
+assert.match(image(shotOf({ action: 'puton', closePct: 19, framing: half.framing })), /the only hand in the picture/, '构图里写过手的，不再多写一只')
+// 照原片动作的，手停在那个动作开始的地方
+assert.match(image({ ...half, startSec: 5, endSec: 8 }), /exactly where this movement begins, at least two centimetres away from the earring: the hand rises from the lower right/i)
 // 整条片子里的第几秒，不能照写
 assert.doesNotMatch(video({ ...half, startSec: 11, endSec: 14, motion: 'From 11.3 to 11.6, the hand lifts toward the hair behind the ear. By 12.3, the whole hand sinks down out of the frame again.' }), /1[12]\.\d/)
 // 原片没有手的，画面里也没有
 const still = shotOf({ action: 'worn', closePct: 25, framing: 'Close-up from the side, the ear left of center, the cheek and neck in view. Neither hand enters the frame.', motion: 'The head tilts a little toward the shoulder, eases back, and the phone drifts to the left and comes closer.' })
 assert.doesNotMatch(image(still), /fingertips of one hand|hand model/)
+const nails = { ...card, person: 'A 24-year-old woman, fair skin, and slim hands. Her nails are glossy.', light: 'Soft lamp light. The fingertips are pink.' } as ViralShotCard
+assert.doesNotMatch(image(still, { card: nails }), /slim hands|nails are|fingertips are/, '没有手的画面，人物和光线里也不提手')
+assert.match(image(half, { card: nails }), /nails are glossy/)
 // 两个人、照镜子拍的构图不照抄
 assert.equal(shared.viralComposition({ ...half, framing: 'Two people lean shoulder to shoulder near the lens.' }), '')
 // 手里拿一只的，手怎么拿还是写死的

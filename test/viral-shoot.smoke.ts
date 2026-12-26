@@ -393,6 +393,14 @@ async function main() {
   assert.deepEqual(fixedJob.card!.captions, [butterfly])
   assert.deepEqual(fixedJob.captionCheck, { result: 'rewritten', reason: '蝴蝶写成了蝴蝶结', original: [bow] })
   assert.deepEqual(captionCalls, [[bow], [butterfly]])
+  // 直接开拍的也查：片里没有张开手，字幕却说「摊开手」（A-282、A-68）。核对前就换掉，不拿错的去问
+  const heldActions = card.shots.map((shot: any) => shot.action)
+  card.shots.forEach((shot: any) => { shot.action = 'worn' })
+  card.captions = ['Xòe tay là thấy']
+  const offHand = await runCaption((captions) => ({ ok: true, captions, reason: '' }))
+  assert.deepEqual([offHand.card!.captions, offHand.captionCheck!.result, offHand.captionCheck!.original], [[shared.viralSafeCaption('Vietnamese')], 'rewritten', ['Xòe tay là thấy']])
+  assert.deepEqual(captionCalls, [[shared.viralSafeCaption('Vietnamese')]])
+  card.shots.forEach((shot: any, index: number) => { shot.action = heldActions[index] })
   card.captions = ['日常也想戴上它']
   const fine = (lines: string[]) => ({ ok: true, captions: lines, reason: '' })
   // 拆解完就要是越南语：能改写就改写，改不成、改完还是中文、出错都用安全句

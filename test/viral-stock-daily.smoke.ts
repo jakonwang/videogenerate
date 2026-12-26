@@ -29,7 +29,7 @@ async function main() {
   const { relayAllows } = await import('../src/shared/cloud/relay')
 
   /** 不备用、同时画 2 款、一条算 12 张：下面的数好算 */
-  const small = { spare: 0, drawing: 2, perClip: 12, scripts: async () => ({}), designs: async () => new Map<string, { design: string; mm?: number }>(), random: () => 0.5, collect: async () => null }
+  const small = { spare: 0, drawing: 2, perClip: 12, scripts: async () => ({}), designs: async () => new Map<string, { design: string; mm?: number }>(), random: () => 0.5, collect: async () => null, sizeDoubt: async () => null }
   /* ---------- 设置兼容旧数据；网页不能重新打开 */
   assert.equal(DAILY_PRODUCTION_DEFAULTS.pickFirst, false)
   assert.deepEqual([normalizeDailyProduction({ enabled: true, perDay: 9 }).pickFirst, normalizeDailyProduction({ pickFirst: 'yes' }).pickFirst, normalizeDailyProduction({ pickFirst: true }).pickFirst], [false, false, true])
@@ -771,6 +771,82 @@ async function main() {
   fakeFilms(); fakeStock({ scripts: async () => ({ [h1]: scriptFor(h1, 'touch', 'worn', 'worn'), [h2]: scriptFor(h2, 'touch', 'worn', 'worn'), [h3]: scriptFor(h3, 'turn', 'worn', 'worn') }) })
   await aiManager.produceStock()
   assert.deepEqual(refills.map((item) => item.ref), [h1, h3], '今天用过的开头往后排')
+
+  // 一种开头今天全店够多了：先选别的，哪怕卖得少；只剩这种也不断供；不知道怎么拍的不受限
+  const crowd = async (pose: string, scripts: object) => {
+    await fresh(['1', '2'], { perDay: 3, parallel: 1 })
+    references = references.map((item, n) => ({ ...item, orders: [1000, 6][n] ?? 0 })).slice(0, 2)
+    vets = {}
+    for (const n of [1, 2]) await addReady('2', `crowd ${n}`, pose)
+    fakeDraws = []; refills = []; filmWorks = []
+    fakeFilms(); fakeStock({ scripts: async () => scripts, drawing: 1, random: () => 0.01 })
+    await aiManager.produceStock()
+    return refills.find((item) => item.productId === '1')?.ref
+  }
+  const both = { [h1]: scriptFor(h1, 'touch', 'worn', 'worn'), [h2]: scriptFor(h2, 'turn', 'worn', 'worn') }
+  assert.equal(await crowd('rest', both), h1, '没到上限照旧')
+  assert.equal(await crowd('touch', both), h2)
+  assert.equal(await crowd('touch', { [h1]: both[h1], [h2]: scriptFor(h2, 'touch', 'worn', 'worn') }), h1)
+  assert.equal(await crowd('touch', { [h1]: both[h1] }), h2)
+
+  // 填的尺寸看着只量了圈：不画，写明原因；尺寸改了自动接着画；点重新开始算确认，以后不再问
+  type Doubt = { mm: number; about: number } | null | undefined
+  let doubt: Doubt = { mm: 13, about: 24 }
+  await fresh(['1'], { perDay: 2, parallel: 1 })
+  fakeDraws = []; refills = []; filmWorks = []
+  fakeFilms(); fakeStock({ sizeDoubt: async () => doubt })
+  await stockDaily.restart('1', now) // 以前点过的重新开始不算确认
+  now += 1000
+  await aiManager.produceStock()
+  assert.equal(refills.length, 0, '开画前就拦下，不花钱')
+  assert.match((await rowOf('1')).stopped!, /^填的 13 毫米可能只是圈，没算吊坠；看图整只约 24 毫米/)
+  doubt = undefined
+  resetStockDailyForTest()
+  await aiManager.produceStock()
+  assert.equal(refills.length, 0, '重启还记得；这次没答上来，先照旧停着')
+  doubt = null
+  await aiManager.produceStock()
+  assert.ok(refills.length > 0, '尺寸改好了，自动接着画')
+  assert.equal((await rowOf('1')).stopped, undefined)
+  await fresh(['1'], { perDay: 2, parallel: 1 })
+  fakeDraws = []; refills = []
+  doubt = { mm: 14, about: 26 }
+  fakeFilms(); fakeStock({ sizeDoubt: async () => doubt })
+  await aiManager.produceStock()
+  assert.equal(refills.length, 0)
+  await aiManager.stockRestart('1')
+  await aiManager.produceStock()
+  assert.ok(refills.length > 0, '你确认没填错')
+  refills = []; fakeDraws = []
+  doubt = { mm: 15, about: 27 }
+  await aiManager.produceStock()
+  assert.equal(refills.length, 0, '又改了一个可疑的数，再问')
+  await fresh(['1'], { perDay: 2, parallel: 1 })
+  fakeDraws = []; refills = []
+  fakeFilms(); fakeStock({ sizeDoubt: async () => { throw new Error('超时') } })
+  await stockDaily.restart('1', now)
+  await aiManager.produceStock()
+  assert.ok(refills.length > 0, '没答上来不拦')
+
+  // 看不清的直接丢、算不合格，会重画；没回的照旧隔一阵再问
+  // 三张没回就先不画新的；之后别的图答上来了，说明看图模型没坏，不拖住全店
+  await fresh(['1', '2'], { perDay: 4, parallel: 1 })
+  references = ids(7_500_000_000_001, 20).map((creativeId, n) => ({ creativeId, productId: '', kind: 'earring' as const, source: 'ad' as const, orders: 100 - n, roi: 4, why: '出过单' }))
+  vets = Object.fromEntries(references.map((item) => [item.creativeId, vetOf('worn')])) as never
+  fakeDraws = []; refills = []; filmWorks = []
+  let heardBack: object = { ok: null, faults: [], dropped: [] }
+  fakeFilms(); fakeStock({ check: async () => heardBack })
+  const drop = async (batchId: string) => { now += 1000; await imageStock.add({ batchId, productId: '1', productName: 'A-1', kind: 'earring', card, images: [{ shot: shotOf('worn', 1) as never, path: picturePath }], now }) }
+  for (const n of [1, 2, 3]) await drop(`mute${n}`)
+  await aiManager.produceStock()
+  assert.deepEqual([refills.length, /有 3 张图问了看图模型没答上来/.test((await aiManager.stockPanel()).note!)], [0, true])
+  heardBack = { ok: null, faults: [], dropped: [], blind: true }
+  await drop('dim')
+  await aiManager.produceStock()
+  const dim = (await imageStock.list('1')).find((image) => image.batchId === 'dim')!
+  assert.deepEqual([dim.status, dim.verdict?.ok, dim.verdict?.by, dim.verdict?.reason], ['discarded', false, 'pick', '图里首饰太小，看不清'])
+  assert.ok(refills.length > 0 && refills.every((item) => item.productId === '2'), '全店接着画；A-1 自己还有没挑完的，等着')
+  assert.equal((await imageStock.list('1')).filter((image) => /^mute/.test(image.batchId) && image.status === 'pending').length, 3, '没回的还留着再问')
 
   // 不像原片：丢掉但不算画错；连着 3 组都不像，今天不再给这款画；中间有一组像的就重新数
   const { stockPassRate } = await import('../src/shared/viralImageStock')

@@ -163,12 +163,33 @@ async function main() {
   assert.equal(plan([fake({ scene: 's' }), fake({ scene: 's' })]).have, 1, '库里自己撞的只算一组')
   assert.equal(plan([fake({}), fake({}), fake({}), fake({})]).draw, 0)
   assert.equal(plan([], { perVideo: 2 }).draw, 20, '一轮不会画过停的线')
-  assert.equal(plan(failed(19)).draw, 1)
+  // 长期停只看连着 20 张：放在前几天画的，免得先碰到「今天先停」
+  const earlier = (count: number) => failed(count, { createdAt: now - 3 * DAY })
+  assert.equal(plan(earlier(19)).draw, 1)
   const stopped = plan(failed(20))
   assert.equal(stopped.draw, 0)
-  assert.match(stopped.stopped!, /连着画了 20 张.*多一颗钻（20 张）/)
+  assert.match(stopped.stopped!, /连着画了 20 张.*款式画错 20 张/, '按类数，不把写给模型的英文给人看')
   assert.ok(plan(failed(20), { restarted: { n: now + 2 } }).draw > 0, '换过图重新打开')
   assert.equal(plan([...failed(20, { createdAt: now - 5 }), fake({})]).stopped, undefined, '后来有合格的就不停')
+
+  // 同一天连着 6 张款式或大小画错：今天先停，明天自己放开；露脸、有字这些不算进去也不打断；合格一张重新数
+  const wrong = (reason: string, over: object = {}) => fake({ status: 'discarded', verdict: { ok: false, reason, at: now }, createdAt: now + 1, ...over })
+  const [bigOne, shapeOne, messOne] = ['the earrings are drawn too big, make them clearly smaller: they measure about 18 mm next to the ear, they must be 13 mm', '和真货放大比不一样', 'Remove the watermark in the bottom-left corner.']
+  const five = [wrong(bigOne), wrong(bigOne), wrong(bigOne), wrong(shapeOne), wrong(shapeOne)]
+  assert.equal(plan([...five, wrong(messOne), wrong(messOne)]).stopped, undefined, '杂项不算进去')
+  const paused = plan([...five, wrong(messOne), wrong(bigOne)])
+  assert.deepEqual([paused.draw, /今天连着 6 张画错（画得太大 4 张、款式画错 2 张）.*明天/.test(paused.stopped!), /[a-z]/i.test(paused.stopped!)], [0, true, false], '杂项也不打断')
+  assert.equal(plan([...five, wrong(bigOne)], { now: now + DAY }).stopped, undefined, '第二天自己放开')
+  assert.equal(plan([...five, wrong(bigOne)], { restarted: { n: now + 2 } }).stopped, undefined, '重新开始也放开')
+  assert.equal(plan([...five, fake({ createdAt: now + 2 }), wrong(bigOne, { createdAt: now + 3 })]).stopped, undefined, '中间合格过，重新数')
+  assert.equal(shared.stockStopReason([...five, wrong(bigOne)] as never, 'n'), undefined, '只停今天的不留旧记录')
+  for (const [reason, kind] of [
+    ['Keep the full face out of the photo.', 'mess'], ['Remove the visible necklace.', 'mess'], [shared.STOCK_BLUR_REASON, 'blur'], ['你看过，和真货不一样', 'design'],
+    ['the background is no longer the kind of place of the reference video: wrong is the light; go back to the same kind of place', 'place'],
+    ['an earring stands or floats with nothing holding it: its lowest part must be gripped behind the finger', 'loose'],
+    ['round accent: wrong outline, it must be Round face with small claws', 'design'], ['remove what does not belong there: a chain.. marquise: wrong outline, it must be Elongated', 'design'],
+    ['the pendant is drawn too big, make it smaller. Remove the visible text', 'big'],
+  ] as const) assert.equal(shared.stockFault(reason), kind, reason)
 
   // 算出来有几条，真去取就是几条
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]!
@@ -351,7 +372,7 @@ async function main() {
   assert.equal(JSON.stringify(await imageStock.list()), before)
   await assert.rejects(service.create({ productId: 'old' }), /找不到这条爆款视频/)
 
-  // ---- 补画：要人调才画；画好进库等挑，不拍视频、不进列表；连着 20 张不合格就停
+  // ---- 补画：要人调才画；画好进库等挑，不拍视频、不进列表；连着画错就停
   calls.submit.length = calls.draw = 0
   const refs = Array.from({ length: 9 }, (_, i) => ({ path: reference, sourceRef: `new:${i}` }))
   const [filled] = await service.refillStock([{ productId: 'fill', perDay: 1, references: refs }])
@@ -369,11 +390,12 @@ async function main() {
   let rounds = 0
   for (; rounds < 12; rounds += 1) {
     const [result] = await service.refillStock([{ productId: 'never', perDay: 2, references: refs }])
-    if (result!.stopped) { assert.match(result!.skipped!, /少一片花瓣/); assert.equal(result!.jobIds.length, 0); break }
+    if (result!.stopped) { assert.match(result!.skipped!, /今天连着 \d+ 张画错（款式画错 \d+ 张）/); assert.equal(result!.jobIds.length, 0); break }
     for (const id of result!.jobIds) await until(id, ['done'])
   }
   const tries = (await imageStock.list('never')).length
-  assert.ok(tries >= 20 && tries < 26, `画了 ${tries} 张才停`)
+  // 同一天全是款式画错，6 张就停，不用再等到 20 张；已经开了的那几组画完才算
+  assert.ok(tries >= 6 && tries < 15, `画了 ${tries} 张才停`)
   assert.ok((await imageStock.list('never')).every((image) => image.status === 'discarded' && !image.path))
   await imageStock.restart('never', Date.now() + 1)
   assert.equal((await imageStock.plan([{ productId: 'never', perDay: 2 }]))[0]!.stopped, undefined)

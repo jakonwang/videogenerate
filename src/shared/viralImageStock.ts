@@ -70,6 +70,8 @@ export const STOCK_LOOK_MS = 14 * STOCK_DAY_MS
 export const STOCK_DAYS = 2
 /** 连着这么多张都不合格就停 */
 export const STOCK_STOP_AFTER = 20
+/** 同一天连着这么多张款式或大小画错：今天先停，明天换参考自动再试 */
+export const STOCK_PAUSE_AFTER = 6
 /** 一条视频最多几个画面（几张图）；一个画面可以来回切好几次 */
 export const STOCK_MAX_SHOTS = 3
 /** 合格率看最近多少张 */
@@ -214,7 +216,7 @@ export const stockNoOpening = (group: ViralStockImage[]) => group.some((image) =
 const CAPTION_MOVES: Array<{ words: RegExp; ok: (shot: ViralShot) => boolean; hand?: true }> = [
   {
     hand: true, ok: (shot) => !isWornAction(shot.action) && shot.action !== 'tray' || shot.action === 'compare',
-    words: /(?<!\p{L})(?:(?:xòe|xoè|mở|ngửa)\s+(?:lòng\s+)?(?:bàn\s+)?tay|(?:trên|trong)\s+(?:lòng\s+)?(?:bàn\s+)?tay|lòng\s+bàn\s+tay)(?!\p{L})|\b(?:open (?:my|your) (?:hand|palm)|(?:in|on) (?:my|your) (?:hand|palm)|(?:telapak|tapak|di|buka) tangan)\b|แบมือ|บนมือ|ในมือ|ฝ่ามือ/iu,
+    words: /(?<!\p{L})(?:(?:xòe|xoè|mở|ngửa|nghiêng|xoay|lắc|lật|vẫy)\s+(?:cổ\s+|lòng\s+)?(?:bàn\s+)?tay|(?:trên|trong)\s+(?:lòng\s+)?(?:bàn\s+)?tay|lòng\s+bàn\s+tay)(?!\p{L})|\b(?:(?:open|tilt|turn|shake) (?:my|your) (?:hand|palm|wrist)|(?:in|on) (?:my|your) (?:hand|palm)|(?:telapak|tapak|di|buka|miringkan|putar|goyangkan) tangan)\b|พลิกมือ|หมุนมือ|แบมือ|บนมือ|ในมือ|ฝ่ามือ/iu,
   },
   {
     ok: (shot) => isWornAction(shot.action),
@@ -240,7 +242,7 @@ export function stockGroups(images: ViralStockImage[]): ViralStockImage[][] {
   return [...groups.values()]
 }
 
-/** 全店同一种摆法一天最好不超过几张。只是参考线，不拦取图：取图时用得少的摆法先用 */
+/** 全店同一种摆法一天最好不超过几组：挑参考时到了就先选别的摆法。不拦取图：取图时用得少的摆法先用 */
 export const stockPoseLimit = (images: number) => Math.max(2, Math.floor(images / 3))
 
 export type StockPickInput = {
@@ -353,19 +355,53 @@ const streakOf = (list: ViralStockImage[]) => {
   const good = list.findIndex(passed)
   return good < 0 ? list : list.slice(0, good)
 }
+
+/** 没过的原因归成几类：big 太大、design 款式不对，这两类才说明这款不好画；其余是画面上的毛病，重画常常就好 */
+export type StockFault = 'big' | 'design' | 'mess' | 'place' | 'loose' | 'blur'
+const FAULT_NAME: Record<StockFault, string> = { big: '画得太大', design: '款式画错', mess: '露脸、有字或有别的首饰', place: '背景跑偏', loose: '悬空没夹住', blur: '首饰太小看不清' }
+/** 挑图时看不清的，丢掉时写的原因 */
+export const STOCK_BLUR_REASON = '图里首饰太小，看不清'
+/** 从上往下认：款式的话里常带 face（正面），要先于「露脸」 */
+const FAULT_WORDS: Array<[StockFault, RegExp]> = [
+  ['place', /background is no longer/i],
+  ['loose', /with nothing holding it/i],
+  ['blur', new RegExp(STOCK_BLUR_REASON)],
+  ['design', /wrong outline|\bis wrong\b|the picture shows|the real (one|piece)|\bmust (each )?(be|have|hang|sit)\b/i],
+  ['mess', /\b(face|watermark|logo|text|labels?|captions?|necklaces?|other jewel\w*|worn earring|does not belong)\b/i],
+]
+/** 几样毛病写在一起的：有太大、款式错就算那一类；认不出来的当款式错 */
+export function stockFault(reason: string): StockFault {
+  if (/drawn too big/i.test(reason)) return 'big'
+  const kinds = reason.split(/\.+\s+/).map((line) => FAULT_WORDS.find(([, words]) => words.test(line))?.[0])
+  return kinds.includes('design') ? 'design' : kinds.find(Boolean) ?? 'design'
+}
+const isDrawnWrong = ({ verdict }: ViralStockImage) => ['big', 'design'].includes(stockFault(verdict!.reason))
+/** 原因是写给画图模型的英文，给人看的按类数 */
+function faultsLine(failed: ViralStockImage[]) {
+  const counts = new Map<StockFault, number>()
+  for (const { verdict } of failed) if (verdict!.reason) counts.set(stockFault(verdict!.reason), (counts.get(stockFault(verdict!.reason)) ?? 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([kind, count]) => `${FAULT_NAME[kind]} ${count} 张`).join('、')
+}
+/** 要一直停到人重新打开的 */
 function stopOf(failed: ViralStockImage[]) {
   if (failed.length < STOCK_STOP_AFTER) return undefined
-  const counts = new Map<string, number>()
-  for (const { verdict } of failed) if (verdict!.reason) counts.set(verdict!.reason, (counts.get(verdict!.reason) ?? 0) + 1)
-  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([reason, count]) => `${reason}（${count} 张）`).join('；')
+  const top = faultsLine(failed)
   return `连着画了 ${failed.length} 张都没有合格的，先停这款。${top ? `没过的原因：${top}。` : ''}换一张清楚的商品图或补上真实尺寸，再重新打开`
+}
+/** 只停今天的：露脸、有字、背景跑偏这些不算进去，也不打断 */
+function pauseOf(failed: ViralStockImage[], now: number) {
+  const start = stockDayStart(now)
+  const wrong = failed.filter((image) => image.createdAt >= start && isDrawnWrong(image))
+  return wrong.length < STOCK_PAUSE_AFTER ? undefined : `今天连着 ${wrong.length} 张画错（${faultsLine(wrong)}），今天先停这款，明天换别的参考自动再试。想现在接着画，就点重新开始`
 }
 
 /** 近期合格率。画得少时往 4 张中 1 张靠，免得头一张没过就算成 0 */
 export const stockPassRate = (images: ViralStockImage[], productId: string, since = 0) => rateOf(judged(images, productId, since))
 /** 最近连着几张不合格 */
 export const stockFailStreak = (images: ViralStockImage[], productId: string, since = 0) => streakOf(judged(images, productId, since))
-/** 该停的说明原因；不用停是 undefined */
+/** 今天先停的说明原因；明天自己放开 */
+export const stockPauseReason = (images: ViralStockImage[], productId: string, now: number, since = 0) => pauseOf(stockFailStreak(images, productId, since), now)
+/** 该停的说明原因；不用停是 undefined。只停今天的不算 */
 export const stockStopReason = (images: ViralStockImage[], productId: string, since = 0) => stopOf(stockFailStreak(images, productId, since))
 
 export function stockByProduct(images: ViralStockImage[]) {
@@ -417,7 +453,7 @@ export function planStockRefill(images: ViralStockImage[], products: StockRefill
     // 等人看的按合格算，还没挑的按合格率算
     const picked = stockGroups(waiting.filter((image) => image.picked)).length
     const missing = Math.max(0, Math.ceil(perDay * (input.days ?? STOCK_DAYS)) + spare - have)
-    const stopped = stopOf(failed)
+    const stopped = stopOf(failed) ?? pauseOf(failed, input.now)
     const wanted = Math.max(0, Math.ceil(Math.max(0, missing - picked - (pending - picked) * rate) * Math.min(STOCK_MAX_SHOTS, Math.max(1, input.perVideo ?? 1)) / rate - 1e-9))
     // 还没到停的线，也只画到那条线为止：画完看结果再接着
     const room = STOCK_STOP_AFTER - failed.length

@@ -606,7 +606,7 @@ export function viralOwnMotion(shot: ViralShot, /** 下面挂着吊坠的：碰�
 /** 安全动作：都不碰首饰，头只动一点点。同一个镜头每次都是同一种，不同镜头轮着来 */
 export const SAFE_WORN_MOVES = [
   'The hand rises from the lower edge of the picture along the neck, the backs of the fingers glide once up the jaw line and sink down again out of the picture; the head leans a little into the hand and comes back.',
-  'The phone itself moves: it comes closer to the ear, drifts a few centimetres to one side and back, while the head dips and lifts again and the loose hair moves with it. The hand sinks out of the picture in the first second.',
+  'The phone itself moves: it comes closer to the ear, drifts a few centimetres to one side and back, while the head dips and lifts again and the loose hair moves with it. If a hand is in the picture, it sinks out of it in the first second.',
   'The index finger comes up from below and points at the earring, stops two centimetres short of it, taps the air twice and goes down again; the head tilts a little toward the shoulder and back.',
   'The hand goes up behind the ear, smooths the hair back there once and sinks out of the picture; the head tilts by about 10 degrees and back.',
   'The hand settles the collar at the side of the neck, lets go and slides down out of the picture; the shoulder drops, the head tilts slowly away from it and comes back.',
@@ -618,13 +618,40 @@ const pickBy = <T>(list: readonly T[], shot: ViralShot, extra = ''): T => {
   hash ^= hash >>> 15
   return list[(hash >>> 0) % list.length]!
 }
+/** 上面每种动作开始前手在哪，顺序一一对应；空的 = 画面里没有手。以前全写成「手指停在耳垂下面」，12-26 合格的 23 张里 19 张同一个构图 */
+const SAFE_MOVE_STARTS = [
+  'One hand is low in the picture beside the neck, only the backs of the relaxed fingers coming in at the lower edge, far below the ear.',
+  '',
+  'Only the index finger of one hand comes in from below, pointing up toward the earring from three centimetres away, the other fingers curled out of the way.',
+  'One hand is behind the ear at the height of its upper half, the fingers in the hair, holding it back; the lobe and everything below it are free.',
+  'One hand is low at the side of the neck, the fingers on the edge of her collar, far below the ear.',
+  // 写「摊开的手在耳朵下面」会一直举到吊坠上（A-68 试画，12-26）
+  'Only the fingertips of one relaxed hand come in at the lowest corner of the picture, a full hand width below the lowest tip of the earring; the rest of that hand is outside the picture.',
+]
+/** 每种镜头只在合适的动作里轮：碰耳朵的手要在，转头的手不挡在前面 */
+const SAFE_MOVES_OF: Partial<Record<ViralShotAction, number[]>> = { touch: [0, 2, 3, 5], turn: [1, 3, 4] }
+const safeMoveIndex = (shot: ViralShot, design = '') => pickBy(SAFE_MOVES_OF[shot.action] ?? SAFE_WORN_MOVES.map((_, index) => index), shot, design)
 /** 每条片子的镜头编号都从 s1 起，只认编号又全是同一种：把原片时间和款式也算进去 */
-export const safeWornMove = (shot: ViralShot, design = '') => pickBy(SAFE_WORN_MOVES, shot, design)
+export const safeWornMove = (shot: ViralShot, design = '') => SAFE_WORN_MOVES[safeMoveIndex(shot, design)]!
 
 /** 戴着的耳环，这个镜头真正拍什么动作：原片的，拍不了才换安全的。画面和视频用同一份，才对得上 */
 const wornMove = (shot: ViralShot, design: string) => {
   const own = viralOwnMotion(shot, isRingDesign(design) && hasHanging(design))
   return { own: Boolean(own), text: own ? mirrorWords(own) : safeWornMove(shot, design) }
+}
+const HANDS_OFF = 'No finger touches or covers the earring yet, even if the reference shows that.'
+/** 摆放文字里「手在哪」那一句：手要停在这个镜头的动作开始的地方，画面和视频才接得上。空的 = 画面里没有手 */
+const HAND_LINE = /The fingertips of one hand are in the picture[^.]*\./
+const handStart = (shot: ViralShot, design: string, composition: string) => {
+  // 原片构图里已经写了手，再写一只就画出三只手、还捏着耳环（A-235 试画，12-26）
+  if (shot.action === 'puton' && HAND_PART.test(composition)) return `The hand described above is the only hand in the picture. Its fingertips stop two or three centimetres short of the lobe, open and empty, like someone about to fasten the earring, with bare skin and air between them and the earring. ${HANDS_OFF}`
+  if (shot.action === 'puton') return `Thumb and index finger of one hand come up from below, slightly apart, two or three centimetres from the lobe, like someone about to fasten the earring. ${HANDS_OFF}`
+  const { own, text } = wornMove(shot, design)
+  // 原片第一句常只说头动、耳朵动：找第一句说到手的；整段没提手，碰耳朵的就用「食指从下面指上来」
+  const said = own ? text.split(/(?<=[.!?])\s+/).find((part) => HAND_PART.test(part))?.replace(CLOCK, '').replace(/\bringed\s+/gi, '').replace(/^[\s,:]+/, '').replace(/[\s.!?]+$/, '') : ''
+  const start = said ? `The hand is exactly where this movement begins, at least two centimetres away from the earring: ${said}.`
+    : own ? (shot.action === 'touch' ? SAFE_MOVE_STARTS[2]! : '') : SAFE_MOVE_STARTS[safeMoveIndex(shot, design)]!
+  return start && `${start} ${HANDS_OFF}`
 }
 /** 是不是爆款一开头那个镜头 */
 export const isOpeningShot = (shot: ViralShot) => shot.startSec < 0.5 && shot.action !== 'puton'
@@ -788,13 +815,22 @@ export function viralImagePrompt(input: { shot: ViralShot; card: ViralShotCard; 
   const composition = kept || (hoop && (shot.closePct ?? 0) >= MACRO_EAR) ? viralComposition(shot) : ''
   const acted = wornMove(shot, input.design)
   // 原片这个镜头从头到尾没有手，画面里也不放
-  const handless = earring && (shot.action === 'worn' || shot.action === 'turn') && Boolean(shot.framing) && acted.own && !HAND_PART.test(`${composition} ${acted.text}`)
+  const solo = earring && (shot.action === 'worn' || shot.action === 'touch' || shot.action === 'turn' || shot.action === 'puton')
+  const hand = solo ? handStart(shot, input.design, composition) : ''
+  // 换了安全动作、开头手不在的：原片构图里也没提手，才不画手
+  const handless = solo && shot.action !== 'puton' && (acted.own ? shot.action !== 'touch' && Boolean(shot.framing) && !HAND_PART.test(`${composition} ${acted.text}`) : !hand && !HAND_PART.test(composition))
   const opening = earring && isOpeningShot(shot) && worn && shot.action !== 'compare' ? firstMove(acted.text).replace(CLOCK, '') : ''
   // 脖子两边要留在画面里：大小是照脖子的宽度量的
   const close = kept && !worn && !composition ? words.close(worn, shot.closePct ?? 0, shot.faceVisible) : kept ? keptDistance(shot, worn, mm, input.design) : hoop ? hoopClose(worn, oneInHand(shot.action, input.design)) : near ? 'Closer than usual, because the pendant has many tiny parts and each one must be seen sharply: her neck fills nearly the whole width of the picture, both sides of the neck only just in it, from the lower half of the neck down to the round collar edge of her top. The pendant is in the middle. No mouth, no chin, no chest. The phone is closer; the pendant keeps its real size on her.' : closerIn ? 'Closer than usual, because the pendant has many tiny parts and each one must be seen sharply: the pendant is in the middle, with only a short piece of the chain and the nearest fingertips or surface around it. The phone is closer; the pendant keeps its real size next to the fingers. No face, no chest.' : words.close(worn, earring && worn && shot.closePct ? Math.max(floor, shot.closePct) : shot.closePct ?? 0, shot.faceVisible)
   let placed = hoop ? hoopPlacement(shot.action, input.design) : (earring && isOpenRing(input.design) && openRingPlacement(shot.action)) || words.placement(shot.action)
   if (kept && worn) placed = placed.replace('Seen from slightly in front of the ear, about 35 degrees to the side, so that', 'Keep the camera angle described above, turned only as much as needed so that')
-  if (handless) placed = placed.replace(/The fingertips of one hand are in the picture[^.]*\./, 'Nothing touches it.')
+  // 人物和光线里顺带写的指甲、指尖也去掉，不然照样画出手来（A-291 试画两次都有手，12-26）
+  if (handless) {
+    card.person = cutOut(card.person, HAND_PART).replace(/[.\s]+$/, '') || card.person
+    if (card.light) card.light = cutOut(card.light, HAND_PART)
+  }
+  if (handless) placed = placed.replace(HAND_LINE, `Nothing touches it, no hand and no phone is in the picture, not even a fingertip${pose ? `, also when Image ${pose} shows one` : ''}.`)
+  else if (hand) placed = placed.replace(HAND_LINE, () => hand)
   return fitKindWords(input.kind, [
     pose && far ? `Image ${pose} shows the composition to keep: same camera angle, same side of the head, the ear at the same place in the picture, the same parts of face, neck and shoulder around it; only a little closer than there, as written under distance. Learn only the composition, the light and the kind of place from it. The result must clearly be ANOTHER person on another day, not an edit of that picture: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks. Never copy its subtitle, ${words.neverCopy}.` : pose && (near || closerIn || macro) ? `Image ${pose} is only for the light and the angle: come clearly closer than it, as written under distance. The result must clearly be ANOTHER girl on another day: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks. ${closerIn ? ' Do NOT copy its hand pose or where its fingers are.' : ''} Never copy its subtitle, ${words.neverCopy}.` : pose && ownHands ? `Image ${pose} is only for the camera distance, the crop and the light: the ${worn ? words.body : 'hand'} the SAME SIZE in the picture as there. Extend the picture up and down if it is less tall, never step back. Do NOT copy its hand pose or where its fingers are: the fingers go only where it is written below, even if this image shows them on the jewelry. The result must clearly be ANOTHER girl on another day, not an edit of that picture: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks. Never copy its subtitle, ${words.neverCopy}.` : pose ? `Image ${pose} is the framing to copy: same camera distance, same crop, the ${worn ? words.body : 'hand'} at the same place and the SAME SIZE in the picture${!earring || (worn && shot.action !== 'compare') ? '' : ', same hand pose'}. Extend the picture up and down if it is less tall, never step back. Learn only camera distance, crop, light and the kind of place from it. The result must clearly be ANOTHER girl on another day, not an edit of that picture: other clothes in another colour, other hair shape, other nail colour, the same kind of place with other single things, no moles or skin marks, fingers in a somewhat different position. Never copy its subtitle, ${words.neverCopy}.` : '',
     master ? `Image ${master} is another photo from the same video: keep the same person, hair, nails, clothes, room and light.` : '',

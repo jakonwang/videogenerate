@@ -7,11 +7,12 @@
  */
 import { aiManagerDayKey } from '../../../shared/aiManager'
 import { allocateProduction, productionDrawLimit, productionKindLimits, productionReviewLimit, DRAW_LIMIT_PER_CLIP, type ProductionRow } from '../../../shared/dailyProduction'
-import { stockGroups, STOCK_DAYS, STOCK_MAX_SHOTS, type StockRefill, type ViralStockImage } from '../../../shared/viralImageStock'
+import { stockGroups, stockPoseLimit, STOCK_BLUR_REASON, stockDayStart, STOCK_DAYS, STOCK_MAX_SHOTS, type StockRefill, type ViralStockImage } from '../../../shared/viralImageStock'
 import type { ViralKind } from '../../../shared/viralKinds'
 import { isRingDesign } from '../../../shared/viralFacts'
 import { LIKENESS_DOUBT, UNLIKE_REASON } from '../../../shared/viralLikeness'
 import { isFirstImageFailure, viralMaxImages, type ViralShotAction } from '../../../shared/viralShoot'
+import { sizeDoubtText, type SizeDoubt } from '../../../shared/sizeDoubt'
 import type { StockJudgeInput, StockPanel, StockPanelRow, StockPickGroup } from '../../../shared/viralStockPanel'
 import type { ReferenceVet } from '../../../shared/referenceVet'
 import { luckyOrder, openingCloseness, SCRIPT_MIN_ORDERS, SCRIPT_NEAR, scriptFits, scriptFlat, scriptLook, type ViralScript } from '../../../shared/viralScripts'
@@ -42,7 +43,7 @@ const MAX_DRAWING = DRAWS_AT_ONCE
 const PICKS_PER_ROUND = 6
 /** 没答上来隔多久再问；问满还没有就不要这张 */
 const ASK_WAITS = [10 * MINUTE, 30 * MINUTE, 120 * MINUTE, 360 * MINUTE]
-/** 这么多张都没答上来：看图模型多半有问题，先不画新的 */
+/** 这么多张都没答上来、这之后别的图也没有一张答上来：看图模型多半有问题，先不画新的 */
 const ASK_STUCK = 3
 /** 一款一天没画成这么多次就先停；参考不合适、画出来会重复的另算 */
 const DRAW_FAILS = 2
@@ -80,7 +81,7 @@ const STILL_DRAWING = /^上一批还没画完/
 const SAME_LOOK = /^这条参考的摆法和场景最近都拍过/
 
 export type StockDraw = { id: string; productId: string; creativeId?: string; kind?: ViralKind; at: number; endedAt: number; status: ProductionWork['status']; error?: string; images: number; /** 其中这一轮以前（上次没拿到图、现在接着做）就画的 */ before?: number }
-type Check = { tries: number; nextAt: number; ok?: true; doubt?: string }
+type Check = { tries: number; nextAt: number; ok?: true; doubt?: string; /** 它没答上来以后，别的图答上来了：是这张的事，不是看图模型坏了 */ alone?: true }
 /** 这款没开成画：今天第几次、什么时候再试、为什么 */
 type OpenFail = { at: number; count: number; until: number; why: string }
 /** 一个画图任务画到第几张了：base 是 day 这天以前就画好的 */
@@ -104,11 +105,15 @@ type Db = {
   /** 哪天、为了找能照拍的脚本多体检了几条 */
   vetMore: { day: string; count: number }
   again: Again
+  /** 款 id → 填的尺寸看着只量了圈：先不画，等你改或确认 */
+  sizeDoubts: Record<string, SizeDoubt & { at: number }>
+  /** 款 id → 你确认过没填错的毫米数 */
+  sizeSure: Record<string, number>
 }
 const record = <T>(value: unknown): Record<string, T> => (value && typeof value === 'object' ? (value as Record<string, T>) : {})
-const store = createJsonStore<Db>('ai-manager-stock.json', () => ({ schemaVersion: 1, checks: {}, vetFails: {}, restarted: {}, openFails: {}, drawn: {}, drawing: false, vetMore: { day: '', count: 0 }, again: {} }), (db) => ({
+const store = createJsonStore<Db>('ai-manager-stock.json', () => ({ schemaVersion: 1, checks: {}, vetFails: {}, restarted: {}, openFails: {}, drawn: {}, drawing: false, vetMore: { day: '', count: 0 }, again: {}, sizeDoubts: {}, sizeSure: {} }), (db) => ({
   schemaVersion: 1, checks: record(db?.checks), vetFails: record(db?.vetFails), restarted: record(db?.restarted), openFails: record(db?.openFails), drawn: record(db?.drawn), drawing: db?.drawing === true, vetMore: { day: String(db?.vetMore?.day || ''), count: Number(db?.vetMore?.count) || 0 },
-  again: Object.fromEntries(Object.entries(record(db?.again)).filter(([, list]) => Array.isArray(list))) as Again,
+  again: Object.fromEntries(Object.entries(record(db?.again)).filter(([, list]) => Array.isArray(list))) as Again, sizeDoubts: record(db?.sizeDoubts), sizeSure: record(db?.sizeSure),
 }))
 
 type Deps = {
@@ -124,7 +129,7 @@ type Deps = {
   stopDraw: (id: string, images: number) => Promise<unknown>
   refill: (input: { productId: string; kind: ViralKind; perDay: number; spare: number; avoidRefs: string[]; reference: { path: string; sourceRef: string } }) => Promise<{ jobIds: string[]; skipped?: string; stopped?: string }>
   /** 第二关；ok 是 null 就是没答上来 */
-  check: (input: { batchId: string; productId: string; kind: ViralKind; imagePath: string; stop: () => boolean }) => Promise<{ ok: boolean | null; faults: string[]; dropped: string[]; /** 和真货一样，但和原片拍法不一样 */ unlike?: string }>
+  check: (input: { batchId: string; productId: string; kind: ViralKind; imagePath: string; stop: () => boolean }) => Promise<{ ok: boolean | null; faults: string[]; dropped: string[]; /** 答了，但图里的首饰看不清 */ blind?: true; /** 和真货一样，但和原片拍法不一样 */ unlike?: string }>
   /** 是不是同一个人、同一个场景 */
   same: (input: { batchId: string; productId: string; paths: string[] }) => Promise<boolean | null>
   vet: (references: ProductionReference[]) => Promise<{ failed: Array<{ creativeId: string }> }>
@@ -133,6 +138,8 @@ type Deps = {
   scripts: () => Promise<Record<string, ViralScript>>
   /** 各款认出来的款式和真实大小：看是不是圈形的、原片够不够近 */
   designs: () => Promise<Map<string, { design: string; mm?: number }>>
+  /** 填的尺寸是不是只量了圈。null 没问题；undefined 没答上来，不拦 */
+  sizeDoubt: (productId: string) => Promise<SizeDoubt | null | undefined>
   random: () => number
   /** 参考不够时去搜同类热门视频。间隔、当天额度它自己管 */
   collect: typeof collectTick
@@ -161,6 +168,7 @@ const defaultDeps: Deps = {
   vets: referenceVets,
   scripts: () => scriptLibrary.list(),
   designs: () => scriptLibrary.designs(),
+  sizeDoubt: async (productId) => (await import('../viral-shoot/sizeDoubt')).checkSizeDoubt(productId),
   random: Math.random,
   collect: collectTick,
 }
@@ -293,7 +301,8 @@ async function survey(state: State, context: ProductionContext, references: Prod
     const unlike = unlikeInRow(images, id, now, db.restarted[id]) >= REFERENCE_WASTED
     return [id, { ...found, unlike, wasted: found.wasted || unlike }]
   }))
-  const stoppedOf = (id: string) => before.get(id)!.stopped ?? trouble.get(id)!.stopped
+  const doubtText = (id: string) => (db.sizeDoubts[id] ? sizeDoubtText(db.sizeDoubts[id]!) : undefined)
+  const stoppedOf = (id: string) => doubtText(id) ?? before.get(id)!.stopped ?? trouble.get(id)!.stopped
   const able = new Set(open.filter((row) => !references || optionsOf(row, state.vets).length).map((row) => row.productId))
   const failOf = (id: string) => { const fail = db.openFails[id]; return fail && today(fail.at, now) ? fail : undefined }
 
@@ -340,7 +349,7 @@ async function survey(state: State, context: ProductionContext, references: Prod
   const drawnToday = [...count.values()].reduce((sum, images) => sum + images, 0)
   // 正在画的按最多还要画的张数先扣掉，才不会超。接着做的每轮重新给次数，以前画的不能抵
   const room = limit - drawnToday - running.reduce((sum, job) => sum + Math.max(0, most(job.kind) - (job.images - (job.before || 0))), 0)
-  const stuck = unchecked.filter((image) => (db.checks[image.id]?.tries || 0) > 0 && !db.checks[image.id]?.ok).length
+  const stuck = unchecked.filter((image) => (db.checks[image.id]?.tries || 0) > 0 && !db.checks[image.id]?.ok && !db.checks[image.id]?.alone).length
   const ended = draws.filter((job) => job.status === 'done' || job.status === 'failed').sort((a, b) => b.endedAt - a.endedAt).slice(0, PLATFORM_FAILS)
   const down = ended.length === PLATFORM_FAILS && ended.every((job) => job.status === 'failed' && isPlatformDown(job.error)) && now < ended[0]!.endedAt + PLATFORM_WAIT
   const backlog = productionReviewLimit(settings.perDay)
@@ -359,9 +368,14 @@ async function survey(state: State, context: ProductionContext, references: Prod
   const poses = tally([...images.filter((image) => image.status === 'pending' || image.status === 'ready').map((image) => image.pose), ...running.flatMap((job) => lookOf(job.creativeId)?.pose || [])])
   // 今天各款画过、拍过的都是什么开头：后面的尽量换别的
   const openings = tally([...new Set(works.filter((work) => today(work.at, now) && work.status !== 'failed').map((work) => work.creativeId))].flatMap((id) => lookOf(id)?.opening || []))
+  // 今天开过画、图还在的各组，加上正在画的，都是什么开头：同一种不能占太多
+  const live = new Map<string, ViralStockImage>()
+  for (const image of images) if (image.createdAt >= stockDayStart(now) && image.status !== 'discarded' && (!live.has(image.batchId) || (image.opening && !live.get(image.batchId)!.opening))) live.set(image.batchId, image)
+  const starts = tally([...[...live.values()].map((image) => image.pose), ...running.flatMap((job) => (live.has(job.id) ? [] : lookOf(job.creativeId)?.opening || []))])
+  const startLimit = stockPoseLimit(Math.max(settings.perDay, live.size + running.length))
   /** 今天的条数还差几条没有图能拍 */
   const short = settings.perDay - film.total - rows.reduce((sum, row) => sum + Math.max(0, row.target - row.taken), 0)
-  return { db, draws, images, rows, items, waiting, running, room, most, wait, optionsOf, poses, openings, scripts, usedAt: rules.history.usedAt, short }
+  return { db, draws, images, rows, items, waiting, running, room, most, wait, optionsOf, poses, openings, starts, startLimit, scripts, usedAt: rules.history.usedAt, short }
 }
 
 /** 关掉了：排着的停掉；正在画的，手上这张画完就停，合格的留在图库。没停完的下一轮接着停 */
@@ -400,6 +414,8 @@ async function pickRound(readContext: () => Promise<ProductionContext>, gone: ()
       })
       // 是你关掉才没问完的，不算没答上来
       if (result.ok === null && gone()) return done
+      const answered = result.ok !== null || Boolean(result.blind)
+      if (answered && Object.values((await store.read()).checks).some((one) => one.tries > 0 && !one.ok && !one.alone)) await store.mutate((db) => { for (const one of Object.values(db.checks)) if (one.tries > 0 && !one.ok) one.alone = true })
       if (result.unlike) {
         // 款式没画错，不算进合格率。连着几组都这样就先停，见 unlikeInRow
         await imageStock.discard([image.id], result.unlike, { now })
@@ -408,6 +424,9 @@ async function pickRound(readContext: () => Promise<ProductionContext>, gone: ()
         await store.mutate((db) => { db.checks[image.id] = { tries: 0, nextAt: 0, ok: true, ...(doubt ? { doubt } : {}) } })
       } else if (result.ok === false) {
         await imageStock.discard([image.id], '和真货放大比不一样', { bad: true, by: 'pick', now, detail: result.faults.join('；').slice(0, 600) })
+      } else if (result.blind) {
+        // 看不清再问也一样，丢掉重画；是图没画好，算进合格率
+        await imageStock.discard([image.id], STOCK_BLUR_REASON, { bad: true, by: 'pick', now })
       } else {
         const tries = (checks[image.id]?.tries || 0) + 1
         // 不怪图，不算进合格率
@@ -481,10 +500,24 @@ const lack = ({ row, aim, plan }: Item) => aim - row.taken - plan.have - plan.pe
 
 const todayFails = (db: Db, id: string, now: number) => { const fail = db.openFails[id]; return fail && today(fail.at, now) ? fail.count : 0 }
 
+/** 怀疑过尺寸的重新核一遍：你在商品库改过了就放开。没答上来的先照旧 */
+async function recheckSizes(now: number, gone: () => boolean) {
+  const { sizeDoubts, sizeSure } = await store.read()
+  for (const id of Object.keys(sizeDoubts)) {
+    if (gone()) return
+    const found = await deps.sizeDoubt(id).catch(() => undefined)
+    if (found === undefined) continue
+    const still = found && sizeSure[id] !== found.mm ? found : null
+    if (still && still.mm === sizeDoubts[id]!.mm) continue
+    await store.mutate((db) => { if (still) db.sizeDoubts[id] = { ...still, at: now }; else delete db.sizeDoubts[id] })
+  }
+}
+
 /** 给缺图的款各开一组。每开一组前都重新看一遍设置、花费和今天画了几张 */
 async function drawRound(readContext: () => Promise<ProductionContext>, gone: () => boolean) {
   let opened = 0
   let asked = false
+  let rechecked = false
   const tried = new Set<string>()
   for (;;) {
     const context = await readContext()
@@ -497,6 +530,8 @@ async function drawRound(readContext: () => Promise<ProductionContext>, gone: ()
     if (!asked) collectMore(state, context, references, readContext)
     asked = true
     if (state.hold) break
+    if (!rechecked) await recheckSizes(now, gone)
+    rechecked = true
     const view = await survey(state, context, references, results)
     if (view.wait || view.running.length >= deps.drawing) break
     const item = view.items
@@ -506,6 +541,12 @@ async function drawRound(readContext: () => Promise<ProductionContext>, gone: ()
     if (!item) break
     const { productId } = item.row
     tried.add(productId)
+    // 尺寸填小了，画多少张都会被说太大：先问清楚再花钱
+    const doubt = await deps.sizeDoubt(productId).catch((error) => { console.warn('[stock-daily] 尺寸没核成，照旧画', message(error)); return undefined })
+    if (doubt && view.db.sizeSure[productId] !== doubt.mm) {
+      await store.mutate((db) => { db.sizeDoubts[productId] = { ...doubt, at: now } })
+      continue
+    }
 
     const weak = new Set(results.filter((one) => one.dim === 'reference' && (!one.kind || one.kind === item.kind) && (one.verdict === 'bad' || one.avoid)).map((one) => one.key))
     const good = new Set(results.filter((one) => one.dim === 'reference' && (!one.kind || one.kind === item.kind) && one.verdict === 'good').map((one) => one.key))
@@ -519,7 +560,15 @@ async function drawRound(readContext: () => Promise<ProductionContext>, gone: ()
     const lucky = (list: ProductionReference[]) => luckyFirst(list, { product: productId, kind: item.kind, design, mm, vets, scripts, avoid: item.plan.avoid, poses: view.poses, openings: view.openings, weak, good, usedAt: view.usedAt, now, luck })
     const suits = (one: ProductionReference) => { const look = known(one); return !look || scriptFits(look, design, item.kind) }
     const all = () => view.optionsOf(item.row, vets)
-    const choose = () => lucky(all().filter(suits))
+    /** 能照拍，但离得太远、去掉手拿后画面都一样 */
+    const poor = (one: ProductionReference) => { const look = known(one); return Boolean(look) && ((openingCloseness(look, item.kind, mm, design) ?? 1) < SCRIPT_NEAR || scriptFlat(look!, design, item.kind)) }
+    /** 今天全店这种开头够多了的往后放：别的摆法都没有了才用。离得太远、老打回的不算别的选择 */
+    const full = (one: ProductionReference) => (view.starts.get(known(one)?.opening as ViralShotAction) || 0) >= view.startLimit
+    const spread = (list: ProductionReference[]) => {
+      const fine = (one: ProductionReference) => !full(one) && !poor(one) && !weak.has(one.creativeId)
+      return list.some(full) ? [...list.filter(fine), ...list.filter((one) => !fine(one))] : list
+    }
+    const choose = () => spread(lucky(all().filter(suits)))
     const fails = { ...view.db.vetFails }
     const unknown = (one: ProductionReference) => !known(one) && !vets[one.creativeId] && (fails[one.creativeId] || 0) <= now
     const look = async (list: ProductionReference[]) => {
@@ -535,7 +584,6 @@ async function drawRound(readContext: () => Promise<ProductionContext>, gone: ()
     const unseen = choose().slice(0, VET_AHEAD).filter(unknown)
     if (unseen.length) await look(unseen)
     // 圈形款还没有一条卖过、又确定能照拍的：接着找新的，一天有上限。已经有采来的能用，就只看卖过的
-    const poor = (one: ProductionReference) => { const look = known(one); return Boolean(look) && ((openingCloseness(look, item.kind, mm, design) ?? 1) < SCRIPT_NEAR || scriptFlat(look!, design, item.kind)) }
     const surely = (one: ProductionReference) => Boolean(known(one)) && suits(one) && !poor(one)
     while (isRingDesign(design, item.kind) && !gone() && !all().some((one) => one.orders > 0 && surely(one))) {
       const { vetMore } = await store.read()
@@ -549,7 +597,7 @@ async function drawRound(readContext: () => Promise<ProductionContext>, gone: ()
     const picked = choose()
     // 圈形款：确定能拍的先用，不知道的排后面，离得太远、画面都一样的再往后。一条合适的都没有才用拍不了的，不断供
     const sure = isRingDesign(design, item.kind) ? [...picked.filter(surely), ...picked.filter((one) => !known(one)), ...picked.filter(poor)] : picked
-    const options = sure.length ? sure : lucky(all())
+    const options = spread(sure.length ? sure : lucky(all()))
     let ready: { path: string; sourceRef: string } | undefined
     let lost = ''
     for (const reference of options.slice(0, REFERENCE_TRIES)) {
@@ -704,7 +752,14 @@ export const stockDaily = {
   async restart(productId: string, now: number) {
     if (!productId) throw new Error('没有选商品')
     await imageStock.restart(productId, now)
-    await store.mutate((db) => { db.restarted[productId] = now; delete db.openFails[productId] })
+    await store.mutate((db) => {
+      db.restarted[productId] = now
+      delete db.openFails[productId]
+      // 看着「尺寸可能填错」点的重新开始，就是确认没填错；以前点的不算
+      const doubt = db.sizeDoubts[productId]
+      if (doubt) db.sizeSure[productId] = doubt.mm
+      delete db.sizeDoubts[productId]
+    })
   },
 }
 

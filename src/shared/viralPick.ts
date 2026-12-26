@@ -27,6 +27,12 @@ worn = it is on a body (ear, neck, wrist, finger), not held or lying.
 Reply JSON: {"pieces":[{"box":[0,0,0,0],"worn":true}]}`
 }
 
+/** 答了，说一只都没看到。没回、答得不成样子的不算 */
+export const pickSawNone = (raw: unknown) => {
+  const list = (raw as { pieces?: unknown } | null)?.pieces
+  return Array.isArray(list) && !list.length
+}
+
 export function parsePickPieces(raw: unknown): PickPiece[] {
   const list = (raw as { pieces?: unknown } | null)?.pieces
   if (!Array.isArray(list)) return []
@@ -117,8 +123,6 @@ export function parsePickTable(raw: unknown): PickTable | null {
     return part && VERDICTS.includes(verdict) && text(row.new) ? [{ part, real: text(row.real), now: text(row.new), verdict }] : []
   })
   if (parts.length < 2 || parts.length < table.parts.length / 2) return null
-  // 一样都没比成（全看不见、看不清）也算没答上来
-  if (!parts.some((one) => one.verdict === 'same' || one.verdict === 'different')) return null
   const extra = (Array.isArray(table.extra) ? table.extra : []).map((one) => text(typeof one === 'object' ? Object.values(one ?? {}).join(' ') : one)).filter((one) => one && !/^(none|nothing|no extra|n\/a|无|没有)\b/i.test(one))
   return { parts, extra }
 }

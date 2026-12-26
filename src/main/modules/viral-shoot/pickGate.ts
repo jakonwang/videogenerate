@@ -36,7 +36,7 @@ export const likenessAsk = (target: VisionTarget, call: typeof callVision = call
 }
 
 /** unlike：和真货一样，但和原片拍法不一样。不能用，可不是款式画错，不能算进这款的合格率 */
-export type StockCheck = Pick<PickResult, 'ok' | 'faults' | 'dropped'> & { unlike?: string }
+export type StockCheck = Pick<PickResult, 'ok' | 'faults' | 'dropped' | 'blind'> & { unlike?: string }
 
 /** 过了第二关才比像不像原片。明显不像 = 不合格；差一点只提醒；看不清、没答上来照旧算过 */
 export async function withLikeness(picked: StockCheck, input: { imagePath: string; productId: string; workDir: string; ask: LikenessAsk; stop: () => boolean }): Promise<StockCheck> {

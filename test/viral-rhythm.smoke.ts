@@ -83,6 +83,7 @@ assert.ok(!stockCaptionOff('Xòe tay, thấy sao', [...worn, ...held], 'earring'
 assert.ok(!stockCaptionOff('Xòe tay, thấy sao', worn, 'ring'))
 assert.ok(stockCaptionOff('Nghiêng đầu một cái, lấp lánh ghê', tray))
 assert.ok(!stockCaptionOff('Nghiêng đầu một cái, lấp lánh ghê', worn))
+for (const line of ['Nghiêng tay một chút, lấp lánh', 'Xoay cổ tay là thấy', 'Tilt your wrist', 'พลิกมือดูสิ']) assert.ok(stockCaptionOff(line, worn, 'earring') && !stockCaptionOff(line, held, 'earring') && !stockCaptionOff(line, worn, 'bracelet'), line)
 assert.ok(stockCaptionOff('Mở hộp là mê', worn) && !stockCaptionOff('Mở hộp là mê', tray))
 for (const line of ['Đeo lên là muốn ngắm mãi', 'Một chút lấp lánh bên tai', 'Nghiêng một chút là thấy lấp lánh.', 'Ghé sát xem nè!']) for (const shots of [worn, held, tray]) assert.ok(!stockCaptionOff(line, shots), line)
 for (const kind of ['phone_strap', 'other', 'bracelet'] as const) assert.ok(!stockCaptionOff('Cầm trên tay thích ghê', worn, kind), kind)

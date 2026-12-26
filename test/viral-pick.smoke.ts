@@ -40,7 +40,7 @@ async function main() {
 
   // ---- 表：答得不成样子 = 没答上来
   const row = (part: string, verdict: string) => ({ part, real: 'a', new: 'b', verdict })
-  for (const bad of [null, {}, { parts: [] }, { parts: [row('ball', 'same')] }, { parts: [row('ball', 'hidden'), row('bow', 'unclear')] }, { parts: [row('a', 'same'), row('b', 'ok'), row('c', ''), row('d', 'same'), row('e', 'no')] }]) assert.equal(pick.parsePickTable(bad), null, JSON.stringify(bad))
+  for (const bad of [null, {}, { parts: [] }, { parts: [row('ball', 'same')] }, { parts: [row('a', 'same'), row('b', 'ok'), row('c', ''), row('d', 'same'), row('e', 'no')] }]) assert.equal(pick.parsePickTable(bad), null, JSON.stringify(bad))
   const table = pick.parsePickTable({ parts: [row('ball', 'same'), row('wire', 'Different')], extra: ['none', '', 'a stone beside the bow'] })!
   assert.deepEqual(pick.pickClaims(table), ['wire: the real one has a; the new picture shows b', 'extra in the new picture: a stone beside the bow'])
 
@@ -76,13 +76,43 @@ async function main() {
   let look = 0
   const wobble = await run({ table: off, get confirm() { return { checks: [{ no: 1, answer: look++ ? 'wrong' : 'view' }] } } })
   assert.deepEqual([wobble.ok, wobble.asked.filter((one) => one === 'confirm').length], [false, 2])
-  // 大半看不清：没毛病也不算合格；有一截在图外：放宽重裁再比一次
-  assert.equal((await run({ table: { parts: [row('a', 'same'), row('b', 'unclear'), row('c', 'hidden')] } })).ok, null)
+  // 大半看不清、一样都看不清：再问一次还这样，就是图的事（blind），和没回分开
+  for (const parts of [[row('a', 'same'), row('b', 'unclear'), row('c', 'hidden')], [row('ball', 'hidden'), row('bow', 'unclear')]]) {
+    const dim = await run({ table: { parts } })
+    assert.deepEqual([dim.ok, dim.blind, dim.asked.filter((one) => one === 'compare').length], [null, true, 2])
+  }
+  let peek = 0
+  const clearer = await run({ get table() { return peek++ ? same : { parts: [row('a', 'same'), row('b', 'unclear'), row('c', 'hidden')] } } })
+  assert.deepEqual([clearer.ok, clearer.blind], [true, undefined], '第二次看清了照样合格')
+  // 有一截在图外：放宽重裁再比一次
   const cut = await run({ table: { parts: [row('a', 'same'), row('d', 'same'), { ...row('c', 'hidden'), new: 'outside the picture' }] } })
   assert.deepEqual([cut.ok, cut.asked.filter((one) => one === 'compare').length], [true, 2])
   // 没答上来：再问一次，还是没有就 null，绝不当合格
-  for (const silent of [await run({ table: null }), await run({ table: off, confirm: null }), await run({ pieces: { pieces: [] } })]) assert.equal(silent.ok, null)
+  for (const silent of [await run({ table: null }), await run({ table: off, confirm: null }), await run({ pieces: null }), await run({ pieces: {} })]) assert.deepEqual([silent.ok, silent.blind], [null, undefined])
   assert.equal((await run({ table: null })).asked.filter((one) => one === 'compare').length, 2)
+
+  // 新图里问两遍都说没看到首饰 = 看不清；商品图上没看到，怪不到新图
+  const sight = async (blank: string) => await checkPick({ realPath, imagePath, kind: 'earring', workDir: join(root, 'work2'), ask: async (prompt, images) => (/^Find every/.test(prompt) ? { pieces: images[0]!.includes(blank) ? [] : [{ box: [450, 450, 520, 520], worn: true }] } : same) })
+  assert.deepEqual([(await sight('new.view')).blind, (await sight('real.view')).blind, (await sight('real.view')).ok, (await sight('near')).ok], [true, undefined, null, true])
+
+  // ---- 填的尺寸是不是只量了圈（框照 A-286、A-264、A-291、A-51 的商品图估）
+  const size = await import('../src/shared/sizeDoubt')
+  const { sizePartsOf } = await import('../src/main/modules/viral-shoot/sizeDoubt')
+  const parts = (whole: number, hoop: number | null, ear: number | null = null, hangs = hoop !== null) => size.parseSizeParts(JSON.stringify({ whole: [0, 0, 100, whole], hangs, hoop: hoop && [0, 0, 100, hoop], ear: ear && [0, 0, 100, ear] }))!
+  assert.deepEqual(size.sizeDoubtOf(13, parts(158, 87)), { mm: 13, about: 24 })
+  assert.deepEqual(size.sizeDoubtOf(13, parts(190, 135)), { mm: 13, about: 18 })
+  for (const fine of [parts(150, null), parts(150, 80, null, false)]) assert.equal(size.sizeDoubtOf(13, fine), null, '没吊着东西的不怀疑')
+  assert.equal(size.sizeDoubtOf(24, parts(158, 87)), null, '改对了就不怀疑')
+  assert.deepEqual(size.sizeDoubtOf(13, parts(240, null, 620)), { mm: 13, about: 24, worn: true })
+  assert.equal(size.sizeDoubtOf(13, parts(170, 60, 620)), null, '戴着的只信耳朵，差不到 1.4 倍不怀疑')
+  for (const poor of ['', '不知道', '{}', '{"whole":[0,0,0,0]}', '{"whole":[0,0,100,2000]}']) assert.equal(size.parseSizeParts(poor), null)
+  assert.equal(size.sizeDoubtText({ mm: 13, about: 24 }), '填的 13 毫米可能只是圈，没算吊坠；看图整只约 24 毫米。量一下从圈顶到坠底，改到商品库会自动接着画；确认没填错就点重新开始')
+  // 没回的下次再问；答过的同一张图不再问
+  const heard: string[] = []
+  const say = (reply: string) => async (_: string, path: string) => { assert.ok(existsSync(path)); heard.push(reply); if (!reply) throw new Error('超时'); return reply }
+  assert.equal(await sizePartsOf(realPath, say('')), null)
+  const answer = '{"whole":[0,0,100,158],"hangs":true,"hoop":[0,0,100,87],"ear":null}'
+  assert.deepEqual([await sizePartsOf(realPath, say(answer)), await sizePartsOf(realPath, say('别问')), heard], [{ whole: 158, hoop: 87 }, { whole: 158, hoop: 87 }, ['', answer]])
 
   // 平台报错、答的不是 JSON：返回 null，不往外抛
   const target = { kind: 'grsai', baseUrl: 'http://127.0.0.1:1', apiKey: 'x', model: 'm' } as const
