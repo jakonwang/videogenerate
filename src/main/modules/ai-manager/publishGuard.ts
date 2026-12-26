@@ -135,7 +135,7 @@ let deps = defaults
 const broken = new Set<string>()
 export function setPublishGuardTestDependencies(next: Partial<Deps>) { deps = { ...defaults, ...next }; broken.clear(); store.resetCache() }
 
-export type GuardClipInput = { ref: string; path: string; productId?: string; assetId?: string; /** 它自己的发布任务，不和自己比 */ taskId?: string }
+export type GuardClipInput = { /** 现在几点；不写就是此刻 */ now?: number; ref: string; path: string; productId?: string; assetId?: string; /** 它自己的发布任务，不和自己比 */ taskId?: string }
 export type ClipFacts = { source: ClipSource; kin: ClipKin[]; /** 这一款以前发过、排过的 */ history?: ClipKin[]; /** 同一个文件：sent 已经发过，planned 另一条排着 */ twin?: 'sent' | 'planned'; hash?: string
   /** 同一个文件的别的任务 */ files?: CreatokPublishTask[]
   /** 记下来的那次交出去；任务删了、原文件删了也在 */ marked?: SentBy & { at: number }
@@ -301,7 +301,8 @@ export function createClipGuard(until?: number) {
           if (await sizeOf(task.sourceVideoPath) && sameFootage(await framesOf(clip.path).catch(() => []) || [], await framesOf(task.sourceVideoPath).catch(() => []) || [])) kin.push(kinOf(task))
         }
       }
-      const history = clip.productId ? others.filter((task) => task.localProductId === clip.productId).map(kinOf) : []
+      // 没交的草稿：你自己建的、过了时间没交的都不算发过；店长排着、到点会发的才算
+      const history = clip.productId ? others.filter((task) => task.localProductId === clip.productId && (isHanded(task) || (task.createdBy === 'ai_producer' && at(task) > (clip.now ?? Date.now())))).map(kinOf) : []
       return { source, kin, history, twin, hash, files, marked, ...(rushed ? { rushed: true as const } : {}) }
     },
   }

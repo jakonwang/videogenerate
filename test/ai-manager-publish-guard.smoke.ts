@@ -77,11 +77,12 @@ async function main() {
   const dir = join(root, 'clips'); mkdirSync(dir, { recursive: true })
   const file = (name: string, body = name) => { const path = join(dir, `${name}.mp4`); writeFileSync(path, body); return path }
   const store = () => join(getAppPaths().dbDir, 'ai-manager-publish.json')
+  let onlyB = false
   const wire = () => {
     setPublishGuardTestDependencies({ jobs: async () => jobs, edges: async () => edges, author: async (id) => authors[id] || (id === '7700000000000000001' ? { handle: 'someone' } : { tried: true }), own: async () => ownNames, downloads: async () => downloads, trace: async () => undefined, warmAuthors: async (ids) => { asked = ids }, kept: async (path) => frames[path], frames: async (path) => { if (!frames[path] && slow[path]) frames[path] = slow[path]; return frames[path] || [] } })
     setAutoPublishTestDependencies({
       facts: (guard, input, tasks, picked) => guard.facts(input, tasks, picked), markSent: markFileSent,
-      now: () => now, syncInbox: async () => undefined, records: async () => structuredClone(recs), kinds: async () => new Map(), warmMusic: async () => undefined, inShowcase: async () => true, learned: async () => [],
+      now: () => now, syncInbox: async () => undefined, records: async () => structuredClone(recs), kinds: async () => new Map(), warmMusic: async () => undefined, inShowcase: async (_id, uid) => !onlyB || uid === 'B', learned: async () => [],
       media: async (path) => ({ hasAudio: !path.includes('silent'), durationSec: path.includes('short') ? 4 : 12 }), views: async () => new Map([['7721955190005402888', 1234]]),
       content: async (ref) => ({ ref, title: ref, productName: 'A-9', productId: recs.find((item) => item.ref === ref)?.productId || 'p', mediaPath: join(dir, `${ref.split(':')[1]}.mp4`), mediaType: 'video' }) as any,
       viral: async () => ({ passed: true, caption: 'Xinh xinh A-9! Mua ngay 99k' }), shopProduct: async () => ({ id: '17', title: 'Bông tai' }), tasks: async () => structuredClone(list),
@@ -170,6 +171,16 @@ async function main() {
   assert.deepEqual([choose.status, choose.productId, needsHome(choose), canRelease(choose), taskOf('viral:h1')], ['blocked', 'h1', true, false, undefined]); assert.match(choose.reason!, /两个号都发过/)
   const homes = { homes: { h1: { uid: 'B', title: 'A-36' } } }; assert.deepEqual(cfg(['A', 'B'], homes).homes, homes.homes); assert.equal(tightenAutoPublish({ homes: { h1: { uid: 'A', title: '' } } }, cfg(['A', 'B'], homes)), undefined, '网页手机改不了')
   await autoPublish.tick(cfg(['A', 'B'], homes), 'VN'); assert.equal(taskOf('viral:h1').connectionUid, 'B')
+
+  // 没发过的新款先给别的号；发过的老款还跟着主力号；别的号橱窗没有才回主力号；你自己建的、过了时间没交的草稿不算发过
+  const busy = () => { for (let i = 0; i < 6; i += 1) list.push({ id: `b${i}`, state: 'published', connectionUid: 'B', productId: `s${i}`, localProductId: i ? `old${i}` : 'w2', sourceVideoPath: 'gone.mp4', createdAt: 1, updatedAt: now - 40 * DAY }) }
+  reset(); busy(); for (const name of ['w1', 'w2', 'w3', 'w4']) add(name)
+  for (const uid of ['A', 'B']) list.push({ id: `dr-${uid}`, state: 'draft', createdBy: uid === 'A' ? 'user' : 'ai_producer', connectionUid: uid, localProductId: 'w4', sourceVideoPath: 'other.mp4', scheduleAt: new Date(now + (uid === 'A' ? DAY : -DAY)).toISOString(), createdAt: 1, updatedAt: 1 })
+  await autoPublish.tick(cfg(['B', 'A']), 'VN')
+  assert.deepEqual(['w1', 'w2', 'w3', 'w4'].map((name) => taskOf(`viral:${name}`)?.connectionUid), ['A', 'B', 'A', 'A'])
+  reset(); busy(); add('w5'); onlyB = true
+  await autoPublish.tick(cfg(['B', 'A']), 'VN'); assert.equal(taskOf('viral:w5').connectionUid, 'B'); assert.match((await post('viral:w5')).reason!, /新款想先给 号A.*橱窗/)
+  onlyB = false
 
   // 重做：没交的撤下来，重新点通过才再排；正在交的不让重做
   reset(); add('r1'); await autoPublish.tick(cfg(['A']), 'VN'); const first = taskOf('viral:r1').id

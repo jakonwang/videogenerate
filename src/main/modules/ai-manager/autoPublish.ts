@@ -296,6 +296,9 @@ const accountRules = (known: MatrixAccountSettings[], uid: string) => known.find
 /** 日常发有自己的条数，不受这个号带货条数限制，间隔、时段照样守 */
 const slotRules = (known: MatrixAccountSettings[], uid: string, daily: boolean) => (daily ? { ...accountRules(known, uid), dailyLimit: 50 } : accountRules(known, uid))
 
+/** 发过这么多款才算「主力号」 */
+const MAIN_STYLES = 5
+
 /** 排在这个时间，前一条或后一条是不是同一款 */
 function besideSame(existing: Booked[], at: number, productId?: string) {
   if (!productId) return false
@@ -308,7 +311,7 @@ function besideSame(existing: Booked[], at: number, productId?: string) {
   return before?.productId === productId || after?.productId === productId
 }
 
-function findSlot(settings: AutoPublishSettings, posts: AutoPublishPost[], round: Round, now: number, ref: string, productId: string | undefined, skip: Set<string>, proven: Set<string>, lean: (uid: string) => number, daily = false) {
+function findSlot(settings: AutoPublishSettings, posts: AutoPublishPost[], round: Round, now: number, ref: string, productId: string | undefined, skip: Set<string>, proven: Set<string>, lean: (uid: string) => number, daily = false, last?: string) {
   const booked = [...round.booked.values()].filter((entry) => entry.ref !== ref)
   const accounts = settings.accounts
     .map((item) => ({ ...item, rules: slotRules(round.rules, item.uid, daily), existing: booked.filter((entry) => entry.uid === item.uid) }))
@@ -326,9 +329,9 @@ function findSlot(settings: AutoPublishSettings, posts: AutoPublishPost[], round
   const full = (item: { existing: Booked[] }, day: number) => daily && item.existing.filter((entry) => entry.free && dayStart(entry.at) === day).length >= settings.daily.perDay
   for (let i = 0; i < 30; i += 1) {
     const slots = accounts.flatMap((item) => planMatrixSchedule({ items: [{ key: item.uid, uid: item.uid }], accounts: [item.rules], existing: item.existing, startAt, jitterMinutes: 0 }).slots
-      .map((slot) => ({ ...slot, name: item.name, load: item.load, day: dayStart(slot.at), same: Number(besideSame(item.existing, slot.at, productId)), fresh: Number(!proven.has(item.uid)) })).filter((slot) => !full(item, slot.day)))
+      .map((slot) => ({ ...slot, name: item.name, load: item.load, day: dayStart(slot.at), same: Number(besideSame(item.existing, slot.at, productId)), fresh: Number(!proven.has(item.uid)), late: Number(item.uid === last) })).filter((slot) => !full(item, slot.day)))
     // 同一天里：先挑这款真发成功过的号，再挑不会连着发同一款的，再给最近排得少的号（卖得好的号当成少排了一条、差的当成多排了一条，别的号照样轮得到）；实在错不开也照排，不往后拖
-    const best = slots.sort((a, b) => a.day - b.day || a.fresh - b.fresh || a.same - b.same || a.load - b.load || a.at - b.at)[0]
+    const best = slots.sort((a, b) => a.late - b.late || a.day - b.day || a.fresh - b.fresh || a.same - b.same || a.load - b.load || a.at - b.at)[0]
     if (!best) {
       if (!daily) return null
       startAt = dayStart(startAt) + DAY + 3_600_000
@@ -342,6 +345,12 @@ function findSlot(settings: AutoPublishSettings, posts: AutoPublishPost[], round
     startAt = best.day + DAY + 3_600_000
   }
   return null
+}
+
+/** 发过的款最多的那个号：没发过的新款先给别的号，免得全堆在它上面 */
+function busiestAccount(settings: AutoPublishSettings, round: Round) {
+  const counts = settings.accounts.map(({ uid }) => ({ uid, count: [...round.sent.keys()].filter((key) => key.startsWith(`${uid}|`)).length })).sort((a, b) => b.count - a.count)
+  return counts.length > 1 && counts[0]!.count >= MAIN_STYLES && counts[0]!.count > counts[1]!.count ? counts[0]!.uid : undefined
 }
 
 /**
@@ -408,10 +417,10 @@ type Step = { settings: AutoPublishSettings; market: LaunchMarket; db: Db; appro
 
 /** 过一遍两道关；同一个文件的没有放行按钮 */
 async function guardOf(post: AutoPublishPost, path: string, productId: string | undefined, { settings, records, round }: Pick<Step, 'settings' | 'records' | 'round'>) {
-  const facts = await deps.facts(round.guard, { ref: post.ref, path, productId, assetId: records.get(post.ref)?.archivedAssetId, taskId: post.taskId }, [...round.tasks.values()], settings.accounts)
-  if (facts.twin) return { twin: facts.twin, only: undefined, note: undefined, holds: [], kin: facts.kin }
+  const facts = await deps.facts(round.guard, { ref: post.ref, path, productId, assetId: records.get(post.ref)?.archivedAssetId, taskId: post.taskId, now: deps.now() }, [...round.tasks.values()], settings.accounts)
+  if (facts.twin) return { twin: facts.twin, only: undefined, note: undefined, holds: [], kin: facts.kin, unsent: false }
   const accounts = settings.accounts.map((item) => ({ ...item, paused: accountRules(round.rules, item.uid).paused }))
-  return { ...guardClip({ source: facts.source, kin: facts.kin, history: facts.history, home: settings.homes[productId || '']?.uid, accounts, released: post.released, now: deps.now() }), kin: facts.kin }
+  return { ...guardClip({ source: facts.source, kin: facts.kin, history: facts.history, home: settings.homes[productId || '']?.uid, accounts, released: post.released, now: deps.now() }), kin: facts.kin, unsent: !facts.history?.length }
 }
 /** 成片重做过、正在重做：先撤下来，你重新点通过才再排；以前的放行和旧排期都不算数了 */
 const recall = (post: AutoPublishPost, reason: string) => Object.assign(post, { status: 'skipped' as const, recalled: true, scheduleAt: undefined, taskId: undefined, holds: undefined, released: undefined, releasedAt: undefined, kept: undefined, guarded: undefined, note: undefined, reason, at: deps.now() })
@@ -538,11 +547,13 @@ async function advance(post: AutoPublishPost, { settings, market, db, approved, 
     if (worked(list[0]!)) proven.add(uid)
   }
   const lean = await leaningOf('account', item.productId)
+  // 哪个号都没发过的新款，主力号排最后；别的号都发不了才用它
+  const last = !only && guard.unsent && !proven.size ? busiestAccount(settings, round) : undefined
   const missing: string[] = []
   let slot: ReturnType<typeof findSlot>
   let product: { id?: string; title?: string } | undefined
   for (;;) {
-    slot = findSlot(settings, posts, round, now, post.ref, item.productId, skip, proven, lean)
+    slot = findSlot(settings, posts, round, now, post.ref, item.productId, skip, proven, lean, false, last)
     if (!slot) return block(missing.length ? showcaseReason(post.title, missing) : reason || '选的账号都暂停了，或排不出时间')
     for (const link of links.get(slot.uid) || []) {
       if (link.id && await notInShowcase(slot.uid, link.id, round, refused)) continue
@@ -554,7 +565,8 @@ async function advance(post: AutoPublishPost, { settings, market, db, approved, 
     missing.push(slot.name)
   }
   // 换号发也说一声：原来那个号的橱窗要你去加
-  const moved = post.uid !== slot.uid && post.accountName && (out || (post.status === 'blocked' && (isShowcaseReason(post.reason) || isShowcaseRefusal({ message: post.reason })))) ? `${post.accountName} 的橱窗里没有这款，换到 ${slot.name} 发` : undefined
+  const moved = post.uid !== slot.uid && post.accountName && (out || (post.status === 'blocked' && (isShowcaseReason(post.reason) || isShowcaseRefusal({ message: post.reason })))) ? `${post.accountName} 的橱窗里没有这款，换到 ${slot.name} 发` :
+    slot.uid === last && missing.length ? `新款想先给 ${missing.join('、')}，但橱窗里没有，就用 ${slot.name} 发；想分过去，先把新款加进橱窗` : undefined
   const viral = await deps.viral(post.ref)
   const own = viral?.caption
   const caption = own?.trim() ? captionFor(own, slot.uid, []) : await once(`caption:${slot.uid}`, async () => captionFor(undefined, slot.uid, [...round.tasks.values()]))
