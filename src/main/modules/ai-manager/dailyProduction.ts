@@ -11,7 +11,7 @@ import { aiManagerDayKey } from '../../../shared/aiManager'
 import type { AutoPublishSettings } from '../../../shared/autoPublish'
 import {
   DRAWS_PER_CLIP,
-  PRODUCT_PER_DAY,
+  productShare,
   allocateProduction,
   isMainKind,
   productionKindLimits,
@@ -52,8 +52,8 @@ const UNSUITABLE = /^这条参考不合适/
 const UNSUITABLE_MS = 180 * DAY
 /** 同一款一天试到这么多条都说参考不合适：今天不再换参考接着烧 */
 const UNSUITABLE_PER_DAY = 3
-/** 同一条参考全店一天最多给几款用 */
-export const REFERENCE_PRODUCTS_PER_DAY = 2
+/** 同一条参考全店一天最多给几款用：两款照同一条，拍出来几乎一个样 */
+export const REFERENCE_PRODUCTS_PER_DAY = 1
 /** 「近期出过单」看多少天 */
 const RECENT_DAYS = 30
 /** 哪条参考什么时候用过，记这么久 */
@@ -345,7 +345,8 @@ export function referenceHistory(works: ProductionWork[], now: number, saved?: R
   const usedAt = new Map<string, number>()
   for (const [key, at] of Object.entries(uses)) { const id = key.slice(key.indexOf(':') + 1); usedAt.set(id, Math.max(usedAt.get(id) || 0, at)) }
   const users = new Map<string, Set<string>>()
-  for (const work of works) if (work.creativeId && isUse(work) && today(work.at, now)) users.set(work.creativeId, (users.get(work.creativeId) || new Set()).add(work.productId))
+  // 说这款照不了的，什么都没做出来，参考还能给别的款
+  for (const work of works) if (work.creativeId && isUse(work) && today(work.at, now) && !isUnsuitable(work.error)) users.set(work.creativeId, (users.get(work.creativeId) || new Set()).add(work.productId))
   return { uses, usedAt, full: new Set([...users].filter(([, products]) => products.size >= REFERENCE_PRODUCTS_PER_DAY).map(([id]) => id)) }
 }
 
@@ -404,7 +405,7 @@ export type PlanInput = {
   vets?: Record<string, ReferenceVet>
   ready?: Ready
   /** 从图库取图拍时：库里现在真有图能用的款。只给它们分名额；有图就能拍，不用再有参考 */
-  stocked?: Set<string>
+  stocked?: Map<string, number>
 } & Pick<ProductionContext, 'now' | 'adRows' | 'margins' | 'minOrders'>
 
 /** 今天以前连着这么多条都没做过图小的款，今天第一个就给它：一天只做一两条时也轮得到 */
@@ -444,7 +445,7 @@ export function planProduction(input: PlanInput): { rows: ProductionRow[]; next:
     const wait = waitOf(product, input.ready)
     if (wait) return wait
     // 今天的做满了，没什么好说的
-    if (startedOf(product.id) >= PRODUCT_PER_DAY) return undefined
+    if (startedOf(product.id) >= settings.productMax) return undefined
     if (failsOf(product.id) >= PRODUCT_FAILS || todayWorks.filter((item) => item.productId === product.id && unsuitable(item)).length >= UNSUITABLE_PER_DAY) return 'failed_today'
     if (input.references && !input.stocked?.has(product.id) && !referencesFor(product, { references: input.references, works: input.works, bad: input.bad, results: input.results, history, vets: input.vets, now }).length) return 'no_reference'
     return undefined
@@ -480,7 +481,7 @@ export function planProduction(input: PlanInput): { rows: ProductionRow[]; next:
     const kind = byId.get(work.productId)?.kind
     if (kind && limits[kind] !== undefined && counts(work) && !openIds.has(work.productId)) limits[kind]! -= 1
   }
-  const targets = allocateProduction(settings.perDay - elsewhere, open.map((item) => ({ id: item.product.id, started: item.started, kind: item.product.kind })), limits)
+  const targets = allocateProduction(settings.perDay - elsewhere, open.map((item) => ({ id: item.product.id, started: item.started, kind: item.product.kind, ...(input.stocked ? { most: item.started + input.stocked.get(item.product.id)! } : {}) })), limits, settings.productMax)
   return {
     total,
     attempts: todayWorks.length,
@@ -559,7 +560,7 @@ export function productionHold(input: { context: ProductionContext; works: Produ
   return undefined
 }
 
-/** 从图库取图拍的，任务里记的画图是 0 张：不混进平均；打开了「先挑图再拍」就按补画的上限估 */
+/** 从图库取图拍的，任务里记的画图是 0 张：不混进平均；打开了「先挑图再拍」就按实际平均画几张估，不含头一次备货 */
 export function perClipOf(works: ProductionWork[], pickFirst = false): DailyProductionView['perClip'] {
   if (pickFirst) return { ...perClipOf(works), images: DRAWS_PER_CLIP, estimated: true }
   const done = works.filter((item) => item.status === 'done' && item.singleTake && item.videos > 0 && item.images > 0).sort((a, b) => (b.endedAt || b.at) - (a.endedAt || a.at)).slice(0, PER_CLIP_SAMPLES)
@@ -641,9 +642,9 @@ export async function productionSnapshot(context: ProductionContext, fresh: bool
   const bad = { ...db.badReferences, ...unsuitableReferences(works) }
   const ready = await readReady(works, products)
   const stocked = images ? await stockUse(images, works, history.full, context.now, context.settings.perDay) : undefined
-  const planWith = (usable: Set<string> | undefined, references: ProductionReference[] | null, results = db.results) => planProduction({ ...context, products, stock, works, startFailures: db.startFailures, references, bad, results, history, vets, ready, stocked: usable })
-  /** 今天拍哪些；without 是这一轮取图被拦下的款 */
-  const plan = (references: ProductionReference[] | null, results = db.results, without = new Set<string>()) => planWith(stocked && new Set([...stocked.usable].filter((id) => !without.has(id))), references, results)
+  const planWith = (usable: Map<string, number> | undefined, references: ProductionReference[] | null, results = db.results) => planProduction({ ...context, products, stock, works, startFailures: db.startFailures, references, bad, results, history, vets, ready, stocked: usable })
+  /** 今天拍哪些；先挑图再拍时每款最多拍图够的条数。without 是这一轮取图被拦下的款 */
+  const plan = (references: ProductionReference[] | null, results = db.results, without = new Set<string>()) => planWith(stocked && new Map([...stocked.usable].filter((id) => !without.has(id)).map((id) => [id, stocked.have.get(id) || 0])), references, results)
   /** 不管图库里有没有图，按你定的条数该排哪些：补画和「今天要出几条」用 */
   const wish = (references: ProductionReference[] | null) => planWith(undefined, references)
   return { db, images, stocked, wish, works, history, vets, bad, inFlight: live.inFlight, products, toReview, capacity, plan, hold: productionHold({ context, works, startFailures: db.startFailures, toReview, freeBytes, spent, stock: waiting, capacity, kinds: new Map(products.map((item) => [item.id, item.kind])) }) }
@@ -660,6 +661,9 @@ export async function freshReferences(state: Snapshot, now: number) {
   }
   return { references, results }
 }
+
+/** 采到新参考了：下次用的时候马上重读，不等过期 */
+export const staleReferences = () => store.mutate((db) => { db.referencesAt = 0 })
 
 /** 下载参考视频。视频本身没了的几天内不再试；网络问题过会儿还能下 */
 export async function fetchReference(reference: ProductionReference, now: number): Promise<{ path: string } | { error: string }> {
@@ -739,10 +743,10 @@ export const dailyProduction = {
     if (context.settings.pickFirst) return true
     const state = await productionSnapshot(context, true)
     if (creativeId && (badFor(state.bad, productId, context.now).has(creativeId) || usedReferences(state.works, productId, context.now).has(creativeId) || state.history.full.has(creativeId))) return true
-    if (state.works.filter((item) => item.productId === productId && today(item.at, context.now) && counts(item)).length + startingIds.filter((id) => id === productId).length >= PRODUCT_PER_DAY) return true
     if (state.works.some((item) => item.productId === productId && today(item.at, context.now) && item.status === 'failed' && !item.tooBig && isFirstImageFailure(item.error))) return true
     const plan = state.plan(null)
     const { settings, now } = context
+    if (state.works.filter((item) => item.productId === productId && today(item.at, now) && counts(item)).length + startingIds.filter((id) => id === productId).length >= productShare(settings, plan.rows.filter((row) => !row.skip).length)) return true
     if (plan.total + starting >= settings.perDay || plan.tries + starting >= productionStartLimit(settings.perDay)) return true
     if (state.hold && ['review_backlog', 'publish_backlog', 'attempts', 'spend', 'disk'].includes(state.hold.kind)) return true
     const kind = state.products.find((item) => item.id === productId)?.kind
@@ -800,6 +804,7 @@ export const dailyProduction = {
         const product = next.find((item) => !tried.has(item.id))
         if (!product) break
         tried.add(product.id)
+        const target = plan.rows.find((row) => row.productId === product.id)!.target
         const options = state.stocked ? [] : referencesFor(product, { references, works: state.works, bad: state.bad, results, history: state.history, vets: state.vets, now }).slice(0, REFERENCE_TRIES)
         const started = await this.starting(async () => {
           let error = ''
@@ -809,7 +814,7 @@ export const dailyProduction = {
             if (!latest.settings.enabled || !latest.managerOn || latest.settings.pickFirst !== settings.pickFirst || ticking !== mine) return false
             // 这期间别处（店长补素材、Claude 开拍）可能把名额用完了；正在开的里有自己这条
             const used = await this.usedToday(latest.now)
-            return used.taken.length + used.starting <= latest.settings.perDay && used.taken.filter((item) => item.productId === product.id).length + startingIds.filter((id) => id === product.id).length <= PRODUCT_PER_DAY
+            return used.taken.length + used.starting <= latest.settings.perDay && used.taken.filter((item) => item.productId === product.id).length + startingIds.filter((id) => id === product.id).length <= Math.min(target, latest.settings.productMax)
           }
           if (state.stocked) {
             if (!await mayStart()) return null
@@ -888,6 +893,7 @@ export const dailyProduction = {
       rows: plan.rows,
       perClip: perClipOf(state.works, settings.pickFirst),
       publishCapacity: state.capacity,
+      ...(state.stocked ? { stockReady: plan.rows.reduce((sum, row) => sum + (!row.skip && state.stocked!.usable.has(row.productId) ? state.stocked!.have.get(row.productId) || 0 : 0), 0) } : {}),
       results: state.db.results.filter((item) => item.verdict !== 'early' && RESULT_DIMS.has(item.dim)),
     }
   },

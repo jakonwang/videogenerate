@@ -174,8 +174,8 @@ async function main() {
     assert.deepEqual(actions.map((item) => [item.tool, item.status, item.cloneProjectId, item.key.split(':')[1]]), [['variants', 'running', 'viral:o2', 'p1'], ['variants', 'running', 'viral:o1', 'p1']])
     assert.equal(starting, 0, '占的名额要还回去')
     // 每款一天最多 2 条；重做自己那条不算进去
-    reset(); settings.production = { ...settings.production, enabled: true, perDay: 20 }; records = []; jobs = [job('d1', { createdAt: now, autoStart: true }), job('d2', { createdAt: now, autoStart: true, status: 'review' }), job('j1', { status: 'ready' }), job('k1', { status: 'ready', productId: 'p2' })]
-    await refuses({ do: 'shoot_start', job: 'j1' }, /每款每天上限 2/); await refuses({ do: 'shoot', product: 'A-291', reference: video }, /每款每天上限 2/); assert.equal(calls.length, 0)
+    reset(); settings.production = { ...settings.production, enabled: true, perDay: 20, productMax: 2 }; records = []; jobs = [job('d1', { createdAt: now, autoStart: true }), job('d2', { createdAt: now, autoStart: true, status: 'review' }), job('j1', { status: 'ready' }), job('k1', { status: 'ready', productId: 'p2' })]
+    await refuses({ do: 'shoot_start', job: 'j1' }, /到每款上限 2/); await refuses({ do: 'shoot', product: 'A-291', reference: video }, /到每款上限 2/); assert.equal(calls.length, 0)
     await run({ do: 'shoot_start', job: 'k1' }); await run({ do: 'shoot_recheck', job: 'd2' }); assert.deepEqual(calls, ['start k1 -', 'retry d2'])
     // 店长正好也在开一条：不会一起多开
     reset(); settings.production = { ...settings.production, enabled: true, perDay: 1 }; raced = 1; jobs = [job('j1', { status: 'ready' })]; await refuses({ do: 'shoot_start', job: 'j1' }, /每天上限 1/); assert.equal(actions.length, 0)

@@ -2,12 +2,12 @@
  * 首图图库：每款先画好、挑好的图存着，拍视频时取，一张图只用在一条视频里。
  * 这里只有类型和算法（纯函数）；存取在 main/modules/viral-shoot/imageStock.ts。
  *
- * 图按「组」取：一组 = 同一个人、同一个场景的 1～2 张，整组给一条视频。
+ * 图按「组」取：一组 = 同一个人、同一个场景的 1～3 张，整组给一条视频。
  * 没有确认过是同一个人、同一个场景的，挑图时就拆成单张，各拍各的，所以取出来的两张一定对得上。
  */
 import { sameFootage } from './publishGuard'
 import type { ViralKind } from './viralKinds'
-import { isWornAction, type ViralReferenceSource, type ViralShot, type ViralShotAction, type ViralShotCard } from './viralShoot'
+import { isWornAction, MAX_ONE_TAKE_SEC, type ViralReferenceSource, type ViralShot, type ViralShotAction, type ViralShotCard } from './viralShoot'
 
 /** 待挑 / 合格 / 已占用 / 已用 / 丢弃 */
 export type ViralStockStatus = 'pending' | 'ready' | 'reserved' | 'used' | 'discarded'
@@ -35,6 +35,10 @@ export type ViralStockImage = {
   source?: ViralReferenceSource
   /** 来源镜头：照它拍视频。丢弃的、用过很久的不留，省得文件越存越大 */
   shot?: ViralShot
+  /** 这个画面在原片里的每一段，先后照原片。老图没有 */
+  shots?: ViralShot[]
+  /** 原片开头就是这个画面 */
+  opening?: true
   card?: Omit<ViralShotCard, 'shots'>
   /** 没过第一关的只记一笔、没有文件 */
   path?: string
@@ -66,12 +70,17 @@ export const STOCK_LOOK_MS = 14 * STOCK_DAY_MS
 export const STOCK_DAYS = 2
 /** 连着这么多张都不合格就停 */
 export const STOCK_STOP_AFTER = 20
-/** 一条视频最多几个镜头 */
-export const STOCK_MAX_SHOTS = 2
+/** 一条视频最多几个画面（几张图）；一个画面可以来回切好几次 */
+export const STOCK_MAX_SHOTS = 3
 /** 合格率看最近多少张 */
 const RATE_WINDOW = 40
-/** 一条片子至少这么长 */
-const FILM_MIN_SEC = 6
+/** 一条片子至少、最多这么长 */
+export const FILM_MIN_SEC = 6
+const FILM_MAX_SEC = 15
+/** 一张图合起来最多这么长：留半秒掐头去尾，正好在一条视频里剪完 */
+const IMAGE_MAX_SEC = MAX_ONE_TAKE_SEC - 0.5
+/** 一段再短就看不清了 */
+const PART_MIN_SEC = 0.6
 
 const plain = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 export const stockCombo = (image: Pick<ViralStockImage, 'pose' | 'scene'>) => `${image.pose}|${plain(image.scene)}`
@@ -113,22 +122,113 @@ const samePrint = (a: Print, b: Print) => {
 export const looksAlike = (a?: string, b?: string) => Boolean(a && b && samePrint(printOf(a), printOf(b)))
 
 const seconds = (shot: ViralShot) => shot.endSec - shot.startSec
-/** 原片镜头很多，图库的片子只拍 1～2 个：每张画面留最长的一个镜头，画面按时长挑，先后照原片 */
+/**
+ * 原片镜头很多，图库的片子只拍 1～3 个画面：开头那个一定留（刷到的人先看到它），其余先要摆法或远近不一样的，再看时长。
+ * 留下的画面在原片里出现过几段就留几段，先后照原片。
+ * 同一画面的几段照一张图、一种拍法来（开头照第一段，别的照最长的一段），这样能从一条视频里剪；「戴上」一条片里只演一次。
+ */
 export function stockShots(shots: ViralShot[], max = STOCK_MAX_SHOTS): ViralShot[] {
-  const longest = new Map<number, ViralShot>()
-  for (const shot of shots) if (!longest.has(shot.setup) || seconds(shot) > seconds(longest.get(shot.setup)!)) longest.set(shot.setup, shot)
-  const kept = [...longest.values()].sort((a, b) => seconds(b) - seconds(a)).slice(0, Math.max(1, max))
-  return shots.filter((shot) => kept.includes(shot))
+  if (!shots.length) return []
+  const setups = [...new Set(shots.map((shot) => shot.setup))].map((setup, index) => {
+    const parts = shots.filter((shot) => shot.setup === setup)
+    const main = index ? parts.reduce((best, shot) => (seconds(shot) > seconds(best) ? shot : best)) : parts[0]!
+    return { main, parts: main.action === 'puton' ? [main] : parts, sec: parts.reduce((sum, shot) => sum + seconds(shot), 0) }
+  })
+  const [opening, ...others] = setups
+  const kept = [opening!]
+  while (kept.length < max && others.length) {
+    const same = ({ main }: (typeof setups)[number]) => Number(kept.some((one) => sameView(one.main, main)))
+    others.sort((a, b) => same(a) - same(b) || b.sec - a.sec)
+    kept.push(others.shift()!)
+  }
+  return shots.flatMap((shot) => kept.flatMap(({ main, parts }) => (parts.includes(shot) ? [{ ...main, id: shot.id, startSec: shot.startSec, endSec: shot.endSec }] : [])))
 }
 
-/** 照取出来的图拼拍法：画面、镜头从 1 编号；太短的拉长到够一条片 */
-export function stockCard(images: ViralStockImage[]): ViralShotCard {
-  const each = FILM_MIN_SEC / images.length
-  return {
-    ...images[0]!.card!,
-    shots: images.map((image, index) => ({ ...image.shot!, id: `s${index + 1}`, setup: index + 1, endSec: Math.max(image.shot!.endSec, image.shot!.startSec + each) })),
+/** 同一大类摆法、同样远近：画出来几乎是同一张 */
+const sameView = (a: ViralShot, b: ViralShot) => stockPoseGroup(a.action) === stockPoseGroup(b.action) && stockDistance(a) === stockDistance(b)
+/**
+ * 换过动作的画面，换完和别的画面同摆法、同远近，就是同一张图拍两遍：去掉，少画一张、少拍一条，
+ * 时长给它前面那个画面。开头不去；「戴上」只演一次，不给它加长。没有要去掉的原样返回
+ */
+export function withoutRepeats(shots: ViralShot[]): ViralShot[] {
+  const views = new Map(shots.map((shot) => [shot.setup, shots.find((item) => item.setup === shot.setup)!]))
+  for (const [setup, shot] of [...views]) if (shot.calm && setup !== shots[0]!.setup && [...views.values()].some((other) => other !== shot && sameView(other, shot))) views.delete(setup)
+  if (shots.every((shot) => views.has(shot.setup))) return shots
+  const kept: ViralShot[] = []
+  for (const shot of shots) {
+    const last = kept.at(-1)
+    if (views.has(shot.setup)) kept.push({ ...shot })
+    else if (last && last.action !== 'puton') last.endSec += seconds(shot)
   }
+  return kept
 }
+
+/** 每段多长：整体按同一个比例缩放，快慢照原片；一张图合起来不超过一条视频能拍的长度，太短的一段补到看得清 */
+function paced(parts: Array<{ setup: number; sec: number }>) {
+  const total = parts.reduce((sum, part) => sum + part.sec, 0)
+  const want = Math.min(FILM_MAX_SEC, Math.max(FILM_MIN_SEC, total))
+  let out = parts.map((part) => Math.max(PART_MIN_SEC, (part.sec * want) / total))
+  // 补长的、封顶的多占少占的，再摊给别的段
+  for (let round = 0; round < 20; round += 1) {
+    for (const setup of new Set(parts.map((part) => part.setup))) {
+      const own = out.reduce((sum, sec, i) => sum + (parts[i]!.setup === setup ? sec : 0), 0)
+      if (own > IMAGE_MAX_SEC) out = out.map((sec, i) => (parts[i]!.setup === setup ? Math.max(PART_MIN_SEC, (sec * IMAGE_MAX_SEC) / own) : sec))
+    }
+    const now = out.reduce((sum, sec) => sum + sec, 0)
+    if (now <= FILM_MAX_SEC + 0.01) break
+    out = out.map((sec) => Math.max(PART_MIN_SEC, (sec * FILM_MAX_SEC) / now))
+  }
+  return out
+}
+
+/**
+ * 照取出来的图拼拍法：画面、镜头从 1 编号，第几张图就是第几个画面。
+ * 一张图的几段都从同一条视频里剪，所以一条片子最多拍 STOCK_MAX_SHOTS 条视频，和切几次没有关系。
+ * 以前入库的图只记了一段，照老办法平均分。
+ */
+export function stockCard(images: ViralStockImage[]): ViralShotCard {
+  const card = images[0]!.card!
+  if (!images.every((image) => image.shots?.length)) {
+    const each = FILM_MIN_SEC / images.length
+    return { ...card, shots: images.map((image, index) => ({ ...image.shot!, id: `s${index + 1}`, setup: index + 1, endSec: Math.max(image.shot!.endSec, image.shot!.startSec + each) })) }
+  }
+  const parts: Array<{ shot: ViralShot; setup: number; sec: number }> = []
+  const all = images.flatMap((image, index) => image.shots!.map((shot) => ({ shot, setup: index + 1, sec: seconds(shot) }))).sort((a, b) => a.shot.startSec - b.shot.startSec)
+  for (const part of all) {
+    const last = parts.at(-1)
+    // 中间没有切走的，本来就是一条视频连着放
+    if (last?.setup === part.setup) last.sec += part.sec
+    else parts.push(part)
+  }
+  const lengths = paced(parts)
+  return { ...card, shots: parts.map(({ shot, setup }, index) => ({ ...shot, id: `s${index + 1}`, setup, endSec: shot.startSec + lengths[index]! })) }
+}
+
+/** 摆法的四大类，和 viralLikeness.ts 的分法一致：手碰着和只戴着是一类 */
+export const stockPoseGroup = (action: ViralShotAction) => (action === 'compare' ? 'both' : action === 'tray' ? 'box' : isWornAction(action) ? 'worn' : 'hand')
+
+/** 开头缺了：原片开头那张没画成、没挑过，或和它不是同一个地方被拆开了。照样能拍，但排在最后。老图没记，不算缺 */
+export const stockNoOpening = (group: ViralStockImage[]) => group.some((image) => image.shots?.length) && !group.some((image) => image.opening)
+
+/** 字幕里说得出动作的词，和片里要有的镜头。只认说死了的，拿不准的不算 */
+const CAPTION_MOVES: Array<{ words: RegExp; ok: (shot: ViralShot) => boolean; hand?: true }> = [
+  {
+    hand: true, ok: (shot) => !isWornAction(shot.action) && shot.action !== 'tray' || shot.action === 'compare',
+    words: /(?<!\p{L})(?:(?:xòe|xoè|mở|ngửa)\s+(?:lòng\s+)?(?:bàn\s+)?tay|(?:trên|trong)\s+(?:lòng\s+)?(?:bàn\s+)?tay|lòng\s+bàn\s+tay)(?!\p{L})|\b(?:open (?:my|your) (?:hand|palm)|(?:in|on) (?:my|your) (?:hand|palm)|(?:telapak|tapak|di|buka) tangan)\b|แบมือ|บนมือ|ในมือ|ฝ่ามือ/iu,
+  },
+  {
+    ok: (shot) => isWornAction(shot.action),
+    words: /(?<!\p{L})(?:(?:nghiêng|quay|lắc|xoay)\s+đầu|vén\s+tóc)(?!\p{L})|\b(?:(?:tilt|turn|shake) (?:my|your) head|(?:miringkan|gelengkan|goyangkan) kepala|selipkan rambut)\b|เอียงหัว|หันหัว|ส่ายหัว|ทัดผม/iu,
+  },
+  {
+    ok: (shot) => shot.action === 'tray',
+    words: /(?<!\p{L})(?:mở\s+hộp|trong\s+hộp|trên\s+khay)(?!\p{L})|\b(?:open (?:the|this) box|in the box|unboxing|buka kotak|dalam kotak)\b|เปิดกล่อง|ในกล่อง/iu,
+  },
+]
+/** 字幕说的动作片里没有（A-68：片里戴在耳朵上，字幕写「摊开手」）。戒指、手链戴着手就在画面里，挂绳、别的商品用着就拿在手上，不查手 */
+const HAND_KINDS: ViralKind[] = ['ring', 'bracelet', 'phone_strap', 'other']
+export const stockCaptionOff = (line: string, shots: ViralShot[], kind?: ViralKind) =>
+  CAPTION_MOVES.some(({ words, ok, hand }) => !(hand && kind && HAND_KINDS.includes(kind)) && words.test(line.normalize('NFC')) && !shots.some(ok))
 
 export function stockGroups(images: ViralStockImage[]): ViralStockImage[][] {
   const groups = new Map<string, ViralStockImage[]>()
@@ -173,7 +273,7 @@ function blocked(group: ViralStockImage[], taboo: Taboo) {
   return undefined
 }
 
-/** 先用哪组：全店今天用得少的摆法先用，一样少的看衣服谁最久没穿，再一样的先画的先用 */
+/** 先用哪组：有原片开头的先用；再看全店今天用得少的摆法先用，一样少的看衣服谁最久没穿，再一样的先画的先用 */
 type Habit = { poses: Map<string, number>; outfits: Map<string, number> }
 const posesToday = (images: ViralStockImage[], now: number) => {
   const poses = new Map<string, number>()
@@ -187,8 +287,8 @@ function habitOf(mine: ViralStockImage[], poses: Map<string, number>): Habit {
   return { poses: new Map(poses), outfits }
 }
 function bestOf(groups: ViralStockImage[][], { poses, outfits }: Habit) {
-  const rank = groups.map((group) => ({ group, pose: Math.max(...group.map((image) => poses.get(image.pose) ?? 0)), worn: outfits.get(plain(group[0]!.outfit)) ?? 0 }))
-  return rank.sort((a, b) => a.pose - b.pose || a.worn - b.worn)[0]!.group
+  const rank = groups.map((group) => ({ group, late: Number(stockNoOpening(group)), pose: Math.max(...group.map((image) => poses.get(image.pose) ?? 0)), worn: outfits.get(plain(group[0]!.outfit)) ?? 0 }))
+  return rank.sort((a, b) => a.late - b.late || a.pose - b.pose || a.worn - b.worn)[0]!.group
 }
 
 /** 挑一组。参考、摆法加场景、太像是硬规则；同一种摆法用多了只往后排，没有别的可选时照样用，不因此少拍 */
@@ -227,6 +327,7 @@ const passed = (image: ViralStockImage) => (image.verdict ? image.verdict.ok : B
 export function slimStockImage(image: ViralStockImage) {
   if (image.status !== 'discarded') return image
   delete image.shot
+  delete image.shots
   delete image.card
   delete image.source
   delete image.look
@@ -277,7 +378,7 @@ export function stockByProduct(images: ViralStockImage[]) {
   return map
 }
 
-export type StockRefillProduct = { productId: string; /** 这款每天几条 */ perDay: number; /** 这款 7 天内拍过的参考（图上记的写法）：照它们画的图现在用不了，不算有货 */ avoidRefs?: string[] }
+export type StockRefillProduct = { productId: string; /** 这款每天几条 */ perDay: number; /** 当天要用的之外，另外多备几条视频的图 */ spare?: number; /** 这款 7 天内拍过的参考（图上记的写法）：照它们画的图现在用不了，不算有货 */ avoidRefs?: string[] }
 export type StockRefill = {
   productId: string
   /** 现在能用的有几条视频的量（会撞车、太像的不算） */
@@ -302,7 +403,7 @@ export function planStockRefill(images: ViralStockImage[], products: StockRefill
   const looks = printsOf([...looksOf(images, input.now), ...(input.looks ?? [])])
   const poses = posesToday(images, input.now)
   const byProduct = stockByProduct(images)
-  return products.map(({ productId, perDay, avoidRefs = [] }) => {
+  return products.map(({ productId, perDay, spare = 0, avoidRefs = [] }) => {
     const mine = byProduct.get(productId) ?? []
     const list = judged(mine, productId, input.restarted?.[productId])
     const failed = streakOf(list)
@@ -315,7 +416,7 @@ export function planStockRefill(images: ViralStockImage[], products: StockRefill
     const rate = rateOf(list)
     // 等人看的按合格算，还没挑的按合格率算
     const picked = stockGroups(waiting.filter((image) => image.picked)).length
-    const missing = Math.max(0, Math.ceil(perDay * (input.days ?? STOCK_DAYS)) - have)
+    const missing = Math.max(0, Math.ceil(perDay * (input.days ?? STOCK_DAYS)) + spare - have)
     const stopped = stopOf(failed)
     const wanted = Math.max(0, Math.ceil(Math.max(0, missing - picked - (pending - picked) * rate) * Math.min(STOCK_MAX_SHOTS, Math.max(1, input.perVideo ?? 1)) / rate - 1e-9))
     // 还没到停的线，也只画到那条线为止：画完看结果再接着

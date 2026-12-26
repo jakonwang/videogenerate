@@ -130,6 +130,9 @@ async function main() {
   assert.ok(overlap(of(is.count)[0]!, of(is.shape)[0]!), '数量、形状同时问')
   assert.ok(of(is.design)[0]!.at >= Math.max(of(is.count)[0]!.done, of(is.shape)[0]!.done), '整体像不像放最后')
   assert.deepEqual([is.scene, is.place, is.design, is.count, is.shape].map((rule) => of(rule).length), [1, 1, 1, 1, 1], '一项都没少')
+  // 参考确认是男生戴的才照男生查；描述里有 men's shirt 不算，别的品类不算
+  const asMan = async (extra: object) => { await check(() => undefined, extra); return of(is.scene).some((item) => /must be a MAN/.test(item.prompt)) }
+  assert.deepEqual([await asMan({ presenter: 'man' }), await asMan({ person: "a young adult, wearing an oversized men's shirt" }), await asMan({ presenter: 'man', kind: 'necklace' })], [true, false, false])
 
   slow = 20
   assert.equal((await check((prompt) => (is.scene.test(prompt) ? { ...good(prompt), ok: false, reason: 'The neckline is too far from the jewelry.', fault: 'framing' } : undefined))).ok, true)

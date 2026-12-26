@@ -17,7 +17,7 @@ import { getAppPaths } from '../../lib/paths'
 import { withSpendOwner } from '../clone/spendLog'
 import { sourceOfReference } from '../content-hub/referenceAuthor'
 import { productsRepo } from '../products/repo'
-import { STOCK_MAX_SHOTS, stockCard, stockCombo, stockShots, type StockRefill } from '../../../shared/viralImageStock'
+import { FILM_MIN_SEC, STOCK_MAX_SHOTS, stockCaptionOff, stockCard, stockCombo, stockPoseGroup, stockShots, withoutRepeats, type StockRefill } from '../../../shared/viralImageStock'
 import type { ViralKind } from '../../../shared/viralKinds'
 import type { Product } from '../products/types'
 import { forgetTakes, neededFiles, removeMiddleFiles, takeFileName } from './cleanup'
@@ -27,6 +27,7 @@ import { imageStock, stockFilmed } from './imageStock'
 import { viralJobStore } from './jobStore'
 import { Lane } from './lane'
 import { memoryLow } from '../ffmpeg/pool'
+import { DRAWS_AT_ONCE, stockDrawn } from './drawSignal'
 
 let engine: ViralEngine = viralEngine
 let listProducts: () => Promise<Product[]> = () => productsRepo.list()
@@ -63,6 +64,8 @@ let lanes = newLanes()
 /** 正在跑的任务；值变成 true 表示用户点了停止 */
 const active = new Map<string, { stop: boolean }>()
 const queue: string[] = []
+/** 只给图库画图的：有自己的位置，不和拍视频抢 */
+const drawJobs = new Set<string>()
 /** 补图库的任务要收尾：付过钱的画完、查完，不再画新的 */
 const finishing = new Set<string>()
 /** 这次运行里买了几张图：刚决定要交、还没落盘的也看得见 */
@@ -323,7 +326,7 @@ async function drawSetup(id: string, shot: ViralShot, kit: ProductKit, masterPat
   const put = (item: ViralShootJob, state: ViralSetupImage) => { if (!race.won) item.images[slot] = state }
   const checks = (job: ViralShootJob) => {
     const sibling = masterPath && Object.values(job.images).some((image) => image.path === masterPath)
-    return { person: job.card!.person, ...(sibling ? { approved: true } : {}) }
+    return { person: job.card!.person, presenter: job.card!.presenter, ...(sibling ? { approved: true } : {}) }
   }
   let mine: string | undefined
   for (;;) {
@@ -629,13 +632,13 @@ async function fetchTake(id: string, shot: ViralShot, index: number) {
 }
 
 /** 只看前面 needSec 秒 */
-async function lookAtTake(id: string, shot: ViralShot, videoPath: string, kit: ProductKit, imagePath: string, productId: string, needSec: number, waits: number[]) {
+async function lookAtTake(id: string, shot: ViralShot, videoPath: string, kit: ProductKit, imagePath: string, productId: string, needSec: number, waits: number[], /** 不是从首帧图接着拍的那半段：商品不在图上那个位置 */ elsewhere = false) {
   const job = await find(id)
   // 看图平台抖一下，等一等再看：重看不花出视频的钱，比重出一条划算。答过的几项不会重问
   for (const waitSec of waits) {
     await rest(id, waitSec)
     check(id)
-    const verdict = await engine.checkVideo({ jobId: id, productId, videoPath, imagePath, kit, action: shot.action, kind: viralJobKind(job), needSec, box: job.boxes?.[String(shot.setup)] }).catch(() => null)
+    const verdict = await engine.checkVideo({ jobId: id, productId, videoPath, imagePath, kit, action: shot.action, kind: viralJobKind(job), needSec, box: elsewhere ? undefined : job.boxes?.[String(shot.setup)] }).catch(() => null)
     if (verdict) return verdict
   }
   return null
@@ -653,6 +656,37 @@ async function keepFront(id: string, shot: ViralShot, index: number, kit: Produc
   await saveTake(id, shot.id, index, usable ? { status: 'ok', confidence: verdict.same ? verdict.confidence : 0.1, goodUntilSec: front, cuts: verdict.cuts } : { goodUntilSec: verdict.goodUntilSec })
 }
 
+const JUMPED = /中途突然换成了另一个画面/
+let cutTail = async (path: string, fromSec: number, outPath: string) => {
+  const { runFfmpeg } = await import('../ffmpeg/runner')
+  await runFfmpeg({ args: ['-y', '-hide_banner', '-loglevel', 'error', '-ss', fromSec.toFixed(3), '-i', path, '-an', '-c:v', 'libx264', '-preset', 'fast', '-crf', '14', '-pix_fmt', 'yuv420p', outPath] })
+}
+/**
+ * 平台拍到一半自己跳到另一个角度（A-68，7 秒的 2.7 秒处）：前后两半都查过、都是同一件商品，就两半都用，不用重拍。
+ * 合起来还不够长的不查，照旧重拍
+ */
+async function keepBothHalves(id: string, shot: ViralShot, index: number, kit: ProductKit, imagePath: string, productId: string, single: boolean) {
+  const { path, goodUntilSec = 0, reason = '' } = await takeOf(id, shot.id, index)
+  if (!path || !existsSync(path) || !JUMPED.test(reason)) return
+  const need = shot.endSec - shot.startSec
+  // 检查会多看 0.35 秒；跳的那一下前后各让一点
+  const front = goodUntilSec - 0.35
+  const start = goodUntilSec + 0.2
+  const rest = (await engine.clipSeconds(path)) - start - 0.15
+  if (front < MIN_SHOT_SEC || rest < MIN_SHOT_SEC || front + rest < need * MIN_KEPT) return
+  const first = await lookAtTake(id, shot, path, kit, imagePath, productId, front, [0, 10])
+  // 后面有跳切的，前面查过没问题也答「不一样」，只是好到跳切那里
+  if (!first || !(first.same || (first.goodUntilSec ?? 0) >= front)) return
+  // 后半不能用、前半自己就够七成的，照旧只用前半
+  const onlyFront = async () => { if (single && front >= Math.max(MIN_SHOT_SEC, need * MIN_KEPT)) await saveTake(id, shot.id, index, { status: 'ok', confidence: 0.1, goodUntilSec: front, cuts: first.cuts }) }
+  const tailPath = path.replace(/\.mp4$/i, '') + '_tail.mp4'
+  if (!(await cutTail(path, start, tailPath).then(() => existsSync(tailPath), (error) => void console.warn('[viral-shoot] 跳切后面那半段没截成', message(error))))) return await onlyFront()
+  const second = await lookAtTake(id, shot, tailPath, kit, imagePath, productId, rest - 0.35, [0, 10], true)
+  if (!second?.same || second.goodUntilSec !== undefined) return await onlyFront()
+  const both: Partial<CheckedTake> = { status: 'ok', reason: '中途跳了一下，前后两半都查过', confidence: Math.min(first.confidence, second.confidence), goodUntilSec: front, cuts: first.cuts, designBad: undefined, tail: { path: tailPath, sec: rest, ...(second.cuts?.length ? { cuts: second.cuts } : {}) } }
+  await saveTake(id, shot.id, index, both)
+}
+
 /** 视频在手里、只是看图平台没回答：先重查它（点「再做一次」只重查），不另花钱买新的 */
 const unchecked = (take: ViralTake) => take.status === 'bad' && Boolean(take.unsure && take.path && !take.oldMove)
 
@@ -662,7 +696,7 @@ const longestFront = (takes: ViralTake[]) => takes.flatMap((take, index) => (tak
 /** 从第一帧起就不对：回头把首帧图再查一遍，分清是图画错了还是视频变的。画一张图几分钱，出一条视频几毛到一块多 */
 async function frameIsBad(id: string, shot: ViralShot, kit: ProductKit, imagePath: string) {
   const job = await find(id)
-  const verdict = await engine.checkImage({ shot, kit, imagePath, person: job.card!.person, kind: viralJobKind(job) }).catch(() => null)
+  const verdict = await engine.checkImage({ shot, kit, imagePath, person: job.card!.person, presenter: job.card!.presenter, kind: viralJobKind(job) }).catch(() => null)
   return Boolean(verdict && !verdict.ok && !verdict.noAnswer)
 }
 
@@ -678,7 +712,8 @@ async function judgeTake(id: string, shot: ViralShot, index: number, kit: Produc
   const frameBad = !usable && verdict.goodUntilSec === 0 && (await frameIsBad(id, shot, kit, imagePath))
   await saveTake(id, shot.id, index, { status: usable ? 'ok' : 'bad', path: videoPath, reason: verdict.reason, confidence: verdict.same ? verdict.confidence : 0.1, goodUntilSec: verdict.same ? undefined : verdict.goodUntilSec, cuts: verdict.cuts, wrongFrom: !usable && (verdict.wrongDesign || frameBad) ? imagePath : undefined, frameBad: frameBad || undefined, designBad: (!usable && (verdict.design || verdict.wrongDesign)) || undefined })
   // 好的那段够原来的七成：剪掉后面坏的就行，不重新出
-  if (!usable && single) await keepFront(id, shot, index, kit, imagePath, productId, Math.max(MIN_SHOT_SEC, need * MIN_KEPT))
+  if (!usable) await keepBothHalves(id, shot, index, kit, imagePath, productId, single)
+  if (!usable && single && (await takeOf(id, shot.id, index)).status !== 'ok') await keepFront(id, shot, index, kit, imagePath, productId, Math.max(MIN_SHOT_SEC, need * MIN_KEPT))
 }
 
 /** 这张首帧图还在用：同一张画面的别的镜头可能刚查出它画错、作废了，那就不能再照它花钱 */
@@ -798,9 +833,12 @@ const MIN_PIECE_SEC = 0.25
 /** 一个镜头剪完至少剩这么长，而且不少于原来的七成 */
 const MIN_SHOT_SEC = 0.8
 const MIN_KEPT = 0.7
+/** 一段最少剩这么长才放进成片 */
+const MIN_PART_SEC = 0.4
 /** 这条视频真正能用多少秒：后面坏的、中间剪掉的不算 */
-const goodSec = (shot: ViralShot, take: ViralTake) => {
+const goodSec = (shot: ViralShot, take: CheckedTake) => {
   const length = Math.min(shot.endSec - shot.startSec, take.goodUntilSec ?? Infinity)
+  if (take.tail) return Math.min(shot.endSec - shot.startSec, length + take.tail.sec)
   return Math.max(0, length - (take.cuts ?? []).reduce((sum, cut) => sum + Math.max(0, Math.min(cut.to, length) - Math.max(0, cut.from)), 0))
 }
 /** 够不够一条片：开头那个镜头在、总长不少于计划的七成。少了就是残片，不算做成 */
@@ -809,16 +847,64 @@ function wholeFilm(shots: ViralShot[], have: Set<ViralShot>, sec: number) {
   return have.has(shots[0]!) && sec >= planned * MIN_KEPT - 0.05
 }
 
-/** 一条视频里每个镜头用哪几小段；short = 坏的地方剪掉以后太短，不能用 */
-function keptParts({ shot, parts }: ViralFilm, take: ViralTake, clipSec: number) {
+/** checkedSec：整条都重新查过、合格，到这一秒都能用；0 是查过了不行，别再查 */
+type CheckedTake = ViralTake & { checkedSec?: number; /** 跳切后面那半段，单独存成一个文件；sec 是能用到第几秒 */ tail?: { path: string; sec: number; cuts?: ViralTake['cuts'] } }
+
+/** 躲开坏帧：每一段挪到后面第一处没坏帧的地方，先后不变。放不下是 undefined */
+function movedParts(parts: ViralFilm['parts'], cuts: NonNullable<ViralTake['cuts']>, start: number, usable: number) {
+  const bad = [...cuts].sort((a, b) => a.from - b.from)
+  const out: Array<{ from: number; to: number }> = []
+  let from = start
+  for (const { shot } of parts) {
+    const length = shot.endSec - shot.startSec
+    for (const cut of bad) if (cut.to > from && cut.from < from + length) from = cut.to
+    if (from + length > usable + 0.001) return undefined
+    out.push({ from, to: from + length })
+    from += length
+  }
+  return out
+}
+
+/** 两半都用：先用前半，不够的接后半；后半放得下整段的，不拦腰切开 */
+function halvedParts(parts: ViralFilm['parts'], take: CheckedTake, tail: NonNullable<CheckedTake['tail']>, range: ReturnType<typeof viralCutRange>) {
+  let front = Math.min(range.from, 0.05)
+  let back = 0
+  return parts.map(({ shot }) => {
+    const planned = shot.endSec - shot.startSec
+    const inFront = Math.max(0, Math.min(range.to - front, planned))
+    const first = inFront >= planned - 0.001 || tail.sec - back < planned ? inFront : 0
+    const second = Math.min(tail.sec - back, planned - first)
+    const pieces = [
+      ...withoutGlitches({ path: take.path!, from: front, to: front + first, reverse: range.reverse }, take.cuts),
+      ...withoutGlitches({ path: tail.path, from: back, to: back + second, reverse: range.reverse }, tail.cuts),
+    ].filter((piece) => piece.to - piece.from >= MIN_PIECE_SEC)
+    front += first
+    back += second
+    const kept = pieces.reduce((sum, piece) => sum + piece.to - piece.from, 0)
+    // 倒着放的，后半段先放
+    const ordered = range.reverse ? [...pieces.filter((piece) => piece.path === tail.path), ...pieces.filter((piece) => piece.path !== tail.path)] : pieces
+    return { shot, pieces: ordered, kept, tight: false, ruined: false, short: kept < Math.max(MIN_PART_SEC, planned * MIN_KEPT) - 0.001 && parts.length > 1 }
+  })
+}
+
+/**
+ * 一条视频里每个镜头用哪几小段。平台最少给 3 秒，整条查过的先挪开坏帧，一秒不少。
+ * tight = 剪完少了一截；ruined = 坏了一半以上，不是一闪；short = 剪完太短，不能用：1 秒以内的段剩六成、有 0.4 秒就行，长的照旧
+ */
+function keptParts({ shot, parts }: ViralFilm, take: CheckedTake, clipSec: number) {
   const range = viralCutRange(shot, take, clipSec)
-  return parts.map((part) => {
-    const from = range.from + part.offset
-    const to = Math.min(range.to, from + part.shot.endSec - part.shot.startSec)
+  if (take.tail) return halvedParts(parts, take, take.tail, range)
+  const moved = !take.tail && take.checkedSec && take.cuts?.length && !range.reverse ? movedParts(parts, take.cuts, range.from, Math.min(clipSec - 0.15, take.checkedSec)) : undefined
+  return parts.map((part, index) => {
+    const planned = part.shot.endSec - part.shot.startSec
+    const from = moved?.[index]!.from ?? range.from + part.offset
+    const to = moved?.[index]!.to ?? Math.min(range.to, from + planned)
     // 一闪而过的坏帧剪掉，前后本来就几乎一样，接上不跳
     const pieces = to > from ? withoutGlitches({ path: take.path!, from, to, reverse: range.reverse }, take.cuts).filter((piece) => piece.to - piece.from >= MIN_PIECE_SEC) : []
     const kept = pieces.reduce((sum, piece) => sum + piece.to - piece.from, 0)
-    return { shot: part.shot, pieces, kept, short: Boolean(take.cuts?.length) && kept < Math.max(Math.min(MIN_SHOT_SEC, to - from), (to - from) * MIN_KEPT) - 0.001 }
+    const tight = Boolean(take.cuts?.length) && kept < Math.max(Math.min(MIN_SHOT_SEC, to - from), (to - from) * MIN_KEPT) - 0.001
+    const lost = (take.cuts ?? []).reduce((sum, cut) => sum + Math.max(0, Math.min(cut.to, to) - Math.max(cut.from, from)), 0)
+    return { shot: part.shot, pieces, kept, tight, ruined: lost > planned / 2, short: tight && !(planned <= 1.001 && kept >= Math.max(MIN_PART_SEC, planned * 0.6) - 0.001) }
   })
 }
 
@@ -828,6 +914,10 @@ const frameFix = (kind: string | undefined, earring: boolean) => kind === 'desig
   : kind === 'place'
   ? 'the background is not the same place as in the approved photo; same wall, same furniture, same colours, same light'
   : earring ? 'she wears a necklace or another one than in the approved photo; her neck is bare, no necklace and no chain at all' : 'her jewelry is not the same as in the approved photo'
+
+/** 图库的片子：字幕说的动作片里没有，就把那一句换成通用句。用户自己写的不动 */
+const captionsOnShots = (job: ViralShootJob, lines: string[], shots: ViralShot[], language: string) => (!job.stock || job.captionCheck?.result === 'user' ? lines
+  : [...new Set(lines.map((line) => (stockCaptionOff(line, shots, viralJobKind(job)) ? viralSafeCaption(language) : line)))])
 
 /**
  * 出图前核对一次字幕（它也是发布标题），老任务接着做时也会走到这里。
@@ -839,7 +929,10 @@ async function settleCaptions(id: string, product: Product, kit: ProductKit) {
   const original = job.card!.captions
   if (job.captionCheck || !original.length) return
   const language = await captionLanguage()
-  let captions = original
+  // 图库的片子只留了几个画面、还可能换过动作：字幕说的动作片里没有的，先换成通用句再核对，不多问
+  const fits = (lines: string[]) => captionsOnShots(job, lines, job.card!.shots, language)
+  let captions = fits(original)
+  const moved = captions.join('\n') !== original.join('\n')
   let result: ViralCaptionCheck['result'] = 'safe'
   let reason = ''
   for (const next of ['kept', 'rewritten'] as const) {
@@ -856,8 +949,10 @@ async function settleCaptions(id: string, product: Product, kit: ProductKit) {
     else reason ||= verdict.reason || (bold ? '字幕说戴上马上就变好看，说得太满' : '字幕和商品对不上')
     if (!verdict || result !== 'safe' || !verdict.captions.length) break
     // 改完还是说得太满：只把那一句换成通用句，另一句留着
-    captions = [...new Set(verdict.captions.map((line) => (viralCaptionOverclaims(line) ? viralSafeCaption(language) : line)))]
+    captions = fits([...new Set(verdict.captions.map((line) => (viralCaptionOverclaims(line) ? viralSafeCaption(language) : line)))])
   }
+  if (moved) reason ||= '字幕说的动作片里没有'
+  if (moved && result === 'kept') result = 'rewritten'
   if (result === 'safe') captions = [viralSafeCaption(language)]
   await update(id, (item) => {
     item.card!.captions = captions
@@ -870,7 +965,7 @@ function forgetOldKit(item: ViralShootJob) {
   if (!item.kit || !kitOutdated(item.kit, viralJobKind(item))) return
   item.kit = undefined
   if (!item.stock) for (const image of Object.values(item.images)) if (image.path) Object.assign(image, { pendingPath: image.path, path: undefined })
-  for (const take of Object.values(item.takes).flat()) if (take.status === 'ok' && take.taskId) Object.assign(take, { status: 'running', reason: undefined, confidence: undefined, goodUntilSec: undefined, cuts: undefined })
+  for (const take of Object.values(item.takes).flat()) if (take.status === 'ok' && take.taskId) Object.assign(take, { status: 'running', reason: undefined, confidence: undefined, goodUntilSec: undefined, cuts: undefined, checkedSec: undefined, tail: undefined })
 }
 
 /** 一条片子最多留几版旧成片 */
@@ -910,7 +1005,8 @@ async function drawForStock(id: string, kit: ProductKit, master: ViralShot, rest
   check(id)
   const job = await find(id)
   const drawn = [master, ...rest].map((shot) => ({ shot, image: job.images[String(shot.setup)] }))
-  const images = drawn.flatMap(({ shot, image }) => (image?.path ? [{ shot, path: image.path, box: job.boxes?.[String(shot.setup)], bottom: job.bottoms?.[String(shot.setup)], ...(image.near ? { near: true as const } : {}) }] : []))
+  const { shots } = job.card!
+  const images = drawn.flatMap(({ shot, image }) => (image?.path ? [{ shot, shots: shots.filter((item) => item.setup === shot.setup), ...(shots[0]?.setup === shot.setup ? { opening: true as const } : {}), path: image.path, box: job.boxes?.[String(shot.setup)], bottom: job.bottoms?.[String(shot.setup)], ...(image.near ? { near: true as const } : {}) }] : []))
   // 判过不合格的才算：还在平台上的、没检查完的、平台出错没画成的都不怪图
   const failures = (job.fails ?? []).flatMap(({ setup, reason }) => [master, ...rest].filter((shot) => shot.setup === setup).map((shot) => ({ shot, reason: reason || '第一关没过' })))
   const batch = { productId: job.productId, productName: job.productName, kind: viralJobKind(job), card: job.card!, failures, referencePath: job.referencePath, referenceId: job.sourceRef, source: job.source, ...job.labels, now: now() }
@@ -970,12 +1066,20 @@ async function produce(id: string) {
   // 小件多的项链不拍手：还没出过视频的，镜头整个改掉，后面的检查才跟着改
   const untouched = !Object.keys(job.takes).length
   const calmer = untouched ? job.card!.shots.map((shot) => calmShot(shot, job.kind, kit.facts?.length)) : job.card!.shots
-  const shots = untouched ? withoutRingInHand(calmer, kit.design, viralJobKind(job), (setup) => {
+  let shots = untouched ? withoutRingInHand(calmer, kit.design, viralJobKind(job), (setup) => {
     const image = job.images[String(setup)]
     return Boolean(image && (image.path || image.pendingPath || image.asked || image.tries > 0))
   }) : calmer
+  // 给图库画的：开头被换掉，或一大半都换了，就不是在照这条爆款拍了（碰着改成只戴着是同一类，不算换）。还没画，换一条参考。已经画过的照旧
+  if (job.imagesOnly && !drawnBefore) {
+    const swapped = shots.filter((shot, index) => stockPoseGroup(shot.action) !== stockPoseGroup(job.card!.shots[index]!.action))
+    const opener = swapped.includes(shots[0]!)
+    if (opener || swapped.length * 2 > shots.length) throw new Error(`${UNFIT_REFERENCE}：${opener ? '开头的动作' : '一大半镜头'}这款拍不了，要换成别的，拍出来就不像它了。还没画图，换一条参考`)
+    // 换完动作和别的画面几乎一样的，不画也不拍
+    shots = withoutRepeats(shots)
+  }
   // 换掉的记下来：中断后接着做，画好的图和镜头才对得上
-  if (shots !== calmer) await update(id, (item) => void (item.card!.shots = shots.map((shot) => ({ ...shot }))))
+  if (shots !== calmer || job.imagesOnly) await update(id, (item) => void (item.card!.shots = shots.map((shot) => ({ ...shot }))))
   const skipped: string[] = []
 
   if (job.step === 'card') await update(id, (item) => void (item.step = 'images'))
@@ -985,7 +1089,7 @@ async function produce(id: string) {
     // 认完款式会换摆法（圈形耳环不拍手拿等），换完可能又和最近拍过的一样：画了也用不上，先去掉
     const taken = new Set((job.vary?.combos ?? []).map(stockCombo))
     const [first, ...others] = [master, ...rest].filter((shot) => !job.labels || !taken.has(stockCombo({ pose: shot.action, scene: job.labels.scene })))
-    if (!first) throw new Error(STOCK_SAME_LOOK_REFUSED)
+    if (!first || (!drawnBefore && ![first, ...others].some((shot) => shot.setup === shots[0]!.setup))) throw new Error(STOCK_SAME_LOOK_REFUSED)
     return await drawForStock(id, kit, first, others)
   }
   const images = new Map<number, string>()
@@ -1097,7 +1201,15 @@ async function produce(id: string) {
       const best = pickViralTake(takes)
       if (best) {
         // 坏的地方剪掉以后剩不下多少：这条不算合格，换一条。次数用完了，一条里还有能用的一段就留着
-        const parts = keptParts({ shot, parts: filmParts }, best, await engine.clipSeconds(best.path!))
+        const clipSec = await engine.clipSeconds(best.path!)
+        let parts = keptParts({ shot, parts: filmParts }, best, clipSec)
+        // 剪完少了一截、后面还有没用上的画面能挪过去（坏了一大半的不挪，照旧重拍）：那一截原来没查过，整条再查一遍，合格就挪，比重拍便宜
+        if (parts.some((part) => part.tight) && !parts.some((part) => part.ruined) && (best as CheckedTake).checkedSec === undefined && shot.action !== 'puton' && imagePath && best.goodUntilSec === undefined && movedParts(filmParts, best.cuts ?? [], 0.3, clipSec - 0.15)) {
+          const verdict = await lookAtTake(id, shot, best.path!, kit, imagePath, job.productId, clipSec - 0.5, [0, 10])
+          const checked: Partial<CheckedTake> = verdict?.same && verdict.goodUntilSec === undefined ? { checkedSec: clipSec - 0.15, cuts: verdict.cuts } : { checkedSec: 0 }
+          await saveTake(id, shot.id, takes.indexOf(best), checked)
+          parts = keptParts({ shot, parts: filmParts }, { ...best, ...checked }, clipSec)
+        }
         if (!parts.some((part) => part.short) || (takes.length >= MAX_TAKES_PER_SHOT && parts.some((part) => !part.short))) return
         await saveTake(id, shot.id, takes.indexOf(best), { status: 'bad', reason: '坏的地方剪掉以后太短了', goodUntilSec: undefined })
         continue
@@ -1238,7 +1350,7 @@ async function produce(id: string) {
       return take ? [{ ...film, take }] : []
     })
     const cuts = (await Promise.all(chosen.map(async ({ shot, take, parts }) => keptParts({ shot, parts }, take, await engine.clipSeconds(take.path!))
-      .filter((part) => !part.short && part.kept > 0.4)
+      .filter((part) => !part.short && part.kept >= MIN_PART_SEC - 0.001)
       .map((part) => ({ id: shot.id, shot: part.shot, person: part.shot.faceVisible || isWornAction(part.shot.action), order: shots.indexOf(part.shot), pieces: part.pieces }))))).flat().sort((a, b) => a.order - b.order)
     const clips = cuts.flatMap((cut) => cut.pieces)
     const totalSec = clips.reduce((sum, clip) => sum + clip.to - clip.from, 0)
@@ -1262,6 +1374,13 @@ async function produce(id: string) {
       broken = `成片不完整：计划 ${seconds(shots).toFixed(1)} 秒，只做成 ${totalSec.toFixed(1)} 秒，${why || '坏的地方剪掉以后太短'}。点「再做一次」只补没做好的，做好的不会重拍${kept ? '。以前那版还在，可以找回来' : ''}`
       if (kept) break
     }
+    // 拍的时候可能又换过动作、少了镜头：照真正剪进去的再对一次字幕（它也是发布标题）
+    const captions = captionsOnShots(current, current.card!.captions, cuts.map((cut) => cut.shot), await captionLanguage())
+    // 残片不写回：补齐以后原来那句又对得上了
+    if (whole && captions.join('\n') !== current.card!.captions.join('\n')) await update(id, (item) => {
+      item.captionCheck = { result: 'rewritten', reason: '字幕说的动作片里没有', original: item.captionCheck?.original ?? item.card!.captions }
+      item.card!.captions = captions
+    })
     let at = 0
     const spans = cuts.map((cut) => ({ id: cut.id, person: cut.person, from: at, to: (at += cut.pieces.reduce((sum, piece) => sum + piece.to - piece.from, 0)) }))
     const bottoms = chosen.map(({ shot }) => current.bottoms?.[String(shot.setup)] ?? 0.62)
@@ -1272,7 +1391,7 @@ async function produce(id: string) {
     // 查出毛病、重做了一个镜头：原来那版也留着，新的不一定更好
     if (round > keptRound) await keepOld(id, problems)
     keptRound = round
-    await inLane('compose', id, () => engine.compose({ clips, captions: current.card!.captions, captionY, musicPath: current.musicPath, outPath }))
+    await inLane('compose', id, () => engine.compose({ clips, captions, captionY, musicPath: current.musicPath, outPath }))
     await update(id, (item) => {
       item.finalPath = outPath
       item.finalTakes = [...new Set(clips.map((clip) => clip.path))]
@@ -1283,8 +1402,13 @@ async function produce(id: string) {
     // 残片留着能找回，但不送审、不再花钱检查
     if (broken) break
     // 一条视频剪成两段用的，两段都要看
-    const pieces = cuts.flatMap(({ id: own, shot, pieces: used }) => (used.length ? [{ id: own, path: used[0]!.path, from: Math.min(...used.map((piece) => piece.from)), to: Math.max(...used.map((piece) => piece.to)), box: current.boxes?.[String(shot.setup)], imagePath: images.get(shot.setup) }] : []))
-    const final = { videoPath: outPath, shots: spans, workDir: join(jobDir(id), 'check'), kind: viralJobKind(job), captions: current.card!.captions, pieces, kit }
+    const pieces = cuts.flatMap(({ id: own, shot, pieces: all }) => [...new Set(all.map((piece) => piece.path))].map((path) => {
+      const used = all.filter((piece) => piece.path === path)
+      // 跳切后面那半段，商品不在首帧图上那个位置
+      const tail = chosen.some(({ take }) => (take as CheckedTake).tail?.path === path)
+      return { id: own, path, from: Math.min(...used.map((piece) => piece.from)), to: Math.max(...used.map((piece) => piece.to)), box: tail ? undefined : current.boxes?.[String(shot.setup)], imagePath: images.get(shot.setup) }
+    }))
+    const final = { videoPath: outPath, shots: spans, workDir: join(jobDir(id), 'check'), kind: viralJobKind(job), captions, pieces, kit }
     let found = await engine.checkFinal(final)
     // 有的没答上来：等一等只重问那几项，还不行才留给人看。已经看出哪个镜头坏了就先去重做，做完反正要再查
     for (const waitSec of FINAL_WAITS_SEC) {
@@ -1294,7 +1418,9 @@ async function produce(id: string) {
       const again = await engine.checkFinal({ ...final, only })
       found = [...found.filter((problem) => !problem.missing && !problem.half), ...again]
     }
-    problems = found.map((problem) => problem.text)
+    // 够七成也可能不到最短的长度：给人看，不自动发。剪掉一闪的零点几秒不算
+    const tooShort = job.stock && totalSec < FILM_MIN_SEC - 0.3 ? [`成片只有 ${totalSec.toFixed(1)} 秒，不到 ${FILM_MIN_SEC} 秒`] : []
+    problems = [...tooShort, ...found.map((problem) => problem.text)]
     const bad = [...new Set(found.flatMap((problem) => (problem.shotId && !problem.half && problem.kind !== 'covered' ? [problem.shotId] : [])))]
     if (!bad.length && found.some((problem) => problem.kind === 'covered') && triedY.length < 2) {
       triedY.push(captionY)
@@ -1391,7 +1517,8 @@ async function readCard(id: string) {
       await update(id, (item) => void (item.labels = look.labels))
       const taken = new Set((job.vary?.combos ?? []).map(stockCombo))
       const fresh = card.shots.filter((shot) => !taken.has(stockCombo({ pose: shot.action, scene: look.labels.scene })))
-      same = !fresh.length
+      // 开头也拍过了，留下的就不像这条爆款：换一条
+      same = fresh[0] !== card.shots[0]
       if (!same) card.shots = fresh
     }
     card.shots = stockShots(card.shots)
@@ -1418,15 +1545,18 @@ async function readCard(id: string) {
 let memoryWait: NodeJS.Timeout | undefined
 function pump() {
   clearTimeout(memoryWait)
-  while (active.size < parallel) {
+  for (;;) {
+    const draws = [...active.keys()].filter((id) => drawJobs.has(id)).length
+    const fits = (id: string) => (drawJobs.has(id) ? draws < DRAWS_AT_ONCE : active.size - draws < parallel)
+    const waiting = queue.filter((item) => !active.has(item) && fits(item))
+    if (!waiting.length) return
     // 内存快满了：已经开的先做完，隔半分钟再看；一条都没开时照样开
-    if (active.size && queue.length && memoryLow()) {
+    if (active.size && memoryLow()) {
       memoryWait = setTimeout(pump, 30_000)
       memoryWait.unref()
       return
     }
-    const id = queue.filter((item) => !active.has(item)).sort((a, b) => (ranks.get(a) ?? 1) - (ranks.get(b) ?? 1))[0]
-    if (!id) return
+    const id = waiting.sort((a, b) => (ranks.get(a) ?? 1) - (ranks.get(b) ?? 1))[0]!
     queue.splice(queue.indexOf(id), 1)
     const run = { stop: false }
     active.set(id, run)
@@ -1452,7 +1582,10 @@ function pump() {
         if (active.get(id) === run) {
           active.delete(id)
           bought.delete(id)
-          if (!queue.includes(id)) finishing.delete(id)
+          if (!queue.includes(id)) {
+            finishing.delete(id)
+            if (drawJobs.delete(id)) stockDrawn()
+          }
         }
         pump()
       }
@@ -1460,8 +1593,9 @@ function pump() {
   }
 }
 
-function enqueue(id: string, rank: 0 | 1 | 2) {
+function enqueue(id: string, rank: 0 | 1 | 2, draw = false) {
   ranks.set(id, rank)
+  if (draw) drawJobs.add(id)
   if (!queue.includes(id)) queue.push(id)
   pump()
 }
@@ -1471,7 +1605,7 @@ let resumed: Promise<void> | undefined
 function resume() {
   resumed ??= viralJobStore.read().then(async (jobs) => {
     await imageStock.reconcile(jobs).catch((error) => console.warn('[viral-shoot] 图库没对成账', message(error)))
-    for (const job of jobs.values()) if (job.status === 'analyzing' || job.status === 'running') enqueue(job.id, !job.autoStart ? 0 : job.card ? 1 : 2)
+    for (const job of jobs.values()) if (job.status === 'analyzing' || job.status === 'running') enqueue(job.id, !job.autoStart ? 0 : job.card ? 1 : 2, job.imagesOnly)
     scheduleUpkeep()
   })
   return resumed
@@ -1602,7 +1736,8 @@ async function createFromStock(input: ViralCreateInput, stock: NonNullable<Viral
     const lessons = cleanLessons(input.lessons)
     if (lessons.length) job.lessons = lessons
     for (const [index, image] of taken.images.entries()) {
-      const key = String(card.shots[index]!.setup)
+      // 一张图可能切好几段：第几张图就是第几个画面
+      const key = String(index + 1)
       const path = join(jobDir(id), `image_${key}_stock${extname(image.path!) || '.png'}`)
       await copyFile(image.path!, path)
       job.images[key] = { path, tries: 1, ...(image.near ? { near: true } : {}) }
@@ -1612,7 +1747,7 @@ async function createFromStock(input: ViralCreateInput, stock: NonNullable<Viral
     markNear(job)
     ;(await viralJobStore.read()).set(id, job)
     await viralJobStore.save(job)
-    if (job.autoStart) enqueue(id, 1)
+    if (job.autoStart) enqueue(id, 1, job.imagesOnly)
     return structuredClone(job)
   } catch (error) {
     // 没开成：图马上退回去
@@ -1658,7 +1793,7 @@ export const viralShootService = {
     const job: ViralShootJob = { id, createdAt: at, updatedAt: at, status: 'analyzing', step: 'card', referencePath, productId: product.id, productName: product.name, kind, lessons: lessons.length ? lessons : undefined, musicPath: input.musicPath || undefined, autoStart: input.autoStart || input.imagesOnly || undefined, ...(input.imagesOnly ? { imagesOnly: true as const, ...(input.vary ? { vary: input.vary } : {}) } : {}), sourceRef: input.sourceRef || undefined, source: from, images: {}, takes: {}, usage: { images: 0, videos: 0 } }
     ;(await viralJobStore.read()).set(id, job)
     await viralJobStore.save(job)
-    enqueue(id, job.autoStart ? 2 : 0)
+    enqueue(id, job.autoStart ? 2 : 0, job.imagesOnly)
     return structuredClone(job)
   },
 
@@ -1670,9 +1805,9 @@ export const viralShootService = {
 
   /**
    * 给图库补画：算出各款差几张，按给的参考开画图任务，画好进图库等挑。会花出图的钱，不会自己运行，要有人调。
-   * 上一批还没画完的款先不加；停了的款不画。上次平台收了图、一直没给结果的，先接着取那张，这一轮不另画。参考由调用的人按轮换规则挑好，一条参考画一组（最多 2 张）。
+   * 上一批还没画完的款先不加；停了的款不画。上次平台收了图、一直没给结果的，先接着取那张，这一轮不另画。参考由调用的人按轮换规则挑好，一条参考画一组（最多 3 张）。
    */
-  async refillStock(items: Array<{ productId: string; perDay: number; references: Array<{ path: string; sourceRef?: string }>; lessons?: string[]; avoidRefs?: string[] }>, input: { days?: number; perVideo?: number } = {}): Promise<Array<StockRefill & { jobIds: string[]; skipped?: string }>> {
+  async refillStock(items: Array<{ productId: string; perDay: number; spare?: number; references: Array<{ path: string; sourceRef?: string }>; lessons?: string[]; avoidRefs?: string[] }>, input: { days?: number; perVideo?: number } = {}): Promise<Array<StockRefill & { jobIds: string[]; skipped?: string }>> {
     await resume()
     // 一次只算一轮：两处同时调，后一轮要看得到前一轮开的任务
     const run = refilling.catch(() => undefined).then(async () => {
@@ -1688,7 +1823,7 @@ export const viralShootService = {
           // 钱已经花了：过了一天的平台不认了，才重画
           const owed = draws.filter((job) => job.status === 'failed' && Object.values(job.images).some((image) => image.asked && Date.now() - (image.asked.at ?? Date.now()) < OPEN_TASK_MS))
           // 一组最多画这么多张：连着不合格快到停的线时，少开几组
-          const most = STOCK_MAX_SHOTS * viralImageTries()
+          const most = STOCK_MAX_SHOTS * viralImageTries(shootKindOf(await findProduct(item.productId)))
           const groups = Math.min(Math.max(1, one.missing - one.pending), Math.max(1, Math.floor(one.draw / most)), item.references.length)
           if (busy) skipped = '上一批还没画完'
           else if (owed.length) for (const job of owed) {
@@ -1802,7 +1937,7 @@ export const viralShootService = {
       item.thin = undefined
     })
     await cleaning?.catch(() => undefined)
-    enqueue(id, input.auto ? 1 : 0)
+    enqueue(id, input.auto ? 1 : 0, job.imagesOnly)
     return job
   },
 
@@ -1906,7 +2041,8 @@ export const viralShootService = {
   },
 }
 
-export function setViralShootTestDependencies(input: { engine: ViralEngine; listProducts: () => Promise<Product[]>; pollMs?: number; waitUnitMs?: number; now?: () => number; redoGuard?: (ref: string) => Promise<void> }) {
+export function setViralShootTestDependencies(input: { engine: ViralEngine; listProducts: () => Promise<Product[]>; pollMs?: number; waitUnitMs?: number; now?: () => number; redoGuard?: (ref: string) => Promise<void>; cutTail?: typeof cutTail }) {
+  if (input.cutTail) cutTail = input.cutTail
   redoGuard = input.redoGuard ?? holdPublish
   engine = input.engine
   listProducts = input.listProducts
@@ -1918,6 +2054,7 @@ export function setViralShootTestDependencies(input: { engine: ViralEngine; list
 /** 测试用：模拟关掉软件再打开 */
 export function resetViralShootForTest() {
   active.clear()
+  drawJobs.clear()
   finishing.clear()
   bought.clear()
   queue.length = 0

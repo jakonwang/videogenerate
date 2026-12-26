@@ -58,6 +58,16 @@ async function main() {
   await imageStock.judge(one!.groupId, { images: { [one!.id]: { ok: true }, [two!.id]: { ok: true } } })
   assert.equal(got(await take('in1', 'in')).length, 1)
   assert.equal(got(await take('in2', 'in')).length, 1)
+  // 问了没答上来：同一次画的、同一个人物描述，照样一组，留提醒；明说不是的才拆
+  for (const [samePlace, together] of [[null, true], [false, false]] as const) for (const auto of [true, false]) {
+    const mine = await imageStock.add({ ...raw, batchId: `ask${samePlace}${auto}`, productId: 'ask', failures: [] })
+    if (auto) await imageStock.judge(mine[0]!.groupId, { images: Object.fromEntries(mine.map((image) => [image.id, { ok: true }])), samePlace })
+    else await imageStock.picked(mine[0]!.groupId, { samePlace, doubts: { [mine[0]!.id]: '颜色' } })
+    const now = (await imageStock.list('ask')).filter((image) => image.batchId === mine[0]!.batchId)
+    assert.equal(new Set(now.map((image) => image.groupId)).size, together ? 1 : 2)
+    assert.deepEqual(now.map((image) => /没问出是不是同一个人/.test(image.picked?.doubt ?? '')), [together, together])
+    if (!auto) assert.match(now[0]!.picked!.doubt!, /^颜色/)
+  }
   // 两张里坏一张：剩一张照样能用
   const half = await imageStock.add({ ...raw, batchId: 'half', productId: 'half', failures: [] })
   await imageStock.judge(half[0]!.groupId, { images: { [half[0]!.id]: { ok: false, reason: '杆在耳垂前' }, [half[1]!.id]: { ok: true } }, samePlace: true })
@@ -205,6 +215,7 @@ async function main() {
   let onSubmit: () => void = () => undefined
   let onDraw: (input: any) => Promise<void> = async () => undefined
   let no = 0
+  let composed: any
   const engine = {
     readyProduct: async (product: object) => ({ product, photoSmall: false }), productFiles: async () => ['p.jpg'],
     readCard: async () => { calls.read += 1; return { suitable: true, reason: '', summary: '', person: `person ${calls.read}`, room: `place ${calls.read}`, captions: ['a'], shots: [shotOf('worn', 1, { endSec: 2 }), shotOf('hold', 2, { startSec: 2, endSec: 5 }), shotOf('tray', 3, { startSec: 5, endSec: 9 })] } },
@@ -217,10 +228,10 @@ async function main() {
     submitVideo: async ({ shot, imagePath }: { shot: { id: string }; imagePath: string }) => { onSubmit(); assert.ok(existsSync(imagePath)); calls.submit.push(shot.id); return `t${++no}` },
     queryVideo: async () => (hold ? { status: 'running' } : { status: 'succeeded', url: 'u' }),
     download: async (_url: string, path: string) => writeFileSync(path, 'v'),
-    checkVideo: async () => verdict(), compose: async ({ outPath }: { outPath: string }) => writeFileSync(outPath, 'final'),
-    checkFinal: async () => [], clipSeconds: async () => 5,
+    checkVideo: async () => verdict(), compose: async (input: { outPath: string }) => { composed = input; writeFileSync(input.outPath, 'final') },
+    checkFinal: async () => [], clipSeconds: async () => 7,
   } as never
-  const products = ['s1', 's2', 's3', 's4', 's5', 's6', 'old', 'fill', 'never', 'owed', 'swap'].map((id) => ({ id, name: id, type: 'earring' })) as never
+  const products = ['s1', 's2', 's3', 's4', 's5', 's6', 'old', 'fill', 'never', 'owed', 'swap', 'cut', 'chain'].map((id) => ({ id, name: id, type: id === 'chain' ? 'necklace' : 'earring' })) as never
   let clock: (() => number) | undefined
   const setup = () => setViralShootTestDependencies({ engine, listProducts: async () => products, pollMs: 1, redoGuard: async () => undefined, now: clock })
   setup()
@@ -312,6 +323,25 @@ async function main() {
   assert.equal(calls.submit.length, 1)
   assert.equal(await statusOf('s5'), 'used')
 
+  // ---- 照原片节奏拼：戴着、托盘来回切 4 段，只拍 2 条视频；图和画面不会对错；字幕说「摊开手」、片里没有手，换成通用句，不多核对一次
+  const [wear, box] = [[shotOf('worn', 2, { startSec: 1, endSec: 3 }), shotOf('worn', 2, { startSec: 4, endSec: 6 })], [shotOf('tray', 1, { startSec: 0, endSec: 1 }), shotOf('tray', 1, { startSec: 3, endSec: 4 })]] as any[][]
+  const cut = await imageStock.add({
+    batchId: 'cut', productId: 'cut', productName: 'cut', kind: 'earring', card: { ...(card() as object), captions: ['Xòe tay, thấy sao lấp lánh', 'Một chút lấp lánh bên tai'] } as never, referencePath: reference,
+    images: [{ shot: wear![0], shots: wear, path: await picture(8101), box: [1, 1, 1, 1] }, { shot: box![0], shots: box, opening: true, path: await picture(8102), box: [2, 2, 2, 2] }],
+  })
+  await imageStock.judge(cut[0]!.groupId, { images: Object.fromEntries(cut.map((image) => [image.id, { ok: true }])), samePlace: true })
+  calls.submit.length = calls.captions = 0
+  const sliced = await until((await service.create({ productId: 'cut', autoStart: true, stock })).id, ['done', 'review', 'failed'])
+  assert.equal(sliced.status, 'done', sliced.error)
+  assert.deepEqual(sliced.card!.shots.map((one) => [one.action, one.setup, Math.round((one.endSec - one.startSec) * 10) / 10]), [['tray', 2, 1], ['worn', 1, 2], ['tray', 2, 1], ['worn', 1, 2]])
+  assert.deepEqual([calls.submit.length, calls.captions, sliced.usage.images], [2, 1, 0])
+  assert.deepEqual([sliced.boxes!['1'], sliced.boxes!['2']], [[1, 1, 1, 1], [2, 2, 2, 2]])
+  const cutPaths = composed.clips.map((clip: any) => clip.path)
+  assert.deepEqual([cutPaths.length, new Set(cutPaths).size, cutPaths[0] === cutPaths[2], cutPaths[1] === cutPaths[3]], [4, 2, true, true])
+  assert.ok(composed.clips[2].from >= composed.clips[0].to - 0.01, '同一条视频里接着往后剪')
+  assert.ok(!composed.captions.some((line: string) => /Xòe/.test(line)) && composed.captions.length === 2, JSON.stringify(composed.captions))
+  assert.deepEqual([sliced.card!.captions, sliced.captionCheck!.result, sliced.captionCheck!.reason], [composed.captions, 'rewritten', '字幕说的动作片里没有'])
+
   // ---- 旧流程不变：没带图的照旧看拍法、画图、出现在列表里，图库一张不动
   const before = JSON.stringify(await imageStock.list())
   calls.read = calls.draw = 0
@@ -329,9 +359,10 @@ async function main() {
   assert.match((await service.refillStock([{ productId: 'fill', perDay: 1, references: refs }]))[0]!.skipped!, /还没画完/)
   await until(filled!.jobIds[0]!, ['done'])
   const fresh = await imageStock.list('fill')
-  assert.deepEqual(fresh.map((image) => [image.status, image.pose, image.referenceId]), [['pending', 'hold', 'new:0'], ['pending', 'tray', 'new:0']], '只留最长的两个镜头')
+  assert.deepEqual(fresh.map((image) => [image.status, image.pose, image.referenceId]), [['pending', 'worn', 'new:0'], ['pending', 'hold', 'new:0'], ['pending', 'tray', 'new:0']], '三个画面都留')
+  assert.deepEqual(fresh.map((image) => [Boolean(image.opening), image.shots!.length]), [[true, 1], [false, 1], [false, 1]])
   assert.equal(fresh[0]!.groupId, fresh[1]!.groupId)
-  assert.deepEqual([calls.draw, calls.submit.length], [2, 0])
+  assert.deepEqual([calls.draw, calls.submit.length], [3, 0])
   assert.ok(!(await service.list()).some((item) => item.id === filled!.jobIds[0]))
   assert.ok((await service.stockDraws()).some((item) => item.id === filled!.jobIds[0]))
   drawOk = false
@@ -377,8 +408,8 @@ async function main() {
   calls.draw = 0
   assert.deepEqual((await service.refillStock(owedItem))[0]!.jobIds, lent!.jobIds)
   assert.equal((await until(lent!.jobIds[0]!, ['failed', 'done'])).status, 'done')
-  assert.deepEqual([bought.length, calls.draw], [paid, 1], '第一张取回来的，没另买；只多画了第二个镜头')
-  assert.deepEqual((await imageStock.list('owed')).map((image) => image.status), ['discarded', 'pending', 'pending'])
+  assert.deepEqual([bought.length, calls.draw], [paid, 2], '第一张取回来的，没另买；只多画了另外两个画面')
+  assert.deepEqual((await imageStock.list('owed')).map((image) => image.status), ['discarded', 'pending', 'pending', 'pending'])
   onDraw = async () => undefined
 
   // ---- 圈形耳环手拿会换成戴着、放盒子：换完又和拍过的一样，就不花钱画
@@ -388,14 +419,34 @@ async function main() {
     varyCard: async () => ({ person: 'p', room: 'r', labels: { scene: 'home_desk', outfit: 'shirt', light: 'soft' } }),
     productKit: async () => ({ images: ['p.jpg'], design: 'gold hoop earring', mm: 12 }),
   })
-  for (const [poses, drawn] of [[['worn'], ['tray']], [['worn', 'tray'], []]] as const) {
+  const drawSwap = async (shots: unknown[], poses: string[], productId = 'swap') => {
     calls.draw = 0
-    const swap = await service.create({ referencePath: reference, productId: 'swap', imagesOnly: true, vary: { combos: poses.map((pose) => ({ pose, scene: 'home_desk' })), outfits: [] } })
+    Object.assign(engine, { readCard: async () => ({ suitable: true, reason: '', summary: '', person: 'p', room: 'r', captions: ['a'], shots: structuredClone(shots) }) })
+    const swap = await service.create({ referencePath: reference, productId, imagesOnly: true, vary: { combos: poses.map((pose) => ({ pose: pose as never, scene: 'home_desk' })), outfits: [] } })
     const ended = await until(swap.id, ['done', 'failed'])
-    assert.deepEqual([ended.status, calls.draw], [drawn.length ? 'done' : 'failed', drawn.length], ended.error)
-    if (!drawn.length) assert.match(ended.error!, /^这条参考的摆法和场景最近都拍过/)
-    assert.deepEqual((await imageStock.list('swap')).filter((image) => image.batchId === swap.id).map((image) => image.pose), [...drawn])
+    return { status: ended.status, error: ended.error ?? '', draws: calls.draw, images: (await imageStock.list(productId)).filter((image) => image.batchId === swap.id) }
   }
+  // 开头要换动作、一大半要换动作：画之前就停，店长认得出是参考不合适
+  const opener = await drawSwap([shotOf('pair', 1), shotOf('worn', 2)], [])
+  assert.deepEqual([opener.status, opener.draws, opener.images.length], ['failed', 0, 0])
+  assert.match(opener.error, /^这条参考不合适：开头/)
+  const most = await drawSwap([shotOf('worn', 1), shotOf('pair', 2), shotOf('rest', 3)], [])
+  assert.deepEqual([most.status, most.draws], ['failed', 0])
+  assert.match(most.error, /^这条参考不合适：一大半/)
+  // 只换一个不要紧；换完和拍过的一样，那张不画
+  const partly = await drawSwap([shotOf('hold', 1), shotOf('pair', 2)], ['worn'])
+  assert.deepEqual([partly.status, partly.images.map((image) => image.pose), partly.images[0]!.opening], ['done', ['hold'], true], partly.error)
+  // 开头那个摆法和场景拍过了：整条换参考，不拿别的镜头当开头
+  const again2 = await drawSwap([shotOf('hold', 1), shotOf('worn', 2)], ['hold'])
+  assert.deepEqual([again2.status, again2.draws], ['failed', 0])
+  assert.match(again2.error, /^这条参考的摆法和场景最近都拍过/)
+  // 第二张换了动作、换完和拍过的一样：只少画那张，开头照画
+  const mid = await drawSwap([shotOf('worn', 1), shotOf('pair', 2)], ['tray'])
+  assert.deepEqual([mid.status, mid.images.map((image) => image.pose)], ['done', ['worn']], mid.error)
+  // 小件多的项链，手碰着的开头改成只戴着：还是戴着这一类，照画，不算换掉开头
+  Object.assign(engine, { productKit: async () => ({ images: ['p.jpg'], design: 'x', mm: 12, facts: Array.from({ length: 12 }, (_, i) => ({ part: `p${i}`, look: 'x' })) }) })
+  const calm = await drawSwap([shotOf('touch', 1), shotOf('hold', 2)], [], 'chain')
+  assert.deepEqual([calm.status, calm.images.map((image) => [image.pose, Boolean(image.opening)])], ['done', [['worn', true], ['hold', false]]], calm.error)
   Object.assign(engine, { ...usual, varyCard: undefined })
 
   // ---- 画面指纹没算完：看补画数量不用等，真取图要等算全；几处一起要只算一遍

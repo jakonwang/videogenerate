@@ -89,6 +89,11 @@ function use(image: ViralStockImage, now: number) {
   image.usedAt ??= now
 }
 
+/** 问了没答上来：同一次画的、人物写的是同一个人，照同一个人算，提醒看一眼。明说不是的才拆 */
+const SAME_UNSURE = '没问出是不是同一个人、同一个地方，拍出来看一眼'
+const oneShoot = (group: ViralStockImage[], samePlace?: boolean | null) => samePlace === true
+  || (samePlace === null && group.every((image) => image.batchId === group[0]!.batchId && image.card?.person === group[0]!.card?.person))
+
 export type StockAddInput = {
   /** 同一批只收一次：重启后重复交也不会多出来 */
   batchId: string
@@ -96,7 +101,7 @@ export type StockAddInput = {
   productName: string
   kind: ViralKind
   card: ViralShotCard
-  images: Array<{ shot: ViralShot; path: string; box?: [number, number, number, number]; bottom?: number; near?: true }>
+  images: Array<{ shot: ViralShot; path: string; box?: [number, number, number, number]; bottom?: number; near?: true; /** 这个画面在原片里的每一段 */ shots?: ViralShot[]; /** 原片开头就是它 */ opening?: true }>
   /** 第一关就没过的，一张一条：算合格率、连着几张不合格 */
   failures?: Array<{ shot: ViralShot; reason: string }>
   referencePath?: string
@@ -151,10 +156,10 @@ export const imageStock = {
   },
 
   /**
-   * 挑图结论，一组一起给，每张都要有。samePlace：两张确认是同一个人、同一个场景；
-   * 没明说 true 就拆开，每张单独拍一条，只有 1 个镜头。
+   * 挑图结论，一组一起给，每张都要有。samePlace：几张确认是同一个人、同一个场景；
+   * null 是问了没答上来：同一次画的、同一个人物描述的照样一组，留一句提醒。别的没明说 true 就拆开，每张单独拍一条，只有 1 个画面；不是原片开头的那些排到最后用。
    */
-  async judge(groupId: string, input: { images: Record<string, { ok: boolean; reason?: string }>; samePlace?: boolean; by?: string; now?: number }) {
+  async judge(groupId: string, input: { images: Record<string, { ok: boolean; reason?: string }>; samePlace?: boolean | null; by?: string; now?: number }) {
     return await store.mutate((db) => {
       const group = db.images.filter((image) => image.groupId === groupId && image.status === 'pending')
       if (!group.length) throw new Error('这组图不在待挑里')
@@ -167,19 +172,22 @@ export const imageStock = {
         slimStockImage(image)
       }
       const good = group.filter((image) => image.status === 'ready')
-      if (input.samePlace !== true) for (const image of good.slice(1)) image.groupId = randomUUID()
+      const together = oneShoot(good, input.samePlace)
+      if (!together) for (const image of good.slice(1)) image.groupId = randomUUID()
+      else if (input.samePlace === null && good.length > 1) for (const image of good) image.picked = { at, doubt: [image.picked?.doubt, SAME_UNSURE].filter(Boolean).join('；') }
       return structuredClone(good)
     })
   },
 
   /** 第二关过了，留给人看。没确认是同一个人、同一个场景的先拆开，人看到的一组就是一条视频的图 */
-  async picked(groupId: string, input: { doubts?: Record<string, string>; samePlace?: boolean; now?: number }) {
+  async picked(groupId: string, input: { doubts?: Record<string, string>; samePlace?: boolean | null; now?: number }) {
     return await store.mutate((db) => {
       const group = db.images.filter((image) => image.groupId === groupId && image.status === 'pending')
+      const together = oneShoot(group, input.samePlace)
       for (const [index, image] of group.entries()) {
-        const doubt = input.doubts?.[image.id]
+        const doubt = [input.doubts?.[image.id], together && input.samePlace === null && group.length > 1 ? SAME_UNSURE : ''].filter(Boolean).join('；')
         image.picked = { at: input.now ?? Date.now(), ...(doubt ? { doubt } : {}) }
-        if (index && input.samePlace !== true) image.groupId = randomUUID()
+        if (index && !together) image.groupId = randomUUID()
       }
       return structuredClone(group)
     })
@@ -287,6 +295,7 @@ export const imageStock = {
         delete image.path
         delete image.referencePath
         delete image.shot
+        delete image.shots
         delete image.card
       }
       db.images = db.images.filter((image) => !old(image))

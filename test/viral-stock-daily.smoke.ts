@@ -28,6 +28,8 @@ async function main() {
   const { aiManager, setAiManagerTestDependencies } = await import('../src/main/modules/ai-manager/service')
   const { relayAllows } = await import('../src/shared/cloud/relay')
 
+  /** 不备用、同时画 2 款、一条算 12 张：下面的数好算 */
+  const small = { spare: 0, drawing: 2, perClip: 12, scripts: async () => ({}), designs: async () => new Map<string, { design: string; mm?: number }>(), random: () => 0.5, collect: async () => null }
   /* ---------- 设置兼容旧数据；网页不能重新打开 */
   assert.equal(DAILY_PRODUCTION_DEFAULTS.pickFirst, false)
   assert.deepEqual([normalizeDailyProduction({ enabled: true, perDay: 9 }).pickFirst, normalizeDailyProduction({ pickFirst: 'yes' }).pickFirst, normalizeDailyProduction({ pickFirst: true }).pickFirst], [false, false, true])
@@ -99,7 +101,7 @@ async function main() {
       publishCapacity: async () => 12, stockToPublish: async () => ({ pending: 0, waiting: 0, stuck: 0 }), unsized: async () => [], sampled: async () => [], vets: async () => vets,
     })
     setStockDailyTestDependencies({
-      needsYou, vets: async () => vets,
+      ...small, needsYou, vets: async () => vets,
       check: async ({ imagePath, stop }) => { calls.checks += 1; assert.ok(existsSync(imagePath)); await onCheck(); return stop() ? { ok: null, faults: [], dropped: [] } : verdict(imagePath) },
       same: async ({ paths }) => { calls.same += 1; assert.equal(paths.length, 2); return same },
       vet: async (list) => { calls.vet.push(...list.map((item) => item.creativeId)); if (!vetFails) for (const item of list) vets[item.creativeId] = { version: 1, sells: 'earring', pose: 'worn', poses: ['worn'], scene: 'home', problems: [] }; return { failed: vetFails ? list : [] } },
@@ -280,8 +282,8 @@ async function main() {
   assert.deepEqual([calls.checks, await draws()], [0, had], '店长总开关关了，挑和画都停')
   await aiManager.saveSettings({ enabled: true })
 
-  /* ---------- 不是同一个人、没答上来：拆开各拍各的。不用人看时直接合格 */
-  same = null
+  /* ---------- 不是同一个人：拆开各拍各的（没答上来的按同一次画的当同人，见 viral-image-stock）。不用人看时直接合格 */
+  same = false
   needsYou = false
   restart()
   await aiManager.produceStock()
@@ -382,11 +384,11 @@ async function main() {
   let refills: Array<{ productId: string; perDay: number; ref: string }> = []
   let refillResult: () => { jobIds: string[]; skipped?: string } = () => ({ jobIds: ['x'] })
   const fakeStock = (over: object = {}) => setStockDailyTestDependencies({
-    needsYou: true, vets: async () => vets, vet: async () => ({ failed: [] }), check: async () => ({ ok: null, faults: [], dropped: [] }), same: async () => null, draws: async () => structuredClone(fakeDraws), stopDraw: async () => undefined,
+    ...small, needsYou: true, vets: async () => vets, vet: async () => ({ failed: [] }), check: async () => ({ ok: null, faults: [], dropped: [] }), same: async () => null, draws: async () => structuredClone(fakeDraws), stopDraw: async () => undefined,
     refill: async ({ productId, perDay, reference: { sourceRef } }) => {
-      refills.push({ productId, perDay, ref: sourceRef.replace(/^creative-ad:/, '') })
+      refills.push({ productId, perDay, ref: sourceRef.replace(/^(creative-ad|radar):/, '') })
       const result = refillResult()
-      if (result.jobIds.length) fakeDraws.push({ id: `d${refills.length}`, productId, creativeId: sourceRef.replace(/^creative-ad:/, ''), kind: 'earring', at: now, endedAt: now, status: 'done', images: 2 })
+      if (result.jobIds.length) fakeDraws.push({ id: `d${refills.length}`, productId, creativeId: sourceRef.replace(/^(creative-ad|radar):/, ''), kind: 'earring', at: now, endedAt: now, status: 'done', images: 2 })
       return result
     }, ...over,
   })
@@ -510,7 +512,7 @@ async function main() {
   await addReady('3', 'full', 'worn', `creative-ad:${shared}`)
   filmWorks = ['1', '2'].map((id) => ({ ref: `viral:f${id}`, productId: id, creativeId: shared, at: now, endedAt: now, status: 'done', images: 0, videos: 1, stock: true }))
   fakeFilms(); fakeStock()
-  assert.match((await rowOf('3')).why!, /今天已经给满 2 款/)
+  assert.match((await rowOf('3')).why!, /今天已经给满 1 款/)
   await fresh(['1', '2'], { perDay: 1, parallel: 2 })
   filmWorks = []; filmed.length = 0
   for (const id of ['1', '2']) await addReady(id, `take${id}`)
@@ -597,7 +599,7 @@ async function main() {
   const timeoutText = '小扳手出图超时或断网，没等到图：aborted due to timeout'
   const slow = async ({ productId, reference: { sourceRef } }: any) => {
     refills.push({ productId, perDay: 0, ref: sourceRef })
-    fakeDraws.push({ id: `t${refills.length}`, productId, creativeId: sourceRef.replace(/^creative-ad:/, ''), kind: 'earring', at: now, endedAt: now + refills.length, status: 'failed', images: 3, error: timeoutText })
+    fakeDraws.push({ id: `t${refills.length}`, productId, creativeId: sourceRef.replace(/^(creative-ad|radar):/, ''), kind: 'earring', at: now, endedAt: now + refills.length, status: 'failed', images: 3, error: timeoutText })
     return { jobIds: ['t'] }
   }
   fakeFilms(); fakeStock({ refill: slow })
@@ -622,7 +624,7 @@ async function main() {
   fakeDraws = [{ id: 'again', productId: '1', kind: 'earring', at: now - DAY, endedAt: now, status: 'running', images: 14, before: 14 }]; refills = []
   fakeFilms(); fakeStock()
   await aiManager.produceStock()
-  assert.equal(refills.length, 0, '上限 24，接着做的可能再画 14，剩 10 张不够一组')
+  assert.equal(refills.length, 0, '上限 36，接着做的可能再画 22，剩 14 张不够一组')
   fakeDraws = [{ ...fakeDraws[0]!, status: 'done' }]
   await aiManager.produceStock()
   assert.ok(refills.length > 0, '以前画的不算今天的')
@@ -651,6 +653,332 @@ async function main() {
   assert.equal(await choose({ [r1]: vetOf('worn'), [r2]: vetOf('pair') }, ['worn', 'worn']), r2, '库里戴着的多，先画手拿的')
   assert.equal(await choose({ [r1]: vetOf('tray'), [r2]: vetOf('worn'), [r3]: vetOf('pair') }, ['worn', 'pair', 'pair']), r2, '放盒子的排在佩戴、手拿后面')
   assert.equal(await choose({ [r1]: vetOf('tray') }, ['tray']), r1, '只剩放盒子的也照样画')
+
+  /* ========== 2026-12-26：看图出条数、每款封顶、备用图单独算、画图提速 */
+  references = Array.from({ length: 30 }, (_, n) => ({ creativeId: String(7_200_000_000_000 + n), productId: '', kind: 'earring' as const, source: 'ad' as const, orders: 100 - n, roi: 4, why: '出过单' }))
+  // 图多的款多拍，没图的让出来；总数照你定的，每款到封顶为止
+  await fresh(['1', '2', '3'], { perDay: 5, productMax: 5, parallel: 2 })
+  filmWorks = []; fakeDraws = []; refills = []
+  await addReady('1', 'desk', 'hold', 'creative-ad:7300000000001')
+  for (let n = 0; n < 6; n += 1) await addReady('2', `room${n}`, ['hold', 'worn', 'pair'][n % 3], `creative-ad:731000000000${n}`)
+  fakeFilms(); fakeStock()
+  const aimOf = async () => Object.fromEntries((await aiManager.state()).production!.rows.map((row) => [row.productId, row.target]))
+  assert.deepEqual(await aimOf(), { 1: 1, 2: 4, 3: 0 })
+  assert.equal((await aiManager.state()).production!.stockReady, 7)
+  await production({ perDay: 50 })
+  assert.deepEqual(await aimOf(), { 1: 1, 2: 5, 3: 0 }, '每款封顶 5 条')
+  await production({ productMax: 2 })
+  assert.deepEqual(await aimOf(), { 1: 1, 2: 2, 3: 0 }, '封顶可以改')
+
+  // 备用图另外算：当天的图够了，还多备几条
+  assert.deepEqual([0, 3].map((spare) => planStockRefill([1, 2].map(() => image({ picked: { at: now } })), [{ productId: 'n', perDay: 1, spare }], { now })[0]!.missing), [2, 5])
+  assert.deepEqual([0, 3].map((spare) => planStockRefill([1, 2].map(() => image({ picked: { at: now } })), [{ productId: 'n', perDay: 1, spare }], { now })[0]!.draw > 0), [false, true])
+
+  // 同时画 4 款，不跟着「同时做几条」走
+  await fresh(['1', '2', '3', '4', '5'], { perDay: 20, productMax: 5, parallel: 1 })
+  fakeDraws = []; refills = []
+  const inProgress = { spare: 3, drawing: 4, perClip: 16, refill: async ({ productId, spare }: { productId: string; spare: number }) => { assert.equal(spare, 3); refills.push({ productId, perDay: 0, ref: '' }); fakeDraws.push({ id: `g${refills.length}`, productId, kind: 'earring', at: now, endedAt: now, status: 'running', images: 0 }); return { jobIds: ['x'] } } }
+  fakeFilms(); fakeStock(inProgress)
+  await aiManager.produceStock()
+  assert.equal(new Set(refills.map((item) => item.productId)).size, 4)
+  assert.equal(refills.length, 4)
+
+  // 补画还在体检、下载参考时，画好的照样马上挑；补画做完马上再看一遍
+  await fresh(['1', '2'], { perDay: 4, parallel: 1 })
+  fakeDraws = []; refills = []
+  let openVet: () => void = () => undefined
+  let vetting = 0
+  const vetGate = new Promise<void>((resolve) => { openVet = resolve })
+  fakeFilms()
+  fakeStock({ check: async () => ({ ok: true, faults: [], dropped: [] }), vet: async () => { vetting += 1; await vetGate; return { failed: [] } } })
+  const slowRound = aiManager.produceStock()
+  for (let n = 0; n < 200 && !vetting; n += 1) await wait(5)
+  assert.equal(vetting, 1)
+  await imageStock.add({ batchId: 'fast', productId: '2', productName: 'A-2', kind: 'earring', card, images: [{ shot: shotOf('hold', 1) as never, path: picturePath }], now })
+  assert.equal(await aiManager.produceStock(), 1, '不等补画')
+  assert.equal((await aiManager.stockPanel()).waiting.length, 1)
+  openVet()
+  await slowRound
+
+  // 到了一天的上限要写明：项链一组张数少、还开得了，但没有参考，不能因此不说
+  await fresh(['1', '2'], { perDay: 2, parallel: 2, kinds: { ...DAILY_PRODUCTION_DEFAULTS.kinds, necklace: { enabled: true, perDay: 3 } } })
+  products = [...products, { ...products[0]!, id: 'n', name: 'N-1', kind: 'necklace' as const, tiktokIds: ['tn'] }]
+  fakeDraws = [{ id: 'full', productId: '1', kind: 'earring', at: now, endedAt: now, status: 'done', images: 8 }]; refills = []
+  fakeFilms(); fakeStock()
+  await aiManager.produceStock()
+  assert.equal(refills.length, 0)
+  assert.match((await aiManager.stockPanel()).note!, /今天已经画了 8 张.*上限/)
+
+  // 圈形款：手拿的脚本不选；没有确定能拍的就多体检几条，一天有上限；都拍不了也不断供
+  const ids = (from: number, count: number) => Array.from({ length: count }, (_, n) => String(from + n))
+  const beat = (action: string, startSec: number, endSec: number) => ({ action, startSec, endSec, frameSec: startSec, setup: 1, framing: '', motion: 'm', faceVisible: false })
+  const scriptFor = (id: string, ...actions: string[]) => ({ id, kind: 'earring', beats: actions.map((action, n) => beat(action, n * 3, n * 3 + 3)), opening: actions[0], durationSec: actions.length * 3, light: '', summary: '', at: 1 })
+  const looked: string[] = []
+  const ringRound = async (list: string[], over: object) => {
+    await fresh(['1'], { perDay: 2, parallel: 2 })
+    fakeDraws = []; refills = []; filmWorks = []; looked.length = 0
+    references = list.map((creativeId, n) => ({ creativeId, productId: '', kind: 'earring' as const, source: 'ad' as const, orders: 1000 - n, roi: 4, why: '出过单' }))
+    fakeFilms()
+    fakeStock({ designs: async () => new Map([['1', { design: 'One small hinged hoop, plain polished metal' }]]), vet: async (rows: Array<{ creativeId: string }>) => { for (const { creativeId } of rows) { looked.push(creativeId); vets[creativeId] = vetOf('rest') as never } return { failed: [] } }, ...over })
+    await aiManager.produceStock()
+    return refills[0]?.ref
+  }
+  const [h1, h2, h3] = ids(7_200_000_000_001, 3) as [string, string, string]
+  const ringScripts = { [h1]: scriptFor(h1, 'pair', 'worn', 'worn'), [h2]: scriptFor(h2, 'worn', 'rest', 'rest'), [h3]: scriptFor(h3, 'touch', 'worn') }
+  assert.equal(await ringRound([h1, h2, h3], { scripts: async () => ringScripts }), h3, '开头手拿、大半手拿的都不选')
+  assert.deepEqual(looked, [], '看过整条拍法的不用再花钱体检')
+  assert.equal(await ringRound([h1, h2, h3], { scripts: async () => ringScripts, designs: async () => new Map([['1', { design: 'bow stud' }]]) }), h1, '不是圈形的照样能拍手拿')
+  assert.equal(await ringRound([h1, h2, h3], { scripts: async () => ringScripts, designs: async () => { throw new Error('读不到') } }), h1, '不知道款式就不筛')
+  assert.equal(await ringRound([h1, h2], { scripts: async () => ringScripts }), h1, '一条合适的都没有，也不断供')
+  const many = ids(7_300_000_000_001, 60)
+  assert.ok(await ringRound(many, {}))
+  assert.equal(looked.length, 3 + 40, '多体检的一天最多 40 条')
+  assert.equal(new Set(looked).size, 43)
+  // 体检到能拍的就停
+  vets = {}
+  const lateOne = await ringRound(many, { vet: async (rows: Array<{ creativeId: string }>) => { for (const { creativeId } of rows) { looked.push(creativeId); vets[creativeId] = vetOf(many.indexOf(creativeId) === 5 ? 'worn' : 'rest') as never } return { failed: [] } } })
+  assert.deepEqual([lateOne, looked.length], [many[5], 3 + 8])
+
+  // 原片开头离得太远的排后面：够近的先，哪怕卖得少；不知道的中间；都太远就用最近的那条。大件要的占比低，照样能用
+  const far = (id: string, pct?: number, ...actions: string[]) => { const script = scriptFor(id, ...(actions.length ? actions : ['touch', 'worn'])); return { ...script, beats: script.beats.map((one) => ({ ...one, ...(pct ? { closePct: pct } : {}) })) } }
+  const stud = (mm: number) => async () => new Map([['1', { design: 'bow stud', mm }]])
+  const pickFar = async (list: Record<string, ReturnType<typeof far>>, mm = 13) => await ringRound(Object.keys(list), { scripts: async () => list, designs: stud(mm) })
+  assert.equal(await pickFar({ [h1]: far(h1, 13), [h2]: far(h2), [h3]: far(h3, 60) }), h3)
+  assert.equal(await pickFar({ [h1]: far(h1, 13), [h2]: far(h2) }), h2)
+  assert.equal(await pickFar({ [h1]: far(h1, 13), [h2]: far(h2, 30) }), h2)
+  assert.equal(await pickFar({ [h1]: far(h1, 24), [h2]: far(h2, 60) }, 30), h1, '30 毫米的占到 22% 就够')
+  // 圈形款：去掉手拿的画面都一样的排后面；不是圈形的不管
+  const flatOnes = { [h1]: far(h1, 60, 'touch', 'turn', 'compare'), [h2]: far(h2, 60, 'touch', 'puton', 'compare') }
+  const ringDesign = { designs: async () => new Map([['1', { design: 'One small hinged hoop, plain polished metal', mm: 13 }]]) }
+  for (const list of Object.values(flatOnes)) list.beats = list.beats.map((one, n) => ({ ...one, setup: n + 1 }))
+  assert.equal(await ringRound([h1, h2], { scripts: async () => flatOnes, ...ringDesign }), h2)
+  assert.equal(await ringRound([h1], { scripts: async () => flatOnes, ...ringDesign }), h1, '只有它也不断供')
+  assert.equal(await pickFar(flatOnes as never), h1)
+
+  // 按销量随机抽：大的机会大，但不是每次都它；不到 5 单的有别的就不用；同一天一条只给一款、开头错开
+  await fresh(['1', '2'], { perDay: 4, parallel: 2 })
+  references = [[h1, 1000], [h2, 900], [h3, 2]].map(([creativeId, orders]) => ({ creativeId: String(creativeId), productId: '', kind: 'earring' as const, source: 'ad' as const, orders: Number(orders), roi: 4, why: '出过单' }))
+  vets = Object.fromEntries([h1, h2, h3].map((id) => [id, vetOf('worn')])) as never
+  fakeDraws = []; refills = []; filmWorks = []
+  const dice = [0.01, 0.99, 0.999]
+  fakeFilms(); fakeStock({ random: () => dice.shift() ?? 0.5 })
+  await aiManager.produceStock()
+  assert.deepEqual(refills.map((item) => item.ref), [h2, h1], '运气好的先；第二款不能再照同一条，也轮不到只有 2 单的')
+  await fresh(['1', '2'], { perDay: 4, parallel: 2 })
+  vets = Object.fromEntries([h1, h2, h3].map((id) => [id, vetOf('worn')])) as never
+  references = references.map((item, n) => ({ ...item, orders: 100 - n }))
+  fakeDraws = []; refills = []
+  fakeFilms(); fakeStock({ scripts: async () => ({ [h1]: scriptFor(h1, 'touch', 'worn', 'worn'), [h2]: scriptFor(h2, 'touch', 'worn', 'worn'), [h3]: scriptFor(h3, 'turn', 'worn', 'worn') }) })
+  await aiManager.produceStock()
+  assert.deepEqual(refills.map((item) => item.ref), [h1, h3], '今天用过的开头往后排')
+
+  // 不像原片：丢掉但不算画错；连着 3 组都不像，今天不再给这款画；中间有一组像的就重新数
+  const { stockPassRate } = await import('../src/shared/viralImageStock')
+  const { LIKENESS_DOUBT, UNLIKE_REASON } = await import('../src/shared/viralLikeness')
+  await fresh(['1'], { perDay: 6, parallel: 2 })
+  references = ids(7_400_000_000_001, 20).map((creativeId, n) => ({ creativeId, productId: '', kind: 'earring' as const, source: 'ad' as const, orders: 100 - n, roi: 4, why: '出过单' }))
+  vets = Object.fromEntries(references.map((item) => [item.creativeId, vetOf('worn')])) as never
+  fakeDraws = []; refills = []; filmWorks = []
+  let like = false
+  const passBefore = stockPassRate(await imageStock.list(), '1')
+  const drawOne = async (n: string) => { now += 1000; await imageStock.add({ batchId: `like${n}`, productId: '1', productName: 'A-1', kind: 'earring', card, images: [{ shot: shotOf('worn', 1) as never, path: picturePath }], now }) }
+  fakeFilms()
+  fakeStock({ check: async () => (like ? { ok: true, faults: [], dropped: ['extra in: a', `${LIKENESS_DOUBT}远近不同`] } : { ok: false, faults: ['x'], dropped: [], unlike: `${UNLIKE_REASON}：原片是戴着，这张是拿在手上` }) })
+  for (const n of ['a', 'b', 'c']) { await drawOne(n); await aiManager.produceStock() }
+  const thrown = (await imageStock.list('1')).filter((image) => /^like/.test(image.batchId))
+  assert.deepEqual([thrown.length, thrown.some((image) => image.verdict || image.status !== 'discarded'), stockPassRate(await imageStock.list(), '1')], [3, false, passBefore], '不算画错')
+  assert.ok(refills.length > 0 && new Set(refills.map((item) => item.ref)).size === refills.length, '每次都换参考')
+  const stoppedAt = refills.length
+  await aiManager.produceStock()
+  assert.equal(refills.length, stoppedAt, '连着 3 组不像就停')
+  assert.match((await rowOf('1')).why!, /连着 3 条参考.*和原片拍法不一样/)
+  assert.equal((await rowOf('1')).stopped, undefined, '不是停款')
+  like = true
+  await drawOne('d'); await aiManager.produceStock()
+  assert.match((await aiManager.stockPanel()).waiting[0]!.images[0]!.doubt!, /好像多了小件.*；和原片比：远近不同$/)
+  assert.equal((await rowOf('1')).why, undefined)
+
+  // 采来的没有成交数据：有卖过的就不用，哪怕只有 1 单；只剩它时照样用
+  const sold = async (orders: number[]) => {
+    await fresh(['1'], { perDay: 2, parallel: 2 })
+    references = [h1, h2].slice(0, orders.length).map((creativeId, n) => ({ creativeId, productId: '', kind: 'earring' as const, source: orders[n] ? 'ad' as const : 'radar' as const, orders: orders[n]!, roi: 0, why: '' }))
+    vets = { [h1]: vetOf('worn'), [h2]: vetOf('worn') } as never
+    fakeDraws = []; refills = []; filmWorks = []
+    const luck = [0.999, 0.001]
+    fakeFilms(); fakeStock({ random: () => luck.shift() ?? 0.5 })
+    await aiManager.produceStock()
+    return refills[0]?.ref
+  }
+  assert.deepEqual([await sold([0, 1]), await sold([0])], [h2, h1])
+
+  // 自动采集：没有参考、等你审图时也要去采；花费到上限、没让它自己做就不采；采到了马上重读参考
+  let asks: Array<{ latest: () => Promise<{ perDay: number } | null>; references: unknown[]; production: { collect: { maxYuan: number } } }> = []
+  let reads2 = 0
+  let gain = 0
+  let collecting: Promise<void> | null = null
+  const collect = async (input: never) => { asks.push(input); if (collecting) await collecting; const added = gain; gain = 0; return { searched: 1, looked: 1, added, yuan: 0, stopped: 'enough' } }
+  const collectSetup = async (films: object = {}) => {
+    await fresh(['1'], { perDay: 2, parallel: 2 })
+    fakeDraws = []; refills = []; filmWorks = []; references = []; asks = []; reads2 = 0; gain = 0
+    fakeFilms({ references: async () => { reads2 += 1; return references }, ...films }); fakeStock({ collect })
+  }
+  await collectSetup()
+  await aiManager.produceStock()
+  assert.deepEqual([asks.length, asks[0]!.references.length, refills.length, reads2], [1, 0, 0, 1], '一条参考都没有也去采')
+  assert.equal(asks[0]!.production.collect.maxYuan, 2)
+  gain = 2
+  references = [{ creativeId: h1, productId: '', kind: 'earring', source: 'radar', orders: 0, roi: 0, why: '' }]
+  await aiManager.produceStock(); await wait(50)
+  await aiManager.produceStock()
+  assert.ok(reads2 >= 2 && refills.length === 1, '采到的马上能用')
+  // 不等采集跑完；出错不影响补画
+  await collectSetup()
+  references = [{ creativeId: h1, productId: '', kind: 'earring', source: 'ad', orders: 9, roi: 0, why: '' }]
+  let finish2: () => void = () => undefined
+  collecting = new Promise((resolve) => { finish2 = resolve })
+  await aiManager.produceStock()
+  assert.deepEqual([asks.length, refills.length], [1, 1], '不等采集')
+  finish2(); collecting = null
+  await collectSetup()
+  references = [{ creativeId: h1, productId: '', kind: 'earring', source: 'ad', orders: 9, roi: 0, why: '' }]
+  fakeStock({ collect: async () => { throw new Error('断网') } })
+  await aiManager.produceStock()
+  assert.equal(refills.length, 1)
+  // 待审堆满：不画，照样找参考
+  await collectSetup({ toReview: async () => 999 })
+  await aiManager.produceStock()
+  assert.deepEqual([asks.length, refills.length], [1, 0])
+  // 花费到上限、店长只建议：都不采
+  await collectSetup({ spentToday: async () => 500 })
+  await production({ maxCredits: 100 })
+  await aiManager.produceStock()
+  assert.equal(asks.length, 0, '到花费上限')
+  await production({ maxCredits: 0 })
+  await aiManager.saveSettings({ mode: 'suggest' } as never)
+  await aiManager.produceStock()
+  assert.equal(asks.length, 0, '只建议')
+  await aiManager.saveSettings({ mode: 'auto' } as never)
+  await aiManager.produceStock()
+  assert.equal(asks.length, 1)
+
+  // 采到一半关掉、到花费上限：不许再花；改了设置按新的来
+  let spentNow = 0
+  await collectSetup({ spentToday: async () => spentNow })
+  await aiManager.produceStock()
+  const { latest } = asks[0]!
+  await production({ perDay: 7 })
+  assert.equal((await latest())!.perDay, 7)
+  await production({ maxCredits: 100 })
+  assert.ok(await latest())
+  spentNow = 500
+  assert.equal(await latest(), null, '到花费上限')
+  await production({ maxCredits: 0 })
+  assert.ok(await latest())
+  await aiManager.saveSettings({ enabled: false } as never)
+  assert.equal(await latest(), null, '店长关了')
+  await aiManager.saveSettings({ enabled: true } as never)
+  await production({ pickFirst: false })
+  assert.equal(await latest(), null)
+  await production({ pickFirst: true })
+
+  // 付过钱没拿到图：隔 10、30 分钟接着做，最多 2 次，重启也记得；每次又付钱的都算
+  const MIN = 60_000
+  const owe = async (error: string, paid: number, over: object = {}) => {
+    await fresh(['1', '2'], { perDay: 2, parallel: 2 })
+    // 从早上 8 点算，免得跨到第二天
+    now = new Date(now).setHours(8, 0, 0, 0)
+    products = products.slice(0, 1)
+    references = ids(7_500_000_000_001, 20).map((creativeId) => ({ creativeId, productId: '', kind: 'earring' as const, source: 'ad' as const, orders: 9, roi: 4, why: '' }))
+    vets = Object.fromEntries(references.map((item) => [item.creativeId, vetOf('worn')])) as never
+    filmWorks = []; refills = []
+    fakeDraws = [{ id: 'owed', productId: '1', kind: 'earring', at: now - 5 * MIN, endedAt: now, status: 'failed', images: 2, error }]
+    fakeFilms()
+    fakeStock({ perClip: 100, refill: async ({ productId }: { productId: string }) => { refills.push({ productId, perDay: 0, ref: '' }); Object.assign(fakeDraws[0]!, { images: fakeDraws[0]!.images + paid, endedAt: now }); return { jobIds: ['owed'] } }, ...over })
+  }
+  const after = async (minutes: number) => { now += minutes * MIN; await aiManager.produceStock(); return refills.length }
+  await owe('出图超时', 0)
+  assert.equal(await after(0), 0)
+  assert.match((await rowOf('1')).why!, /10 分钟后再画：出图超时/)
+  assert.deepEqual([await after(9), await after(2)], [0, 1])
+  resetStockDailyForTest(); fakeStock({ perClip: 100, refill: async ({ productId }: { productId: string }) => { refills.push({ productId, perDay: 0, ref: '' }); fakeDraws[0]!.endedAt = now; return { jobIds: ['owed'] } } })
+  assert.deepEqual([await after(29), await after(2)], [1, 2], '重启后还是等 30 分钟')
+  assert.deepEqual([await after(125), await after(200)], [2, 2], '当天最多接着做 2 次')
+  assert.match((await rowOf('1')).stopped!, /接着做了 2 次.*出图超时/)
+  assert.ok(await after(24 * 60) > 2, '第二天再试')
+  // 每次都又付钱：第三次就全店停
+  await owe('出图超时', 2)
+  await after(11); await after(31)
+  assert.match((await aiManager.stockPanel()).note!, /可能已扣费.*连着 3 组没拿到图/)
+
+  // 密钥不对：一次就停这款，写明原因；点了重新开始、或别的款画成了就恢复
+  await owe('平台的密钥不对，查不到上次的任务', 0)
+  assert.equal(await after(300), 0)
+  assert.match((await rowOf('1')).stopped!, /先停这款.*密钥不对/)
+  await aiManager.stockRestart('1')
+  assert.equal(await after(1), 1)
+  assert.match((await rowOf('1')).stopped!, /密钥不对/, '还是不对就再停')
+  assert.equal(await after(60), 1)
+  fakeDraws.push({ id: 'fine', productId: '2', kind: 'earring', at: now, endedAt: now, status: 'done', images: 2 })
+  assert.equal((await rowOf('1')).stopped, undefined)
+
+  // 刚开画就失败的不马上接；画了一阵才失败、画成了、参考不合适的照旧马上接
+  const soon = async (over: object) => { fakeDraws = [{ id: 'q', productId: '1', kind: 'earring', at: now - 5 * MIN, endedAt: now, status: 'failed', images: 1, error: '出错', ...over }]; return await stockDaily.soon() }
+  assert.deepEqual([await soon({ at: now - 30_000 }), await soon({}), await soon({ at: now - 30_000, status: 'done' }), await soon({ at: now - 30_000, images: 0, error: '这条参考不合适：太花' })], [false, true, true, true])
+
+  // 一天画几张：备用的按还缺的算，最多和当天要拍的一样多；备齐了不再放宽；再少也开得了一组
+  const { viralMaxImages } = await import('../src/shared/viralShoot')
+  const { STOCK_DRAW_FLOOR } = await import('../src/shared/dailyProduction')
+  assert.deepEqual([productionDrawLimit(50, 16, 150), productionDrawLimit(50, 16, 10), productionDrawLimit(50, 16, 0), productionDrawLimit(10, 16, 90), productionDrawLimit(1, 16, 9), productionDrawLimit(1, 16, 0)], [1600, 960, 800, 320, STOCK_DRAW_FLOOR, 16])
+  assert.ok(STOCK_DRAW_FLOOR >= 3 * viralMaxImages(3, 'earring'), '至少开得了 3 组')
+  const spareLimit = async (perDay: number, count: number) => {
+    await fresh(Array.from({ length: count }, (_, n) => String(n + 1)), { perDay, parallel: 2 })
+    references = ids(7_600_000_000_001, 100).map((creativeId) => ({ creativeId, productId: '', kind: 'earring' as const, source: 'ad' as const, orders: 9, roi: 4, why: '' }))
+    filmWorks = []; refills = []
+    fakeDraws = [{ id: `big${count}`, productId: 'x', kind: 'earring', at: now, endedAt: now, status: 'done', images: 100_000 }]
+    fakeFilms(); fakeStock({ spare: 3, perClip: 16 })
+    await aiManager.produceStock()
+    assert.equal(refills.length, 0)
+    return Number(/一天 (\d+) 张/.exec((await aiManager.stockPanel()).note!)![1])
+  }
+  assert.deepEqual([await spareLimit(1, 3), await spareLimit(10, 30), await spareLimit(50, 50)], [66, 320, 1600])
+  await fresh(['1'], { perDay: 1, parallel: 2 })
+  fakeDraws = []; refills = []; filmWorks = []
+  fakeFilms(); fakeStock({ spare: 3, perClip: 16 })
+  await aiManager.produceStock()
+  assert.ok(refills.length > 0, '一天 1 条也开得了')
+
+  // 设置：只改一项，别的不冲掉
+  await production({ collect: { maxYuan: 5 } })
+  await production({ collect: { perDay: 12 } })
+  await production({ perDay: 3 })
+  assert.deepEqual((await aiManager.settings()).production.collect, { enabled: true, maxYuan: 5, perDay: 12 })
+  await production({ collect: { enabled: true, maxYuan: 2, perDay: 40 } })
+  assert.deepEqual(normalizeDailyProduction({}).collect, { enabled: true, maxYuan: 2, perDay: 40 }, '老设置补默认')
+
+  // 真任务：画图有自己的 4 个位置，不占拍视频的；画完一组就通知
+  const { onStockDrawn } = await import('../src/main/modules/viral-shoot/drawSignal')
+  await fresh(['1', '2', '3', '4', '5'], { perDay: 20 })
+  shoot.setParallel(1)
+  let drawnTold = 0
+  onStockDrawn(() => { drawnTold += 1 })
+  cardGate = new Promise((resolve) => { release = resolve })
+  calls.read = 0
+  for (const { id } of products) await shoot.create({ referencePath: reference, productId: id, imagesOnly: true, autoStart: true } as never)
+  const reads = async (n: number) => { for (let i = 0; i < 1000 && calls.read < n; i += 1) await wait(10); await wait(100) }
+  await reads(4)
+  assert.equal(calls.read, 4, '第 5 组排队')
+  const film1 = await shoot.create({ referencePath: reference, productId: '1' } as never)
+  await reads(5)
+  assert.equal(calls.read, 5, '画图占满了也不挡拍视频')
+  await shoot.create({ referencePath: reference, productId: '2' } as never)
+  await wait(100)
+  assert.equal(calls.read, 5, '拍视频还是一次 1 条')
+  assert.ok(film1.id)
+  cardGate = null
+  release()
+  for (let n = 0; n < 1000 && drawnTold < 5; n += 1) await wait(10)
+  assert.equal(drawnTold, 5)
+  onStockDrawn()
   console.log('viral-stock-daily smoke OK')
 }
 

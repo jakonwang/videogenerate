@@ -5,7 +5,8 @@ import { useRouter } from 'vue-router'
 import { ChevronDown, Clapperboard, X } from 'lucide-vue-next'
 import ProductSelectDialog, { type ProductOption } from '@/ui/components/ProductSelectDialog.vue'
 import { CREDITS_PER_YUAN } from '../../../../../shared/aiSpend'
-import { DAILY_PRODUCTION_MAX, PRODUCTION_CREDITS_MAX, PRODUCTION_KIND_MAX, PRODUCT_PER_DAY, allocateProduction, isMainKind, normalizeDailyProduction, productionKindLimits, type DailyProductionSettings, type ProductionKinds, type ProductionSkip } from '../../../../../shared/dailyProduction'
+import { DAILY_PRODUCTION_MAX, PRODUCTION_CREDITS_MAX, PRODUCTION_KIND_MAX, PRODUCT_PER_DAY_MAX, allocateProduction, isMainKind, normalizeDailyProduction, productionKindLimits, type DailyProductionSettings, type ProductionKinds, type ProductionSkip } from '../../../../../shared/dailyProduction'
+import { COLLECT_MAX_YUAN } from '../../../../../shared/referenceCollect'
 import { SHOOT_KINDS, VIRAL_KIND_RULES, shootKindOf, type ViralKind } from '../../../../../shared/viralKinds'
 import type { useAiManager } from './useAiManager'
 import { useStockPanel } from './useStockPanel'
@@ -95,6 +96,19 @@ function setParallel(input: HTMLInputElement) {
   input.value = String(parallel)
   if (parallel !== draft.value.parallel) void push({ parallel })
 }
+function setProductMax(input: HTMLInputElement) {
+  const next = Math.round(Number(input.value))
+  const productMax = input.value.trim() && Number.isFinite(next) ? Math.min(PRODUCT_PER_DAY_MAX, Math.max(1, next)) : draft.value.productMax
+  input.value = String(productMax)
+  if (productMax !== draft.value.productMax) void push({ productMax })
+}
+/** 自动找爆款参考：0 = 不花钱，只用本机已有的 */
+function setCollectYuan(input: HTMLInputElement) {
+  const next = Number(input.value)
+  const maxYuan = input.value.trim() && Number.isFinite(next) ? Math.min(COLLECT_MAX_YUAN, Math.max(0, Math.round(next * 100) / 100)) : draft.value.collect.maxYuan
+  input.value = String(maxYuan)
+  if (maxYuan !== draft.value.collect.maxYuan) void push({ collect: { ...draft.value.collect, maxYuan } })
+}
 /** 空着或 0 = 不限 */
 function setMaxCredits(input: HTMLInputElement) {
   const next = Math.round(Number(input.value))
@@ -161,10 +175,10 @@ const skipped = computed(() => {
 })
 
 /** 每款分到几条；还在重算、没有能做的款时是空的 */
-const plan = computed(() => (stale.value ? [] : [...allocateProduction(count.value, ready.value.map((row) => ({ id: row.productId, started: row.taken ?? row.started, kind: row.kind })), productionKindLimits(draft.value.kinds)).values()]))
+const plan = computed(() => (stale.value ? [] : [...allocateProduction(count.value, ready.value.map((row) => ({ id: row.productId, started: row.taken ?? row.started, kind: row.kind })), productionKindLimits(draft.value.kinds), draft.value.productMax).values()]))
 /** 实际能做几条：每款有上限，款少就做不满；算不出来时按你定的数 */
 const amount = computed(() => (plan.value.length ? plan.value.reduce((sum, each) => sum + each, 0) : count.value))
-const capped = computed(() => (amount.value < count.value ? t('aiManager.production.capped', { each: PRODUCT_PER_DAY, count: amount.value }) : ''))
+const capped = computed(() => (amount.value < count.value ? t('aiManager.production.capped', { each: draft.value.productMax, count: amount.value }) : ''))
 /** 30 条分给 20 款：10 款各 2 条、10 款各 1 条 */
 const preview = computed(() => {
   if (stale.value) return t('aiManager.loading')
@@ -182,6 +196,8 @@ const cost = computed(() => {
   const hours = (amount.value * per.minutes) / draft.value.parallel / 60
   return { images: num(amount.value * per.images), videos: num(amount.value * per.videos), hours: hours >= 10 ? num(hours) : String(Math.max(0.1, Math.round(hours * 10) / 10)), tooLong: hours > 24, estimated: per.estimated }
 })
+/** 先挑图再拍：现在的图够出几条，没有这一项就不显示 */
+const stockReady = computed(() => (draft.value.pickFirst ? view.value?.stockReady : undefined))
 const capacity = computed(() => view.value?.publishCapacity || 0)
 // 客户走云端扣点数，不花平台积分：读不到花费就不显示这一项
 const showCredits = ref(false)
@@ -201,6 +217,14 @@ void window.api.contentHub.aiManagerSpend?.().then((spend) => { showCredits.valu
       <div class="aim-prod__count">
         <button v-for="preset in PRESETS" :key="preset" type="button" class="vg-chip" :class="{ 'is-active': count === preset }" :aria-pressed="count === preset" :disabled="locked" :data-testid="`ai-manager-production-preset-${preset}`" @mousedown.prevent @click="setCount(String(preset))">{{ preset }}</button>
         <input id="aim-prod-count" class="vg-input vg-input--sm" type="number" min="1" :max="DAILY_PRODUCTION_MAX" inputmode="numeric" :value="typed ?? draft.perDay" :disabled="locked" data-testid="ai-manager-production-count" @input="typed = ($event.target as HTMLInputElement).value" @change="setCount(($event.target as HTMLInputElement).value)" />
+        <small>{{ t('aiManager.production.unit') }}</small>
+      </div>
+    </div>
+
+    <div class="aim-prod__line">
+      <label for="aim-prod-product-max">{{ t('aiManager.production.productMax') }}<small>{{ t('aiManager.production.productMaxDesc') }}</small></label>
+      <div class="aim-prod__count">
+        <input id="aim-prod-product-max" class="vg-input vg-input--sm" type="number" min="1" :max="PRODUCT_PER_DAY_MAX" inputmode="numeric" :value="draft.productMax" :disabled="locked" data-testid="ai-manager-production-product-max" @change="setProductMax($event.target as HTMLInputElement)" />
         <small>{{ t('aiManager.production.unit') }}</small>
       </div>
     </div>
@@ -243,6 +267,7 @@ void window.api.contentHub.aiManagerSpend?.().then((spend) => { showCredits.valu
     <div v-if="view" class="aim-prod__sum">
       <b data-testid="ai-manager-production-preview">{{ preview }}</b>
       <small v-if="capped" class="is-warn" data-testid="ai-manager-production-capped">{{ capped }}</small>
+      <small v-if="stockReady !== undefined" data-testid="ai-manager-production-stock-ready">{{ t('aiManager.production.stockReady', { count: stockReady }) }}</small>
       <small v-if="cost" data-testid="ai-manager-production-cost">{{ t('aiManager.production.cost', cost) }}<template v-if="cost.estimated"> {{ t('aiManager.production.estimated') }}</template></small>
       <small v-if="cost?.tooLong" class="is-warn" data-testid="ai-manager-production-too-long">{{ t('aiManager.production.tooLong') }}</small>
       <small v-if="capacity > 0 && capacity < amount" class="is-warn" data-testid="ai-manager-production-capacity">{{ t('aiManager.production.capacity', { count: capacity }) }}</small>
@@ -253,6 +278,16 @@ void window.api.contentHub.aiManagerSpend?.().then((spend) => { showCredits.valu
       <div class="aim-prod__line">
         <label for="aim-prod-parallel">{{ t('aiManager.production.parallel') }}<small>{{ t('aiManager.production.parallelDesc') }}</small></label>
         <input id="aim-prod-parallel" class="vg-input vg-input--sm" type="number" min="1" max="6" inputmode="numeric" :value="draft.parallel" :disabled="locked" data-testid="ai-manager-production-parallel" @change="setParallel($event.target as HTMLInputElement)" />
+      </div>
+      <div v-if="draft.pickFirst" class="aim-prod__line">
+        <label for="aim-prod-collect">{{ t('aiManager.production.collect') }}<small>{{ t('aiManager.production.collectDesc') }}</small></label>
+        <span class="aim-prod__pick">
+          <template v-if="draft.collect.enabled">
+            <small>{{ t('aiManager.production.collectYuan') }}</small>
+            <input id="aim-prod-collect" class="vg-input vg-input--sm" type="number" min="0" :max="COLLECT_MAX_YUAN" step="0.5" inputmode="decimal" :value="draft.collect.maxYuan" :disabled="locked" data-testid="ai-manager-production-collect-yuan" @change="setCollectYuan($event.target as HTMLInputElement)" />
+          </template>
+          <button type="button" class="vg-switch" :class="{ 'is-on': draft.collect.enabled }" role="switch" :aria-checked="draft.collect.enabled" :aria-label="t('aiManager.production.collect')" :disabled="locked && !draft.collect.enabled" data-testid="ai-manager-production-collect" @click="push({ collect: { ...draft.collect, enabled: !draft.collect.enabled } })"><span class="vg-switch__track"></span></button>
+        </span>
       </div>
       <div v-if="showCredits || draft.maxCredits" class="aim-prod__line">
         <label for="aim-prod-credits">{{ t('aiManager.production.maxCredits') }}<small>{{ t('aiManager.production.maxCreditsDesc') }}<template v-if="draft.maxCredits"> {{ t('aiManager.production.maxCreditsYuan', { yuan: (draft.maxCredits / CREDITS_PER_YUAN).toFixed(2) }) }}</template></small></label>

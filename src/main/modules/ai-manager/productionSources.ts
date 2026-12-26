@@ -22,7 +22,9 @@ export async function loadReferences(products: ProductionProduct[], now: number)
     return state.breakouts.filter((item) => !item.isImage && item.firstSeenAt > now - RADAR_DAYS * DAY).map((item) => ({ id: item.id, desc: item.desc, note: notes.get(item.handle), multiple: item.multiple }))
   }).catch(() => [])
   const { gmvMaxWorkerClient } = await import('../tiktok-gmv-max/workerClient')
-  return gmvMaxWorkerClient.call<ProductionReference[]>('manager:references', [{ products: products.map(({ id, name, kind, hasImage, tiktokIds }) => ({ id, name, kind, hasImage, tiktokIds })), radar, now }])
+  const found = await gmvMaxWorkerClient.call<ProductionReference[]>('manager:references', [{ products: products.map(({ id, name, kind, hasImage, tiktokIds }) => ({ id, name, kind, hasImage, tiktokIds })), radar, now }])
+  // 自动采来的、本机早就下载过的排在后面；读不到不影响原来的
+  return await (await import('./referenceCollect')).withCollected(found).catch((error) => { console.warn('[daily-production] 采来的参考没读到', (error as Error)?.message || error); return found })
 }
 
 /* ------------------------------------------------------------------ 打回原因 */
@@ -82,8 +84,15 @@ export async function loadResults(now: number): Promise<ProductionResult[]> {
 /** 下载参考视频：竞品雷达的走雷达（抖音、小红书没有固定链接），其他都是 TikTok 编号 */
 export async function downloadProductionReference(reference: ProductionReference) {
   if (reference.source === 'radar') {
+    const id = reference.creativeId.replace(/^radar:/, '')
+    const { downloadCreativeVideo, localCreativeVideo } = await import('../content-hub/creativeVideo')
+    const have = await localCreativeVideo(id)
+    if (have) return have
+    // 自动采来的不在竞品雷达里，按 TikTok 编号下
+    const collected = await (await import('./referenceCollect')).collectedVideo(id)
+    if (collected) return (await import('./viralWork')).downloadReference(id, (input) => downloadCreativeVideo({ ...input, handle: collected.handle }))
     const { competitorRadar } = await import('../content-hub/competitorRadar')
-    return (await competitorRadar.download(reference.creativeId.replace(/^radar:/, ''))).localVideoPath
+    return (await competitorRadar.download(id)).localVideoPath
   }
   return (await import('./viralWork')).downloadReference(reference.creativeId)
 }

@@ -185,6 +185,17 @@ async function main() {
   // ---- 存着的什么时候作废
   assert.ok((await usage('重新分析', () => readCard('j3', true))).calls >= 3, '用户要重新分析就真的重看')
   assert.ok((await usage('重看商品', () => engine.productKit(product, join(root, 'j3'), 'earring', true))).calls >= 3)
+  // 参考里是男生：只在这里记进拍法卡，存过的再用还是男生；没答的不记
+  if (!baseline) {
+    const before = answer
+    assert.equal(card.presenter, undefined)
+    answer = (prompt, item, body) => { const said = before(prompt, item, body); return /contact sheets of one viral video/.test(prompt) ? { ...(said as object), presenter: 'man' } : said }
+    const man = await readCard('j5', true)
+    assert.equal(man.presenter, 'man')
+    assert.match(man.person, /Vietnamese man/)
+    assert.equal((await readCard('j6')).presenter, 'man')
+    answer = before
+  }
   const photo2 = join(root, 'photo2.png')
   await sharp({ create: { width: 1200, height: 1200, channels: 3, background: '#335544' } }).png().toFile(photo2)
   assert.ok((await usage('换图', () => engine.productKit({ ...(product as object), coverImagePath: photo2 } as never, join(root, 'j4')))).calls >= 3, '换了商品图要重看')

@@ -7,6 +7,8 @@ import { claudeDesk } from '../ai-manager/claudeDesk'
 import { claudeDo, claudeDoReadOnly } from '../ai-manager/claudeDo'
 import { creatorReportText, creatorSyncTick } from '../ai-manager/creators'
 import { selfRun } from '../ai-manager/selfRun'
+import { stockDaily } from '../ai-manager/stockDaily'
+import { onStockDrawn } from '../viral-shoot/drawSignal'
 import { buildAlertCard } from '../ai-manager/watch'
 import { join } from 'node:path'
 import { Notification } from 'electron'
@@ -222,6 +224,15 @@ async function stockRound() {
   }
 }
 
+let drawnTimer: ReturnType<typeof setTimeout> | null = null
+/** 画完一组：马上挑、马上接着画，不等 10 分钟一次的定时。几组差不多同时画完的并成一次；刚开画就失败的等定时，免得密钥坏了一直空转 */
+function stockSoon() {
+  drawnTimer ??= setTimeout(() => {
+    drawnTimer = null
+    void stockDaily.soon().catch(() => false).then((soon) => { if (soon && initialized) void stockRound() })
+  }, 3000)
+}
+
 /** Claude 直接办事：几秒看一眼有没有新指令，平时只查一下文件时间 */
 async function claudeDoRound() {
   try {
@@ -427,11 +438,15 @@ export const contentHubService = {
     }, 90_000)
     schedulerTimer = setInterval(() => void runScheduledAutomations(), 10 * 60_000)
     firstRound = setTimeout(() => void runScheduledAutomations(), 20_000)
+    onStockDrawn(stockSoon)
     void claudeDo.recover().catch((error) => console.warn('[content-hub] claude do recover', error)).finally(() => { if (initialized) claudeTimer = setInterval(() => void claudeDoRound(), 3000) })
   },
 
   stop() {
     selfRun.stop()
+    onStockDrawn()
+    if (drawnTimer) clearTimeout(drawnTimer)
+    drawnTimer = null
     if (syncTimer) clearInterval(syncTimer)
     if (schedulerTimer) clearInterval(schedulerTimer)
     if (claudeTimer) clearInterval(claudeTimer)
@@ -623,8 +638,11 @@ export const contentHubService = {
   },
   async aiManagerStockJudge(input: import('../../../shared/viralStockPanel').StockJudgeInput) {
     const panel = await aiManager.stockJudge(input)
-    // 有合格的图了，不用等下一轮定时
-    if (initialized) void productionRound()
+    // 有合格的图了马上拍，不合格的马上补，不用等下一轮定时
+    if (initialized) {
+      void productionRound()
+      void stockRound()
+    }
     await emitChange('aiManager')
     return panel
   },

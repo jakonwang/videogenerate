@@ -89,6 +89,21 @@ export async function vetReference(reference: VetReferenceItem): Promise<Referen
   }
 }
 
+/** 正在看的：自动找参考和补画会同时要看同一条，共用一次，不付两次钱 */
+const looking = new Map<string, Promise<void>>()
+async function lookOnce(item: VetReferenceItem) {
+  // 排队的时候可能别处已经看完了
+  if (!looking.has(item.creativeId) && (await store.read()).vets[item.creativeId]?.version === REFERENCE_VET_VERSION) return
+  let task = looking.get(item.creativeId)
+  if (!task) {
+    task = vetReference(item)
+      .then((vet) => store.mutate((db) => { db.vets[item.creativeId] = { ...vet, at: deps.now() } }))
+      .finally(() => { if (looking.get(item.creativeId) === task) looking.delete(item.creativeId) })
+    looking.set(item.creativeId, task)
+  }
+  await task
+}
+
 /** 一次给一批参考体检，看完一条存一条，中途停了下次接着来。limit：这次最多看几条，每条要花一次看图的钱 */
 export async function vetReferences(references: VetReferenceItem[], options: { limit: number; parallel?: number }): Promise<{ done: number; failed: Array<{ creativeId: string; error: string }> }> {
   const { vets } = await store.read()
@@ -99,8 +114,7 @@ export async function vetReferences(references: VetReferenceItem[], options: { l
   let done = 0
   await Promise.all(todo.map((item) => queue.add(async () => {
     try {
-      const vet = await vetReference(item)
-      await store.mutate((db) => { db.vets[item.creativeId] = { ...vet, at: deps.now() } })
+      await lookOnce(item)
       done += 1
     } catch (error) {
       failed.push({ creativeId: item.creativeId, error: String((error as Error)?.message || error).slice(0, 200) })
@@ -116,5 +130,6 @@ export async function referenceVets(): Promise<Record<string, StoredVet>> {
 
 export function setReferenceVetTestDependencies(next: Partial<Deps> | null) {
   deps = next ? { ...defaultDeps, ...next } : defaultDeps
+  looking.clear()
   store.resetCache()
 }

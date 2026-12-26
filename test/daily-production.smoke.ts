@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
-import { PRODUCT_PER_DAY, allocateProduction, kindOfTitle, normalizeDailyProduction, productionTries, referenceIdOf } from '../src/shared/dailyProduction'
+import { PRODUCT_PER_DAY, allocateProduction, kindOfTitle, normalizeDailyProduction, productionTries, productShare, referenceIdOf } from '../src/shared/dailyProduction'
 import type { ProductionContext, ProductionProduct, ProductionReference, ProductionWork } from '../src/main/modules/ai-manager/dailyProduction'
 
 const HOUR = 3_600_000
@@ -49,12 +49,12 @@ async function main() {
     const finish = (status: 'done' | 'failed', error?: string) => {
       for (const work of works) if (work.status === 'running') Object.assign(work, { status, error, endedAt: now + 15 * 60_000, images: 8, videos: 7, singleTake: true })
     }
-    const fakeProduction = () => setDailyProductionTestDependencies({
+    const fakeProduction = (over: object = {}) => setDailyProductionTestDependencies({
       works: async () => ({ works: structuredClone(works), inFlight: works.filter((item) => item.status === 'running').length }),
       products: async () => products, stock: async () => stock, references: async () => references, results: async () => results, stockToPublish: async () => waiting, toReview: async () => toReview, freeBytes: async () => freeBytes,
       download: async (id) => { downloads.push(id); if (slow) await slow; const error = downloadError(id); if (error) throw new Error(error); return `C:/fake/${id}.mp4` },
       start: async (input) => { return { projectId: open(input.productId, input.sourceRef.split(':')[1]).ref } },
-      setParallel: async (count) => { parallelSet = count }, publishCapacity: async () => 12, unsized: async (ids) => ids.filter((id) => unsized.includes(id)), sampled: async () => sampled, vets: async () => vets,
+      setParallel: async (count) => { parallelSet = count }, publishCapacity: async () => 12, unsized: async (ids) => ids.filter((id) => unsized.includes(id)), sampled: async () => sampled, vets: async () => vets, ...over,
     })
     fakeProduction()
     let variants: any[] = []
@@ -259,7 +259,7 @@ async function main() {
     products = ['1', '2', '3', '4'].map((id) => product(id))
 
     /* ---------- 老刹车（补素材失败、利润连跌） */
-    const context = (more: Partial<ProductionContext> = {}): ProductionContext => ({ now, settings: { enabled: true, perDay: 50, parallel: 3, productIds: [], kinds }, managerOn: true, autoMode: true, contentOn: true, permitted: true, monthTasks: 0, monthCap: 2000, minOrders: 10, adRows: [], margins: new Map(), publish: null, ...more })
+    const context = (more: Partial<ProductionContext> = {}): ProductionContext => ({ now, settings: { enabled: true, perDay: 50, productMax: 2, parallel: 3, productIds: [], kinds }, managerOn: true, autoMode: true, contentOn: true, permitted: true, monthTasks: 0, monthCap: 2000, minOrders: 10, adRows: [], margins: new Map(), publish: null, ...more })
     const holdOf = (more: Partial<ProductionContext> = {}, rest: any = {}) => productionHold({ context: context(more), works: [], startFailures: [], toReview: 0, freeBytes, ...rest })
     assert.equal(holdOf(), undefined)
     assert.equal(holdOf({ managerOn: false })!.kind, 'manager_off')
@@ -287,7 +287,7 @@ async function main() {
     const skips = (rows: Array<{ productId: string; skip?: string; target: number }>) => Object.fromEntries(rows.map((item) => [item.productId, item.skip || item.target]))
     assert.deepEqual(skips(plan({ products: mixed, stock: new Map([['a', 0], ['b', 0]]), ...losing }).rows), { 1: 2, 2: 'no_image', 3: 'no_stock', 4: 'losing', 6: 2 }, '单数不够不算亏')
     assert.equal(isLosing(mixed[3]!, { ...losing, margins: new Map(), minOrders: 10 }), false, '没填成本不算亏')
-    const picked = context({ settings: { enabled: true, perDay: 50, parallel: 3, productIds: ['4', '5', '6', '7', '不存在'], kinds } })
+    const picked = context({ settings: { enabled: true, perDay: 50, productMax: 2, parallel: 3, productIds: ['4', '5', '6', '7', '不存在'], kinds } })
     assert.deepEqual(skips(plan({ ...picked, ...losing, products: mixed }).rows), { 4: 2, 5: 'not_jewelry', 6: 2, 7: 'kind_off' }, '你勾的款亏着也做，别的款不做')
     assert.deepEqual(skips(plan({ references: [] }).rows), { 1: 'no_reference', 2: 'no_reference', 3: 'no_reference', 4: 'no_reference' })
     const failedWork = (n: number): ProductionWork => ({ ...ended('failed', n, '变款'), at: now })
@@ -318,7 +318,7 @@ async function main() {
     assert.equal(holdOf({}, { works: tired15, kinds: new Map([['1', 'ring']]) })!.kind, 'attempts', '填好尺寸也不放宽一天的开工上限')
 
     /* ---------- 耳环以外的品类：打开后也只排图清楚、有同品类参考、你通过过样片的款 */
-    const ringOn = context({ settings: normalizeDailyProduction({ enabled: true, perDay: 20, kinds: { ring: { enabled: true, perDay: 3 }, necklace: { enabled: true, perDay: 3 } } }) })
+    const ringOn = context({ settings: normalizeDailyProduction({ enabled: true, perDay: 20, productMax: 2, kinds: { ring: { enabled: true, perDay: 3 }, necklace: { enabled: true, perDay: 3 } } }) })
     const pieces = [product('r1', { kind: 'ring' }), product('r2', { kind: 'ring', photoSmall: true }), product('r3', { kind: 'ring' }), product('n1', { kind: 'necklace' }), product('b1', { kind: 'bracelet' }), product('1', { photoSmall: true })]
     const ringRef: ProductionReference = { ...reference(950, '', 5), kind: 'ring' }
     const gate = (more: any = {}) => skips(plan({ ...ringOn, products: pieces, references: [...references, ringRef], ready: { needSize: new Set(), sampled: new Set(['r1', 'r2', 'n1', 'b1']) }, ...more }).rows)
@@ -335,14 +335,13 @@ async function main() {
     assert.equal(refs('4', [{ ...history[0]!, productId: '9', at: now }])[0], references[1]!.creativeId, '今天别的款借过的往后排')
     assert.ok(!referencesFor({ id: '4', kind: 'earring' }, { references, works: [], bad: { [references[0]!.creativeId]: now + 1 }, now }).some((item) => item.creativeId === references[0]!.creativeId))
 
-    /* ---------- 轮换：一条参考全店一天最多给 2 款；没用过的、近 30 天出过单的先用 */
+    /* ---------- 轮换：一条参考全店一天只给 1 款；没用过的、近 30 天出过单的先用 */
     const id = (index: number) => references[index]!.creativeId
     const lent = (count: number, more: any = {}) => Array.from({ length: count }, (_, n) => ({ ...ended('done', 0), productId: `x${n}`, creativeId: id(0), at: now, ...more }))
-    assert.ok(refs('4', lent(1)).includes(id(0))); assert.ok(!refs('4', lent(2)).includes(id(0)), '今天给了 2 款，第 3 款不给')
-    assert.ok(refs('4', lent(2, { productId: 'x0' })).includes(id(0)), '同一款试了两次只算 1 款')
+    assert.ok(refs('4', []).includes(id(0))); assert.ok(!refs('4', lent(1)).includes(id(0)), '今天给了 1 款，第 2 款不给')
     assert.ok(refs('4', lent(2, { at: now - DAY })).includes(id(0)), '第二天又能给'); assert.equal(refs('4', lent(1, { at: now - 2 * DAY })).at(-1), id(0), '用过的排到没用过的后面')
     assert.ok(refs('4', lent(2, { status: 'failed', error: 'HTTP 503', images: 0, videos: 0 })).includes(id(0)), '平台没连上的不算给过')
-    assert.equal(refs('1', lent(1))[0], id(0), '自己款的视频，别的款借过也不往后排')
+    assert.equal(refs('1', lent(1, { at: now - DAY }))[0], id(0), '自己款的视频，别的款借过也不往后排')
     const pool = (list: ProductionReference[], more: any = {}) => referencesFor({ id: '4', kind: 'earring' }, { references: list, works: [], bad: {}, now, ...more }).map((item) => item.creativeId)
     assert.deepEqual(pool([{ ...references[0]!, days: 180 }, references[1]!]), [id(1), id(0)], '半年里的单不如近 30 天的')
     assert.deepEqual(pool(references.slice(0, 3), { history: referenceHistory([], now, { [`8:${id(0)}`]: now - 60 * DAY, [`8:${id(1)}`]: now - 90 * DAY }) }), [id(2), id(1), id(0)], '两周前的任务清掉了也记得用过；都用过的，越久没用越先')
@@ -358,7 +357,7 @@ async function main() {
     assert.deepEqual(Object.entries(kinds).filter(([, item]) => item.enabled).map(([kind]) => kind), ['earring'])
     assert.deepEqual(normalizeDailyProduction({ kinds: { necklace: { enabled: true, perDay: 99 }, ring: { enabled: 'yes' } } }).kinds.necklace, { enabled: true, perDay: 5 })
     assert.deepEqual(kinds.ring, { enabled: false, perDay: 3 })
-    const both2 = normalizeDailyProduction({ perDay: 20, kinds: { necklace: { enabled: true, perDay: 3 } } })
+    const both2 = normalizeDailyProduction({ perDay: 20, productMax: 2, kinds: { necklace: { enabled: true, perDay: 3 } } })
     const necks = ['n1', 'n2'].map((id) => product(id, { kind: 'necklace' }))
     const neckRef = (n: number, more: any = {}): ProductionReference => ({ ...reference(900 + n, '', 5), kind: 'necklace', source: 'creator', ...more })
     const wide = [...references, neckRef(1), neckRef(2), neckRef(3, { source: 'radar', orders: 0 })]
@@ -369,11 +368,16 @@ async function main() {
     const neckDone = [1, 2, 3].map((n) => ({ ...ended('done', n), at: now, productId: 'n1' }))
     assert.ok(!plan({ ...context({ settings: { ...both2, enabled: true } }), products: [...products, ...necks], references: wide, works: neckDone }).next.some((item: any) => item.kind === 'necklace'), '到了就不再开项链')
     assert.equal([...allocateProduction(10, [{ id: 'a', started: 0, kind: 'ring' }], { ring: 1 }).values()][0], 1, '都满了就停，不死循环')
-    // 每款一天最多 2 条：款少就做不满；已经超过的不收回，也不多给
+    // 每款几条自动分，一款一天最多 5 条：款少就做不满；已经超过的不收回，也不多给
     const share = (perDay: number, started: number[]) => [...allocateProduction(perDay, started.map((count, index) => ({ id: String(index), started: count }))).values()]
-    assert.equal(PRODUCT_PER_DAY, 2)
-    assert.deepEqual(share(20, [0, 0, 0]), [2, 2, 2], '分不满就剩着')
-    assert.deepEqual(share(20, [5, 1]), [5, 2]); assert.deepEqual(share(3, [0, 0, 0]), [1, 1, 1]); assert.deepEqual(share(9, []), [])
+    assert.equal(PRODUCT_PER_DAY, 5)
+    assert.deepEqual([share(10, [0, 0, 0]), share(100, [0, 0, 0])], [[4, 3, 3], [5, 5, 5]], '自动分，到 5 条封顶')
+    assert.deepEqual([[100, 7, 5], [20, 7, 5], [20, 14, 5], [100, 7, 8]].map(([perDay, products, productMax]) => productShare({ perDay: perDay!, productMax: productMax! }, products!)), [5, 3, 2, 8])
+    assert.deepEqual([undefined, 0, 8, 99].map((productMax) => normalizeDailyProduction({ productMax }).productMax), [5, 1, 8, 20], '老设置默认 5')
+    // 看图出条数：图不够的让给图多的，图都用完了就剩着
+    const byStock = (perDay: number, most: number[]) => [...allocateProduction(perDay, most.map((count, index) => ({ id: String(index), started: 0, most: count }))).values()]
+    assert.deepEqual([byStock(9, [1, 8, 3]), byStock(10, [1, 0, 3])], [[1, 5, 3], [1, 0, 3]])
+    assert.deepEqual(share(20, [6, 1]), [6, 5]); assert.deepEqual(share(3, [0, 0, 0]), [1, 1, 1]); assert.deepEqual(share(9, []), [])
     const neckRefs = referencesFor(necks[0]!, { references: wide, works: [], bad: {}, now })
     assert.deepEqual(neckRefs.map((item) => item.source), ['creator', 'creator', 'radar'], '项链只照项链拍，达人的在竞品前')
     assert.equal(kindOfTitle('Dây chuyền bạc nữ phối bông tai'), 'necklace', '先说的算')
@@ -381,11 +385,11 @@ async function main() {
     assert.equal(kindOfTitle('Tai nghe bluetooth'), null); assert.equal(kindOfTitle('Dây đeo điện thoại'), 'phone_strap'); assert.equal(kindOfTitle('Ốp lưng điện thoại'), null)
     // 手机挂绳、其他商品：默认关、一天 1 条；你存着的老设置里没有它们，补上默认的，别的数字不动
     const saved = { enabled: true, perDay: 40, parallel: 3, maxCredits: 0, productIds: [], kinds: { earring: { enabled: true, perDay: 200 }, necklace: { enabled: true, perDay: 3 }, bracelet: { enabled: true, perDay: 3 }, anklet: { enabled: false, perDay: 3 }, ring: { enabled: false, perDay: 3 } } }
-    assert.deepEqual(normalizeDailyProduction(saved), { ...saved, pickFirst: false, kinds: { ...saved.kinds, phone_strap: { enabled: false, perDay: 1 }, other: { enabled: false, perDay: 1 } } })
+    assert.deepEqual(normalizeDailyProduction(saved), { ...saved, productMax: 5, pickFirst: false, collect: { enabled: true, maxYuan: 2, perDay: 40 }, kinds: { ...saved.kinds, phone_strap: { enabled: false, perDay: 1 }, other: { enabled: false, perDay: 1 } } })
     const caseA = product('case', { kind: 'other' }); const coat = product('coat', { kind: 'other' })
     const caseRefs = [{ ...reference(950, 'case', 9), kind: 'other' as const }, { ...reference(951, 'coat', 99), kind: 'other' as const }]
     assert.deepEqual(referencesFor(caseA, { references: caseRefs, works: [], bad: {}, now }).map((item) => item.productId), ['case'], '其他商品只照自己卖得好的，手机壳不照着大衣拍')
-    const openOther = context({ settings: normalizeDailyProduction({ enabled: true, perDay: 20, kinds: { other: { enabled: true } } }) })
+    const openOther = context({ settings: normalizeDailyProduction({ enabled: true, perDay: 20, productMax: 2, kinds: { other: { enabled: true } } }) })
     const goodsPlan = plan({ ...openOther, products: [...products, caseA, coat], references: [...references, ...caseRefs], ready: { needSize: new Set(), sampled: new Set(['case', 'coat']) } })
     assert.equal(goodsPlan.rows.filter((item) => item.kind === 'other').reduce((sum, item) => sum + item.target, 0), 1, '打开了一天也只试 1 条')
     assert.ok(!plan({ ...openOther, products: [caseA], references: caseRefs, ready: { needSize: new Set(), sampled: new Set() } }).next.length, '没通过样片不自己做')
@@ -419,7 +423,7 @@ async function main() {
     assert.deepEqual(bans({ 777: now + 2 * DAY }), [true, true, true]); assert.deepEqual(bans({ 777: now + 100 * DAY }), [false, false, false])
 
     /* ---------- 新品类一直做不好：自己先停，不耗光总数、不连累耳环；一分没花的不挤掉名额 */
-    const neckSet = { ...context({ settings: { ...normalizeDailyProduction({ enabled: true, perDay: 20, kinds: { necklace: { enabled: true, perDay: 3 } } }) } }) }
+    const neckSet = { ...context({ settings: { ...normalizeDailyProduction({ enabled: true, perDay: 20, productMax: 2, kinds: { necklace: { enabled: true, perDay: 3 } } }) } }) }
     const manyNecks = Array.from({ length: 9 }, (_, n) => product(`k${n}`, { kind: 'necklace' }))
     const neckFails = [1, 2, 3, 4, 5].map((n) => failNow(n, `k${n}`))
     const neckNext = (list: ProductionWork[]) => plan({ ...neckSet, products: [...products, ...manyNecks], references: wide, works: list }).next.filter((item: any) => item.kind === 'necklace').length
@@ -478,7 +482,7 @@ async function main() {
     /* ---------- 记账 */
     const old = { ...ended('done', 5), singleTake: undefined, videos: 16 }
     assert.equal(perClipOf([old, old, old]).estimated, true, '老做法的不混进平均')
-    assert.equal(perClipOf([], true).images, 8, '先挑图再拍：按补画的张数估')
+    assert.equal(perClipOf([], true).images, 10, '先挑图再拍：按补画的张数估')
     assert.deepEqual(perClipOf([]), { images: 14, videos: 7, minutes: 15, estimated: true })
     const running = { ...ended('done', 9), status: 'running' as const, endedAt: undefined }
     assert.equal(mergeWorks([running], [], now)[0]!.status, 'removed', '你删掉的任务还记得做过')
@@ -507,7 +511,7 @@ async function main() {
     now = new Date(2027, 0, 28, 9).getTime()
     works = []
     products = ['1', '2', '3'].map((id) => product(id))
-    await aiManager.saveSettings({ production: { perDay: 20, parallel: 2 } as any })
+    await aiManager.saveSettings({ production: { perDay: 20, productMax: 2, parallel: 2 } as any })
     resetDailyProductionForTest()
     assert.equal((await aiManager.state()).production!.target, 6, '定了 20 条，3 款只能做 6 条')
     for (let round = 0; round < 6; round += 1) { await aiManager.produce(); finish('done'); now += 20 * 60_000 }
@@ -518,7 +522,7 @@ async function main() {
     assert.deepEqual([state.production!.done, state.production!.target, state.production!.hold], [6, 6, undefined])
     toReview = 0
     resetDailyProductionForTest()
-    const rules = (productIds: string[] = []) => context({ settings: normalizeDailyProduction({ enabled: true, perDay: 20, productIds }) })
+    const rules = (productIds: string[] = []) => context({ settings: normalizeDailyProduction({ enabled: true, perDay: 20, productMax: 2, productIds }) })
     assert.equal(await dailyProduction.full(rules(), '1'), true, '这款今天 2 条了')
     assert.equal(await dailyProduction.full(rules(), '9'), false)
     assert.equal(await dailyProduction.full(rules(['1', '2']), '9'), true, '没勾的款不开'); assert.equal(await dailyProduction.full(rules(['9']), '9'), false)
@@ -530,6 +534,21 @@ async function main() {
     // 正在下载的那条也算这款的
     await dailyProduction.starting(async () => { open('1'); assert.equal(await dailyProduction.full(rules(), '1'), true); works.pop() }, '1')
     assert.equal(await dailyProduction.full(rules(), '1'), false)
+
+    /* ---------- 正在下载参考时把「每款最多几条」调低：正在开的这条也听 */
+    {
+      const [keepNow, keepWorks, keepProducts] = [now, works, products]
+      now += 30 * DAY; works = []; products = products.slice(0, 1)
+      resetDailyProductionForTest()
+      await aiManager.saveSettings({ production: { perDay: 20, productMax: 5, parallel: 6 } as any })
+      let lowered = false
+      fakeProduction({ download: async () => { if (works.length === 2 && !lowered) { lowered = true; await aiManager.saveSettings({ production: { productMax: 1 } as any }) } return 'ref.mp4' } })
+      for (let round = 0; round < 4; round += 1) await aiManager.produce()
+      assert.deepEqual([lowered, works.length], [true, 2])
+      await aiManager.saveSettings({ production: { productMax: 5 } as any })
+      now = keepNow; works = keepWorks; products = keepProducts
+      resetDailyProductionForTest(); fakeProduction()
+    }
 
     /* ---------- 以前全店误禁的参考：放出来，写回时清掉；现存失败任务按款重新记 */
     const dbFile = path.join(root, 'db', 'ai-manager-production.json')
@@ -565,7 +584,7 @@ async function main() {
     assert.equal(works.length, 600)
     const givenTo = new Map<string, Set<string>>()
     for (const work of works) { const key = `${new Date(work.at).toDateString()} ${work.creativeId}`; givenTo.set(key, (givenTo.get(key) || new Set()).add(work.productId)) }
-    assert.equal(Math.max(...[...givenTo.values()].map((item) => item.size)), 2, '真跑三天，一条参考一天最多给 2 款')
+    assert.equal(Math.max(...[...givenTo.values()].map((item) => item.size)), 1, '真跑三天，一条参考一天只给 1 款')
     assert.equal(new Set(works.map((item) => `${item.productId}:${item.creativeId}`)).size, 600, '同一款没有重复的参考')
     assert.equal(Object.keys(JSON.parse(await readFile(dbFile, 'utf8')).uses).length >= 590, true, '用过的都记下来')
     assert.equal(state.stats.tasksThisMonth, 600, '清掉的记录也算进本月')

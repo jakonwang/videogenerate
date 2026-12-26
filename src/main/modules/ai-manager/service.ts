@@ -1323,7 +1323,7 @@ export const aiManager = {
         goals: { ...current.goals, ...(patch.goals || {}) },
         creators: { ...current.creators, ...(patch.creators || {}) },
         claudeGroups: { ...current.claudeGroups, ...(patch.claudeGroups || {}) },
-        production: { ...current.production, ...(patch.production || {}) },
+        production: { ...current.production, ...(patch.production || {}), collect: { ...current.production.collect, ...(patch.production?.collect || {}) } },
         // 打开的那一刻起算，之前通过的老片子不发
         autoPublish: { ...current.autoPublish, ...(patch.autoPublish || {}), since: current.autoPublish.mode === 'off' ? deps.now() : current.autoPublish.since },
       })

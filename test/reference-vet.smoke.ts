@@ -65,6 +65,14 @@ async function main() {
     assert.deepEqual([...new Set(asked)].sort(), ['c', 'e', 'f', 'g', 'h'], '看过的不再花钱')
     assert.ok(existsSync(path.join(root, 'db', 'ai-manager-reference-vet.json')))
 
+    // 两处同时要看同一条：共用一次，只付一次；排着队时别处看完了也不再看
+    fake(); asked = []; answers = { bad: ['乱答', '乱答'] }
+    const both = await Promise.all([1, 2].map(() => vetReferences(['p', 'q', 'bad'].map((creativeId) => ({ creativeId, source: 'radar' as const })), { limit: 9, parallel: 1 })))
+    assert.deepEqual([asked.filter((id) => id === 'p').length, asked.filter((id) => id === 'q').length, asked.filter((id) => id === 'bad').length], [1, 1, 2])
+    assert.deepEqual(both.map((item) => [item.done, item.failed.length]), [[2, 1], [2, 1]], '两边都拿到结果')
+    answers = {}
+    assert.equal((await vetReferences([{ creativeId: 'bad', source: 'radar' }], { limit: 1 })).done, 1, '没看成的以后还能再看')
+
     /* ---------- 真抽一次：画面比声音短，也没有黑格 */
     const { runFfmpeg } = await import('../src/main/modules/ffmpeg/runner')
     const video = path.join(root, 'v.mp4')

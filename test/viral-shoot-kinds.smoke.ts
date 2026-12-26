@@ -187,7 +187,7 @@ async function main() {
   assert.match(viralPieceSpec('bracelet')!.whole, /behind the wrist out of sight are not missing/)
   assert.ok(shared.viralSceneVerdict({ ok: true }, 'earring'), '耳环照旧')
   // 碰首饰的镜头不照抄原片手势（耳环照旧）
-  const copied = (kind: any, action: any) => shared.viralVideoPrompt({ kind, design: '', shot: { id: 's', startSec: 0, endSec: 2, frameSec: 1, action, setup: 1, framing: '', motion: 'The fingertips ZIGZAG along the chain again and again, then roll the piece over the nail and back.', faceVisible: false } }).includes('ZIGZAG')
+  const copied = (kind: any, action: any) => shared.viralVideoPrompt({ kind, design: '', shot: { id: 's', startSec: 0, endSec: 2, frameSec: 1, action, setup: 1, framing: '', motion: 'The hand comes up and the fingertips ZIGZAG along the chain again and again, close to the neck, then roll the piece over the nail and back.', faceVisible: false } }).includes('ZIGZAG')
   assert.deepEqual([copied('necklace', 'touch'), copied('bracelet', 'touch'), copied('ring', 'touch'), copied('ring', 'hold'), copied('necklace', 'hold'), copied('earring', 'touch')], [false, false, false, false, false, true])
   assert.match(shared.viralImagePrompt({ shot: { id: 's', startSec: 0, endSec: 2, frameSec: 1, action: 'touch', setup: 1, framing: '', motion: '', faceVisible: false }, card: { suitable: true, reason: '', summary: '', person: 'p', room: 'r', shots: [], captions: [] }, design: 'd', mm: 16, hasPose: false, hasMaster: false, productImages: 1, kind: 'necklace' }), /15% of the neck width/)
   assert.equal(shared.viralSizeText('Pendant about 15 mm; 5 cm extension chain'), 'Pendant about 15 mm', '尾链长度不是吊坠大小')

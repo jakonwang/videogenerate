@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { extname, isAbsolute } from 'node:path'
 import type { AiManagerAction } from '../../../../shared/aiManager'
-import { DAILY_PRODUCTION_MAX, PRODUCT_PER_DAY, productionKindLimits, productionReviewLimit, productionStartLimit, productionTries } from '../../../../shared/dailyProduction'
+import { DAILY_PRODUCTION_MAX, productionKindLimits, productionReviewLimit, productionStartLimit, productionTries, productShare } from '../../../../shared/dailyProduction'
 import { findBannedWords } from '../../../../shared/productLaunch'
 import { shootKindOf } from '../../../../shared/viralKinds'
 import type { ViralShootJob } from '../../../../shared/viralShoot'
@@ -51,8 +51,10 @@ async function room(productId: string, now: number, self?: ViralShootJob, mine =
   need(used.length + others < limit, `今天已经拍了 ${used.length + others} 条，到每天上限 ${limit} 条了`)
   need(productionTries(today.works, limit) + others < productionStartLimit(limit), '今天开工数到上限了（没做成的也算），明天再拍')
   const same = used.filter((work) => work.productId === productId).length
-  need(same < PRODUCT_PER_DAY, `这款今天已经拍了 ${same} 条，到每款每天上限 ${PRODUCT_PER_DAY} 条了，换一款或明天再拍`)
   const kinds = new Map(products.map((item) => [item.id, shootKindOf(item)]))
+  const able = production.productIds.length || [...kinds.values()].filter((kind) => kind && production.kinds[kind].enabled).length
+  const share = productShare({ ...production, perDay: limit }, able)
+  need(same < share, `这款今天已经拍了 ${same} 条，到每款上限 ${share} 条了，换一款或明天再拍`)
   const kind = kinds.get(productId)
   need(!kind || production.kinds[kind].enabled, '这个品类的出片没打开，不开拍；要拍先在「每天出片」里打开它')
   const kindLimit = kind ? productionKindLimits(production.kinds)[kind] : undefined
