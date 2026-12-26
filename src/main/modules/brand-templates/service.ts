@@ -4,9 +4,9 @@
  * 两个商品同时做；改字、换参数只重新排版，不再出图。
  */
 import { isMaybePaid } from '../clone/paidTask'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { constants, existsSync } from 'node:fs'
-import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { realSizeMm } from '../../../shared/productSize'
@@ -15,6 +15,7 @@ import { getAppPaths } from '../../lib/paths'
 import { createJsonStore } from '../content-hub/stores'
 import {
   BRAND_AUTO_RETRY,
+  BRAND_LIVE_MAX_MAIN,
   BRAND_MAX_COVERS,
   BRAND_MAX_ITEMS,
   BRAND_MAX_REFS,
@@ -27,9 +28,9 @@ import {
   buildBrandFlatPickPrompt,
   buildBrandImagePrompt,
   buildBrandScenePrompt,
-  buildBrandShots,
   buildPolicyPrompt,
   emptyBrandKit,
+  freshShot,
   isWornTemplate,
   mergeLiveDescription,
   mergeLiveImages,
@@ -48,12 +49,17 @@ import {
   type BrandSwapRecord,
   type BrandSellerImage,
   type BrandOutput,
+  type BrandShot,
+  type BrandShotState,
   type BrandTemplate,
 } from '../../../shared/brandTemplates'
+import { brandGiftPlace, brandShotCaption, brandShotRefs, brandSpecImages, buildCloseupPrompt, buildLineupCheckPrompt, buildLineupImagePrompt, buildZoomFixPrompt, cleanBrandLineup, isLuxeTemplate, isMultiLineup, lineupOf, parseBrandLineup, parseCloseups, parseLineupCheck, planBrandShots, zoomArea, type BrandLineup, type BrandLineupVerdict, type BrandSpecValue } from '../../../shared/brandLineup'
 import { sellerImageUrl } from '../listing-drafts/sellerDraftBody'
 import { withShopLock } from '../shop-platforms/shopLock'
+import { brandImageRoute, drawBrandImage } from './draw'
 import type { LiveProduct, LiveSellerApi, LiveShop } from './liveProducts'
 import { REAL_FUSE_PROMPT, composeRealProduct, cropForCutout, cutoutLooksClean, dropFrameBits, pasteRealBack, placementBox } from './realProduct'
+import { cropSquare, pasteSquareBack } from './zoomFix'
 import { renderBrandCare, renderBrandCraft, renderBrandMain, renderBrandMood, renderBrandSpec } from './render'
 
 type Db = { schemaVersion: 1; kit: BrandKit; templates: BrandTemplate[]; items: BrandItem[]; /** 点了删除的模板：id → 时间，云同步用 */ deleted?: Record<string, number> }
@@ -76,9 +82,11 @@ const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp'])
 const isImage = (path: unknown): path is string => typeof path === 'string' && IMAGE_EXT.has(extname(path).toLowerCase()) && existsSync(path)
 const CHINESE = /[一-鿿]/
 const WORKERS = 2
+/** 主图 6 张 + 规格图，最多这么多张给 AI 看 */
+const BRAND_MAX_SOURCES = 16
 
 type ChatImage = { mimeType: string; base64: string }
-type DraftLike = { id: string; productId?: string; source: { title: string; props: Array<{ name: string; value: string }> }; images: Array<{ original: string; origin?: string }>; sourceImages: string[] }
+type DraftLike = { id: string; productId?: string; source: { title: string; props: Array<{ name: string; value: string }> }; images: Array<{ original: string; origin?: string }>; sourceImages: string[]; skuProps?: Array<{ name: string; values: Array<{ id: string; name: string; image?: string }> }> }
 type Deps = {
   now: () => number
   credentials: () => Promise<any>
@@ -91,7 +99,7 @@ type Deps = {
   /** 量耳环大小，偏大就改小 */
   size: (input: { credentials: any; imagePath: string; productImagePath: string; targetMm?: number }) => Promise<{ tooBig: boolean }>
   draft: (id: string) => Promise<DraftLike | null>
-  applyToDraft: (input: { id: string; main: string[]; description: string[]; spare: string[] }) => Promise<unknown>
+  applyToDraft: (input: { id: string; main: string[]; description: string[]; spare: string[]; skuImages?: Record<string, string> }) => Promise<unknown>
   product: (id: string) => Promise<{ name: string; images: string[]; facts: string } | null>
   brandName: () => Promise<string>
   shops: () => Promise<Array<LiveShop & { loggedIn: boolean }>>
@@ -102,7 +110,7 @@ const defaultDeps: Deps = {
   now: () => Date.now(),
   credentials: async () => (await import('../clone/repo')).cloneRepo.getCredentials(),
   chat: async (input) => (await import('../clone/unifiedChat')).generateChatCompletion(input),
-  image: async (input) => (await import('../live-photo/pasteReplace')).generateWithGrs(input),
+  image: async (input) => drawBrandImage(input),
   size: async (input) => (await import('../clone/earringSizeFix')).keepEarringSize(input),
   canPaste: async (credentials) => (await import('../live-photo/pasteReplace')).canUsePasteReplace(credentials),
   cutout: async (path, keepPair) => (await import('../live-photo/pasteReplace')).ensureProductCutout(path, { keepPair }),
@@ -134,8 +142,8 @@ const root = () => join(getAppPaths().dataDir, 'brand-templates')
 const itemDir = (id: string) => join(root(), 'items', id)
 const contentOf = (result: unknown) => text((result as { content?: unknown })?.content)
 
-async function chatImage(path: string): Promise<ChatImage> {
-  const body = await sharp(path).rotate().flatten({ background: '#ffffff' }).resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer()
+async function chatImage(path: string, side = 1024): Promise<ChatImage> {
+  const body = await sharp(path).rotate().flatten({ background: '#ffffff' }).resize(side, side, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer()
   return { mimeType: 'image/jpeg', base64: body.toString('base64') }
 }
 
@@ -165,18 +173,74 @@ async function analyze(item: BrandItem, kit: BrandKit) {
   const result = await deps.chat({
     credentials: await deps.credentials(),
     system: 'You are a jewelry and fashion e-commerce art director. Reply with JSON only.',
-    prompt: buildBrandAnalyzePrompt({ name: item.name, facts: item.facts, imageCount: item.sourceImages.length, brandName: kit.brandName }),
-    images: await Promise.all(item.sourceImages.map(chatImage)),
+    prompt: buildBrandAnalyzePrompt({ name: item.name, facts: item.facts, imageCount: item.sourceImages.length, brandName: kit.brandName, values: (item.values || []).map((value) => ({ id: value.id, name: value.name, photo: value.image ? item.sourceImages.indexOf(value.image) + 1 || undefined : undefined })) }),
+    images: await Promise.all(item.sourceImages.map((path) => chatImage(path, item.sourceImages.length > 8 ? 768 : 1024))),
     timeoutMs: 120_000,
   })
   const parsed = parseBrandAnalysis(contentOf(result), item.sourceImages.length)
+  const lineup = parseBrandLineup(contentOf(result), item.sourceImages, item.values)
+  if (lineup && isMultiLineup(lineup)) await lookCloser(item, lineup).catch((error) => console.warn('[brand-templates] closeups failed', messageOf(error, '')))
   await patchItem(item.id, (entry) => {
     entry.copy = parsed.copy
     entry.category = parsed.category
-    entry.subject = parsed.subject
+    entry.subject = lineup && !lineup.set && lineup.parts[0] ? parsed.subject || lineup.parts[0].subject : parsed.subject
     entry.sizeMm = parsed.sizeMm
     entry.refs = parsed.refs.map((index) => item.sourceImages[index])
+    entry.lineup = lineup
+    // 好几种颜色、成套的：先停下来让人看一眼认得对不对，再花钱出图
+    if (isMultiLineup(lineup)) {
+      entry.refs = lineupOf(entry).options[0].photos
+      entry.shots = replan(entry)
+      entry.awaiting = true
+    }
   })
+}
+
+/** 把花、钻一个个数清楚写进描述，出图和核对都照这个数。成套的常常只有一张合照，每件都很小：裁出来放大再数 */
+async function lookCloser(item: BrandItem, lineup: BrandLineup) {
+  // 款式各不相同的，一句描述套不住，不数
+  if (lineup.options.some((option) => option.kind === 'style')) return
+  const drawn = lineup.options.filter((option) => option.kind === 'color' && option.photos.length)
+  const colors = drawn.length > 1 ? drawn : []
+  const cut = (await Promise.all(lineup.parts.map(async (part, index) => {
+    if (!lineup.set) return { part, path: lineup.options[0].photos[0], whole: true }
+    const photo = part.photos[0]
+    // 占了大半张图的不用裁
+    if (!part.box || !photo || !lineup.options[0].photos.includes(photo) || Math.max(part.box.w, part.box.h) > 0.8) return null
+    return { part, path: await cropForCutout(photo, part.box, join(itemDir(item.id), 'base', `part-${index + 1}.png`)), whole: false }
+  }))).filter((entry) => entry !== null)
+  if (!cut.length && !colors.length) return
+  const parts = cut.length ? cut : [{ part: lineup.parts[0], path: lineup.options[0].photos[0], whole: true }]
+  const reply = await deps.chat({ credentials: await deps.credentials(), system: 'You are a jewelry inspector. Reply with JSON only.', prompt: buildCloseupPrompt(parts.map((entry) => entry.part), colors.length), images: await Promise.all([...parts.map((entry) => entry.path), ...colors.map((option) => option.photos[0])].map((path) => chatImage(path, 1280))), timeoutMs: 90_000 })
+  const { subjects, looks } = parseCloseups(contentOf(reply), parts.length, colors.length)
+  for (const [index, option] of colors.entries()) if (looks[index]) option.look = looks[index]
+  for (const [index, { part, path, whole }] of parts.entries()) {
+    if (!whole) part.closeup = path
+    if (subjects[index]) part.subject = subjects[index]
+  }
+}
+
+/** 按现在的颜色件数重排要出的图 */
+const replan = (item: BrandItem) => planBrandShots({
+  templateIds: item.wants?.templateIds || Object.values(item.shots).filter((state) => state.shot === 'cover').map((state) => state.templateId),
+  shots: item.wants?.shots || BRAND_SHOTS,
+  giftBox: item.giftBox,
+  lineup: item.lineup,
+})
+/** 新风格、多种颜色、成套、商品+礼盒：走按颜色件数写的提示词，一张一张核对 */
+const byLineup = (item: BrandItem, state: BrandShotState) => isMultiLineup(item.lineup) || isLuxeTemplate(state.templateId) || state.shot === 'gift'
+const giftPathOf = (item: BrandItem, kit: BrandKit) => (item.giftBox && kit.giftBoxPath && existsSync(kit.giftBoxPath) ? kit.giftBoxPath : '')
+const showsPerson = (state: BrandShotState) => ['wear', 'hold', 'part'].includes(state.shot) || (state.shot === 'cover' && isWornTemplate(state.templateId))
+/** 真人首图的礼盒放角落小圆图（项链、耳环、成套），其余进画面 */
+const giftCard = (item: BrandItem, state: BrandShotState) => state.shot === 'cover' && isWornTemplate(state.templateId) && brandGiftPlace(lineupOf(item)) === 'card'
+
+function lineupRefs(item: BrandItem, state: BrandShotState, scenePath: string | undefined, kit: BrandKit) {
+  const lineup = lineupOf(item)
+  const usable: BrandLineup = { ...lineup, options: lineup.options.map((option) => ({ ...option, photos: option.photos.filter((path) => existsSync(path)) })).filter((option) => option.photos.length) }
+  const gift = state.shot === 'gift' || (state.shot === 'cover' && !giftCard(item, state)) ? giftPathOf(item, kit) : ''
+  if (!usable.options.length || (state.optionId && !usable.options.some((option) => option.id === state.optionId))) throw new Error('商品参考图不见了，请重新添加商品')
+  if (state.shot === 'gift' && !gift) throw new Error('品牌资料里的礼盒照片不见了，先放一张')
+  return { lineup: usable, refs: brandShotRefs({ lineup: usable, state, scenePath, giftPath: gift || undefined }) }
 }
 
 async function shoot(itemId: string, key: string) {
@@ -193,10 +257,11 @@ async function shoot(itemId: string, key: string) {
     if (!refs.length) throw new Error('商品参考图不见了，请重新添加商品')
     const scenePath = template.scenePath && existsSync(template.scenePath) ? template.scenePath : undefined
     const wornCover = state.shot === 'cover' && Boolean(template.worn)
+    const planned = byLineup(item, state)
     const giftBox = item.giftBox && state.shot === 'cover' && !wornCover && db.kit.giftBoxPath && existsSync(db.kit.giftBoxPath) ? db.kit.giftBoxPath : ''
     const output = join(itemDir(item.id), 'base', `${key.replace(/[^\w-]+/g, '-')}-${randomUUID().slice(0, 8)}.png`)
     // 首图、细节图贴真实商品（AI 整个重画会把链子画断、钻数画错）；贴不了再让 AI 画
-    if ((state.shot === 'cover' && !giftBox && !wornCover) || state.shot === 'macro') {
+    if (!item.lineup?.set && ((state.shot === 'cover' && !giftBox && !wornCover) || state.shot === 'macro')) {
       const real = await shootReal(item, state.shot, template, output).catch((error) => {
         if (isMaybePaid(error)) throw error
         console.warn('[brand-templates] real product paste failed, drawing instead', messageOf(error, ''))
@@ -204,25 +269,31 @@ async function shoot(itemId: string, key: string) {
       })
       if (real) {
         await patchItem(item.id, (entry) => {
-          if (entry.shots[key]) entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'done', path: output, box: real.box, real: true, ...(state.tries ? { tries: state.tries } : {}) }
+          if (entry.shots[key]) entry.shots[key] = { ...freshShot(state), status: 'done', path: output, box: real.box, real: true, ...(state.tries ? { tries: state.tries } : {}) }
         })
         return
       }
     }
-    const result = (await deps.image({
+    const mine = planned ? lineupRefs(item, state, scenePath, db.kit) : undefined
+    const request = {
       credentials: await deps.credentials(),
-      prompt: buildBrandImagePrompt({ shot: state.shot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox), fix: state.fix }),
-      imagePaths: [...refs, ...(scenePath ? [scenePath] : []), ...(giftBox ? [giftBox] : [])],
+      prompt: mine ? buildLineupImagePrompt({ lineup: mine.lineup, state, template: { ...template, scenePath }, refs: mine.refs }) : buildBrandImagePrompt({ shot: state.shot as BrandShot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox), fix: state.fix }),
+      imagePaths: mine ? mine.refs.paths : [...refs, ...(scenePath ? [scenePath] : []), ...(giftBox ? [giftBox] : [])],
       aspectRatio: '1:1',
       outputPath: output,
       uploadKeyPrefix: 'grsai-input/brand-templates',
+    }
+    // 同一张参考图平台有时会误判违规（不扣费）：自动再交一次，还不行才报给人
+    const result = (await deps.image(request).catch(async (error) => {
+      if (isMaybePaid(error) || !/违规/.test(messageOf(error, ''))) throw error
+      return await deps.image(request)
     })) as { model?: string; own?: boolean } | undefined
     // 看得到耳朵或手才量得出大小
-    if (item.category === 'earring' && (state.shot === 'wear' || state.shot === 'hold' || wornCover)) {
-      await deps.size({ credentials: await deps.credentials(), imagePath: output, productImagePath: refs[0], targetMm: realSizeMm({ kind: 'earring', mm: item.sizeMm, text: item.subject }) })
+    if (item.category === 'earring' && !item.lineup?.set && (state.shot === 'wear' || state.shot === 'hold' || wornCover)) {
+      await deps.size({ credentials: await deps.credentials(), imagePath: output, productImagePath: mine?.refs.paths[0] || refs[0], targetMm: realSizeMm({ kind: 'earring', mm: item.sizeMm, text: item.subject }) })
     }
     await patchItem(item.id, (entry) => {
-      if (entry.shots[key]) entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'done', path: output, ...(result?.own ? { ownModel: result.model } : {}), ...(state.tries ? { tries: state.tries } : {}) }
+      if (entry.shots[key]) entry.shots[key] = { ...freshShot(state), status: 'done', path: output, ...(result?.own ? { ownModel: result.model } : {}), ...(state.tries ? { tries: state.tries } : {}) }
     })
   } catch (error) {
     await patchItem(item.id, (entry) => {
@@ -240,13 +311,14 @@ async function flatRef(item: BrandItem) {
   const running = flatPicking.get(item.id)
   if (running) return await running
   const task = (async () => {
-    const images = item.sourceImages.filter((path) => existsSync(path)).slice(0, 6)
+    // 有好几种颜色时只从第一种的照片里挑，别把别的颜色贴上首图
+    const images = (isMultiLineup(item.lineup) ? lineupOf(item).options[0].photos : item.sourceImages).filter((path) => existsSync(path)).slice(0, 6)
     if (!images.length) return ''
     const result = await deps.chat({
       credentials: await deps.credentials(),
       system: 'You are a jewelry photo editor. Reply with JSON only.',
       prompt: buildBrandFlatPickPrompt(images.length),
-      images: await Promise.all(images.map(chatImage)),
+      images: await Promise.all(images.map((path) => chatImage(path))),
       timeoutMs: 90_000,
     })
     const { index, box } = parseBrandFlatPick(contentOf(result), images.length)
@@ -312,13 +384,74 @@ async function shootReal(item: BrandItem, shot: 'cover' | 'macro', template: Bra
   return { box: placementBox(placed.place, placed.size) }
 }
 
+/** 一张一张核对：先数参考图，再数新图，颜色件数钻数对不上就不算过 */
+async function inspect(item: BrandItem, state: BrandShotState, path: string): Promise<BrandLineupVerdict | null> {
+  const { kit } = await store.read()
+  const { lineup, refs } = lineupRefs(item, state, undefined, kit)
+  const prompt = buildLineupCheckPrompt({ lineup, state, refs, gift: Boolean(refs.gift), person: showsPerson(state) })
+  const images = await Promise.all([...refs.paths.slice(0, refs.productCount), path].map((file) => chatImage(file, 1280)))
+  return parseLineupCheck(contentOf(await deps.chat({ credentials: await deps.credentials(), system: 'You are a strict jewelry photo inspector. Reply with JSON only.', prompt, images, timeoutMs: 120_000 })))
+}
+
+async function checkPlanned(item: BrandItem, key: string) {
+  const state = item.shots[key]
+  const save = async (verdict: BrandLineupVerdict, patch: Partial<BrandShotState> = {}) => await patchItem(item.id, (entry) => {
+    if (entry.shots[key]?.path === state.path) Object.assign(entry.shots[key], { check: verdict.check, note: verdict.note, box: verdict.box }, patch)
+  })
+  try {
+    // 看图接口忙的时候会超时：再核一次；还不行要说出来，不能悄悄当成没问题
+    const verdict = (await inspect(item, state, state.path!).catch(() => null)) || (await inspect(item, state, state.path!))
+    if (!verdict) throw new Error('核对没有结果')
+    const area = verdict.check === 'warn' && !state.zoomed ? zoomArea(verdict.wrong) : null
+    if (!area) return void (await save(verdict))
+    // 画面里太小的首饰整张重画也画不准：裁出那一块放大单独画，再贴回去；没变好就还用原来那张
+    const better = await zoomFix(item, state, area, verdict.note).catch((error) => {
+      if (!isMaybePaid(error)) console.warn('[brand-templates] zoom fix failed', messageOf(error, ''))
+      return null
+    })
+    const again = better ? await inspect(item, state, better).catch(() => null) : null
+    if (better && again?.check === 'ok') {
+      await save(again, { path: better, zoomed: true })
+      await rm(state.path!, { force: true }).catch(() => undefined)
+      return
+    }
+    if (better) await rm(better, { force: true }).catch(() => undefined)
+    await save(verdict, { zoomed: true })
+  } catch (error) {
+    console.error('[brand-templates] check failed', messageOf(error, ''))
+    await patchItem(item.id, (entry) => {
+      if (entry.shots[key]?.path === state.path) entry.shots[key].note = '没核对上，请自己看一眼'
+    })
+  }
+}
+
+async function zoomFix(item: BrandItem, state: BrandShotState, area: NonNullable<ReturnType<typeof zoomArea>>, note: string) {
+  const { kit } = await store.read()
+  const { lineup, refs } = lineupRefs(item, state, undefined, kit)
+  const base = state.path!
+  const stem = join(itemDir(item.id), 'base', `zoom-${randomUUID().slice(0, 8)}`)
+  const [crop, drawn, output] = [`${stem}-crop.png`, `${stem}-ai.png`, `${stem}.png`]
+  const real = refs.paths.slice(0, refs.productCount)
+  try {
+    await cropSquare(base, area, crop)
+    await deps.image({ credentials: await deps.credentials(), prompt: buildZoomFixPrompt({ lineup, state, piece: area.piece, note, refCount: real.length }), imagePaths: [crop, ...real], aspectRatio: '1:1', outputPath: drawn, uploadKeyPrefix: 'grsai-input/brand-templates' })
+    return await pasteSquareBack({ basePath: base, patchPath: drawn, area, outputPath: output })
+  } finally {
+    await Promise.all([crop, drawn].map((path) => rm(path, { force: true }).catch(() => undefined)))
+  }
+}
+
 /** 比对新出的图和参考图；看图失败不影响出图，只是不给结论 */
 async function check(item: BrandItem) {
-  const keys = Object.entries(item.shots).filter(([, state]) => state.status === 'done' && state.path && !state.check).map(([key]) => key)
+  const fresh = Object.entries(item.shots).filter(([, state]) => state.status === 'done' && state.path && !state.check)
+  // 贴的真商品不用一张张数
+  const planned = fresh.filter(([, state]) => byLineup(item, state) && !state.real)
+  await Promise.all(planned.map(([key]) => checkPlanned(item, key)))
+  const keys = fresh.filter((entry) => !planned.includes(entry)).map(([key]) => key)
   const refs = item.refs.filter((path) => existsSync(path)).slice(0, BRAND_MAX_REFS)
   if (!keys.length || !refs.length) return
   try {
-    const images = await Promise.all([...refs, ...keys.map((key) => item.shots[key].path!)].map(chatImage))
+    const images = await Promise.all([...refs, ...keys.map((key) => item.shots[key].path!)].map((path) => chatImage(path)))
     const result = await deps.chat({ credentials: await deps.credentials(), system: 'You are a strict product photo inspector. Reply with JSON only.', prompt: buildBrandCheckPrompt(keys, item, refs.length), images, timeoutMs: 120_000 })
     const verdicts = parseBrandCheck(contentOf(result), keys)
     await patchItem(item.id, (entry) => {
@@ -339,23 +472,27 @@ async function composeNow(itemId: string) {
   // 每次换新文件名：缩略图缓存不会显示旧图
   const stamp = randomUUID().slice(0, 8)
   const file = (key: string) => join(itemDir(item.id), 'out', `${key.replace(/[^\w-]+/g, '-')}-${stamp}.jpg`)
-  const of = (shot: string) => done.find(([, state]) => state.shot === shot)?.[1]
+  const of = (...shots: string[]) => shots.map((shot) => done.find(([, state]) => state.shot === shot)?.[1]).find(Boolean)
+  const lineup = lineupOf(item)
+  const multi = isMultiLineup(item.lineup)
+  const giftPath = giftPathOf(item, kit)
   const outputs: BrandOutput[] = []
   try {
     for (const [key, state] of done) {
       // 礼盒在角落里，放大会把它裁掉
-      const corner = state.shot === 'cover' && isWornTemplate(state.templateId)
+      const planned = byLineup(item, state)
+      const corner = planned || (state.shot === 'cover' && isWornTemplate(state.templateId))
       // 真人首图模型总拍得太远：耳环、项链按商品位置裁近，手机小图里才看得清
-      const zoom = corner ? item.category === 'earring' || item.category === 'necklace' : state.shot === 'cover' ? !(item.giftBox && kit.giftBoxPath) : state.shot === 'wear'
+      const zoom = planned && (multi || state.shot !== 'cover' || !isWornTemplate(state.templateId)) ? false : corner ? item.category === 'earring' || item.category === 'necklace' : state.shot === 'cover' ? !(item.giftBox && kit.giftBoxPath) : state.shot === 'wear'
       // 项链细节图：链子和链上的小坠子总会穿过顶部，放字会压到商品，所以不放
-      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, corner, narrow: item.category === 'necklace', plain: item.category === 'necklace' && state.shot === 'macro' }) })
+      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, corner, caption: planned ? brandShotCaption(lineup, state) : '', giftCardPath: giftPath && giftCard(item, state) ? giftPath : undefined, spread: lineup.set, narrow: item.category === 'necklace', plain: item.category === 'necklace' && state.shot === 'macro' }) })
     }
     const cover = of('cover') || done[0][1]
-    const mood = of('wear') || cover
+    const mood = of('wear', 'part') || cover
     outputs.push({ key: 'd-spec', kind: 'detail', path: await renderBrandSpec({ basePath: cover.path!, box: cover.box, output: file('d-spec'), kit, copy }) })
     if (copy.moodTitle && copy.moodText) outputs.push({ key: 'd-mood', kind: 'detail', path: await renderBrandMood({ basePath: mood.path!, box: mood.box, output: file('d-mood'), kit, copy }) })
-    const small = of('macro')
-    const large = of('hold') || (small ? cover : undefined)
+    const small = of('macro') || done.filter(([, state]) => state.shot === 'part').at(-1)?.[1]
+    const large = of('hold', 'group') || (small ? cover : undefined)
     if (large && copy.craftTitle) {
       const detail = small || cover
       outputs.push({ key: 'd-craft', kind: 'detail', path: await renderBrandCraft({ largePath: large.path!, largeBox: large.box, smallPath: detail.path!, smallBox: detail.box, output: file('d-craft'), kit, copy }) })
@@ -398,7 +535,7 @@ async function runItem(id: string) {
       return
     }
     item = await readItem(id)
-    if (!item) return
+    if (!item || item.awaiting) return
   }
   const pending = Object.entries(item.shots).filter(([, state]) => state.status === 'pending').map(([key]) => key)
   await Promise.all(pending.map((key) => shoot(id, key)))
@@ -409,11 +546,11 @@ async function runItem(id: string) {
   for (let round = 0; round < BRAND_AUTO_RETRY; round += 1) {
     item = await readItem(id)
     if (!item) return
-    const redo = Object.entries(item.shots).filter(([, state]) => (state.shot === 'wear' || state.shot === 'hold' || (state.shot === 'cover' && isWornTemplate(state.templateId))) && state.status === 'done' && state.check === 'warn' && (state.tries || 0) < BRAND_AUTO_RETRY)
+    const redo = Object.entries(item.shots).filter(([, state]) => ((byLineup(item!, state) && !state.real) || state.shot === 'wear' || state.shot === 'hold' || (state.shot === 'cover' && isWornTemplate(state.templateId))) && state.status === 'done' && state.check === 'warn' && (state.tries || 0) < BRAND_AUTO_RETRY)
     if (!redo.length) break
     await Promise.all(redo.map(async ([key, before]) => {
       await patchItem(id, (entry) => {
-        if (entry.shots[key]?.path === before.path) entry.shots[key] = { shot: before.shot, templateId: before.templateId, status: 'pending', tries: (before.tries || 0) + 1, ...(before.note ? { fix: before.note } : {}) }
+        if (entry.shots[key]?.path === before.path) entry.shots[key] = { ...freshShot(before), tries: (before.tries || 0) + 1, ...(before.note ? { fix: before.note } : {}) }
       })
       await shoot(id, key)
       await patchItem(id, (entry) => {
@@ -436,7 +573,7 @@ const workers = new Set<Promise<void>>()
 
 /** 有没做的镜头，或者图出好了还没排版（软件中途关掉过） */
 const needsWork = (item: BrandItem) =>
-  !item.copyError && (Object.values(item.shots).some((state) => state.status === 'pending') || (!item.outputs.length && !item.composeError && Object.values(item.shots).some((state) => state.status === 'done')))
+  !item.copyError && !item.awaiting && (Object.values(item.shots).some((state) => state.status === 'pending') || (!item.outputs.length && !item.composeError && Object.values(item.shots).some((state) => state.status === 'done')))
 
 async function work() {
   for (;;) {
@@ -494,12 +631,13 @@ async function swapOne(item: BrandItem & { live: BrandLiveRef }, keepOld: boolea
   if (!origin.images.length) throw new Error('没读到商品原来的主图，没有备份就不换')
 
   const covers = item.outputs.filter((output) => output.key.startsWith('cover:')).slice(1)
+  const mains = item.outputs.filter((output) => output.kind === 'main' && !covers.includes(output)).slice(0, BRAND_LIVE_MAX_MAIN)
   const upload = async (outputs: BrandOutput[]) => {
     const out: BrandSellerImage[] = []
     for (const output of outputs) out.push(await seller.upload(output.path))
     return out
   }
-  const main = await upload(item.outputs.filter((output) => output.kind === 'main' && !covers.includes(output)))
+  const main = await upload(mains)
   const detail = await upload(item.outputs.filter((output) => output.kind === 'detail'))
   if (!main.length) throw new Error('还没有做好的主图')
   const images = mergeLiveImages(main, origin.images, keepOld)
@@ -581,7 +719,7 @@ const swapping = (item: BrandItem) => item.liveSwap?.status === 'queued' || item
 
 /** 把在售商品的原图下载下来做参考，参数一起带上 */
 async function loadLiveSources(refs: Array<{ shopKey: string; productId: string }>, directory: string) {
-  const out = new Map<string, { live: BrandLiveRef; name: string; facts: string; images: string[] }>()
+  const out = new Map<string, { live: BrandLiveRef; name: string; facts: string; images: string[]; values: BrandSpecValue[] }>()
   for (const shopKey of new Set(refs.map((ref) => ref.shopKey))) {
     const shop = await liveShop(shopKey)
     await deps.seller.session(shop, async (seller) => {
@@ -591,7 +729,12 @@ async function loadLiveSources(refs: Array<{ shopKey: string; productId: string 
           const target = join(directory, `${productId}-${index + 1}.jpg`)
           return image.url && (await deps.seller.download(image.url, target).then(() => true, () => false)) ? target : ''
         }))
-        out.set(liveKey({ shopKey, productId }), { live: { shopKey, shopName: shop.name, region: shop.region, productId }, name: product.name, facts: product.facts, images })
+        const values = await Promise.all((product.values || []).slice(0, 30).map(async (value, index): Promise<BrandSpecValue> => {
+          const target = join(directory, `${productId}-v${index + 1}.jpg`)
+          const got = value.url && index < 10 && (await deps.seller.download(value.url, target).then(() => true, () => false))
+          return { id: value.id, name: value.name, ...(got ? { image: target } : {}) }
+        }))
+        out.set(liveKey({ shopKey, productId }), { live: { shopKey, shopName: shop.name, region: shop.region, productId }, name: product.name, facts: product.facts, images, values })
       }
     })
   }
@@ -618,7 +761,8 @@ export const brandTemplatesService = {
   async state() {
     const db = await store.read()
     const kit = db.kit.updatedAt ? db.kit : { ...db.kit, brandName: await deps.brandName().catch(() => '') }
-    return { kit, templates: allTemplates(db), items: [...db.items].sort((a, b) => b.createdAt - a.createdAt).map(withStatus) }
+    const imageModel = await deps.credentials().then((credentials) => brandImageRoute(credentials).model).catch(() => undefined)
+    return { kit, templates: allTemplates(db), imageModel, items: [...db.items].sort((a, b) => b.createdAt - a.createdAt).map(withStatus) }
   },
 
   /** 图片字段：给新路径 = 换图，null = 去掉，不给 = 不变 */
@@ -713,17 +857,31 @@ export const brandTemplatesService = {
         const images = Array.from(new Set([...(entry.imagePaths || []), ...fromDraft, ...(product?.images || []), ...(live?.images || [])])).filter(isImage).slice(0, 6)
         if (!images.length) throw new Error(`「${name || `第 ${index + 1} 个商品`}」没有能用的图片`)
         const id = randomUUID()
-        // 拷一份：原图被删、草稿重新采集都不影响重做
+        // 拷一份：原图被删、草稿重新采集都不影响重做。规格图接在后面，和主图一样的不重复放
         await mkdir(join(itemDir(id), 'source'), { recursive: true })
-        const copies = await Promise.all(images.map(async (path, n) => {
-          const target = join(itemDir(id), 'source', `${n + 1}${extname(path).toLowerCase()}`)
+        const copies: string[] = []
+        const seen = new Map<string, string>()
+        const copyIn = async (path: string) => {
+          const hash = createHash('sha1').update(await readFile(path)).digest('hex')
+          const known = seen.get(hash)
+          if (known) return known
+          const target = join(itemDir(id), 'source', `${copies.length + 1}${extname(path).toLowerCase()}`)
           await copyFile(path, target)
+          copies.push(target)
+          seen.set(hash, target)
           return target
-        }))
+        }
+        for (const path of images) await copyIn(path)
+        const given: BrandSpecValue[] = [...(draft?.skuProps || []).flatMap((prop) => prop.values.map((value) => ({ id: value.id, name: value.name, image: value.image }))), ...(live?.values || [])].slice(0, 60)
+        const values: BrandSpecValue[] = []
+        for (const value of given) {
+          const image = value.image && isImage(value.image) && copies.length < BRAND_MAX_SOURCES ? await copyIn(value.image) : undefined
+          values.push({ id: value.id, name: text(value.name).slice(0, 80), ...(image ? { image } : {}) })
+        }
         const facts = [text(entry.facts), ...(draft ? draft.source.props.slice(0, 30).map((prop) => `${prop.name}：${prop.value}`) : []), product?.facts || '', live?.facts || ''].filter(Boolean).join('\n').slice(0, 3000)
         items.push({
-          id, draftId: draft?.id, productId: entry.productId || draft?.productId, live: live?.live, name: name.slice(0, 120), sourceImages: copies, refs: [], facts, giftBox, category: 'other', subject: '',
-          shots: buildBrandShots(templateIds, shots), outputs: [], createdAt: at + index, updatedAt: at + index,
+          id, draftId: draft?.id, productId: entry.productId || draft?.productId, live: live?.live, name: name.slice(0, 120), sourceImages: copies, values, wants: { templateIds, shots }, refs: [], facts, giftBox, category: 'other', subject: '',
+          shots: planBrandShots({ templateIds, shots, giftBox }), outputs: [], createdAt: at + index, updatedAt: at + index,
         })
       }
     } finally {
@@ -736,6 +894,59 @@ export const brandTemplatesService = {
     return items.map(withStatus)
   },
 
+  /**
+   * 确认颜色和件数后开始出图。lineup = 用户改过的结果；做好的商品也能改，没变的图留着，只补缺的。
+   */
+  async confirmLineup(input: { ids?: string[]; id?: string; lineup?: BrandLineup; giftBox?: boolean }) {
+    const ids = input?.id ? [input.id] : input?.ids || []
+    let count = 0
+    const stale: string[] = []
+    for (const id of ids) {
+      if (active.has(id)) {
+        if (input.id) throw new Error('这个商品还在出图，等它做完再改')
+        continue
+      }
+      const kit = (await store.read()).kit
+      await patchItem(id, (item) => {
+        if (!item.copy || (!input.id && !item.awaiting)) return
+        const before = lineupOf(item)
+        const shape = (lineup: BrandLineup) => JSON.stringify([lineup.set, lineup.parts.map((part) => [part.category, part.subject, part.sizeMm])])
+        const versions = (lineup: BrandLineup) => new Map(lineup.options.map((option) => [option.id, JSON.stringify([option.look, option.photos])]))
+        if (input.lineup) item.lineup = cleanBrandLineup(input.lineup, item.sourceImages, item.lineup)
+        if (input.giftBox !== undefined) item.giftBox = input.giftBox && Boolean(kit.giftBoxPath)
+        const after = lineupOf(item)
+        item.refs = after.options[0].photos
+        if (input.lineup) Object.assign(item, { category: after.parts[0].category, subject: after.parts[0].subject, sizeMm: after.parts[0].sizeMm })
+        const [was, now] = [versions(before), versions(after)]
+        const old = item.shots
+        const keep = (state: BrandShotState | undefined, next: BrandShotState) => {
+          if (state?.status !== 'done' || shape(before) !== shape(after)) return false
+          // 合照要所有颜色都没变
+          if (state.shot === 'group') return JSON.stringify([...was]) === JSON.stringify([...now])
+          const [a, b] = [state.optionId || before.options[0].id, next.optionId || after.options[0].id]
+          return a === b && was.get(a) === now.get(b)
+        }
+        const next = replan(item)
+        for (const [key, state] of Object.entries(old)) if (state.shot === 'cover' && !next[key]) next[key] = freshShot({ ...state, optionId: isMultiLineup(item.lineup) ? after.options[0].id : undefined })
+        item.shots = Object.fromEntries(Object.entries(next).map(([key, state]) => [key, keep(old[key], state) ? { ...old[key], ...(state.optionId ? { optionId: state.optionId } : {}) } : state]))
+        for (const [key, state] of Object.entries(old)) if (state.path && item.shots[key]?.path !== state.path) stale.push(state.path)
+        if (was.get(before.options[0].id) !== now.get(after.options[0].id)) { item.flatRef = undefined; item.flatBox = undefined }
+        item.awaiting = undefined
+        item.composeError = undefined
+        count += 1
+      })
+    }
+    if (!count) throw new Error(input?.id ? '这个商品已经删掉了，或者还没看完图' : '没有等着确认的商品')
+    await Promise.all(stale.map((path) => rm(path, { force: true }).catch(() => undefined)))
+    kick()
+    // 图都留着、只改了名字或礼盒：重新排版就行
+    for (const id of ids) {
+      const item = await readItem(id)
+      if (item && !item.awaiting && !active.has(id) && !needsWork(item) && item.outputs.length) await compose(id)
+    }
+    return { count }
+  },
+
   /** 重做：不给 key 就是把失败的都重来；给了 key 就只重出这一张（会再扣一张图的点） */
   async retry(input: { id: string; key?: string }) {
     if (active.has(input?.id)) throw new Error('这个商品还在出图，等它做完再重做')
@@ -743,7 +954,7 @@ export const brandTemplatesService = {
       entry.copyError = undefined
       entry.composeError = undefined
       for (const [key, state] of Object.entries(entry.shots)) {
-        if (input.key ? key === input.key : state.status === 'failed') entry.shots[key] = { shot: state.shot, templateId: state.templateId, status: 'pending' }
+        if (input.key ? key === input.key : state.status === 'failed') entry.shots[key] = freshShot(state)
       }
     })
     if (!item) throw new Error('这个商品已经删掉了')
@@ -761,7 +972,7 @@ export const brandTemplatesService = {
       const key = brandShotKey('cover', input.templateId)
       if (entry.shots[key]) return
       if (Object.values(entry.shots).filter((state) => state.shot === 'cover').length >= BRAND_MAX_COVERS) throw new Error(`一个商品最多 ${BRAND_MAX_COVERS} 张首图`)
-      entry.shots[key] = { status: 'pending', shot: 'cover', templateId: input.templateId }
+      entry.shots[key] = { status: 'pending', shot: 'cover', templateId: input.templateId, ...(isMultiLineup(entry.lineup) ? { optionId: lineupOf(entry).options[0].id } : {}) }
     })
     if (!item) throw new Error('这个商品已经删掉了')
     kick()
@@ -808,7 +1019,7 @@ export const brandTemplatesService = {
       const main = item.outputs.filter((output) => output.kind === 'main')
       const spare = main.filter((output) => output.key.startsWith('cover:')).slice(1)
       const paths = (outputs: BrandOutput[]) => outputs.map((output) => output.path)
-      await deps.applyToDraft({ id: item.draftId, main: paths(main.filter((output) => !spare.includes(output))), description: paths(item.outputs.filter((output) => output.kind === 'detail')), spare: paths(spare) })
+      await deps.applyToDraft({ id: item.draftId, main: paths(main.filter((output) => !spare.includes(output)).slice(0, BRAND_LIVE_MAX_MAIN)), description: paths(item.outputs.filter((output) => output.kind === 'detail')), spare: paths(spare), skuImages: brandSpecImages(item.lineup, item.outputs) })
       await patchItem(id, (entry) => {
         entry.appliedAt = deps.now()
       })

@@ -42,6 +42,15 @@ async function main() {
       macro: { status: 'failed', shot: 'macro', templateId: 'burgundy', error: '出图平台忙，请重试' },
     },
     outputs: [], createdAt: at, updatedAt: at,
+  }, {
+    id: 'seed-colors', name: '四叶草手链', sourceImages: [photo, worn, light], values: [], refs: [photo], facts: '', giftBox: false, category: 'bracelet', subject: 'clover bracelet', awaiting: true, wants: { templateIds: ['luxe'], shots: ['cover', 'wear', 'hold', 'macro'] },
+    lineup: { set: false, parts: [{ category: 'bracelet', subject: 'clover bracelet', photos: [photo] }], options: [
+      { id: 'o1', name: '粉色', nameVi: 'Hồng', kind: 'color', look: 'pink', photos: [worn], valueIds: [] },
+      { id: 'o2', name: '白色', nameVi: 'Trắng', kind: 'color', look: 'white', photos: [photo], valueIds: [] },
+      { id: 'o3', name: '悬浮礼盒', nameVi: 'Hộp quà', kind: 'pack', look: '', photos: [], valueIds: [] }] },
+    copy: { name: 'Lắc tay cỏ bốn lá', moodTitle: '', moodText: '', craftTitle: '', craftText: '', specs: [] },
+    shots: Object.fromEntries(['cover:luxe', 'group', 'option:o1', 'option:o2', 'wear', 'hold', 'macro'].map((key) => [key, { status: 'pending', shot: key.split(':')[0], templateId: 'luxe' }])),
+    outputs: [], createdAt: at - 9, updatedAt: at,
   }, ...['L1', 'L2'].map((productId, n) => ({
     id: `seed-${productId}`, live: { shopKey: 's1', shopName: 'Lumée VN', region: 'VN', productId }, name: `Vòng cổ ${productId}`, sourceImages: [photo, worn], refs: [photo], facts: '', giftBox: false, category: 'necklace', subject: 'necklace',
     copy: { name: `Vòng cổ ${productId}`, moodTitle: '', moodText: '', craftTitle: '', craftText: '', specs: [] },
@@ -59,6 +68,7 @@ async function main() {
       const fake = (name, work) => { ipcMain.removeHandler(name); ipcMain.handle(name, work) }
       fake('brandTemplates:liveShops', () => [{ shopKey: 's1', name: 'Lumée VN', region: 'VN', loggedIn: true }])
       fake('brandTemplates:liveProducts', () => ({ total: 70, rows: Array.from({ length: 70 }, (_, n) => ({ productId: `p${n}`, name: n ? `Bông tai vòng ${n}` : 'Dây chuyền nhành hoa', thumb: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4.5" cy="4.5" r="2.5" fill="none" stroke="goldenrod"/></svg>', sku: `A-${n}`, swapped: n === 1, block: n === 2 ? 'info' : n === 3 ? 'draft' : undefined })) }))
+      fake('brandTemplates:confirmLineup', (_event, input) => { globalThis.__lineup = input; return { count: 1 } })
       fake('brandTemplates:swapLive', (_event, input) => { globalThis.__swap = input; return { count: input.ids.length } })
       fake('brandTemplates:restoreLive', (_event, input) => { globalThis.__restore = input; return { ok: true } })
     })
@@ -87,7 +97,7 @@ async function main() {
     await page.locator('.brt__draft').first().click()
     await page.locator('[data-testid="brand-template-stone"]').click()
     const form = await pane.innerText()
-    for (const label of ['LUMÉE', '选商品', '选模板', '出哪些图', '主模板', '备选首图 2', '真人佩戴', '酒红丝缎', '晨光石台', '每个商品 AI 出图', '开始批量出图']) assert.ok(form.includes(label), `new view shows ${label}`)
+    for (const label of ['LUMÉE', '选商品', '选模板', '出哪些图', '主模板', '备选首图 2', '米白高级感', '真人佩戴', '酒红丝缎', '晨光石台', '每个商品 AI 出图', '开始批量出图']) assert.ok(form.includes(label), `new view shows ${label}`)
     assert.ok(!/listing\./.test(form), 'no untranslated keys')
     assert.ok(!(await start.isDisabled()), 'ready to start')
     const missing = await page.locator('.brt__cover img').evaluateAll((images) => images.filter((item) => !item.naturalWidth).length)
@@ -132,6 +142,26 @@ async function main() {
     assert.ok(!/listing\./.test(result), 'no untranslated keys in results')
     await page.waitForTimeout(800)
     await page.screenshot({ path: join(shots, 'brand-done.png'), fullPage: true })
+
+    // 好几种颜色的：先停下来给人看，能改；没确认前不出图
+    const colors = page.locator('[data-testid="brand-item"]').filter({ hasText: '四叶草手链' })
+    const found = await colors.locator('[data-testid="brand-found"]').innerText()
+    for (const label of ['2 种：粉色、白色', '1 种只是包装', '出 7 张图', '对，开始出图']) assert.ok(found.includes(label), `found line shows ${label}`)
+    await colors.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: join(shots, 'brand-colors.png') })
+    await colors.locator('[data-testid="brand-lineup-edit"]').click()
+    const lineup = page.locator('[data-testid="brand-lineup"]')
+    assert.equal(await lineup.locator('[data-testid="brand-lineup-option"]').count(), 3)
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: join(shots, 'brand-lineup.png') })
+    assert.ok(!/listing\./.test(await lineup.innerText()), 'no untranslated keys in the lineup dialog')
+    assert.match(await lineup.locator('[data-testid="brand-lineup-total"]').innerText(), /一共出 7 张图/)
+    await lineup.locator('[data-testid="brand-lineup-add-part"]').click()
+    assert.match(await lineup.locator('[data-testid="brand-lineup-total"]').innerText(), /一共出 6 张图/)
+    await lineup.locator('[data-testid="brand-lineup-confirm"]').click()
+    await lineup.waitFor({ state: 'detached' })
+    const sent = await app.evaluate(() => globalThis.__lineup)
+    assert.ok(sent.id === 'seed-colors' && sent.lineup.set && sent.lineup.parts.length === 2)
 
     // 换到店铺：第一次建议先换 1 个
     const cards = page.locator('[data-testid="brand-item"]')

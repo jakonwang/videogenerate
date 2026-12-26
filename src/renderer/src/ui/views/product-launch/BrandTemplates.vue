@@ -7,6 +7,7 @@ import { ut } from '@/lib/uiText'
 import ProductSelectDialog from '@/ui/components/ProductSelectDialog.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
 import BrandItemCard from './BrandItemCard.vue'
+import BrandLineupDialog from './BrandLineupDialog.vue'
 import BrandLiveDialog from './BrandLiveDialog.vue'
 import BrandLivePicker from './BrandLivePicker.vue'
 import BrandKitDialog from './BrandKitDialog.vue'
@@ -37,7 +38,8 @@ const kitOpen = ref(false)
 const sceneOpen = ref(false)
 const liveOpen = ref(false)
 const livePicker = ref<InstanceType<typeof BrandLivePicker> | null>(null)
-const templateIds = ref<string[]>(['worn'])
+const templateIds = ref<string[]>(['luxe'])
+const lineupId = ref('')
 const shots = ref<BrandShot[]>([...BRAND_SHOTS])
 const giftBox = ref(false)
 const selected = ref<string[]>([])
@@ -55,12 +57,14 @@ const items = computed(() => state.value?.items || [])
 watch(() => items.value.length, (count) => emit('count', count), { immediate: true })
 const working = computed(() => items.value.filter((item) => item.status === 'queued' || item.status === 'running').length)
 const isSwapping = (item: BrandTemplatesState['items'][number]) => item.liveSwap?.status === 'queued' || item.liveSwap?.status === 'running'
+const waiting = computed(() => items.value.filter((item) => item.status === 'confirm'))
+const lineupItem = computed(() => items.value.find((item) => item.id === lineupId.value))
 const swapping = computed(() => items.value.filter(isSwapping).length)
 const reviewing = computed(() => items.value.filter((item) => item.liveSwap?.status === 'review').length)
-const ready = computed(() => items.value.filter((item) => item.outputs.length && item.status !== 'queued' && item.status !== 'running'))
+const ready = computed(() => items.value.filter((item) => item.outputs.length && !['confirm', 'queued', 'running'].includes(item.status)))
 const chosen = computed(() => ready.value.filter((item) => selected.value.includes(item.id)))
 const usableDrafts = computed(() => drafts.value.filter((draft) => draft.status !== 'running' && draft.sourceImages.length))
-const perProduct = computed(() => brandImagesPerProduct(templateIds.value.length, shots.value))
+const perProduct = computed(() => brandImagesPerProduct(templateIds.value.length, shots.value, giftBox.value && Boolean(kit.value?.giftBoxPath)))
 const total = computed(() => perProduct.value * picks.value.length)
 const blocked = computed(() => (!picks.value.length ? k('needProduct') : !templateIds.value.length ? k('needTemplate') : ''))
 
@@ -196,6 +200,12 @@ async function onKitSaved() {
 }
 
 /* ---- 做好的图 ---- */
+const confirmLineup = (input: Parameters<typeof window.api.brandTemplates.confirmLineup>[0]) =>
+  act('lineup', async () => {
+    const { count } = await window.api.brandTemplates.confirmLineup(input)
+    lineupId.value = ''
+    notice.value = k('lineup.started', { count })
+  })
 const allChosen = computed(() => ready.value.length > 0 && ready.value.every((item) => selected.value.includes(item.id)))
 const toggleAll = () => { selected.value = allChosen.value ? [] : ready.value.map((item) => item.id) }
 const toggleItem = (id: string) => { selected.value = selected.value.includes(id) ? selected.value.filter((item) => item !== id) : [...selected.value, id] }
@@ -250,7 +260,7 @@ onMounted(async () => {
   if (!usableDrafts.value.length) source.value = 'upload'
   if (props.liveIds?.length) await takeLive([...props.liveIds])
   giftBox.value = Boolean(kit.value?.giftBoxPath)
-  if (pricing?.ok) points.value = pricing.models.find((model) => model.capability === 'image' && model.enabled && /nano-banana-2\.1/.test(model.model))?.points ?? pricing.defaults.points.image
+  if (pricing?.ok) points.value = pricing.models.find((model) => model.capability === 'image' && model.enabled && model.model === state.value?.imageModel)?.points ?? pricing.defaults.points.image
   poll()
 })
 onUnmounted(() => clearTimeout(timer))
@@ -343,6 +353,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
       <div v-if="items.length" class="vg-card brt__bar">
         <button type="button" class="vg-btn vg-btn--sm" :disabled="!ready.length" @click="toggleAll"><Check :size="14" />{{ allChosen ? k('unselectAll') : k('selectAll') }}</button>
         <span>{{ k('selected', { count: chosen.length }) }}</span>
+        <button v-if="waiting.length" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="brand-lineup-all" @click="confirmLineup({ ids: waiting.map((item) => item.id) })"><Check :size="14" />{{ k('lineup.all', { count: waiting.length }) }}</button>
         <span v-if="working" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('working', { count: working }) }}</span>
         <span v-if="swapping" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('live.swapping', { count: swapping }) }}</span>
         <span class="brt__bar-actions">
@@ -365,6 +376,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
         @view="viewer = $event"
         @act="act('item', $event)"
         @remove="removeOnes([item.id])"
+        @lineup="lineupId = item.id"
         @restore="item.live && restoreLive(item.live, item.name)"
         @editor="emit('editor', item.draftId || '')"
       />
@@ -377,6 +389,7 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
 
     <ProductSelectDialog :open="pickerOpen" :products="products" multiple :selected-ids="picks.filter((pick) => pick.productId).map((pick) => pick.productId!)" @close="pickerOpen = false" @select="pickProducts([$event])" @select-many="pickProducts" />
     <BrandKitDialog v-if="kitOpen && kit" :kit="kit" @close="kitOpen = false" @saved="onKitSaved" />
+    <BrandLineupDialog v-if="lineupItem?.copy" :key="lineupItem.id" :item="lineupItem" :has-gift-box="Boolean(kit?.giftBoxPath)" :points="points" :busy="busy === 'lineup'" @close="lineupId = ''" @confirm="confirmLineup" />
     <BrandLiveDialog v-if="liveOpen && livesChosen.length" :items="livesChosen" :tried="tried" @close="liveOpen = false" @confirm="swapLive" />
     <BrandSceneDialog v-if="sceneOpen" :points="points" @close="sceneOpen = false" @created="onSceneCreated" />
     <ListingImageViewer v-if="viewer" :images="viewer.images" :index="viewer.index" :title="viewer.title" @update:index="viewer!.index = $event" @close="viewer = null" />

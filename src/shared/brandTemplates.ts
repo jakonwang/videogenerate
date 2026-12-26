@@ -5,6 +5,7 @@
  */
 import { parseLooseJson } from './looseJson'
 import { cautiousSizeMm, productSizeRule } from './productSize'
+import { buildLineupAnalyzeRules, type BrandLineup, type BrandSpecValue } from './brandLineup'
 
 export const BRAND_MAX_ITEMS = 20
 export const BRAND_MAX_REFS = 3
@@ -14,6 +15,8 @@ export const BRAND_MAX_SPECS = 8
 
 export const BRAND_SHOTS = ['cover', 'wear', 'hold', 'macro'] as const
 export type BrandShot = (typeof BRAND_SHOTS)[number]
+/** 界面上能选的是上面四种；下面几种按颜色、件数、礼盒自动加：合照、每种一张、套装里每件一张、商品+礼盒 */
+export type BrandShotKind = BrandShot | 'group' | 'option' | 'part' | 'gift'
 export const BRAND_CATEGORIES = ['necklace', 'bracelet', 'earring', 'ring', 'other'] as const
 export type BrandCategory = (typeof BRAND_CATEGORIES)[number]
 
@@ -34,6 +37,15 @@ export type BrandTemplate = {
 
 const builtin = (id: string, scene: string, mood: string): BrandTemplate => ({ id, builtin: true, scene, mood, createdAt: 0 })
 export const BUILTIN_BRAND_TEMPLATES: BrandTemplate[] = [
+  // 2026-12-26 用户认可的高级感：米白真丝、窗边柔光，品牌字小、礼盒放桌上或角落小圆图
+  {
+    ...builtin(
+      'luxe',
+      'quiet luxury still life. The product rests on smooth ivory silk satin with a few soft broad folds and a flat calm area under it, one large soft window light from the left, warm neutral palette, real soft contact shadows.',
+      'plain warm greige background, one large soft window light from the left, ivory silk clothing',
+    ),
+    worn: true,
+  },
   // 2026-12-22 按店里 166 个商品 60 天的点击率定的：前 28 名首图全是真人佩戴近景、深灰底，没有相框和大字
   {
     ...builtin(
@@ -103,8 +115,12 @@ export type BrandCopy = {
 export type BrandBox = { x: number; y: number; w: number; h: number }
 export type BrandShotState = {
   status: 'pending' | 'running' | 'done' | 'failed'
-  shot: BrandShot
+  shot: BrandShotKind
   templateId: string
+  /** 画的是哪一种颜色 / 款；不写就是第一种 */
+  optionId?: string
+  /** 套装里的第几件 */
+  part?: number
   /** AI 出的底图（没有字） */
   path?: string
   /** 用自己的账号出的（ChatGPT）；平台出的不写 */
@@ -121,7 +137,11 @@ export type BrandShotState = {
   tries?: number
   /** 自动重画时：上一张哪里不对，写进提示词 */
   fix?: string
+  /** 首饰太小、放大单独重画过 */
+  zoomed?: boolean
 }
+/** 重画时只留「画什么」，结果清掉 */
+export const freshShot = (state: BrandShotState): BrandShotState => ({ status: 'pending', shot: state.shot, templateId: state.templateId, ...(state.optionId ? { optionId: state.optionId } : {}), ...(state.part === undefined ? {} : { part: state.part }) })
 
 /** 佩戴 / 手持图比对没过，最多自动重画几次 */
 export const BRAND_AUTO_RETRY = 2
@@ -165,7 +185,8 @@ export function mergeLiveDescription(html: string, next: BrandSellerImage[], kee
 }
 
 export type BrandOutput = { key: string; kind: 'main' | 'detail'; path: string }
-export type BrandItemStatus = 'queued' | 'running' | 'done' | 'partial' | 'failed'
+/** confirm = 认出好几种颜色或成套，等人看一眼再出图 */
+export type BrandItemStatus = 'confirm' | 'queued' | 'running' | 'done' | 'partial' | 'failed'
 
 export type BrandItem = {
   id: string
@@ -174,7 +195,15 @@ export type BrandItem = {
   live?: BrandLiveRef
   liveSwap?: BrandLiveSwap
   name: string
-  /** 用户给的图，最多 6 张 */
+  /** 上架草稿或店铺里的规格值（带规格图） */
+  values?: BrandSpecValue[]
+  /** 这个链接里有几种颜色、几件一套；老的没有，按一件商品算 */
+  lineup?: BrandLineup
+  /** 等人确认颜色和件数，还没开始出图 */
+  awaiting?: boolean
+  /** 下单时选的模板和图，改颜色件数后按它重排 */
+  wants?: { templateIds: string[]; shots: BrandShot[] }
+  /** 用户给的图最多 6 张，后面是规格图 */
   sourceImages: string[]
   /** AI 从里面挑出来、真正拿去出图的 */
   refs: string[]
@@ -203,7 +232,7 @@ export type BrandItem = {
 
 export type BrandKitInput = Partial<Pick<BrandKit, 'brandName' | 'accent' | 'policy' | 'policyVi'>> & { wordmarkPath?: string | null; logoPath?: string | null; giftBoxPath?: string | null }
 export type BrandItemView = BrandItem & { status: BrandItemStatus }
-export type BrandTemplatesState = { kit: BrandKit; templates: BrandTemplate[]; items: BrandItemView[] }
+export type BrandTemplatesState = { kit: BrandKit; templates: BrandTemplate[]; items: BrandItemView[]; /** 后台设的出图模型，估扣点用 */ imageModel?: string }
 
 export type BrandCreateInput = {
   items: Array<{ draftId?: string; productId?: string; live?: { shopKey: string; productId: string }; name?: string; imagePaths?: string[]; facts?: string }>
@@ -215,20 +244,13 @@ export type BrandCreateInput = {
 /** 首图每个模板一张，其余镜头只用第一个模板 */
 export const brandShotKey = (shot: BrandShot, templateId: string) => (shot === 'cover' ? `cover:${templateId}` : shot)
 
-export function buildBrandShots(templateIds: string[], shots: readonly BrandShot[]): Record<string, BrandShotState> {
-  const covers = Array.from(new Set(templateIds)).slice(0, BRAND_MAX_COVERS)
-  const out: Record<string, BrandShotState> = {}
-  for (const id of covers) out[brandShotKey('cover', id)] = { status: 'pending', shot: 'cover', templateId: id }
-  for (const shot of BRAND_SHOTS) if (shot !== 'cover' && shots.includes(shot) && covers[0]) out[shot] = { status: 'pending', shot, templateId: covers[0] }
-  return out
-}
-
-export const brandImagesPerProduct = (templateCount: number, shots: readonly BrandShot[]) =>
-  templateCount ? Math.min(BRAND_MAX_COVERS, templateCount) + new Set(shots.filter((shot) => shot !== 'cover')).size : 0
+export const brandImagesPerProduct = (templateCount: number, shots: readonly BrandShot[], giftBox = false) =>
+  templateCount ? Math.min(BRAND_MAX_COVERS, templateCount) + new Set(shots.filter((shot) => shot !== 'cover')).size + (giftBox ? 1 : 0) : 0
 
 export function brandItemStatus(item: BrandItem): BrandItemStatus {
   const states = Object.values(item.shots)
   if (item.copyError) return 'failed'
+  if (item.awaiting) return 'confirm'
   if (states.some((state) => state.status === 'running')) return 'running'
   if (states.some((state) => state.status === 'pending')) return item.copy || states.some((state) => state.status !== 'pending') ? 'running' : 'queued'
   if (!states.some((state) => state.status === 'done')) return 'failed'
@@ -346,9 +368,9 @@ export function buildBrandScenePrompt(description: string, hasReference: boolean
   ].filter(Boolean).join('\n')
 }
 
-export function buildBrandAnalyzePrompt(input: { name: string; facts: string; imageCount: number; brandName: string }) {
+export function buildBrandAnalyzePrompt(input: { name: string; facts: string; imageCount: number; brandName: string; /** 要分清颜色和件数时带上规格值（可以是空的） */ values?: Array<{ id: string; name: string; photo?: number }> }) {
   return [
-    `You prepare one product for a premium TikTok Shop Vietnam listing. ${input.imageCount} photo(s) of the SAME product are attached, numbered from 1.`,
+    `You prepare one product for a premium TikTok Shop Vietnam listing. ${input.imageCount} photo(s) of ${input.values ? 'ONE listing' : 'the SAME product'} are attached, numbered from 1.`,
     `Product name from the seller: ${input.name || '(none)'}`,
     `Known facts from the seller or supplier (may be Chinese):\n${input.facts || '(none)'}`,
     input.brandName ? `Brand: ${input.brandName}` : '',
@@ -364,6 +386,7 @@ export function buildBrandAnalyzePrompt(input: { name: string; facts: string; im
     `Rules for specs: at most ${BRAND_MAX_SPECS}, translate ONLY facts given above that a buyer cares about (material, size, weight, stone, closure, color). Never guess. Skip supplier data such as origin, stock, customs, wholesale or sample info. If no facts are given, return only style and color you can see.`,
     'sizeMm: real size in millimeters of one piece. Earring: one earring from top to bottom as worn; necklace: the pendant only, not the chain; bracelet: its largest motif; ring: the ornament on top; other: the longest side. Use the number in the facts if there is one (stated true; ignore packaging size and chain length). Otherwise estimate (stated false) from parts with known size such as posts, clasps, hands or ears in the photos, and prefer the smaller plausible value because macro photos make jewelry look big: studs are usually 5-10, huggie hoops 10-14, small drops 14-22, only long drops and tassels 30-50, pendants 10-22, ring ornaments 5-12.',
     'Never write Vàng or Bạc alone for a color; write Ánh vàng or Ánh bạc unless the facts say real gold or silver. Do not promise anything (warranty, waterproof, no fading, hypoallergenic) that is not in the facts.',
+    input.values ? buildLineupAnalyzeRules(input.values) : '',
   ].filter(Boolean).join('\n')
 }
 

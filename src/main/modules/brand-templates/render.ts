@@ -161,9 +161,9 @@ export function brandTextPlace(box: BrandBox | undefined, zoom: boolean): 'top' 
 }
 
 /** 真人首图：角落里一个小品牌字，优先左上、右上，挑更暗更平整（背景，不是脸）又不碰商品的角；上面不干净（项链链子）才放下面，都碰到就不放 */
-async function cornerMark(base: Buffer, kit: BrandKit, box?: BrandBox): Promise<{ layers: Layer[]; svg: string }> {
+async function cornerMark(base: Buffer, kit: BrandKit, box?: BrandBox, upperOnly = false): Promise<{ layers: Layer[]; svg: string }> {
   const [width, height, edge] = [190, 44, 48]
-  const spots = await Promise.all([edge, MAIN - edge - height].flatMap((top) => [edge, MAIN - edge - width].map((left) => ({ left, top }))).map(async ({ left, top }) => {
+  const spots = await Promise.all((upperOnly ? [edge] : [edge, MAIN - edge - height]).flatMap((top) => [edge, MAIN - edge - width].map((left) => ({ left, top }))).map(async ({ left, top }) => {
     const { channels } = await sharp(await sharp(base).extract({ left: left - 12, top: top - 12, width: width + 24, height: height + 24 }).png().toBuffer()).stats()
     const hit = Boolean(box && box.y * MAIN < top + height + 12 && (box.y + box.h) * MAIN > top - 12 && box.x * MAIN < left + width + 12 && (box.x + box.w) * MAIN > left - 12)
     return { left, top, hit, noise: channels.slice(0, 3).reduce((sum, channel) => sum + channel.stdev, 0) + (top > edge ? 60 : 0), luma: channels[0].mean * 0.299 + channels[1].mean * 0.587 + channels[2].mean * 0.114 }
@@ -179,14 +179,48 @@ async function cornerMark(base: Buffer, kit: BrandKit, box?: BrandBox): Promise<
   return { layers: [], svg: await text(kit.brandName, { x: right ? MAIN - edge : edge, y: spot.top + 32, size: 34, fill: color, align: right ? 'right' : 'left', tracking: 0.2, maxWidth: width }) }
 }
 
+/** 角落里的礼盒小圆图：用真实礼盒照片。优先右下；会挡住商品就换左下，两边都挡就不放 */
+async function giftCardLayer(base: Buffer, path: string, box: BrandBox | undefined): Promise<Layer | null> {
+  const [size, edge, paperColor] = [218, 52, '#faf6f0']
+  const top = MAIN - edge - size
+  const spots = await Promise.all([MAIN - edge - size, edge].map(async (left, order) => {
+    const { channels } = await sharp(await sharp(base).extract({ left, top, width: size, height: size }).png().toBuffer()).stats()
+    const hit = Boolean(box && (box.y + box.h) * MAIN > top && box.x * MAIN < left + size && (box.x + box.w) * MAIN > left)
+    return { left, hit, cost: channels.slice(0, 3).reduce((sum, channel) => sum + channel.stdev, 0) + order * 25 }
+  }))
+  const spot = spots.filter((entry) => !entry.hit).sort((a, b) => a.cost - b.cost)[0]
+  if (!spot) return null
+  const inner = Math.round(size * 0.72)
+  const flat = await sharp(path).rotate().flatten({ background: paperColor }).toBuffer()
+  const photo = await sharp(flat).trim({ threshold: 12 }).toBuffer().catch(() => flat)
+  const gift = await sharp(photo).resize(inner, inner, { fit: 'contain', background: paperColor }).png().toBuffer()
+  const at = Math.round((size - inner) / 2)
+  const card = await sharp({ create: { width: size, height: size, channels: 4, background: paperColor } })
+    .composite([{ input: gift, left: at, top: at }, { input: svg(size, size, `<circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}"/>`), blend: 'dest-in' }]).png().toBuffer()
+  return { input: card, left: spot.left, top }
+}
+
+/** 底部一行小字：几件一套、几种颜色、颜色名。商品伸到底部就不写 */
+async function captionLine(base: Buffer, value: string, box: BrandBox | undefined) {
+  if (!value || (box && box.y + box.h > 0.93)) return ''
+  const { channels } = await sharp(await sharp(base).extract({ left: 250, top: MAIN - 96, width: 700, height: 60 }).png().toBuffer()).stats()
+  const light = channels[0].mean * 0.299 + channels[1].mean * 0.587 + channels[2].mean * 0.114 < 150
+  return await text(value, { x: MAIN / 2, y: MAIN - 52, size: 34, fill: light ? '#fdf3e7' : INK, align: 'center', tracking: 0.03, maxWidth: 1000 })
+}
+
 /** 主图：底图 + 品牌字 + 一行款名。字用深色还是浅色看放字那一块的实际亮度 */
-export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean; plain?: boolean; corner?: boolean }) {
+export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean; plain?: boolean; corner?: boolean; /** 礼盒小圆图 */ giftCardPath?: string; caption?: string; /** 成套：商品散在各处，外框盖住大半张图，不能拿它判断挡没挡 */ spread?: boolean }): Promise<string> {
   const base = await cropped(input.basePath, MAIN, MAIN, input.zoom ? input.box : undefined)
   if (input.corner) {
     const crop = brandCrop(input.zoom ? input.box : undefined)
     const box = input.box && { x: (input.box.x - crop.x) / crop.size, y: (input.box.y - crop.y) / crop.size, w: input.box.w / crop.size, h: input.box.h / crop.size }
-    const mark = await cornerMark(base, input.kit, box)
-    return await save(sharp(base), [...(mark.svg ? [{ input: svg(MAIN, MAIN, mark.svg), left: 0, top: 0 }] : []), ...mark.layers], input.output)
+    const caption = await captionLine(base, input.caption || '', box)
+    const mark = await cornerMark(base, input.kit, input.spread ? undefined : box, Boolean(caption || input.giftCardPath))
+    const gift = input.giftCardPath ? await giftCardLayer(base, input.giftCardPath, input.spread ? undefined : box) : null
+    // 裁近以后商品占住了两个下角：退回不裁的那张，礼盒才放得下
+    if (input.giftCardPath && !gift && input.zoom) return await renderBrandMain({ ...input, zoom: false })
+    const letters = mark.svg + caption
+    return await save(sharp(base), [...(letters ? [{ input: svg(MAIN, MAIN, letters), left: 0, top: 0 }] : []), ...mark.layers, ...(gift ? [gift] : [])], input.output)
   }
   const place = brandTextPlace(input.box, input.zoom)
   if (input.plain || place === 'none') return await save(sharp(base), [], input.output)

@@ -12,7 +12,7 @@ import { pageFlow } from '../../lib/hiddenPages'
 import { SellerSession } from '../seller-inventory/browser'
 import { LISTING_MAX_DESCRIPTION_IMAGES, type ListingAttribute, type ListingCategoryOption } from '../../../shared/listingDraft'
 import type { ListingPublisher, ListingShop } from './service'
-import { applySellerIdMaps, buildSellerDraftBody, makeIdFactory, type SellerImage } from './sellerDraftBody'
+import { applySellerIdMaps, buildSellerDraftBody, draftSkuImagePaths, makeIdFactory, type SellerImage } from './sellerDraftBody'
 import { SELLER_UPLOAD_SCRIPT } from './sellerUploadScript'
 
 const PUBLISH_PATHS = [
@@ -289,11 +289,14 @@ export const publishToSellerCenter: ListingPublisher = async ({ draft, shop, pro
     const descriptionImages: SellerImage[] = []
     for (const path of (draft.descriptionImages || []).slice(0, LISTING_MAX_DESCRIPTION_IMAGES)) if (existsSync(path)) descriptionImages.push(await upload(path))
 
+    const skuImages = new Map<string, SellerImage>()
+    for (const path of draftSkuImagePaths(draft)) if (existsSync(path)) skuImages.set(path, await upload(path))
+
     await onStep('create')
     // 新商品要先拿一个商家后台预分配的商品 id（页面加载「添加商品」时也是这么拿的），不带 id 存草稿会被拒
     const targetId = productId || text(data.pre_build_product_id)
     if (!targetId) throw new Error('商家后台没有分配商品 ID，稍后重试')
-    const body = buildSellerDraftBody({ draft, images, descriptionImages, warehouseId: text(warehouse.warehouse_id), productId: targetId, newId: makeIdFactory() })
+    const body = buildSellerDraftBody({ draft, images, descriptionImages, skuImages, warehouseId: text(warehouse.warehouse_id), productId: targetId, newId: makeIdFactory() })
     return await submitSellerBody(session, { body, query, mode, onSubmit: () => onStep('submit'), onSaved })
   })
 }

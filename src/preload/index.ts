@@ -1,6 +1,7 @@
 import type { OutreachChange, OutreachConversation, OutreachFunnel, OutreachKind, OutreachMark, OutreachPlan, OutreachPlanInput, OutreachProductList, OutreachSettings, OutreachStartInput, OutreachTaskDetail, OutreachTaskRow } from '../shared/creatorOutreach'
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
 import type { BrandCopy, BrandCreateInput, BrandItemView, BrandLiveRow, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
+import type { BrandLineup } from '../shared/brandLineup'
 import type { ChangeKind, ChangePlan, CopyInput, CopyMode, CopyPlan, CopyTarget, EditBatch, InfoChoices, InfoPlan, InfoValues, RemovedRow, SkuChangeInput, DetailChangeInput, DetailIdea, DetailRow, TitleChangeInput, TitleIdea, TitleRewriteInput } from '../shared/storeEdits'
 import type { SheetApply, SheetLang, SheetPlan } from '../shared/storeSheet'
 import type { IdentityQueue, StoreCounts, StorePage, StoreProductRow, StoreQuery, StoreShop, StyleListRow } from '../shared/storeProducts'
@@ -1088,6 +1089,8 @@ const api = {
     createTemplate: (input: { name: string; description?: string; referencePath?: string }) => ipcRenderer.invoke('brandTemplates:createTemplate', input) as Promise<BrandTemplate>,
     removeTemplate: (id: string) => ipcRenderer.invoke('brandTemplates:removeTemplate', id) as Promise<{ ok: true }>,
     create: (input: BrandCreateInput) => ipcRenderer.invoke('brandTemplates:create', input) as Promise<BrandItemView[]>,
+    /** 看过颜色和件数，开始出图；lineup = 改过的结果 */
+    confirmLineup: (input: { ids?: string[]; id?: string; lineup?: BrandLineup; giftBox?: boolean }) => ipcRenderer.invoke('brandTemplates:confirmLineup', input) as Promise<{ count: number }>,
     retry: (input: { id: string; key?: string }) => ipcRenderer.invoke('brandTemplates:retry', input) as Promise<BrandItemView>,
     addCover: (input: { id: string; templateId: string }) => ipcRenderer.invoke('brandTemplates:addCover', input) as Promise<BrandItemView>,
     setCover: (input: { id: string; key: string }) => ipcRenderer.invoke('brandTemplates:setCover', input) as Promise<BrandItemView>,

@@ -674,7 +674,7 @@ export const listingDraftsService = {
   },
 
   /** 放进品牌模板出的整套图：主图和详情图换成它；原来的 1688 图还在下面，可以换回来 */
-  async applyBrandImages(input: { id: string; main: string[]; description: string[]; spare: string[] }) {
+  async applyBrandImages(input: { id: string; main: string[]; description: string[]; spare: string[]; /** 规格值 id → 这个颜色的图 */ skuImages?: Record<string, string> }) {
     const draft = (await store.read()).drafts.find((entry) => entry.id === input.id)
     if (!draft) throw new Error('上架草稿已经删掉了')
     if (LISTING_STAGES.some((stage) => ['pending', 'running'].includes(draft.stages[stage].status))) throw new Error('这个草稿还在采集或优化，等它做完再放图')
@@ -686,8 +686,14 @@ export const listingDraftsService = {
       return target
     }))
     const [main, description, spare] = await Promise.all([copyIn(input.main.slice(0, LISTING_MAX_IMAGES)), copyIn(input.description.slice(0, LISTING_MAX_DESCRIPTION_IMAGES)), copyIn(input.spare)])
+    // 主图里已经有的那张不再拷一份
+    const values = draft.skuProps.flatMap((prop) => prop.values).filter((value) => input.skuImages?.[value.id])
+    const copied = new Map(input.main.slice(0, LISTING_MAX_IMAGES).map((path, index) => [path, main[index]]))
+    for (const path of new Set(values.map((value) => input.skuImages![value.id]))) if (!copied.has(path)) copied.set(path, (await copyIn([path]))[0])
+    const skuImages = new Map(values.map((value) => [value.id, copied.get(input.skuImages![value.id])!]))
     await patchDraft(draft.id, (entry) => {
-      entry.brandImages = [...main, ...spare, ...description]
+      entry.skuProps = entry.skuProps.map((prop) => ({ ...prop, values: prop.values.map((value) => (skuImages.has(value.id) ? { ...value, image: skuImages.get(value.id) } : value)) }))
+      entry.brandImages = [...new Set([...main, ...spare, ...description, ...skuImages.values()])]
       entry.images = main.map((path) => ({ path, original: path, origin: 'template' as const }))
       entry.descriptionImages = description
     })

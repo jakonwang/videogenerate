@@ -6,7 +6,8 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { brandTextPlace } from '../src/main/modules/brand-templates/render'
-import { BUILTIN_BRAND_TEMPLATES, brandCrop, brandImagesPerProduct, buildBrandImagePrompt, buildBrandShots, isWornTemplate, mergeLiveDescription, mergeLiveImages, normalizeBrandCopy, parseBrandAnalysis, parseBrandCheck, parsePolicy } from '../src/shared/brandTemplates'
+import { planBrandShots } from '../src/shared/brandLineup'
+import { BUILTIN_BRAND_TEMPLATES, brandCrop, brandImagesPerProduct, buildBrandImagePrompt, isWornTemplate, mergeLiveDescription, mergeLiveImages, normalizeBrandCopy, parseBrandAnalysis, parseBrandCheck, parsePolicy } from '../src/shared/brandTemplates'
 
 // 品牌字不能压住商品：伸到顶部放底部，上下都满就不放
 assert.equal(brandTextPlace(undefined, true), 'top')
@@ -22,14 +23,14 @@ const ANALYSIS = {
 
 async function main() {
   // ---- 纯函数
-  const shots = buildBrandShots(['a', 'b', 'a'], ['cover', 'wear', 'macro'])
+  const shots = planBrandShots({ templateIds: ['a', 'b', 'a'], shots: ['cover', 'wear', 'macro'] })
   assert.deepEqual(Object.keys(shots), ['cover:a', 'cover:b', 'wear', 'macro'])
   assert.equal(shots.wear.templateId, 'a', 'other shots use the main template')
   assert.equal(brandImagesPerProduct(2, ['cover', 'wear', 'macro']), 4)
   assert.equal(brandImagesPerProduct(0, ['cover']), 0)
 
   // 真人首图：有自己的拍法，不带礼盒；重画时带上上一张的问题
-  const wornTemplate = BUILTIN_BRAND_TEMPLATES[0]
+  const wornTemplate = BUILTIN_BRAND_TEMPLATES.find((entry) => entry.id === 'worn')!
   assert.ok(wornTemplate.worn && isWornTemplate(wornTemplate.id) && !isWornTemplate('burgundy'))
   const wornCover = buildBrandImagePrompt({ shot: 'cover', template: wornTemplate, category: 'earring', subject: 's', refCount: 2, giftBox: true, fix: '少一条链' })
   assert.ok(/second earring/.test(wornCover) && !/gift box/.test(wornCover) && wornCover.endsWith('少一条链'))
@@ -248,7 +249,7 @@ async function main() {
     await service.idle()
     const byLive = async (id: string) => (await service.state()).items.find((item) => item.live?.productId === id)!
     assert.equal((await byLive('L1')).name, 'Vòng cổ L1')
-    assert.equal((await byLive('L1')).sourceImages.length, 2)
+    assert.equal((await byLive('L1')).sourceImages.length, 1, 'identical photos are kept once')
     assert.ok((await byLive('L1')).facts.includes('Bạc'))
     const idOf = (id: string) => made.find((item) => item.live!.productId === id)!.id
 

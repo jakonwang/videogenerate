@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, LoaderCircle, PenLine, Plus, RefreshCw, Star, Store, Trash2, Undo2, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, Images, LoaderCircle, PenLine, Plus, RefreshCw, Star, Store, Trash2, Undo2, X } from 'lucide-vue-next'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { BRAND_MAX_COVERS, BRAND_MAX_SPECS, type BrandCopy, type BrandItemView, type BrandTemplate } from '../../../../../shared/brandTemplates'
+import { drawnOptions, isMultiLineup } from '../../../../../shared/brandLineup'
 
 /** 品牌模板 · 一个商品的整套图：看图、重出单张、换首图、改图上的字 */
 const props = defineProps<{ item: BrandItemView; templates: BrandTemplate[]; selected: boolean; busy: boolean; templateName: (template: BrandTemplate | undefined) => string }>()
-const emit = defineEmits<{ toggle: []; view: [viewer: { images: string[]; index: number; title: string }]; act: [work: () => Promise<unknown>]; remove: []; restore: []; editor: [] }>()
+const emit = defineEmits<{ toggle: []; view: [viewer: { images: string[]; index: number; title: string }]; act: [work: () => Promise<unknown>]; remove: []; restore: []; editor: []; lineup: [] }>()
 const { t } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.brand.${key}`, params)
 
-const STATUS_PILL: Record<string, string> = { queued: '', running: 'vg-pill--blue', done: 'vg-pill--green', partial: 'vg-pill--amber', failed: 'vg-pill--red' }
+const STATUS_PILL: Record<string, string> = { confirm: 'vg-pill--amber', queued: '', running: 'vg-pill--blue', done: 'vg-pill--green', partial: 'vg-pill--amber', failed: 'vg-pill--red' }
 const SWAP_PILL: Record<string, string> = { queued: '', running: 'vg-pill--blue', review: 'vg-pill--amber', done: 'vg-pill--green', failed: 'vg-pill--red', restored: '' }
 const swapping = computed(() => props.item.liveSwap?.status === 'queued' || props.item.liveSwap?.status === 'running')
 const working = computed(() => props.item.status === 'queued' || props.item.status === 'running')
@@ -23,7 +24,28 @@ const finished = computed(() => shots.value.filter((shot) => shot.status === 'do
 const warnings = computed(() => shots.value.filter((shot) => shot.check === 'warn').length)
 const otherTemplates = computed(() => (shots.value.filter((shot) => shot.shot === 'cover').length >= BRAND_MAX_COVERS ? [] : props.templates.filter((template) => !props.item.shots[`cover:${template.id}`])))
 const title = computed(() => props.item.copy?.name || props.item.name)
-const labelOf = (shot: { shot: string; templateId: string }) => (shot.shot === 'cover' ? props.templateName(props.templates.find((template) => template.id === shot.templateId)) : k(`shot.${shot.shot}`))
+const optionName = (id?: string) => (isMultiLineup(props.item.lineup) ? props.item.lineup!.options.find((option) => option.id === id)?.name || '' : '')
+const labelOf = (shot: { shot: string; templateId: string; optionId?: string; part?: number }) => {
+  if (shot.shot === 'cover') return props.templateName(props.templates.find((template) => template.id === shot.templateId))
+  if (shot.shot === 'option') return optionName(shot.optionId)
+  if (shot.shot === 'part') return k('partShot', { name: k(`lineup.category.${props.item.lineup?.parts[shot.part || 0]?.category || 'other'}`) })
+  const name = ['wear', 'hold'].includes(shot.shot) ? optionName(shot.optionId) : ''
+  return name ? `${k(`shot.${shot.shot}`)} · ${name}` : k(`shot.${shot.shot}`)
+}
+/** 一行说清楚认出了什么：2 个颜色：粉、白 · 一套 2 件：项链、手链 · 出 9 张图 */
+const found = computed(() => {
+  const lineup = props.item.lineup
+  const options = drawnOptions(lineup)
+  if (!lineup) return ''
+  const separator = k('lineup.separator')
+  const packs = lineup.options.filter((option) => option.kind === 'pack').length
+  return [
+    k('lineup.foundOptions', { count: options.length || 1, names: options.map((option) => option.name).join(separator) }),
+    lineup.set ? k('lineup.foundSet', { count: lineup.parts.length, names: lineup.parts.map((part) => k(`lineup.category.${part.category}`)).join(separator) }) : '',
+    packs ? k('lineup.foundPacks', { count: packs }) : '',
+    props.item.awaiting ? k('lineup.willDraw', { count: shots.value.length }) : '',
+  ].filter(Boolean).join(' · ')
+})
 const open = (path: string) => emit('view', { images: images.value, index: Math.max(0, images.value.indexOf(path)), title: title.value })
 
 const editing = ref(false)
@@ -46,6 +68,7 @@ function save() {
   emit('act', () => window.api.brandTemplates.updateCopy({ id: props.item.id, copy: value }))
 }
 const redo = (key?: string) => emit('act', () => window.api.brandTemplates.retry({ id: props.item.id, key }))
+const startDrawing = () => emit('act', () => window.api.brandTemplates.confirmLineup({ ids: [props.item.id] }))
 const setCover = (key: string) => emit('act', () => window.api.brandTemplates.setCover({ id: props.item.id, key }))
 function addCover(event: Event) {
   const select = event.target as HTMLSelectElement
@@ -66,8 +89,9 @@ function addCover(event: Event) {
       <span v-if="item.appliedAt" class="vg-pill vg-pill--accent"><Check :size="11" />{{ k('inDraft') }}</span>
       <span v-if="item.live" class="vg-pill" :class="SWAP_PILL[item.liveSwap?.status || '']" data-testid="brand-live-status"><LoaderCircle v-if="swapping" :size="11" class="vg-spin" /><Store v-else :size="11" />{{ item.liveSwap ? k(`live.status.${item.liveSwap.status}`) : item.live.shopName }}</span>
       <span class="bic__actions">
-        <select v-if="otherTemplates.length && !working && item.copy" class="vg-select vg-select--sm" :disabled="busy" :aria-label="k('addCover')" @change="addCover"><option value="">{{ k('addCover') }}</option><option v-for="template in otherTemplates" :key="template.id" :value="template.id">{{ templateName(template) }}</option></select>
-        <button v-if="item.copy" type="button" class="vg-btn vg-btn--sm" :disabled="busy || working" data-testid="brand-edit-copy" @click="editing ? (editing = false) : edit()"><PenLine :size="13" />{{ k('editCopy') }}</button>
+        <select v-if="otherTemplates.length && !working && item.copy && !item.awaiting" class="vg-select vg-select--sm" :disabled="busy" :aria-label="k('addCover')" @change="addCover"><option value="">{{ k('addCover') }}</option><option v-for="template in otherTemplates" :key="template.id" :value="template.id">{{ templateName(template) }}</option></select>
+        <button v-if="item.copy && !item.awaiting" type="button" class="vg-btn vg-btn--sm" :disabled="busy || working" data-testid="brand-lineup-open" @click="emit('lineup')"><Images :size="13" />{{ k('lineup.open') }}</button>
+        <button v-if="item.copy && !item.awaiting" type="button" class="vg-btn vg-btn--sm" :disabled="busy || working" data-testid="brand-edit-copy" @click="editing ? (editing = false) : edit()"><PenLine :size="13" />{{ k('editCopy') }}</button>
         <button v-if="item.liveSwap && ['review', 'done'].includes(item.liveSwap.status)" type="button" class="vg-btn vg-btn--sm" :disabled="busy" data-testid="brand-live-restore" @click="emit('restore')"><Undo2 :size="13" />{{ k('live.restore') }}</button>
         <button v-if="item.appliedAt" type="button" class="vg-btn vg-btn--sm" @click="emit('editor')">{{ k('openDraft') }}</button>
         <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('delete')" :disabled="busy" @click="emit('remove')"><Trash2 :size="14" /></button>
@@ -75,6 +99,14 @@ function addCover(event: Event) {
     </header>
 
     <div v-if="item.copyError || item.composeError" class="vg-notice vg-notice--danger"><span>{{ item.copyError || item.composeError }}</span><button type="button" class="vg-btn vg-btn--sm" :disabled="busy" @click="redo()"><RefreshCw :size="13" />{{ k('retry') }}</button></div>
+
+    <div v-if="item.awaiting" class="bic__found" data-testid="brand-found">
+      <span class="bic__found-photos"><img v-for="option in drawnOptions(item.lineup)" :key="option.id" :src="thumbnailUrl(option.photos[0], 120)" :alt="option.name" :title="option.name" /></span>
+      <span><b>{{ found }}</b><small>{{ k('lineup.check') }}</small></span>
+      <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" data-testid="brand-lineup-edit" @click="emit('lineup')">{{ k('lineup.fix') }}</button>
+      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="busy" data-testid="brand-lineup-ok" @click="startDrawing()">{{ k('lineup.right') }}</button>
+    </div>
+    <p v-else-if="isMultiLineup(item.lineup)" class="bic__line">{{ found }}</p>
 
     <div v-if="item.liveSwap?.error" class="vg-notice vg-notice--danger"><span>{{ item.liveSwap.error }}</span></div>
     <div v-else-if="item.liveSwap?.status === 'review' && item.liveSwap.checkedAt" class="vg-notice"><span>{{ k('live.stillWaiting') }}</span></div>
@@ -90,7 +122,7 @@ function addCover(event: Event) {
       <div class="bic__form-foot"><button type="button" class="vg-btn vg-btn--sm" @click="editing = false">{{ k('cancel') }}</button><button type="submit" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="busy || !copy.name.trim()">{{ k('saveCopy') }}</button></div>
     </form>
 
-    <div class="bic__images">
+    <div v-if="!item.awaiting" class="bic__images">
       <figure v-for="shot in shots" :key="shot.key" class="bic__img" :class="{ 'is-warn': shot.check === 'warn', 'is-cover': shot.key === firstCover }">
         <button v-if="shot.output" type="button" class="bic__pic" @click="open(shot.output)"><img :src="thumbnailUrl(shot.output, 220)" alt="" /></button>
         <span v-else class="bic__pic bic__pic--wait"><AlertTriangle v-if="shot.status === 'failed'" :size="18" /><LoaderCircle v-else :size="18" :class="{ 'vg-spin': shot.status === 'running' || working }" /><small>{{ shot.status === 'failed' ? shot.error : k(`shotStatus.${shot.status}`) }}</small></span>
@@ -102,7 +134,7 @@ function addCover(event: Event) {
             <button type="button" :title="k('redo')" :aria-label="k('redo')" :disabled="busy" @click="redo(shot.key)"><RefreshCw :size="12" /></button>
           </template>
         </figcaption>
-        <p v-if="shot.check === 'warn'" class="bic__warn">{{ shot.note || k('warnDefault') }}</p>
+        <p v-if="shot.check === 'warn' || (shot.status === 'done' && !shot.check && shot.note)" class="bic__warn">{{ shot.note || k('warnDefault') }}</p>
       </figure>
       <span v-if="details.length" class="bic__split" />
       <figure v-for="output in details" :key="output.key" class="bic__img bic__img--long">
@@ -123,6 +155,14 @@ function addCover(event: Event) {
 .bic__name small { font-size: 12px; color: var(--theme-text-muted); }
 .bic__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .bic__actions .vg-select { width: auto; max-width: 170px; }
+/* 等确认的一行：认出了什么 + 对不对 */
+.bic__found { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: var(--km-radius-md); background: var(--km-raised); }
+.bic__found > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 220px; font-size: 14px; color: var(--km-text); }
+.bic__found b { font-weight: 600; }
+.bic__found small, .bic__line { font-size: 12px; color: var(--km-muted); }
+.bic__found-photos { display: flex; flex-wrap: wrap; gap: 6px; }
+.bic__found-photos img { width: 56px; height: 56px; border-radius: var(--km-radius-md); object-fit: cover; }
+.bic__line { margin: 0; }
 .bic__images { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .bic__img { display: flex; flex: 0 0 168px; flex-direction: column; gap: 6px; width: 168px; margin: 0; }
 .bic__img--long { flex-basis: 101px; width: 101px; }

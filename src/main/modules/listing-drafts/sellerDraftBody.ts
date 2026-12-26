@@ -74,10 +74,22 @@ function attributeValues(attr: ListingDraft['attributes'][number]) {
   return option ? [{ id: option.id, name: option.name, is_custom: false }] : [{ id: '0', name: value, is_custom: true }]
 }
 
+/**
+ * 规格图：只发自己做的（批量做图填回来的），1688 的规格图常带水印、别家的字，不发。
+ * TikTok 只有第一个规格能带图，而且要每个值都有；差一个就整组不带，不影响上架。
+ */
+export function draftSkuImagePaths(draft: ListingDraft): string[] {
+  if (listingSingleSku(draft)) return []
+  const paths = (draft.skuProps[0]?.values || []).map((value) => value.image || '')
+  return paths.length && paths.every((path) => path && draft.brandImages?.includes(path)) ? paths : []
+}
+
 export function buildSellerDraftBody(input: {
   draft: ListingDraft
   images: SellerImage[]
   descriptionImages?: SellerImage[]
+  /** 已经传到商家后台的规格图：本地路径 → 图 */
+  skuImages?: Map<string, SellerImage>
   warehouseId: string
   /** 改已经存过的草稿时带上 */
   productId?: string
@@ -89,11 +101,12 @@ export function buildSellerDraftBody(input: {
 
   // 规格：最多 3 维
   const props = listingSingleSku(draft) ? [] : draft.skuProps.slice(0, 3)
+  const withImages = props.length > 0 && Boolean(input.skuImages) && draftSkuImagePaths(draft).length > 0 && draftSkuImagePaths(draft).every((path) => input.skuImages!.has(path))
   const saleProps = props.length
-    ? props.map((prop) => ({
+    ? props.map((prop, index) => ({
         id: input.newId(),
         text: prop.nameVi || prop.name,
-        has_image: false,
+        has_image: withImages && index === 0,
         is_custom: true,
         values: prop.values.map((value) => ({ id: input.newId(), name: value.nameVi || value.name, source: value })),
       }))
@@ -138,7 +151,10 @@ export function buildSellerDraftBody(input: {
     package_dimension_unit: 2,
     package_dimension_v2: { package_width: String(Math.ceil(widthCm)), package_height: String(Math.ceil(heightCm)), package_length: String(Math.ceil(lengthCm)) },
     is_cod_open: true,
-    sale_properties: saleProps.map((prop) => ({ id: prop.id, text: prop.text, has_image: false, is_custom: true, values: prop.values.map((value) => ({ id: value.id, name: value.name })) })),
+    sale_properties: saleProps.map((prop) => ({ id: prop.id, text: prop.text, has_image: prop.has_image, is_custom: true, values: prop.values.map((value) => {
+      const image = prop.has_image ? input.skuImages!.get(value.source.image!)! : undefined
+      return { id: value.id, name: value.name, ...(image ? { image: { url_list: [sellerImageUrl(image.uri)], uri: image.uri, width: image.width, height: image.height } } : {}) }
+    }) })),
     warehouse_id: warehouseId,
     product_source: 4,
     logistics_services: [],

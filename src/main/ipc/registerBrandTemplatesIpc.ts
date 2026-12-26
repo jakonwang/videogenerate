@@ -7,6 +7,7 @@ export function registerBrandTemplatesIpc(ipcMain: IpcMain) {
   ipcMain.handle('brandTemplates:createTemplate', async (_e, input) => await brandTemplatesService.createTemplate(input))
   ipcMain.handle('brandTemplates:removeTemplate', async (_e, id: string) => await brandTemplatesService.removeTemplate(id))
   ipcMain.handle('brandTemplates:create', async (_e, input) => await brandTemplatesService.create(input))
+  ipcMain.handle('brandTemplates:confirmLineup', async (_e, input) => await brandTemplatesService.confirmLineup(input))
   ipcMain.handle('brandTemplates:retry', async (_e, input) => await brandTemplatesService.retry(input))
   ipcMain.handle('brandTemplates:addCover', async (_e, input) => await brandTemplatesService.addCover(input))
   ipcMain.handle('brandTemplates:setCover', async (_e, input) => await brandTemplatesService.setCover(input))

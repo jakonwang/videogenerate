@@ -34,6 +34,8 @@ export type LiveProduct = {
   /** 3 = 审核通过 */
   audit: number
   skus: Array<[id: string, code: string, price: string]>
+  /** 买家能选的规格，带规格图 */
+  values?: Array<{ id: string; name: string; url?: string }>
   raw: unknown
 }
 export type LiveSeller = {
@@ -67,6 +69,7 @@ export function parseLiveProduct(product: any): LiveProduct {
     status: Number(product?.product_status) || 0,
     audit: Number(product?.audit_status) || 0,
     skus: list(product?.skus).map((sku): [string, string, string] => [text(sku?.id), text(sku?.seller_sku), text(sku?.base_price?.sale_price)]).sort((a, b) => a[0].localeCompare(b[0])),
+    values: list(product?.sale_properties).flatMap((prop) => list(prop?.values)).map((value) => ({ id: text(value?.id), name: text(value?.name), url: text(value?.image?.url_list?.[0] || value?.image?.thumb_url_list?.[0]) || (text(value?.image?.uri) ? sellerImageUrl(text(value.image.uri)) : undefined) })).filter((value) => value.id && value.name && !/^mặc định$/i.test(value.name)),
     raw: product,
   }
 }

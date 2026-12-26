@@ -224,6 +224,8 @@ async function generateImageUnmetered(input: {
   uploadFileNames?: string[]
   /** 图片编辑的出图尺寸，默认 1024x1536 */
   size?: string
+  /** 官方接口的画面比例，默认 9:16 */
+  aspectRatio?: string
   /** 图片编辑单次请求最长等多久，默认 120 秒；超时可能已经扣点，不重发 */
   editTimeoutMs?: number
 }, accepted: (taskId?: string) => void = () => {}) {
@@ -363,7 +365,7 @@ async function generateImageUnmetered(input: {
     negative_prompt: String(input.negativePrompt || '').trim() || undefined,
     quality,
     size: '2K',
-    aspect_ratio: '9:16',
+    aspect_ratio: input.aspectRatio || '9:16',
     n: 1,
   }
 
@@ -381,7 +383,7 @@ async function generateImageUnmetered(input: {
       prompt: input.prompt,
       negative_prompt: String(input.negativePrompt || '').trim() || undefined,
       quality,
-      size: '1024x1536',
+      size: input.size || '1024x1536',
       n: 1,
     }
   }
