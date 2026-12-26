@@ -142,6 +142,8 @@ export const livePhotoSteps = ['queued', 'image_generation', 'image_validation',
 export const livePhotoRetryLimitFallback = 2
 
 export const LIBRARY_REFRESH_INTERVAL_MS = 6000
+/** 没有在做的任务时 */
+export const LIBRARY_IDLE_REFRESH_INTERVAL_MS = 15000
 
 export const LIBRARY_REFRESH_DEDUP_WINDOW_MS = 1500
 

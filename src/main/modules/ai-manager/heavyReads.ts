@@ -8,6 +8,9 @@ import { growthKindOf, growthPatternsOf, type GrowthKind, type GrowthPattern } f
 import type { ViralKind } from '../../../shared/viralKinds'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { prepareAdMoney } from '../tiktok-gmv-max/adCurrency'
+import { invalidateAdCoverage } from '../tiktok-gmv-max/coverage'
+import { readAdSnapshot } from './adTotals'
 import { ownHandlesOf } from './comeback'
 import type { ProductionProduct, ProductionReference } from './dailyProduction'
 import type { OwnCreative } from './ownVideos'
@@ -179,4 +182,18 @@ export function readVideoAuthors({ ids, posted }: { ids: string[]; posted: strin
   return { own: [...own], videos: [...videos.values()] }
 }
 
-export const managerReads: Record<string, (input: any) => unknown> = { 'manager:references': readReferences, 'manager:ownNumbers': readOwnNumbers, 'manager:supply': readSupplyNumbers, 'manager:videoAuthors': readVideoAuthors }
+export type AdSummaryInput = { kind: 'totals'; from: string; to: string; now: number } | { kind: 'profitRows' | 'productDaily' | 'creativeDaily'; from: string; to: string }
+/** 店长状态、刹车要的投放汇总（谁来读、存多久见 adReads.ts） */
+export function readAdSummary(input: AdSummaryInput) {
+  if (input.kind === 'totals') return readAdSnapshot(input.from, input.to, input.now)
+  if (input.kind === 'profitRows') return gmvMaxRepo.creativeTotalsByProduct(input.from, input.to)
+  return input.kind === 'productDaily' ? gmvMaxRepo.productDailyRange(input.from, input.to) : gmvMaxRepo.creativeDailyRange(input.from, input.to)
+}
+/** 后台线程里：先备好汇率，店铺授权也重新看，和主线程算出来的一样 */
+async function adSummaryInWorker(input: AdSummaryInput) {
+  await prepareAdMoney().catch(() => undefined)
+  if (input.kind === 'totals') invalidateAdCoverage()
+  return readAdSummary(input)
+}
+
+export const managerReads: Record<string, (input: any) => unknown> = { 'manager:references': readReferences, 'manager:ownNumbers': readOwnNumbers, 'manager:supply': readSupplyNumbers, 'manager:videoAuthors': readVideoAuthors, 'manager:adSummary': adSummaryInWorker }

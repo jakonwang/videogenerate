@@ -275,28 +275,42 @@ async function publishItems(names: Map<string, string>): Promise<ContentItem[]> 
 }
 
 let cache: { at: number; items: ContentItem[] } | null = null
+/** 同时来要的共用一次扫描；清缓存后来要的重新扫，之前开始的那次也不再存进缓存 */
+let scanning: Promise<ContentItem[]> | null = null
 const CACHE_MS = 4_000
+
+async function scanAll(): Promise<ContentItem[]> {
+  const names = await productNameMap()
+  const groups = await Promise.all([
+    cloneItems(names),
+    viralItems(names),
+    creativeItems(names),
+    museItems(names),
+    livePhotoItems(names),
+    Promise.resolve(productionItems(names)),
+    publishItems(names),
+  ])
+  return groups.flat().sort((a, b) => b.updatedAt - a.updatedAt)
+}
 
 export const contentIndex = {
   invalidate() {
     cache = null
+    scanning = null
   },
 
   async listAll(): Promise<ContentItem[]> {
     if (cache && Date.now() - cache.at < CACHE_MS) return cache.items
-    const names = await productNameMap()
-    const groups = await Promise.all([
-      cloneItems(names),
-      viralItems(names),
-      creativeItems(names),
-      museItems(names),
-      livePhotoItems(names),
-      Promise.resolve(productionItems(names)),
-      publishItems(names),
-    ])
-    const items = groups.flat().sort((a, b) => b.updatedAt - a.updatedAt)
-    cache = { at: Date.now(), items }
-    return items
+    if (scanning) return await scanning
+    const mine = scanAll()
+    scanning = mine
+    try {
+      const items = await mine
+      if (scanning === mine) cache = { at: Date.now(), items }
+      return items
+    } finally {
+      if (scanning === mine) scanning = null
+    }
   },
 
   async list(filter: { productId?: string; line?: ContentLine; status?: ContentStatus; limit?: number } = {}) {

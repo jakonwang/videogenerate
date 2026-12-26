@@ -40,6 +40,8 @@ export function registerContentHubIpc(ipcMain: IpcMain, getWindow: () => Browser
   ipcMain.handle('contentHub:autopilotSkip', async (_event, id: string) => await autopilot.skip(String(id || '')))
   ipcMain.handle('contentHub:autopilotSaveSettings', async (_event, settings) => await autopilot.saveSettings(settings || {}))
   ipcMain.handle('contentHub:aiManagerState', async () => await contentHubService.aiManagerState())
+  // 侧边栏角标只要件数，不算整份状态
+  ipcMain.handle('contentHub:aiManagerPendingCount', async () => await (await import('../modules/ai-manager/service')).aiManager.pendingCount())
   ipcMain.handle('contentHub:aiManagerRun', async () => await contentHubService.aiManagerRun())
   ipcMain.handle('contentHub:aiManagerApprove', async (_event, id: string, options?: unknown) => await contentHubService.aiManagerApprove(String(id || ''), cleanApproveOptions(options)))
   ipcMain.handle('contentHub:aiManagerCreatorSample', async (_event, input: { shopId?: string; applyId?: string; action?: string }) => await contentHubService.aiManagerCreatorDecision({ kind: 'creatorSample', decidedAt: Date.now(), creator: { shopId: String(input?.shopId || ''), applyId: String(input?.applyId || ''), action: input?.action === 'reject' ? 'reject' : 'approve' } }))

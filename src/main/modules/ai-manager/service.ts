@@ -35,8 +35,11 @@ import {
 import { normalizeAutopilotSettings, type AutopilotDay, type AutopilotSettings } from '../../../shared/autopilot'
 import { createJsonStore } from '../content-hub/stores'
 import { autopilot, autopilotRunStatus, generateProposals, startAutopilotRun } from '../content-hub/autopilot'
-import { gmvDataVersion, gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
+import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { prepareAdMoney, adMoney } from '../tiktok-gmv-max/adCurrency'
+import { adReads, type AdView } from './adReads'
+import { adRangeTotals, type AdSnapshot } from './adTotals'
+import { bumpManagerState, managerStateVersion, watched } from './stateVersion'
 import { gmvMaxWorkerClient } from '../tiktok-gmv-max/workerClient'
 import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
@@ -108,72 +111,9 @@ const KEEP_CHAT = 60
 const CLONE_REPEAT_MS = 14 * DAY
 const CLONE_NEED_KINDS = new Set(['replenish', 'scale_winner', 'more_content'])
 
-type AdTotals = { gmv: number; cost: number }
-type AdSnapshot = AdTotals & Pick<AiManagerStats, 'adSource' | 'dataThrough' | 'currency' | 'recent' | 'adIssue'>
-
 const shiftDay = (day: string, days: number) => {
   const [y, m, d] = day.split('-').map(Number)
   return aiManagerDayKey(new Date(y!, m! - 1, d! + days).getTime())
-}
-
-// 币种规则（全软件一样）：所有店铺同一个币种就用当地币种；混了币种就每个账户先换成人民币再相加
-function campaignTotals(from: string, to: string) {
-  const money = adMoney()
-  const totals: AdTotals = { gmv: 0, cost: 0 }
-  // 没在同步的店不算（不然本期少了它们，看起来像下滑）
-  const skip = new Set(readAdCoverage().missing.map((item) => item.advertiserId))
-  for (const row of gmvMaxRepo.listMetricsRange(from, to)) {
-    if (skip.has(String(row.advertiserId))) continue
-    const factor = money.advertiserFactor(row.advertiserId)
-    totals.gmv += (Number(row.grossRevenue) || 0) * factor
-    totals.cost += (Number(row.cost) || 0) * factor
-  }
-  return { currency: money.currency, ...totals }
-}
-
-function creativeTotals(from: string, to: string) {
-  const row = gmvMaxRepo.creativeTotalsRange(from, to)
-  return { gmv: row.revenue, cost: row.cost }
-}
-
-/** 一段日期的投放合计：计划日报优先，没有就用素材日报 */
-function adRangeTotals(from: string, to: string) {
-  const byCampaign = campaignTotals(from, to)
-  if (byCampaign.gmv || byCampaign.cost) return byCampaign
-  return { currency: byCampaign.currency, ...creativeTotals(from, to) }
-}
-
-/** 投放数据快照：本月合计（计划日报优先，缺了用素材日报）、最近 7 天、数据是否断了 */
-function readAdSnapshot(fromDay: string, toDay: string, now: number): AdSnapshot {
-  const latest = gmvMaxRepo.latestMetricDays()
-  const dataThrough = [latest.campaign, latest.creative].filter(Boolean).sort().pop() || ''
-
-  const month = campaignTotals(fromDay, toDay)
-  let source: AdSnapshot['adSource'] = 'campaign'
-  let totals: AdTotals = month
-  if (!month.gmv && !month.cost) {
-    totals = creativeTotals(fromDay, toDay)
-    source = totals.gmv || totals.cost ? 'creative' : 'none'
-  }
-  let recent: AdSnapshot['recent'] = null
-  if (dataThrough) {
-    const from = shiftDay(dataThrough, -6)
-    const byCampaign = campaignTotals(from, dataThrough)
-    const pick = byCampaign.gmv || byCampaign.cost ? byCampaign : creativeTotals(from, dataThrough)
-    if (pick.gmv || pick.cost) recent = { gmv: pick.gmv, cost: pick.cost, from, to: dataThrough }
-  }
-  const currency = month.currency
-
-  // 授权过期：expiresAt 只是一天一换的通行证，同步时会自动换新；换不了时连接才会变成 expired
-  let adIssue: AdSnapshot['adIssue'] = null
-  const connections = gmvMaxRepo.listConnections()
-  const expired = connections.filter((item) => item.state === 'expired').sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt))[0]
-  const anyValid = connections.some((item) => item.state === 'connected')
-  const missing = readAdCoverage(now).missing
-  if (expired && !anyValid) adIssue = { kind: 'auth_expired', since: aiManagerDayKey(Number(expired.updatedAt) || now) }
-  else if (missing.length) adIssue = { kind: 'missing_stores', since: missing[0]!.lastDataDate, stores: missing.map((item) => item.storeName) }
-  else if (dataThrough && dataThrough < shiftDay(aiManagerDayKey(now), -2)) adIssue = { kind: 'stale', since: dataThrough }
-  return { ...totals, adSource: source, dataThrough, currency, recent, adIssue }
 }
 
 type StoredProposal = AiManagerProposal & { payload: CandidatePayload; target?: AiManagerTarget }
@@ -208,7 +148,7 @@ type Db = {
   productionTrimmed?: { month: string; count: number }
 }
 
-const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [], alerts: [], checks: [], paused: {}, reviews: [], lessons: [], chat: [], launched: {}, dismissedTips: {}, health: [] }), (db) => ({
+const store = watched(createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, settings: normalizeAiManagerSettings(), migrated: false, runs: [], proposals: [], actions: [], skipped: [], alerts: [], checks: [], paused: {}, reviews: [], lessons: [], chat: [], launched: {}, dismissedTips: {}, health: [] }), (db) => ({
   schemaVersion: 1,
   settings: normalizeAiManagerSettings(db?.settings),
   migrated: Boolean(db?.migrated),
@@ -229,16 +169,18 @@ const store = createJsonStore<Db>('ai-manager.json', () => ({ schemaVersion: 1, 
   brakeMemory: db?.brakeMemory && typeof db.brakeMemory === 'object' ? db.brakeMemory : {},
   profitReview: db?.profitReview && Array.isArray(db.profitReview.rows) ? db.profitReview : null,
   productionTrimmed: db?.productionTrimmed?.month ? db.productionTrimmed : undefined,
-}))
+})))
 
 /* ------------------------------------------------------------------ 依赖（测试可替换） */
 
+type ProfitRow = { productId: string; revenue: number; cost: number }
 type Deps = {
   now: () => number
   autopilotSettings: () => Promise<AutopilotSettings>
   autopilotProposals: (now: number, history: AutopilotDay[], settings: AutopilotSettings) => Promise<import('../../../shared/autopilot').AutopilotProposal[]>
   gmv: () => { recommendations: import('../tiktok-gmv-max/types').GmvMaxRecommendation[]; campaigns: import('../tiktok-gmv-max/types').GmvMaxCampaign[] }
-  adTotals: (fromDay: string, toDay: string, now: number) => AdSnapshot
+  /** 这几样投放汇总在后台线程算。传 view 的只给界面看（可以先拿上次的）；做决定的别传 */
+  adTotals: (fromDay: string, toDay: string, now: number, view?: AdView) => AdSnapshot | Promise<AdSnapshot>
   startVariant: (proposal: import('../../../shared/autopilot').AutopilotProposal) => Promise<{ runId: string; conversationId: string }>
   isViralProduct: (productId: string) => Promise<boolean>
   /** 手机挂绳、其他商品没打开：给人看的原因；能做返回空的 */
@@ -268,7 +210,7 @@ type Deps = {
   /** 一段日期的投放合计（复盘用） */
   adRange: (from: string, to: string) => { gmv: number; cost: number; currency: string }
   /** 按 TikTok 商品的成交额和花费、有成本的商品的利润率、商品名（算利润用） */
-  profitRows: (from: string, to: string) => Array<{ productId: string; revenue: number; cost: number }>
+  profitRows: (from: string, to: string, view?: AdView) => ProfitRow[] | Promise<ProfitRow[]>
   /** `guard`：刹车这类把关用，保本线旧了也按估算把着 */
   margins: (productIds: string[], guard?: boolean) => Map<string, { marginRate: number; adFactor?: number }>
   marginsStale?: () => boolean
@@ -289,8 +231,8 @@ type Deps = {
   cloneStatus: (projectId: string) => Promise<Pick<AutoCloneResult, 'status' | 'error' | 'finalVideoPath' | 'shotReports'>>
   registerClone: (input: { projectId: string; productId: string; sourceRef: string; finalVideoPath?: string }) => Promise<void>
   /** 看板：每个商品每天、每条视频素材每天的数；商品图；商品库 id → TikTok 商品 id */
-  productDaily: (from: string, to: string) => ProductDay[]
-  creativeDaily: (from: string, to: string) => CreativeDay[]
+  productDaily: (from: string, to: string, view?: AdView) => ProductDay[] | Promise<ProductDay[]>
+  creativeDaily: (from: string, to: string, view?: AdView) => CreativeDay[] | Promise<CreativeDay[]>
   productImages: (ids: string[]) => Map<string, { name: string; imageUrl: string }>
   localProducts: () => Promise<Map<string, { name: string; tiktokIds: string[]; cover?: string }>>
   /** 审核收件箱里等你看的、发布记录（看发布节奏） */
@@ -319,23 +261,6 @@ type Deps = {
   topFixes: (now: number, options: { hideCost: boolean }) => Promise<AiManagerState['topFixes']>
   /** 快满 24 小时还没发货的单，按店 */
   waitingOrders: (now: number) => Promise<{ shops: WaitingShop[]; stale: string[] }>
-}
-
-/**
- * 投放汇总查询要扫几百 MB 的素材日报，每次 0.3～1 秒，而且是同步查询会卡住整个软件。
- * 店长状态被侧边栏、首页、云同步（每分钟）反复读：投放库没写过新数据就直接用上次的结果，最多 5 分钟重算一次。
- */
-const AD_READ_TTL = 5 * 60_000
-const adReadCache = new Map<string, { version: number; at: number; value: unknown }>()
-function memoAdRead<T>(key: string, compute: () => T): T {
-  const version = gmvDataVersion()
-  const now = Date.now()
-  const hit = adReadCache.get(key)
-  if (hit && hit.version === version && now - hit.at < AD_READ_TTL) return hit.value as T
-  const value = compute()
-  if (adReadCache.size > 50) adReadCache.clear()
-  adReadCache.set(key, { version, at: now, value })
-  return value
 }
 
 async function readProfitReviewData(actions: AiManagerAction[], from: string, to: string): Promise<Pick<ProfitReviewInput, 'campaigns' | 'creatives' | 'videoIds'>> {
@@ -371,9 +296,9 @@ const defaultDeps: Deps = {
       return { recommendations: [], campaigns: [] }
     }
   },
-  adTotals: (fromDay, toDay, now) => {
+  adTotals: async (fromDay, toDay, now, view) => {
     try {
-      return memoAdRead(`adTotals|${fromDay}|${toDay}|${aiManagerDayKey(now)}`, () => readAdSnapshot(fromDay, toDay, now))
+      return await adReads.totals(fromDay, toDay, aiManagerDayKey(now), now, view)
     } catch {
       return { gmv: 0, cost: 0, adSource: 'none', dataThrough: '', currency: '', recent: null, adIssue: null }
     }
@@ -403,7 +328,8 @@ const defaultDeps: Deps = {
   syncAds: async () => {
     await gmvMaxWorkerClient.call('runSyncJob', [{ action: 'data' }])
     // 数据是后台线程写的，主进程的写库计数不会变：同步完清掉投放汇总缓存，马上用新数据
-    adReadCache.clear()
+    adReads.clear()
+    bumpManagerState()
   },
   evaluateAds: async () => {
     await gmvMaxWorkerClient.call('suggestDaily')
@@ -422,9 +348,9 @@ const defaultDeps: Deps = {
       return { gmv: 0, cost: 0, currency: '' }
     }
   },
-  profitRows: (from, to) => {
+  profitRows: async (from, to, view) => {
     try {
-      return memoAdRead(`profitRows|${from}|${to}`, () => gmvMaxRepo.creativeTotalsByProduct(from, to))
+      return await adReads.profitRows(from, to, view)
     } catch {
       return []
     }
@@ -505,12 +431,8 @@ const defaultDeps: Deps = {
     return { projectId: started.projectId }
   },
   cloneStatus: async (projectId) => (projectId.startsWith(VIRAL_REF) ? viralWorkStatus(projectId) : getAutoCloneStatus(projectId)),
-  productDaily: (from, to) => {
-    try { return memoAdRead(`productDaily|${from}|${to}`, () => gmvMaxRepo.productDailyRange(from, to)) } catch { return [] }
-  },
-  creativeDaily: (from, to) => {
-    try { return memoAdRead(`creativeDaily|${from}|${to}`, () => gmvMaxRepo.creativeDailyRange(from, to)) } catch { return [] }
-  },
+  productDaily: async (from, to, view) => adReads.productDaily(from, to, view).catch(() => []),
+  creativeDaily: async (from, to, view) => adReads.creativeDaily(from, to, view).catch(() => []),
   productImages: (ids) => {
     try {
       return new Map(gmvMaxRepo.productImagesByIds(ids).map((row) => [row.productId, { name: row.productName, imageUrl: row.imageUrl }]))
@@ -617,7 +539,13 @@ let deps: Deps = defaultDeps
 export function setAiManagerTestDependencies(next: Partial<Deps>) {
   deps = { ...defaultDeps, ...next }
   store.resetCache()
+  adReads.clear()
+  bumpManagerState()
+  // 测试里换假数据不会通知这里，默认不留短缓存
+  stateCacheMs = 0
 }
+/** 仅测试用：打开 state() 的短缓存 */
+export const setAiManagerStateCacheForTest = (ms: number) => void (stateCacheMs = ms)
 
 /* ------------------------------------------------------------------ 小工具 */
 
@@ -695,10 +623,18 @@ function targetOf(candidate: Pick<ManagerCandidate, 'campaignId' | 'product'>): 
   return ids.length ? { kind: 'products', ids } : undefined
 }
 
-function computeStats(db: Db, now: number): AiManagerStats {
+const monthTotals = async (now: number, view?: AdView) => deps.adTotals(aiManagerDayKey(monthStart(now)), aiManagerDayKey(now), now, view)
+
+/** view：只给界面看的才传，投放数可以先用上次的；要做决定的别传 */
+async function computeStats(db: Db, now: number, view?: AdView): Promise<AiManagerStats> {
   const start = monthStart(now)
   const today = aiManagerDayKey(now)
-  const totals = deps.adTotals(aiManagerDayKey(start), today, now)
+  const totals = await monthTotals(now, view)
+  // 要等的都先等完，下面数「今天做了几次」时用的才是最新的记录
+  const [monthRows, recentRows] = await Promise.all([
+    (async () => deps.profitRows(aiManagerDayKey(start), today, view))().catch(() => null),
+    (async () => (totals.recent ? deps.profitRows(totals.recent.from, totals.recent.to, view) : []))().catch(() => null),
+  ])
   const d = new Date(now)
   const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
   const autoToday = Object.fromEntries(AI_MANAGER_TOOLS.map((tool) => [tool.key, 0])) as Record<AiManagerToolKey, number>
@@ -716,8 +652,7 @@ function computeStats(db: Db, now: number): AiManagerStats {
   const profitStale = Boolean(deps.marginsStale?.())
   try {
     const names = cachedNames
-    const monthRows = deps.profitRows(aiManagerDayKey(start), today)
-    const recentRows = totals.recent ? deps.profitRows(totals.recent.from, totals.recent.to) : []
+    if (!monthRows || !recentRows) throw new Error('商品的投放数读不到')
     const margins = deps.margins([...new Set([...monthRows, ...recentRows].map((row) => row.productId))])
     if (!profitStale) profit = computeProfit({ rows: monthRows, margins, names, window: 'month' }) ?? computeProfit({ rows: recentRows, margins, names, window: 'recent' })
     if (!profitStale) recentProfit = computeProfit({ rows: recentRows, margins, names, window: 'recent' })?.value ?? null
@@ -764,12 +699,12 @@ let spendSeen: { at: number; value: number | null } | null = null
 const spendToday = (now: number) => (spendSeen && now >= spendSeen.at && now - spendSeen.at < 2 * HOUR && aiManagerDayKey(spendSeen.at) === aiManagerDayKey(now) ? spendSeen.value : null)
 
 /** 刹车要看的数：每天利润、今天花了多少、连着失败几次 */
-function readBrakes(db: Db, now: number, stats: Pick<AiManagerStats, 'dataThrough' | 'adIssue'>): { brakes: Brake[]; dailyProfit: DailyProfit[] } {
+async function readBrakes(db: Db, now: number, stats: Pick<AiManagerStats, 'dataThrough' | 'adIssue'>, view?: AdView): Promise<{ brakes: Brake[]; dailyProfit: DailyProfit[] }> {
   const today = aiManagerDayKey(now)
   const from = shiftDay(today, -14)
   let dailyProfit: DailyProfit[] = []
   try {
-    const rows = deps.productDaily(from, today)
+    const rows = await deps.productDaily(from, today, view)
     const margins = deps.margins([...new Set(rows.map((row) => row.productId))], true)
     dailyProfit = dailyProfitSeries({ rows, margins, through: completeThrough({ dataThrough: stats.dataThrough, today, syncedAt: deps.adSyncedAt(now) }), from, to: today })
   } catch {
@@ -785,8 +720,9 @@ function readBrakes(db: Db, now: number, stats: Pick<AiManagerStats, 'dataThroug
 /** 算一次刹车并记住（利润连跌要一直踩到你点恢复） */
 async function pressBrakes(now: number) {
   spendSeen = { at: now, value: await deps.todaySpend(now) }
+  bumpManagerState()
   const db = await store.read()
-  const { brakes } = readBrakes(db, now, computeStats(db, now))
+  const { brakes } = await readBrakes(db, now, await computeStats(db, now))
   if (nextBrakeMemory(db.brakeMemory, brakes, now) !== (db.brakeMemory || {})) await store.mutate((state) => { state.brakeMemory = nextBrakeMemory(state.brakeMemory, brakes, now) })
   return brakes
 }
@@ -795,14 +731,13 @@ function productIdsOf(item: { target?: AiManagerTarget }) {
   return item.target?.kind === 'products' ? item.target.ids : []
 }
 
-async function computeInsights(db: Db, now: number, stats: AiManagerStats): Promise<AiManagerInsights> {
+async function computeInsights(db: Db, now: number, stats: AiManagerStats, view?: AdView): Promise<AiManagerInsights> {
   const pendingList = db.proposals.filter((item) => item.status === 'pending')
   const cacheKey = `${stats.currency}|${stats.dataThrough}|${db.actions.length}|${db.actions.filter((item) => item.status === 'running').length}|${pendingList.map((item) => item.id).join(',')}|${aiManagerDayKey(now)}`
   if (insightsCache && insightsCache.key === cacheKey && now - insightsCache.at < INSIGHTS_TTL) return insightsCache.value
   const end = stats.dataThrough || aiManagerDayKey(now)
   const days = Array.from({ length: 7 }, (_, index) => shiftDay(end, index - 6))
-  const productRows = deps.productDaily(days[0]!, end)
-  const creativeRows = deps.creativeDaily(shiftDay(end, -13), end)
+  const [productRows, creativeRows] = await Promise.all([deps.productDaily(days[0]!, end, view), deps.creativeDaily(shiftDay(end, -13), end, view)])
   const productIds = [...new Set([...productRows.map((row) => row.productId), ...creativeRows.map((row) => row.productId)].filter(Boolean))]
   const images = productImagesWithLocal(productIds)
   const margins = deps.margins(productIds)
@@ -855,13 +790,17 @@ async function computeInsights(db: Db, now: number, stats: AiManagerStats): Prom
     doneThisMonth: db.actions.filter((item) => item.at >= start && item.by !== 'blocked' && item.status === 'done').length,
     savedMinutes: savedMinutes(db.actions, start),
   }
-  insightsCache = { key: cacheKey, at: now, value }
+  // 用到过期数的不留：新的算好后马上要换掉
+  if (!view?.stale) insightsCache = { key: cacheKey, at: now, value }
   return value
 }
 
 /** 做完满 7 天的事：拿前 7 天和后 7 天比，记下达没达到目的 */
-async function evaluateOutcomes(now: number, dataThrough: string) {
+async function evaluateOutcomes(now: number) {
   const db = await store.read()
+  // 一件满 7 天的都没有就不用读投放；有就等最新的，不用界面那份可能过期的
+  if (!db.actions.some((item) => dueForOutcome(item, '9999-12-31', now))) return
+  const { dataThrough } = await monthTotals(now)
   const due = db.actions.filter((item) => dueForOutcome(item, dataThrough, now)).slice(0, 20)
   if (!due.length) return
   const results = new Map<string, NonNullable<AiManagerAction['outcome']>>()
@@ -936,10 +875,10 @@ async function refreshAdsOnce(background: boolean): Promise<AiManagerRun['adSync
   if (!db.settings.syncAds || !db.settings.areas.ads || deps.adConnection() !== 'valid') return undefined
   const now = deps.now()
   let result: AiManagerRun['adSync'] | undefined
-  if (adSyncDue({ now, dataThrough: computeStats(db, now).dataThrough, last: db.adSync, background })) {
+  if (adSyncDue({ now, dataThrough: (await monthTotals(now)).dataThrough, last: db.adSync, background })) {
     try {
       await deps.syncAds()
-      result = { status: 'done', dataThrough: computeStats(db, deps.now()).dataThrough }
+      result = { status: 'done', dataThrough: (await monthTotals(deps.now())).dataThrough }
     } catch (error) {
       // 你正在投放页手动同步：不算失败
       if (/already running/i.test(errorText(error))) return undefined
@@ -951,8 +890,8 @@ async function refreshAdsOnce(background: boolean): Promise<AiManagerRun['adSync
     })
   }
   // 每份新数据只算一次建议；数据不是昨天的不算，免得按旧数据下结论
+  const through = (await monthTotals(deps.now())).dataThrough
   const latest = await store.read()
-  const through = computeStats(latest, deps.now()).dataThrough
   if (result?.status !== 'failed' && through >= yesterdayOf(now) && latest.adSync?.evaluatedThrough !== through) {
     try {
       await deps.evaluateAds()
@@ -1134,10 +1073,11 @@ function activePauses(db: Db, now: number) {
 }
 
 /** 「每天出片」要看的：设置、刹车、本月做了几个、近 7 天投放 */
-function productionContext(db: Db, now: number, stats: AiManagerStats, brakes: Brake[]): ProductionContext {
-  const { settings } = db
+async function productionContext(db: Db, now: number, stats: AiManagerStats, brakes: Brake[], view?: AdView): Promise<ProductionContext> {
   const end = stats.dataThrough || aiManagerDayKey(now)
-  const adRows = deps.productDaily(shiftDay(end, -6), end)
+  const adRows = await deps.productDaily(shiftDay(end, -6), end, view)
+  // 等完再看设置：刚改的马上算数
+  const { settings } = db
   return {
     now,
     settings: settings.production,
@@ -1160,8 +1100,8 @@ function productionContext(db: Db, now: number, stats: AiManagerStats, brakes: B
 async function readProductionContext(): Promise<ProductionContext> {
   const db = await store.read()
   const now = deps.now()
-  const stats = computeStats(db, now)
-  return productionContext(db, now, stats, readBrakes(db, now, stats).brakes)
+  const stats = await computeStats(db, now)
+  return productionContext(db, now, stats, (await readBrakes(db, now, stats)).brakes)
 }
 
 function productionLine(view: DailyProductionView | undefined, settings: AiManagerSettings) {
@@ -1180,14 +1120,15 @@ function weekKey(at: number) {
 async function weeklyProfitReview(db: Db, now: number) {
   const today = aiManagerDayKey(now)
   const from = shiftDay(today, -PROFIT_REVIEW_DATA_DAYS)
-  const stats = computeStats(db, now)
-  const products = deps.productDaily(from, today)
+  const stats = await computeStats(db, now)
+  const products = await deps.productDaily(from, today)
   const margins = deps.margins([...new Set(products.map((row) => row.productId))])
   const data = await deps.profitReviewData(db.actions, from, today)
   return buildProfitReview({ now, actions: db.actions, dataThrough: completeThrough({ dataThrough: stats.dataThrough, today, syncedAt: deps.adSyncedAt(now) }), currency: stats.currency, products, margins, marginsStale: Boolean(deps.marginsStale?.()), ...data })
 }
 
 let asking = false
+function setAsking(value: boolean) { asking = value; bumpManagerState() }
 
 /** 达人日报：算一次要读不少本地数据，1 分钟内复用 */
 let creatorCache: { at: number; value: AiManagerCreatorReport | undefined } | null = null
@@ -1198,77 +1139,124 @@ async function cachedCreatorReport(db: Db, now: number) {
   creatorCache = { at: now, value }
   return value
 }
-export function invalidateCreatorReport() { creatorCache = null }
+export function invalidateCreatorReport() { creatorCache = null; bumpManagerState() }
 
 let running = false
+function setRunning(value: boolean) { running = value; bumpManagerState() }
+
+/**
+ * 算一份店长状态。begin：前面收尾、判效果的写入都做完了，从这里开始取数。
+ * view：投放数过期了先用上次的（只给界面看）；不传就等最新的。
+ */
+async function buildState(begin: () => void, view?: AdView): Promise<AiManagerState> {
+  await refreshNames()
+  await prepareAdMoney().catch(() => undefined)
+  await evaluateOutcomes(deps.now()).catch(() => undefined)
+  begin()
+  const now = deps.now()
+  const today = aiManagerDayKey(now)
+  const db = await store.read()
+  const stats = await computeStats(db, now, view)
+  let insights: AiManagerInsights | undefined
+  try {
+    insights = await computeInsights(db, now, stats, view)
+    // 每天只记一次，别把过期的数记下来
+    if (!view?.stale && insights.health.score > 0 && !db.health.some((item) => item.day === today)) {
+      const score = insights.health.score
+      await store.mutate((state) => { state.health = [...state.health.filter((item) => item.day !== today), { day: today, score }].slice(-60) })
+    }
+  } catch {
+    insights = undefined
+  }
+  const runs = [...db.runs].sort((a, b) => b.startedAt - a.startedAt)
+  const { brakes, dailyProfit } = await readBrakes(db, now, stats, view)
+  const creators = await cachedCreatorReport(db, now)
+  const watched = needsForDigest(await selfRun.needs({ stats, creators }, now).catch(() => []), brakes)
+  const production = await dailyProduction.view(await productionContext(db, now, stats, brakes, view)).catch((error) => { console.warn('[ai-manager] production view failed', errorText(error)); return undefined })
+  const visible = withoutProduction(db.actions)
+  const solo = await soloReasons(db.proposals, now)
+  const productNames = new Map(db.proposals.flatMap((item) => (item.payload?.type === 'autopilot' && item.payload.proposal.productName ? [[item.key, item.payload.proposal.productName] as const] : [])))
+  const skippedTools = new Map(db.proposals.filter((item) => item.tool !== 'reminder').map((item) => [item.key, item.tool as AiManagerToolKey]))
+  return {
+    settings: db.settings,
+    stats,
+    insights,
+    creators,
+    autoPublish: await autoPublish.view().catch(() => undefined),
+    production,
+    claudeWork: await import('./claudeDo').then((mod) => mod.claudeDo.recentWork()).catch(() => undefined),
+    topFixes: await deps.topFixes(now, { hideCost: db.proposals.some((item) => item.status === 'pending' && item.key.startsWith('cost:')) }).catch(() => undefined),
+    latestRun: runs[0] || null,
+    runsToday: runs.filter((run) => run.day === today),
+    pending: db.proposals.filter((item) => item.status === 'pending' || item.status === 'running' || item.status === 'failed').map((item) => ({ ...stripPayload(item), claude: db.settings.claudeDesk ? item.claude : undefined, solo: solo.get(item.id), scopes: scopesOf(item, db.settings.creators.commission) })),
+    recentDecided: db.proposals.filter((item) => ['done', 'skipped', 'acknowledged'].includes(item.status) && (item.decidedAt || 0) > now - DAY).map(stripPayload),
+    actions: shownActions(db.actions),
+    running,
+    alerts: settleAlerts(db.alerts.filter((item) => item.kind !== 'self_run' && !item.acknowledgedAt && item.at > now - DAY), { actions: withoutProduction(db.actions), all: db.actions, paused: db.paused, now }).filter((item) => !item.acknowledgedAt),
+    checksToday: db.checks.filter((item) => aiManagerDayKey(item.at) === today),
+    paused: activePauses(db, now),
+    // 「只建议」时本来就不自己做，不用显示刹车
+    brakes: db.settings.mode === 'auto' ? brakes.map((item) => ({ key: item.key, reason: item.reason, needsUser: Boolean(item.needsUser), canResume: Boolean(item.needsUser) || item.key.startsWith('failures:') })) : [],
+    digest: dailyDigest({ needs: watched.needs, today, now, actions: visible, allActions: db.actions, productOf: (key) => productNames.get(key), production: productionLine(production, db.settings), productionHold: watched.diskStopped && production?.hold?.kind === 'disk' ? undefined : production?.hold?.reason, needSize: db.settings.production.enabled ? production?.rows.filter((row) => row.needSize) : [], afterSales: afterSalesLinks(), dailyProfit, currency: stats.currency, brakes: db.settings.mode === 'auto' ? watched.brakes : [], pending: db.proposals }),
+    profitReview: db.profitReview || null,
+    latestReview: [...db.reviews].sort((a, b) => b.at - a.at)[0] || null,
+    lessons: db.lessons,
+    chat: db.chat.slice(-30),
+    asking,
+    delegationTips: db.settings.mode === 'auto' ? delegationTips({ actions: db.actions, skipped: db.skipped, skippedTools, settings: db.settings, dismissed: db.dismissedTips, now }) : [],
+  }
+}
+
+/** 连着来的几次读（首页、店长页、云同步同时要）用同一份；中间有任何改动就作废 */
+const STATE_CACHE_MS = 2_000
+let stateCacheMs = STATE_CACHE_MS
+type StateRun = { fresh: boolean; /** 从哪个版本开始取数；还没开始取就是 null */ version: number | null; promise: Promise<AiManagerState> }
+let stateRun: StateRun | null = null
+let stateCache: { version: number; at: number; now: number; fresh: boolean; value: AiManagerState } | null = null
+
+function sharedState(fresh: boolean): Promise<AiManagerState> {
+  const version = managerStateVersion()
+  const hit = stateCache
+  const moved = hit ? deps.now() - hit.now : 0
+  if (hit && hit.version === version && Date.now() - hit.at < stateCacheMs && moved >= 0 && moved < stateCacheMs && (hit.fresh || !fresh)) return Promise.resolve(hit.value)
+  // 正在算的那份：还没开始取数，或取数之后没人改过，才能一起用
+  if (stateRun && (stateRun.version === null || stateRun.version === version) && (stateRun.fresh || !fresh)) return stateRun.promise
+  const view: AdView | undefined = fresh ? undefined : { stale: false }
+  const run: StateRun = { fresh, version: null, promise: Promise.resolve(null as never) }
+  const now = deps.now()
+  run.promise = buildState(() => { run.version = managerStateVersion() }, view).then((value) => {
+    if (run.version === managerStateVersion()) stateCache = { version: run.version, at: Date.now(), now, fresh: !view?.stale, value }
+    return value
+  }).finally(() => { if (stateRun === run) stateRun = null })
+  stateRun = run
+  return run.promise
+}
 
 export const aiManager = {
-  async state(): Promise<AiManagerState> {
+  /** fresh：投放数也要最新的（拿去做决定、交给 Claude 的用这个）；默认过期了先给上次的，后台再算 */
+  async state(options: { fresh?: boolean } = {}): Promise<AiManagerState> {
+    await this.tidy()
+    return sharedState(Boolean(options.fresh))
+  },
+
+  /** 侧边栏角标：等你批准的有几件。收尾、作废和 state() 一样先做，数出来的也一样，只是不读投放 */
+  async pendingCount(): Promise<number> {
+    await this.tidy()
+    return (await store.read()).proposals.filter((item) => item.status === 'pending').length
+  },
+
+  /** 读状态前先收尾：做完的记上、过期的作废 */
+  async tidy() {
     await migrateIfNeeded()
     await this.sync()
     await this.expire()
-    await refreshNames()
-    await prepareAdMoney().catch(() => undefined)
-    const now = deps.now()
-    const today = aiManagerDayKey(now)
-    const before = await store.read()
-    const stats = computeStats(before, now)
-    await evaluateOutcomes(now, stats.dataThrough).catch(() => undefined)
-    const db = await store.read()
-    let insights: AiManagerInsights | undefined
-    try {
-      insights = await computeInsights(db, now, stats)
-      if (insights.health.score > 0 && !db.health.some((item) => item.day === today)) {
-        const score = insights.health.score
-        await store.mutate((state) => { state.health = [...state.health.filter((item) => item.day !== today), { day: today, score }].slice(-60) })
-      }
-    } catch {
-      insights = undefined
-    }
-    const runs = [...db.runs].sort((a, b) => b.startedAt - a.startedAt)
-    const { brakes, dailyProfit } = readBrakes(db, now, stats)
-    const creators = await cachedCreatorReport(db, now)
-    const watched = needsForDigest(await selfRun.needs({ stats, creators }, now).catch(() => []), brakes)
-    const production = await dailyProduction.view(productionContext(db, now, stats, brakes)).catch((error) => { console.warn('[ai-manager] production view failed', errorText(error)); return undefined })
-    const visible = withoutProduction(db.actions)
-    const solo = await soloReasons(db.proposals, now)
-    const productNames = new Map(db.proposals.flatMap((item) => (item.payload?.type === 'autopilot' && item.payload.proposal.productName ? [[item.key, item.payload.proposal.productName] as const] : [])))
-    const skippedTools = new Map(db.proposals.filter((item) => item.tool !== 'reminder').map((item) => [item.key, item.tool as AiManagerToolKey]))
-    return {
-      settings: db.settings,
-      stats,
-      insights,
-      creators,
-      autoPublish: await autoPublish.view().catch(() => undefined),
-      production,
-      claudeWork: await import('./claudeDo').then((mod) => mod.claudeDo.recentWork()).catch(() => undefined),
-      topFixes: await deps.topFixes(now, { hideCost: db.proposals.some((item) => item.status === 'pending' && item.key.startsWith('cost:')) }).catch(() => undefined),
-      latestRun: runs[0] || null,
-      runsToday: runs.filter((run) => run.day === today),
-      pending: db.proposals.filter((item) => item.status === 'pending' || item.status === 'running' || item.status === 'failed').map((item) => ({ ...stripPayload(item), claude: db.settings.claudeDesk ? item.claude : undefined, solo: solo.get(item.id), scopes: scopesOf(item, db.settings.creators.commission) })),
-      recentDecided: db.proposals.filter((item) => ['done', 'skipped', 'acknowledged'].includes(item.status) && (item.decidedAt || 0) > now - DAY).map(stripPayload),
-      actions: shownActions(db.actions),
-      running,
-      alerts: settleAlerts(db.alerts.filter((item) => item.kind !== 'self_run' && !item.acknowledgedAt && item.at > now - DAY), { actions: withoutProduction(db.actions), all: db.actions, paused: db.paused, now }).filter((item) => !item.acknowledgedAt),
-      checksToday: db.checks.filter((item) => aiManagerDayKey(item.at) === today),
-      paused: activePauses(db, now),
-      // 「只建议」时本来就不自己做，不用显示刹车
-      brakes: db.settings.mode === 'auto' ? brakes.map((item) => ({ key: item.key, reason: item.reason, needsUser: Boolean(item.needsUser), canResume: Boolean(item.needsUser) || item.key.startsWith('failures:') })) : [],
-      digest: dailyDigest({ needs: watched.needs, today, now, actions: visible, allActions: db.actions, productOf: (key) => productNames.get(key), production: productionLine(production, db.settings), productionHold: watched.diskStopped && production?.hold?.kind === 'disk' ? undefined : production?.hold?.reason, needSize: db.settings.production.enabled ? production?.rows.filter((row) => row.needSize) : [], afterSales: afterSalesLinks(), dailyProfit, currency: stats.currency, brakes: db.settings.mode === 'auto' ? watched.brakes : [], pending: db.proposals }),
-      profitReview: db.profitReview || null,
-      latestReview: [...db.reviews].sort((a, b) => b.at - a.at)[0] || null,
-      lessons: db.lessons,
-      chat: db.chat.slice(-30),
-      asking,
-      delegationTips: db.settings.mode === 'auto' ? delegationTips({ actions: db.actions, skipped: db.skipped, skippedTools, settings: db.settings, dismissed: db.dismissedTips, now }) : [],
-    }
   },
 
   /** Claude 技能用：只读快照，不同步、不写库 */
   async snapshot() {
     const db = await store.read()
     const now = deps.now()
-    return { settings: db.settings, running, proposals: db.proposals.map(stripPayload), actions: db.actions, paused: activePauses(db, now), brakes: readBrakes(db, now, computeStats(db, now)).brakes }
+    return { settings: db.settings, running, proposals: db.proposals.map(stripPayload), actions: db.actions, paused: activePauses(db, now), brakes: (await readBrakes(db, now, await computeStats(db, now))).brakes }
   },
 
   /** Claude 看全店用：和 state() 同一套算法，但不同步、不过期处理、不写任何文件 */
@@ -1276,8 +1264,8 @@ export const aiManager = {
     const db = await store.read()
     const now = deps.now()
     await refreshNames()
-    const stats = computeStats(db, now)
-    const { brakes } = readBrakes(db, now, stats)
+    const stats = await computeStats(db, now)
+    const { brakes } = await readBrakes(db, now, stats)
     return {
       settings: db.settings, stats, running, brakes,
       latestRun: [...db.runs].sort((a, b) => b.startedAt - a.startedAt)[0] || null,
@@ -1286,7 +1274,7 @@ export const aiManager = {
       paused: activePauses(db, now),
       creators: await cachedCreatorReport(db, now),
       autoPublish: await autoPublish.view().catch(() => undefined),
-      production: await dailyProduction.view(productionContext(db, now, stats, brakes)).catch(() => undefined),
+      production: await dailyProduction.view(await productionContext(db, now, stats, brakes)).catch(() => undefined),
     }
   },
 
@@ -1332,7 +1320,7 @@ export const aiManager = {
       if (production.enabled && (!current.production.enabled || production.perDay > current.production.perDay)) goals.monthlyTaskCap = Math.max(goals.monthlyTaskCap, production.perDay * 31)
       // 店长一停，「Claude 直接办事」也关掉：手机上再开店长时不会跟着恢复
       if (patch.enabled === false) db.settings = normalizeAiManagerSettings({ ...db.settings, claudeDirect: false })
-      creatorCache = null
+      invalidateCreatorReport()
       return db.settings
     }).then(async (settings) => {
       if (patch.production) await dailyProduction.setParallel(settings.production).catch((error) => console.warn('[ai-manager] set parallel failed', errorText(error)))
@@ -1370,18 +1358,18 @@ export const aiManager = {
     return stockDaily.panel(await readProductionContext())
   },
   async stockJudge(input: import('../../../shared/viralStockPanel').StockJudgeInput) {
-    await stockDaily.judge(input, deps.now())
+    await stockDaily.judge(input, deps.now()).finally(bumpManagerState)
     return this.stockPanel()
   },
   async stockRestart(productId: string) {
-    await stockDaily.restart(productId, deps.now())
+    await stockDaily.restart(productId, deps.now()).finally(bumpManagerState)
     return this.stockPanel()
   },
 
   /** 看一遍全店：收候选 → 大模型排序写简报 → 按护栏执行或放进待批准 */
   async run(trigger: 'daily' | 'manual' = 'manual'): Promise<AiManagerRun> {
     if (running) throw new Error('店长正在看，请稍等')
-    running = true
+    setRunning(true)
     await migrateIfNeeded()
     const now = deps.now()
     const run: AiManagerRun = { id: randomUUID(), day: aiManagerDayKey(now), trigger, startedAt: now, status: 'running', usedAi: false, counts: { done: 0, pending: 0, blocked: 0 } }
@@ -1400,7 +1388,7 @@ export const aiManager = {
       const gmv = candidatesFromGmv({ ...deps.gmv(), settings, now, currencyOf: (id) => adMoney().advertiserCurrency(id) })
       // 三期：上新（选品方案里标成候选的）、提交发布（还没发的草稿）、补成本提醒
       await refreshNames()
-      const stats0 = computeStats(db, now)
+      const stats0 = await computeStats(db, now)
       const extra: Array<Omit<ManagerCandidate, 'id'>> = []
       if (settings.areas.launch && settings.permissions.launch_product !== 'off') {
         extra.push(...candidatesFromResearch({ picks: await deps.researchPicks().catch(() => []), launched: new Set(Object.keys(db.launched)), settings }))
@@ -1455,7 +1443,7 @@ export const aiManager = {
       const blocked = gmv.blocked.filter((item) => allowed(item.tool, 'ads'))
 
       // 2. 大模型挑、排、写简报；出错就按规则
-      const stats = computeStats(db, now)
+      const stats = await computeStats(db, now)
       let picks: ManagerCandidate[] = candidates
       run.brief = ruleBrief(candidates, stats, settings)
       if (settings.useAi && candidates.length) {
@@ -1491,7 +1479,7 @@ export const aiManager = {
       const used = { ...stats.autoToday }
       let tasks = stats.tasksThisMonth
       const adDays = stats.dataThrough ? Array.from({ length: 7 }, (_, index) => shiftDay(stats.dataThrough, index - 6)) : []
-      const adsSteady = adDays.length > 0 && adsDataSteady(deps.productDaily(adDays[0]!, stats.dataThrough), adDays, shiftDay(aiManagerDayKey(now), -1))
+      const adsSteady = adDays.length > 0 && adsDataSteady(await deps.productDaily(adDays[0]!, stats.dataThrough), adDays, shiftDay(aiManagerDayKey(now), -1))
       const proposals: StoredProposal[] = []
       const propose = (candidate: ManagerCandidate, waitReason: AiManagerProposal['waitReason'], waitNote?: string) => {
         const product = resolveProduct(candidate.product)
@@ -1513,7 +1501,7 @@ export const aiManager = {
       const productOf = (item: ManagerCandidate) => (item.payload.type === 'clone' ? item.payload.productId : item.payload.type === 'autopilot' ? item.payload.proposal.productId || '' : '')
       // 打开「每天出片」后，补素材、复刻和它共用一个总数；数不清就当满了
       const viralFull = async (productId: string, creativeId?: string) => settings.production.enabled
-        ? backlog >= productionReviewLimit(settings.production.perDay) || await dailyProduction.full(productionContext(await store.read(), deps.now(), stats, brakes), productId, creativeId).catch(() => true)
+        ? backlog >= productionReviewLimit(settings.production.perDay) || await dailyProduction.full(await productionContext(await store.read(), deps.now(), stats, brakes), productId, creativeId).catch(() => true)
         : backlog >= VIRAL_REVIEW_BACKLOG || used.variants + used.clone_video >= VIRAL_AUTO_PER_DAY
       // 读不出来就都等你点头
       const waiting = settings.mode === 'auto' ? await dailyProduction.waiting(now).catch(() => null) : null
@@ -1595,7 +1583,7 @@ export const aiManager = {
       await store.mutate((state) => { state.runs = state.runs.map((item) => (item.id === run.id ? run : item)) })
       throw error
     } finally {
-      running = false
+      setRunning(false)
     }
   },
 
@@ -1809,7 +1797,7 @@ export const aiManager = {
     const hour = new Date(now).getHours()
     if (!settings.enabled || !settings.hourly || settings.mode !== 'auto' || !settings.areas.creators || running || hour < CREATOR_HOURS[0] || hour >= CREATOR_HOURS[1]) return 0
     if (!openCreatorTools(settings).length) return 0
-    running = true
+    setRunning(true)
     try {
       const orders = await claudeDesk.today(settings.claudeDesk, now)
       const recentKeys = new Set(before.actions.filter((item) => item.key && countsAsWork(item) && item.at >= now - DAY).map((item) => item.key!))
@@ -1824,7 +1812,7 @@ export const aiManager = {
       if (!open.some((tool) => permissions[tool] !== 'off')) return 0
       const refused = refusalsOf(before, now)
       const found = withoutRefused(await deps.creatorCandidates({ settings: { ...settings, permissions }, now, recentKeys, useAi: settings.useAi, refused }), refused)
-      const used = { ...computeStats(before, now).autoToday }
+      const used = { ...(await computeStats(before, now)).autoToday }
       let done = 0
       for (const item of splitCreatorCandidates(found, context).candidates) {
         const tool = item.tool as AiManagerToolKey
@@ -1840,7 +1828,7 @@ export const aiManager = {
       }
       return done
     } finally {
-      running = false
+      setRunning(false)
     }
   },
 
@@ -1854,12 +1842,13 @@ export const aiManager = {
       await deps.syncToday().catch((error) => console.warn('[ai-manager] sync today failed', errorText(error)))
     }
     if (current.mode === 'auto') await pressBrakes(now).catch((error) => console.warn('[ai-manager] brakes failed', errorText(error)))
-    await evaluateOutcomes(now, computeStats(await store.read(), now).dataThrough).catch(() => undefined)
+    await evaluateOutcomes(now).catch(() => undefined)
     const db = await store.read()
+    const stats = await computeStats(db, now)
     const found = findAlerts({
       now,
       gmvAlerts: db.settings.areas.ads ? await deps.gmvAlerts() : [],
-      stats: computeStats(db, now),
+      stats,
       // 出片没做成会自己换款、自己停，不一条条提醒
       actions: withoutProduction(db.actions),
       allActions: db.actions,
@@ -1868,7 +1857,7 @@ export const aiManager = {
       adSync: db.adSync,
     })
     found.push(...await scoutAlerts(now).catch(() => []))
-    found.push(...needsForAlerts(await selfRun.needs({ stats: computeStats(db, now), creators: await cachedCreatorReport(db, now) }, now).catch(() => []), now))
+    found.push(...needsForAlerts(await selfRun.needs({ stats, creators: await cachedCreatorReport(db, now) }, now).catch(() => []), now))
     const waiting = await deps.waitingOrders(now).catch((error) => { console.warn('[ai-manager] waiting orders failed', errorText(error)); return undefined })
     found.push(...waitingAlerts(waiting?.shops || [], now))
     return store.mutate((state) => {
@@ -1895,7 +1884,7 @@ export const aiManager = {
     const now = deps.now()
     const key = tool.startsWith('brake:') ? tool.slice('brake:'.length) : `failures:${tool}`
     const before = await store.read()
-    const { dailyProfit } = readBrakes(before, now, computeStats(before, now))
+    const { dailyProfit } = await readBrakes(before, now, await computeStats(before, now))
     return store.mutate((db) => {
       db.brakeMemory = resumeBrake(db.brakeMemory, key, { now, today: aiManagerDayKey(now), dailyProfit })
       if (key.startsWith('failures:')) delete db.paused[key.slice('failures:'.length) as AiManagerToolKey]
@@ -1956,11 +1945,11 @@ export const aiManager = {
     const text = String(question || '').trim().slice(0, 500)
     if (!text) throw new Error('先输入问题')
     if (asking) throw new Error('店长还在回答上一个问题')
-    asking = true
+    setAsking(true)
     const mine: AiManagerChatMessage = { id: randomUUID(), role: 'user', text, at: deps.now() }
     try {
       await store.mutate((db) => { db.chat = [...db.chat, mine].slice(-KEEP_CHAT) })
-      const { chat, asking: _asking, ...rest } = await this.state()
+      const { chat, asking: _asking, ...rest } = await this.state({ fresh: true })
       let reply: AiManagerChatMessage
       try {
         reply = { id: randomUUID(), role: 'manager', text: await answerQuestion({ question: text, history: chat.slice(0, -1), state: rest }, deps.complete), at: deps.now() }
@@ -1970,7 +1959,7 @@ export const aiManager = {
       await store.mutate((db) => { db.chat = [...db.chat, reply].slice(-KEEP_CHAT) })
       return reply
     } finally {
-      asking = false
+      setAsking(false)
     }
   },
 
@@ -2026,12 +2015,12 @@ export const aiManager = {
       case 'creatorSample':
         if (!decision.creator?.shopId || !decision.creator.applyId) throw new Error('缺少样品信息')
         await applyCreatorDecision({ kind: 'creatorSample', shopId: decision.creator.shopId, applyId: decision.creator.applyId, action: decision.creator.action === 'reject' ? 'reject' : 'approve' })
-        creatorCache = null
+        invalidateCreatorReport()
         return
       case 'creatorReply':
         if (!decision.creator?.shopId || !decision.creator.conversationId || !decision.creator.text) throw new Error('缺少回复内容')
         await applyCreatorDecision({ kind: 'creatorReply', shopId: decision.creator.shopId, conversationId: decision.creator.conversationId, text: decision.creator.text, zh: decision.creator.zh })
-        creatorCache = null
+        invalidateCreatorReport()
         return
       default: throw new Error('不认识的操作')
     }

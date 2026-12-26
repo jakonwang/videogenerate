@@ -93,8 +93,7 @@ const aiManagerPending = ref(0);
 let stopAiManagerWatch: (() => void) | undefined;
 async function refreshAiManagerPending() {
   try {
-    const state = await window.api.contentHub.aiManagerState();
-    aiManagerPending.value = state.pending.filter((item) => item.status === "pending").length;
+    aiManagerPending.value = await window.api.contentHub.aiManagerPendingCount();
   } catch {
     // 电脑端不在线（网页）或店长还没用过：不显示角标
   }

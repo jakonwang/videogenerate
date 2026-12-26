@@ -16,6 +16,22 @@ export function onTiktokCreativeTaskChanged(listener: TaskChangeListener) {
   return () => { changeListeners.delete(listener) }
 }
 
+let taskVersion = 0
+
+/** 任务每写一次就变：没变说明上次读出来的还能用（写入都在本进程里、都经过这个文件） */
+export function tiktokCreativeTaskVersion() {
+  return taskVersion
+}
+
+/** 写成功或失败都算变过 */
+async function writeTask<T>(write: Promise<T>): Promise<T> {
+  try {
+    return await write
+  } finally {
+    taskVersion += 1
+  }
+}
+
 function emitTaskChanged(taskId: string) {
   for (const listener of changeListeners) {
     try { listener(taskId) } catch { // listeners must not break persistence
@@ -175,7 +191,7 @@ export const tiktokCreativeStudioRepo = {
   async upsert(task: TiktokCreativeTask) {
     await ensureMigrated()
     const normalized = normalizeTask(await materializeTaskAssets(task))
-    await backgroundRecordStore.upsert(STORE_NAMESPACE, normalized as unknown as Record<string, unknown>)
+    await writeTask(backgroundRecordStore.upsert(STORE_NAMESPACE, normalized as unknown as Record<string, unknown>))
     emitTaskChanged(normalized.id)
     return normalized
   },
@@ -194,7 +210,7 @@ export const tiktokCreativeStudioRepo = {
       const current = normalizeTask(task)
       const next = normalizeTask(await materializeTaskAssets(current))
       if (JSON.stringify(next) === JSON.stringify(current)) continue
-      await backgroundRecordStore.upsert(STORE_NAMESPACE, next as unknown as Record<string, unknown>)
+      await writeTask(backgroundRecordStore.upsert(STORE_NAMESPACE, next as unknown as Record<string, unknown>))
       migrated += 1
     }
     return { migrated }
@@ -221,7 +237,7 @@ export const tiktokCreativeStudioRepo = {
 
   async remove(id: string) {
     await ensureMigrated()
-    const ok = await backgroundRecordStore.remove(STORE_NAMESPACE, id)
+    const ok = await writeTask(backgroundRecordStore.remove(STORE_NAMESPACE, id))
     emitTaskChanged(id)
     return { ok }
   },

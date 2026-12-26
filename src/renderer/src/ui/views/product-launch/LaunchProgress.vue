@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AlertCircle, ChevronLeft, Eye, Pause, Play, Plus, RefreshCw, Send, Trash2, Zap } from 'lucide-vue-next'
@@ -55,14 +56,8 @@ async function remove() {
   emit('back')
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(async () => {
-  await load()
-  timer = setInterval(() => {
-    if (!busy.value) void load()
-  }, 4000)
-})
-onUnmounted(() => clearInterval(timer))
+// 在跑才刷得勤；等你挑图、等审核、做完了就慢慢看（后台可能接着往下做）
+useVisiblePolling(() => { if (!busy.value) return load() }, { immediate: true, interval: () => (!loaded.value || counts.value.running ? 4_000 : 15_000) })
 </script>
 
 <template>

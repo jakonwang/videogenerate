@@ -2,7 +2,8 @@
 /** Muse 创意室：打开先看任务与成片，点「新建」才是表单。任务卡、参考图、商品行和图生视频共用。 */
 import { ut } from '@/lib/uiText'
 import { m } from '../components/muse/museText'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import {
   Captions, Check, CheckCircle2, CircleAlert, Download, FileImage, FolderOpen, Images, Info, KeyRound, LoaderCircle, Logs,
   Pause, Play, Plus, RefreshCcw, Search, SendHorizontal, ShieldCheck, Sparkles, Square, Trash2, X,
@@ -461,13 +462,13 @@ function jobAction(job: MuseJob): { label: string; testid?: string; run: () => u
   if (job.status === 'failed' || job.status === 'cancelled') return { label: m('重试'), run: () => askRetry(job) }
   return undefined
 }
-let timer: ReturnType<typeof setInterval> | undefined
+/** 有在跑的、排队的才刷得勤；没有就慢慢看，后台和别的页面也会加任务 */
+const queueActive = computed(() => runningCount.value > 0 || (!queue.value.paused && queuedToSend.value > 0))
+useVisiblePolling(refreshQueue, { interval: () => (queueActive.value ? 2_000 : 10_000) })
 onMounted(() => {
   void refresh().then(showLinkedJob)
   void refreshPublished()
-  timer = setInterval(() => void refreshQueue().catch(() => undefined), 2000)
 })
-onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>

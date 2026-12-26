@@ -30,6 +30,7 @@ import { DEFAULT_FEISHU_SETTINGS, buildBriefCard, normalizeFeishuSettings, pushB
 import { productSpine, readPublishTasks } from './productSpine'
 import { reviewInbox } from './reviewInbox'
 import { brandMemoryStore, lineage } from './stores'
+import { contentHubAreas, contentHubClipsChanged, type ContentHubArea, type ContentHubChange, type ContentHubCounts } from '../../../shared/contentHubChange'
 import type { BrandProfile, ContentLine, ContentStatus, ProductMemory, ReviewDecision } from './types'
 
 export type AutomationSettings = {
@@ -81,7 +82,7 @@ async function pushBrief(settings: AutomationSettings, brief: Awaited<ReturnType
   }
 }
 
-type ChangeListener = (payload: { kind: string; counts?: Awaited<ReturnType<typeof reviewInbox.counts>> }) => void
+type ChangeListener = (payload: ContentHubChange) => void
 const listeners = new Set<ChangeListener>()
 let schedulerTimer: NodeJS.Timeout | null = null
 let claudeTimer: ReturnType<typeof setInterval> | null = null
@@ -138,12 +139,24 @@ function notify(title: string, body: string) {
   })
 }
 
-async function emitChange(kind: string) {
-  contentIndex.invalidate()
-  invalidateBusinessOverview()
+let lastCounts: ContentHubCounts | undefined
+/** 只清、只通知受影响的那几块（见 contentHubChange）。only：这里确切知道只动了哪几块 */
+async function emitChange(kind: string, only?: ContentHubArea[]) {
+  const areas = new Set(only ?? contentHubAreas({ kind }))
+  if (areas.has('content')) contentIndex.invalidate()
+  if (areas.has('overview')) invalidateBusinessOverview()
   const counts = await reviewInbox.counts().catch(() => undefined)
-  for (const listener of listeners) listener({ kind, counts })
+  // 数待审时会顺手把新成片收进来，之后就不会再单独通知了：这次一起带上
+  if (contentHubClipsChanged(kind, lastCounts, counts)) {
+    for (const area of ['content', 'overview', 'reviews'] as const) areas.add(area)
+    invalidateBusinessOverview()
+  }
+  lastCounts = counts
+  for (const listener of listeners) listener({ kind, areas: [...areas], counts })
 }
+
+/** 只动了店长自己的记录（提醒、对话、复盘）：作品、总览、审核都没变 */
+const MANAGER_ONLY: ContentHubArea[] = []
 
 /** 达人数据每天自动同步：一次只同步一个店，同步要几分钟，不挡别的定时任务 */
 let creatorSyncing = false
@@ -156,7 +169,8 @@ async function runCreatorSync() {
     if (result) {
       if (!result.ok) console.warn('[content-hub] creator auto sync failed', result)
       invalidateCreatorReport()
-      await emitChange('aiManager')
+      // 达人带货、寄样只进经营总览
+      await emitChange('aiManager', ['overview'])
     }
   } catch (error) {
     console.warn('[content-hub] creator auto sync failed', error)
@@ -363,7 +377,7 @@ async function scheduledRound() {
       if (managerSettings.alertFeishu && settings.feishu.enabled && settings.feishu.webhookUrl) {
         await sendFeishuMessage(settings.feishu, buildReviewCard(review)).catch((error) => console.warn('[content-hub] feishu review push failed', error))
       }
-      await emitChange('aiManager')
+      await emitChange('aiManager', MANAGER_ONLY)
     }
   } catch (error) {
     console.warn('[content-hub] ai manager weekly review failed', error)
@@ -399,7 +413,7 @@ async function scheduledRound() {
         notify('AI 店长', 'Claude 看过店了，打开 AI 店长看它的安排')
         await emitChange('aiManager')
       }
-      const latest = await aiManager.state()
+      const latest = await aiManager.state({ fresh: true })
       await claudeDesk.writePack(latest)
       await aiManager.writeHealth(latest)
     }
@@ -629,7 +643,7 @@ export const contentHubService = {
   },
   async aiManagerDismissTip(tool: string) {
     const result = await aiManager.dismissTip(tool as import('../../../shared/aiManager').AiManagerToolKey)
-    await emitChange('aiManager')
+    await emitChange('aiManager', MANAGER_ONLY)
     return result
   },
   /** 先挑图再拍：图库面板、点合格、重新打开停掉的款 */
@@ -654,7 +668,7 @@ export const contentHubService = {
   },
   async aiManagerAcknowledgeAlert(id: string) {
     const result = await aiManager.acknowledgeAlert(id)
-    await emitChange('aiManager')
+    await emitChange('aiManager', MANAGER_ONLY)
     return result
   },
   async aiManagerCancelPost(ref: string) {
@@ -675,19 +689,19 @@ export const contentHubService = {
   },
   /** 立即复盘：在后台跑，跑完发 aiManager 变更 */
   async aiManagerReview() {
-    void aiManager.review().catch((error) => console.warn('[ai-manager] review failed', error)).finally(() => void emitChange('aiManager'))
+    void aiManager.review().catch((error) => console.warn('[ai-manager] review failed', error)).finally(() => void emitChange('aiManager', MANAGER_ONLY))
     return true
   },
   /** 问店长：要等大模型回答，所以在后台跑，先把问题记下来 */
   async aiManagerAsk(question: string) {
     const pending = aiManager.ask(question)
-    void pending.catch(() => undefined).finally(() => void emitChange('aiManager'))
+    void pending.catch(() => undefined).finally(() => void emitChange('aiManager', MANAGER_ONLY))
     await new Promise((resolve) => setTimeout(resolve, 50))
     return await aiManager.state()
   },
   async aiManagerClearChat() {
     const result = await aiManager.clearChat()
-    await emitChange('aiManager')
+    await emitChange('aiManager', MANAGER_ONLY)
     return result
   },
   async aiManagerSaveSettings(input: Partial<import('../../../shared/aiManager').AiManagerSettings>) {

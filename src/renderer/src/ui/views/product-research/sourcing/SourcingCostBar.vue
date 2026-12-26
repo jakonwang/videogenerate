@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { ChevronDown, Database } from 'lucide-vue-next'
 import { vFloatMenu } from '../floatMenu'
 
@@ -11,7 +12,8 @@ type Usage = Awaited<ReturnType<typeof window.api.sourcingPick.dataUsage>>
 const usage = ref<Usage | null>(null)
 const open = ref(false)
 const sum = computed(() => usage.value && (usage.value.account || usage.value.local))
-let timer: ReturnType<typeof setInterval> | null = null
+/** 连着几次费用没变 */
+const still = ref(0)
 
 const yuan = (fen: number) => `¥${(fen / 100).toFixed(2)}`
 
@@ -20,20 +22,19 @@ async function load() {
     // 网页版没有挑货源，竞品雷达那边用 contentHub.dataUsage（账号合计）
     const api = window.api as unknown as { sourcingPick?: { dataUsage: () => Promise<Usage> }; contentHub?: { dataUsage?: () => Promise<Usage> } }
     const load = api.sourcingPick?.dataUsage ?? api.contentHub?.dataUsage
-    if (load) usage.value = await load()
+    if (!load) return
+    const next = await load()
+    still.value = JSON.stringify(next) === JSON.stringify(usage.value) ? still.value + 1 : 0
+    usage.value = next
   } catch {
     /* 拿不到就不显示 */
   }
 }
 
-watch(() => props.tick, () => void load())
-onMounted(() => {
-  void load()
-  timer = setInterval(() => void load(), 10_000)
-})
-onBeforeUnmount(() => {
-  if (timer) clearInterval(timer)
-})
+// 刚花过钱：马上读，接着刷勤一点
+watch(() => props.tick, () => { still.value = 0; void load() })
+// 费用还在变才 10 秒一次；连着 3 次没变就 30 秒一次
+useVisiblePolling(load, { immediate: true, interval: () => (still.value < 3 ? 10_000 : 30_000) })
 </script>
 
 <template>

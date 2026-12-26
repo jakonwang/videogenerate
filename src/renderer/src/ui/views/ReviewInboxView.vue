@@ -26,6 +26,7 @@ import { askConfirm } from '@/lib/askUser'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { ut } from '@/lib/uiText'
 import { useAiProducerStore } from '@/stores/aiProducer'
+import { useContentHubChanges } from '@/composables/useContentHubChanges'
 
 type Decision = 'pending' | 'approved' | 'daily' | 'redo' | 'discarded'
 type ReviewItem = {
@@ -74,7 +75,6 @@ const picked = ref(new Set<string>())
 const progress = ref<{ done: number; total: number } | null>(null)
 const shortcutsOpen = ref(false)
 const toast = ref('')
-let unsubscribe: (() => void) | null = null
 
 /** 按款分组：款按款号排（来了新片也不会乱跳），没关联商品的放最后；款里照时间顺序 */
 const groups = computed(() => {
@@ -127,9 +127,14 @@ watch(currentRef, (ref) => {
   seenTimer = window.setTimeout(() => seen.add(ref), 1500)
 })
 
+/** 正在审的时候不动列表：审完自己会重读 */
+const changes = useContentHubChanges(['reviews'], () => { if (!busy.value) return load() })
+
 let loadId = 0
 async function load() {
   const id = ++loadId
+  // 这次就读最新的，前面攒着的通知（包括自己刚点的这一下）不用再刷一遍
+  changes.clear()
   loading.value = true
   try {
     const [nextRows, nextCounts] = await Promise.all([
@@ -334,13 +339,11 @@ watch(currentRef, () => void nextTick(() => document.querySelector('.inbox__row.
 onMounted(() => {
   void load()
   window.addEventListener('keydown', onKeydown)
-  unsubscribe = window.api.contentHub.onChanged(() => { if (!busy.value) void load() })
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.clearTimeout(seenTimer)
-  unsubscribe?.()
 })
 
 /** Claude 的意见：要你看一眼（琥珀）、有问题（红）、没看出问题（绿） */

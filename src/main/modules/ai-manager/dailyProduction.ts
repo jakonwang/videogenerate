@@ -33,6 +33,7 @@ import { isFirstImageFailure } from '../../../shared/viralShoot'
 import { SHOOT_KINDS, VIRAL_KIND_RULES, shootKindOf, type ViralKind } from '../../../shared/viralKinds'
 import { getAppPaths } from '../../lib/paths'
 import { createJsonStore } from '../content-hub/stores'
+import { watched } from './stateVersion'
 import { referenceSource } from './productionSources'
 import { referenceVets } from './referenceVet'
 import { creditsToday } from './spend'
@@ -143,7 +144,7 @@ type Db = {
   /** 见 usesOf() */
   uses: Record<string, number>
 }
-const store = createJsonStore<Db>('ai-manager-production.json', () => ({ schemaVersion: 1, works: [], startFailures: [], badReferences: {}, references: [], referencesAt: 0, results: [], uses: {} }), (db) => ({
+const store = watched(createJsonStore<Db>('ai-manager-production.json', () => ({ schemaVersion: 1, works: [], startFailures: [], badReferences: {}, references: [], referencesAt: 0, results: [], uses: {} }), (db) => ({
   schemaVersion: 1,
   works: Array.isArray(db?.works) ? db.works : [],
   startFailures: Array.isArray(db?.startFailures) ? db.startFailures : [],
@@ -153,7 +154,7 @@ const store = createJsonStore<Db>('ai-manager-production.json', () => ({ schemaV
   referencesAt: Array.isArray(db?.references) && db.references.some((item) => !item.kind) ? 0 : Number(db?.referencesAt) || 0,
   results: Array.isArray(db?.results) ? db.results : [],
   uses: db?.uses && typeof db.uses === 'object' ? db.uses : {},
-}))
+})))
 
 type Deps = {
   works: () => Promise<{ works: ProductionWork[]; inFlight: number }>

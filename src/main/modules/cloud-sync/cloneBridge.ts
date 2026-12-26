@@ -50,7 +50,8 @@ type BridgeState = {
 
 /** 本机上的复刻引擎（电脑端的 cloneRepo / cloneService）。测试可以替换 */
 export type CloneStore = {
-  listProjects(): Promise<CloneProject[]>
+  /** 全部项目的 id 和更新时间；只有 wanted 挑中的才带完整内容（读出来很费时间，每分钟都会调一次） */
+  listProjects(wanted: (head: { id: string; updatedAt: number }) => boolean): Promise<Array<{ id: string; updatedAt: number; project: CloneProject | null }>>
   getProject(id: string): Promise<CloneProject | null>
   importProject(project: CloneProject, expectedUpdatedAt?: number): Promise<CloneProject | null>
   removeProject(id: string): Promise<void>
@@ -62,7 +63,7 @@ export type CloneStore = {
 export async function defaultCloneStore(): Promise<CloneStore> {
   const [{ cloneRepo }, { cloneService }] = await Promise.all([import('../clone/repo'), import('../clone/service')])
   return {
-    listProjects: () => cloneRepo.listRawProjects(),
+    listProjects: (wanted) => cloneRepo.listProjectsForSync(wanted),
     getProject: (id) => cloneRepo.getProject(id),
     importProject: (project, expectedUpdatedAt) => cloneRepo.importSyncedProject(project, expectedUpdatedAt),
     removeProject: async (id) => void (await cloneRepo.removeProject(id)),
@@ -181,18 +182,23 @@ async function upload(session: Session, state: BridgeState, path: string): Promi
 }
 
 async function push(session: Session, state: BridgeState, options: CloneBridgeOptions): Promise<number> {
-  const projects = await options.store.listProjects()
+  const needsPush = ({ id, updatedAt }: { id: string; updatedAt: number }) => {
+    if (options.only && !options.only.includes(id)) return false
+    const link = state.links[id]
+    if (link && updatedAt <= link.localUpdatedAt) return false
+    if (!link && Date.now() - updatedAt > RECENT_MS) return false
+    if (!options.only && link?.pushedAt && Date.now() - link.pushedAt < MIN_PUSH_INTERVAL_MS) return false
+    return true
+  }
+  const projects = await options.store.listProjects(needsPush)
   const groups = new Map((await options.store.listGroups()).map((group) => [group.id, group.name]))
   const changes: Array<SyncChange<SyncCloneWorkspace | null> & { localUpdatedAt: number }> = []
   const present = new Set(projects.map((project) => project.id))
 
-  for (const project of projects) {
-    if (options.only && !options.only.includes(project.id)) continue
+  for (const { project } of projects) {
+    if (!project) continue
     const link = state.links[project.id]
     const localUpdatedAt = Number(project.updatedAt || 0)
-    if (link && localUpdatedAt <= link.localUpdatedAt) continue
-    if (!link && Date.now() - localUpdatedAt > RECENT_MS) continue
-    if (!options.only && link?.pushedAt && Date.now() - link.pushedAt < MIN_PUSH_INTERVAL_MS) continue
     try {
       const paths = new Set<string>()
       collectPaths(project, paths)

@@ -1,7 +1,8 @@
 import { mergeProjectChanges, trackProject } from './projectMerge'
+import { cloneReadState, readCloneProjectHeads, removeProjectRow, saveProjectRow, type CloneReadState } from './readState'
 import { normalizeCredentials } from './credentials'
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { readFile, readdir, rm } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
@@ -21,8 +22,6 @@ import {
   readCloneProjectByIdFromSqlite,
   readCloneProjectsFromSqlite,
   readCloneDbFromSqlite,
-  removeCloneProjectFromSqlite,
-  upsertCloneProjectInSqlite,
   writeCloneSettingsToSqlite,
   writeCloneDbToSqlite,
 } from './sqlite'
@@ -2670,9 +2669,184 @@ function isModelLibraryScratchProject(project: CloneProject) {
   return title === '模特创建临时项目' || description.includes('用于桌面端创建模特时自动兜底的轻量草稿项目')
 }
 
+/** 项目里带着的模特（选中的快照、旧版模特包）：模特库里没有的要补进去 */
+function projectIdentityCandidates(project: CloneProject): any[] {
+  const candidates: any[] = []
+  if (project.selectedModelIdentitySnapshot) {
+    candidates.push({
+      ...project.selectedModelIdentitySnapshot,
+      id: project.selectedModelIdentitySnapshot.id || project.selectedModelIdentityId,
+    })
+  }
+  for (const pack of Array.isArray(project.modelIdentityPacks) ? project.modelIdentityPacks : []) {
+    if (pack) candidates.push(pack)
+  }
+  return candidates
+}
+
+/** 把项目里的分组名、模特快照对齐到分组表和模特库；模特库里缺的经 addIdentity 补上 */
+function linkProject(
+  project: CloneProject,
+  groupById: Map<string, CloneProjectGroup>,
+  libraryById: Map<string, ModelIdentityLibraryItem>,
+  addIdentity: (source: any) => ModelIdentityLibraryItem,
+): { project: CloneProject; changed: boolean } {
+  let changed = false
+  const next = { ...project }
+  const linkedGroup = next.groupId ? groupById.get(next.groupId) : undefined
+  if (next.groupId && linkedGroup) {
+    next.groupName = linkedGroup.name
+  } else if (next.groupId && !linkedGroup) {
+    next.groupId = undefined
+    next.groupName = undefined
+    changed = true
+  } else if (!next.groupId && next.groupName) {
+    next.groupName = undefined
+    changed = true
+  }
+  const hasSelectedIdentity = Boolean(next.selectedModelIdentityId)
+  const legacyPacks = next.modelIdentityPacks ?? []
+  if (!hasSelectedIdentity && legacyPacks.length) {
+    const selectedLegacy =
+      legacyPacks.find((x) => x.id === next.selectedModelIdentityPackId) ??
+      legacyPacks.find((x) => x.confirmed) ??
+      legacyPacks[0]
+    if (selectedLegacy) {
+      const libraryItem =
+        libraryById.get(selectedLegacy.id) ?? addIdentity({ ...selectedLegacy, name: '', coverImagePath: selectedLegacy.imagePaths?.[0] })
+      next.selectedModelIdentityId = libraryItem.id
+      next.selectedModelIdentitySnapshot = snapshotFromLibraryItem(libraryItem)
+      changed = true
+    }
+  } else if (next.selectedModelIdentityId) {
+    const linked = libraryById.get(next.selectedModelIdentityId)
+    if (linked) {
+      next.selectedModelIdentitySnapshot = snapshotFromLibraryItem(linked)
+    } else {
+      const fallbackSource =
+        next.selectedModelIdentitySnapshot ??
+        legacyPacks.find((x) => x.id === next.selectedModelIdentityId) ??
+        legacyPacks[0]
+      if (fallbackSource) {
+        const recovered = addIdentity({
+          ...fallbackSource,
+          id: next.selectedModelIdentityId,
+          coverImagePath: (fallbackSource as any)?.coverImagePath ?? (fallbackSource as any)?.imagePaths?.[0],
+        })
+        next.selectedModelIdentitySnapshot = snapshotFromLibraryItem(recovered)
+        changed = true
+      }
+    }
+  }
+  next.modelIdentityPacks = legacyPacks.length ? legacyPacks : linkedLegacyPacks(next.selectedModelIdentitySnapshot, next.selectedModelIdentityId)
+  return { project: next, changed }
+}
+
+/** 数据库记录丢了、图片还在硬盘上的模特（只在模特库几乎是空的时候找） */
+async function findOrphanModelIdentities(library: ModelIdentityLibraryItem[]): Promise<ModelIdentityLibraryItem[]> {
+  if (library.length > 1) return []
+  const knownIds = new Set(library.map((x) => x.id))
+  const knownPaths = new Set(library.flatMap((x) => x.imagePaths.map((p) => String(p || '').trim()).filter(Boolean)))
+  const found: ModelIdentityLibraryItem[] = []
+  try {
+    const viralCloneRoot = join(getAppPaths().dataDir, 'viral-clone')
+    for (const rootDir of await readdir(viralCloneRoot, { withFileTypes: true })) {
+      if (!rootDir.isDirectory()) continue
+      const projectId = rootDir.name
+      const modelDir = join(viralCloneRoot, projectId, 'model-identity')
+      let images: string[] = []
+      try {
+        images = (await readdir(modelDir, { withFileTypes: true }))
+          .filter((x) => x.isFile() && /\.png$/i.test(x.name))
+          .map((x) => join(modelDir, x.name))
+      } catch {
+        continue
+      }
+      const uniqueNew = images.sort((a, b) => b.localeCompare(a)).filter((p) => !knownPaths.has(p))
+      if (!uniqueNew.length) continue
+      const recoveredId = `recovered-${projectId}`
+      if (isRemovedModelIdentityMarked(recoveredId) || knownIds.has(recoveredId)) continue
+      found.push(
+        normalizeIdentityLibraryItem({
+          id: recoveredId,
+          status: 'done',
+          name: `恢复模特 ${projectId.slice(0, 8)}`,
+          productType: 'general',
+          market: 'Southeast Asian market',
+          gender: 'female',
+          ageRange: '20-28',
+          hairStyle: 'natural dark hair',
+          skinTone: 'natural warm skin tone',
+          outfitStyle: 'clean casual outfit',
+          mood: 'calm confident friendly',
+          sceneStyle: 'soft daylight social commerce studio',
+          description: `Recovered from local folder ${projectId}/model-identity`,
+          imagePaths: uniqueNew,
+          coverImagePath: uniqueNew[0],
+          model: 'recovered-local',
+        }),
+      )
+    }
+  } catch {
+    // ignore recovery scan errors
+  }
+  return found
+}
+
+/** readDb 的结果除了数据库，还看旧版 JSON 文件和「刚删过的模特」：这两样变了也要重新整理 */
+function legacySourceStamp() {
+  pruneRemovedModelIdentityTombstones()
+  const files = [cloneDbPath(), legacyUserDataCloneDbPath()].map((path) => {
+    try {
+      const info = statSync(path)
+      return `${info.size}:${info.mtimeMs}`
+    } catch {
+      return '-'
+    }
+  })
+  return JSON.stringify([files, [...removedModelIdentityTombstones.keys()]])
+}
+
+/**
+ * 上一次 readDb 什么都没改（库里的数据已经整理好），之后只写过几个项目：
+ * 只看这几个项目，结果就和整库重读一样。任何拿不准的情况返回 null，由调用方走 readDb。
+ */
+async function readSettledLibrary(): Promise<NonNullable<CloneReadState['settled']> | null> {
+  const state = cloneReadState()
+  const settled = state.settled
+  if (!settled) return null
+  if ((await findOrphanModelIdentities(settled.library)).length) return null
+  if (cloneReadState() !== state || state.settled !== settled || settled.legacyStamp !== legacySourceStamp()) return null
+  const libraryById = new Map(settled.library.map((x) => [x.id, x]))
+  const groupById = new Map(settled.groups.map((x) => [x.id, x]))
+  for (const id of [...state.touched]) {
+    const raw = readCloneProjectByIdFromSqlite(id)
+    if (!raw) return null
+    const project = normalizeProject(raw)
+    if (project.selectedModelIdentityId && !libraryById.has(project.selectedModelIdentityId)) return null
+    if (projectIdentityCandidates(project).some((item) => !libraryById.has(String(item?.id ?? '').trim()))) return null
+    let missing = false
+    const linked = linkProject(project, groupById, libraryById, (source) => {
+      missing = true
+      return normalizeIdentityLibraryItem(source)
+    })
+    if (missing) return null
+    if (linked.changed || JSON.stringify(linked.project) !== JSON.stringify(raw)) {
+      // 和 readDb 一样把整理后的项目写回；这一行留在 touched 里，下次再确认一遍
+      saveProjectRow(linked.project, isModelLibraryScratchProject(linked.project))
+      if (cloneReadState() !== state) return null
+    } else {
+      state.touched.delete(id)
+    }
+  }
+  return settled
+}
+
 export const cloneRepo = {
   async readDb(): Promise<CloneDbShape> {
     return await queueCloneDbMutation(async () => {
+      const legacyStamp = legacySourceStamp()
+      const state = cloneReadState()
       const db = await readCloneDbSource()
       const normalizedLibrary = Array.isArray(db.modelIdentityLibrary) ? db.modelIdentityLibrary.map(normalizeIdentityLibraryItem) : []
       const normalizedGroups = Array.isArray(db.projectGroups) ? db.projectGroups.map(normalizeProjectGroup) : []
@@ -2680,161 +2854,42 @@ export const cloneRepo = {
       let changed = JSON.stringify(normalizedLibrary) !== JSON.stringify(db.modelIdentityLibrary ?? [])
       changed = changed || JSON.stringify(normalizedGroups) !== JSON.stringify(db.projectGroups ?? [])
       const groupById = new Map(normalizedGroups.map((x) => [x.id, x]))
-
       const libraryById = new Map(normalizedLibrary.map((x) => [x.id, x]))
-      const existingImagePathSet = new Set(
-        normalizedLibrary.flatMap((x) => x.imagePaths.map((p) => String(p || '').trim()).filter(Boolean)),
-      )
+      const addIdentity = (source: any) => {
+        const item = normalizeIdentityLibraryItem({ ...source, name: String(source?.name ?? '').trim() || nextIdentityName(normalizedLibrary) })
+        normalizedLibrary.unshift(item)
+        libraryById.set(item.id, item)
+        changed = true
+        return item
+      }
 
       // Recover legacy model packs/snapshots from every project into the global model library.
       for (const project of normalizedProjects) {
-        const legacyPacks = Array.isArray(project.modelIdentityPacks) ? project.modelIdentityPacks : []
-        const candidates: Array<any> = []
-        if (project.selectedModelIdentitySnapshot) {
-          candidates.push({
-            ...project.selectedModelIdentitySnapshot,
-            id: project.selectedModelIdentitySnapshot.id || project.selectedModelIdentityId,
-          })
-        }
-        for (const pack of legacyPacks) {
-          if (!pack) continue
-          candidates.push(pack)
-        }
-        for (const item of candidates) {
+        for (const item of projectIdentityCandidates(project)) {
           const candidateId = String(item?.id ?? '').trim()
           if (!candidateId || libraryById.has(candidateId)) continue
-          const recovered = normalizeIdentityLibraryItem({
-            ...item,
-            id: candidateId,
-            name: String(item?.name ?? '').trim() || nextIdentityName(normalizedLibrary),
-            coverImagePath: item?.coverImagePath ?? item?.imagePaths?.[0],
-          })
-          normalizedLibrary.unshift(recovered)
-          libraryById.set(recovered.id, recovered)
-          for (const p of recovered.imagePaths) existingImagePathSet.add(String(p || '').trim())
-          changed = true
+          addIdentity({ ...item, id: candidateId, coverImagePath: item?.coverImagePath ?? item?.imagePaths?.[0] })
         }
       }
 
       // Recover orphan model-identity image folders from disk when db records were lost.
-      if (normalizedLibrary.length <= 1) {
-        try {
-          const viralCloneRoot = join(getAppPaths().dataDir, 'viral-clone')
-          const rootDirs = await readdir(viralCloneRoot, { withFileTypes: true })
-          for (const rootDir of rootDirs) {
-            if (!rootDir.isDirectory()) continue
-            const projectId = rootDir.name
-            const modelDir = join(viralCloneRoot, projectId, 'model-identity')
-            let images: string[] = []
-            try {
-              images = (await readdir(modelDir, { withFileTypes: true }))
-                .filter((x) => x.isFile() && /\.png$/i.test(x.name))
-                .map((x) => join(modelDir, x.name))
-            } catch {
-              continue
-            }
-            if (!images.length) continue
-            images.sort((a, b) => b.localeCompare(a))
-            const uniqueNew = images.filter((p) => !existingImagePathSet.has(p))
-            if (!uniqueNew.length) continue
-            const recoveredId = `recovered-${projectId}`
-            if (isRemovedModelIdentityMarked(recoveredId)) continue
-            if (libraryById.has(recoveredId)) continue
-            const recovered = normalizeIdentityLibraryItem({
-              id: recoveredId,
-              status: 'done',
-              name: `恢复模特 ${projectId.slice(0, 8)}`,
-              productType: 'general',
-              market: 'Southeast Asian market',
-              gender: 'female',
-              ageRange: '20-28',
-              hairStyle: 'natural dark hair',
-              skinTone: 'natural warm skin tone',
-              outfitStyle: 'clean casual outfit',
-              mood: 'calm confident friendly',
-              sceneStyle: 'soft daylight social commerce studio',
-              description: `Recovered from local folder ${projectId}/model-identity`,
-              imagePaths: uniqueNew,
-              coverImagePath: uniqueNew[0],
-              model: 'recovered-local',
-            })
-            normalizedLibrary.unshift(recovered)
-            libraryById.set(recovered.id, recovered)
-            for (const p of recovered.imagePaths) existingImagePathSet.add(String(p || '').trim())
-            changed = true
-          }
-        } catch {
-          // ignore recovery scan errors
-        }
-      }
+      for (const item of await findOrphanModelIdentities(normalizedLibrary)) addIdentity(item)
 
       const migratedProjects = normalizedProjects.map((project) => {
-        const next = { ...project }
-        const linkedGroup = next.groupId ? groupById.get(next.groupId) : undefined
-        if (next.groupId && linkedGroup) {
-          next.groupName = linkedGroup.name
-        } else if (next.groupId && !linkedGroup) {
-          next.groupId = undefined
-          next.groupName = undefined
-          changed = true
-        } else if (!next.groupId && next.groupName) {
-          next.groupName = undefined
-          changed = true
-        }
-        const hasSelectedIdentity = Boolean(next.selectedModelIdentityId)
-        const legacyPacks = next.modelIdentityPacks ?? []
-        if (!hasSelectedIdentity && legacyPacks.length) {
-          const selectedLegacy =
-            legacyPacks.find((x) => x.id === next.selectedModelIdentityPackId) ??
-            legacyPacks.find((x) => x.confirmed) ??
-            legacyPacks[0]
-          if (selectedLegacy) {
-            let libraryItem = libraryById.get(selectedLegacy.id)
-            if (!libraryItem) {
-              libraryItem = normalizeIdentityLibraryItem({
-                ...selectedLegacy,
-                name: nextIdentityName(normalizedLibrary),
-                coverImagePath: selectedLegacy.imagePaths?.[0],
-              })
-              normalizedLibrary.unshift(libraryItem)
-              libraryById.set(libraryItem.id, libraryItem)
-              changed = true
-            }
-            next.selectedModelIdentityId = libraryItem.id
-            next.selectedModelIdentitySnapshot = snapshotFromLibraryItem(libraryItem)
-            changed = true
-          }
-        } else if (next.selectedModelIdentityId) {
-          const linked = libraryById.get(next.selectedModelIdentityId)
-          if (linked) {
-            next.selectedModelIdentitySnapshot = snapshotFromLibraryItem(linked)
-          } else {
-            const fallbackSource =
-              next.selectedModelIdentitySnapshot ??
-              legacyPacks.find((x) => x.id === next.selectedModelIdentityId) ??
-              legacyPacks[0]
-            if (fallbackSource) {
-              const recovered = normalizeIdentityLibraryItem({
-                ...fallbackSource,
-                id: next.selectedModelIdentityId,
-                name: String((fallbackSource as any)?.name ?? '').trim() || nextIdentityName(normalizedLibrary),
-                coverImagePath: (fallbackSource as any)?.coverImagePath ?? (fallbackSource as any)?.imagePaths?.[0],
-              })
-              normalizedLibrary.unshift(recovered)
-              libraryById.set(recovered.id, recovered)
-              next.selectedModelIdentitySnapshot = snapshotFromLibraryItem(recovered)
-              changed = true
-            }
-          }
-        }
-        next.modelIdentityPacks = legacyPacks.length ? legacyPacks : linkedLegacyPacks(next.selectedModelIdentitySnapshot, next.selectedModelIdentityId)
-        return next
+        const linked = linkProject(project, groupById, libraryById, addIdentity)
+        changed = changed || linked.changed
+        return linked.project
       })
 
       // Model tasks pass through untouched: leaving them out made every list empty and this write erase them.
       const modelTasks = db.modelTasks ?? []
       if (changed || JSON.stringify(migratedProjects) !== JSON.stringify(db.projects)) {
         await writeCloneDbSource({ projects: migratedProjects, projectGroups: normalizedGroups, modelIdentityLibrary: normalizedLibrary, modelTasks })
+      } else if (cloneReadState() === state) {
+        // 这一遍什么都没改：同样的数据再读一遍结果也一样，记下来给每分钟一次的同步用
+        state.settled = { library: structuredClone(normalizedLibrary), groups: structuredClone(normalizedGroups), legacyStamp }
+        state.touched.clear()
+        state.heads = new Map(migratedProjects.map((project) => [project.id, { updatedAt: Number(project.updatedAt || 0), hidden: isModelLibraryScratchProject(project) }]))
       }
       return { projects: migratedProjects, projectGroups: normalizedGroups, modelIdentityLibrary: normalizedLibrary, modelTasks }
     })
@@ -2853,7 +2908,7 @@ export const cloneRepo = {
       })
       const visible = normalized.filter((project) => !isModelLibraryScratchProject(project))
       if (changed) {
-        for (const project of normalized) upsertCloneProjectInSqlite(project)
+        for (const project of normalized) saveProjectRow(project, isModelLibraryScratchProject(project))
       }
       return visible
     })
@@ -2871,9 +2926,46 @@ export const cloneRepo = {
         return normalizeProject(project)
       })
       if (changed) {
-        for (const project of normalized) upsertCloneProjectInSqlite(project)
+        for (const project of normalized) saveProjectRow(project, isModelLibraryScratchProject(project))
       }
       return normalized.filter((project) => !isModelLibraryScratchProject(project))
+    })
+  },
+
+  /**
+   * 云端同步用：和 listRawProjects 同样的项目、同样的顺序，但只解析 wanted 挑中的（其余 project 为 null）。
+   * 没见过的项目会解析一次：认出模特草稿项目、补老项目的 runMode（每次启动一遍，写过的随写随记）。
+   */
+  async listProjectsForSync(wanted: (head: { id: string; updatedAt: number }) => boolean): Promise<Array<{ id: string; updatedAt: number; project: CloneProject | null }>> {
+    return await queueCloneDbMutation(async () => {
+      const state = cloneReadState()
+      const known = state.heads
+      const heads: CloneReadState['heads'] = new Map()
+      const result: Array<{ id: string; updatedAt: number; project: CloneProject | null }> = []
+      for (const { id, updatedAt } of readCloneProjectHeads()) {
+        let head = known.get(id)
+        let project: CloneProject | null = null
+        const read = () => {
+          const raw = readCloneProjectByIdFromSqlite(id)
+          if (!raw) return null
+          if (!shouldPersistInferredRunMode(raw)) return normalizeProject(raw)
+          const next = normalizeProject({ ...raw, runMode: 'auto' as const })
+          saveProjectRow(next, isModelLibraryScratchProject(next))
+          return next
+        }
+        if (!head || head.updatedAt !== updatedAt) {
+          project = read()
+          if (!project) continue
+          head = { updatedAt, hidden: isModelLibraryScratchProject(project) }
+        }
+        heads.set(id, head)
+        if (head.hidden) continue
+        if (!wanted({ id, updatedAt })) project = null
+        else project ??= read()
+        result.push({ id, updatedAt, project })
+      }
+      if (cloneReadState() === state) state.heads = heads
+      return result
     })
   },
 
@@ -2886,7 +2978,7 @@ export const cloneRepo = {
       const normalized = shouldPersistInferredRunMode(project)
         ? normalizeProject({ ...project, runMode: 'auto' as const })
         : normalizeProject(project)
-      if (shouldPersistInferredRunMode(project)) upsertCloneProjectInSqlite(normalized)
+      if (shouldPersistInferredRunMode(project)) saveProjectRow(normalized, isModelLibraryScratchProject(normalized))
       return trackProject(normalized)
     })
   },
@@ -2929,7 +3021,7 @@ export const cloneRepo = {
         policy: defaultPolicy(),
       }
       const next = normalizeProject(await materializeCloneProjectAssets(item))
-      upsertCloneProjectInSqlite(next)
+      saveProjectRow(next, isModelLibraryScratchProject(next))
       return next
     })
   },
@@ -2979,7 +3071,7 @@ export const cloneRepo = {
         projectId: next.id,
         shotVideoOutputs: debugOutputs,
       })
-      upsertCloneProjectInSqlite(next)
+      saveProjectRow(next, isModelLibraryScratchProject(next))
       return trackProject(next)
     })
   },
@@ -2994,7 +3086,7 @@ export const cloneRepo = {
       if (current && expectedUpdatedAt !== undefined && Number(current.updatedAt || 0) !== expectedUpdatedAt) return null
       const next = normalizeProject(await materializeCloneProjectAssets({ ...input, updatedAt: Number(input.updatedAt) || now() }))
       next.syncedUpdatedAt = next.updatedAt
-      upsertCloneProjectInSqlite(next)
+      saveProjectRow(next, isModelLibraryScratchProject(next))
       return next
     })
   },
@@ -3007,7 +3099,7 @@ export const cloneRepo = {
         const normalized = normalizeProject(project)
         const materialized = normalizeProject(await materializeCloneProjectAssets(normalized))
         if (JSON.stringify(materialized) === JSON.stringify(normalized)) continue
-        upsertCloneProjectInSqlite(materialized)
+        saveProjectRow(materialized, isModelLibraryScratchProject(materialized))
         migrated += 1
       }
       return { migrated }
@@ -3017,7 +3109,7 @@ export const cloneRepo = {
   async removeProject(id: string): Promise<{ ok: true }> {
     return await queueCloneDbMutation(async () => {
       const safeProjectId = String(id || '').trim()
-      removeCloneProjectFromSqlite(safeProjectId)
+      removeProjectRow(safeProjectId)
       markRemovedProject(safeProjectId)
       await removeProjectFromLegacyJsonSnapshots(safeProjectId)
       return { ok: true }
@@ -3025,8 +3117,9 @@ export const cloneRepo = {
   },
 
   async listProjectGroups(): Promise<CloneProjectGroup[]> {
-    const db = await this.readDb()
-    return [...(db.projectGroups ?? [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0) || Number(a.createdAt || 0) - Number(b.createdAt || 0))
+    const settled = await queueCloneDbMutation(readSettledLibrary)
+    const groups = settled ? structuredClone(settled.groups) : (await this.readDb()).projectGroups
+    return [...(groups ?? [])].sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0) || Number(a.createdAt || 0) - Number(b.createdAt || 0))
   },
 
   async getProjectGroup(id: string): Promise<CloneProjectGroup | null> {
@@ -3085,8 +3178,9 @@ export const cloneRepo = {
   },
 
   async listModelIdentityLibrary(): Promise<ModelIdentityLibraryItem[]> {
-    const db = await this.readDb()
-    return [...(db.modelIdentityLibrary ?? [])].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
+    const settled = await queueCloneDbMutation(readSettledLibrary)
+    const library = settled ? structuredClone(settled.library) : (await this.readDb()).modelIdentityLibrary
+    return [...(library ?? [])].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
   },
 
   async listModelTasks(): Promise<ModelTask[]> {

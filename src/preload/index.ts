@@ -1823,6 +1823,7 @@ const api = {
     autopilotSkip: (id: string) => ipcRenderer.invoke('contentHub:autopilotSkip', id) as Promise<import('../shared/autopilot').AutopilotProposal>,
     autopilotSaveSettings: (settings: Partial<import('../shared/autopilot').AutopilotSettings>) => ipcRenderer.invoke('contentHub:autopilotSaveSettings', settings) as Promise<import('../shared/autopilot').AutopilotSettings>,
     aiManagerState: () => ipcRenderer.invoke('contentHub:aiManagerState') as Promise<import('../shared/aiManager').AiManagerState>,
+    aiManagerPendingCount: () => ipcRenderer.invoke('contentHub:aiManagerPendingCount') as Promise<number>,
     aiManagerRun: () => ipcRenderer.invoke('contentHub:aiManagerRun') as Promise<import('../shared/aiManager').AiManagerState>,
     aiManagerApprove: (id: string, options?: import('../shared/aiManager').AiManagerApproveOptions) => ipcRenderer.invoke('contentHub:aiManagerApprove', id, options) as Promise<import('../shared/aiManager').AiManagerProposal>,
     aiManagerCreatorSample: (input: { shopId: string; applyId: string; action: 'approve' | 'reject' }) => ipcRenderer.invoke('contentHub:aiManagerCreatorSample', input) as Promise<boolean | { queued: true }>,

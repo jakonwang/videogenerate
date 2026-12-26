@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import PQueue from 'p-queue'
 import { getAppPaths } from '../../lib/paths'
-import { onTiktokCreativeTaskChanged, tiktokCreativeStudioRepo } from './repo'
+import { onTiktokCreativeTaskChanged, tiktokCreativeStudioRepo, tiktokCreativeTaskVersion } from './repo'
 import { tiktokCreativeAccounts } from './accounts'
 import { TiktokOfficialClient } from './officialClient'
 import { listExternalReferenceStills, pickExternalReferenceStill, prepareReferenceImageForExternalWorkflow, resetExternalReferenceStills } from '../live-photo/service'
@@ -967,6 +967,9 @@ async function syncPendingPromptVersion(_promptVersion: TiktokCreativePromptVers
   }
 }
 
+type TiktokCreativeDigestRow = Pick<TiktokCreativeTask, 'id' | 'productName' | 'status' | 'totalShots' | 'completedShots' | 'failedShots' | 'lastError' | 'createdAt'>
+let digestRows: { version: number; rows: TiktokCreativeDigestRow[] } | null = null
+
 export const tiktokCreativeStudioService = {
   async getSettings() {
     return { imageRetryLimit: await getTiktokImageRetryLimit(), qualityCheckerEnabled: await getTiktokQualityCheckerEnabled() }
@@ -995,6 +998,19 @@ export const tiktokCreativeStudioService = {
       ? (await Promise.all(ids.map((id) => tiktokCreativeStudioRepo.get(id)))).filter((task): task is TiktokCreativeTask => Boolean(task))
       : await tiktokCreativeStudioRepo.list()
     return tasks.map((task) => summarizeTaskForList(withResolvedImagePaths(task)))
+  },
+
+  /**
+   * 云端同步的经营摘要用：每分钟取一次，只要这几个字段，任务没变过就用上次的。
+   * listSummary 不能这样缓存：它要看图片文件还在不在。
+   */
+  async listDigestRows(): Promise<TiktokCreativeDigestRow[]> {
+    const version = tiktokCreativeTaskVersion()
+    if (digestRows?.version !== version) {
+      const rows = (await tiktokCreativeStudioRepo.list()).map(({ id, productName, status, totalShots, completedShots, failedShots, lastError, createdAt }) => ({ id, productName, status, totalShots, completedShots, failedShots, lastError, createdAt }))
+      digestRows = { version, rows }
+    }
+    return digestRows.rows.map((row) => ({ ...row }))
   },
 
   async getTask(id: string) {

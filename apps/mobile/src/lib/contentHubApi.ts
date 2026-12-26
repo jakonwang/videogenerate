@@ -215,6 +215,15 @@ export function installContentHubApi() {
       if (!state) throw Object.assign(new Error('电脑端不在线，云端也还没有 AI 店长的数据：请打开电脑上的 KLIPMILL'), { code: 'DESKTOP_OFFLINE' })
       return state
     }),
+    // 只要等你批准的件数；电脑上还是旧版、没有这个接口时，用整份状态数
+    aiManagerPendingCount: async () => {
+      const count = (state: { pending: Array<{ status: string }> } | null) => (state?.pending || []).filter((item) => item.status === 'pending').length
+      try {
+        return await relay.aiManagerPendingCount!()
+      } catch (error) {
+        return count(isOffline(error) ? await managerOfflineState() : (await relay.aiManagerState!()) as Parameters<typeof count>[0])
+      }
+    },
     aiManagerRun: managerCall(relay, 'aiManagerRun', async () => {
       await queueManagerDecision('run', { title: '看一遍全店' })
       return await managerOfflineState()

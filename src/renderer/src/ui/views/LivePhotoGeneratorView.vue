@@ -5,6 +5,7 @@ import { estimateLivePhotoImages, livePhotoBatchEnd, LIVE_PHOTO_BATCH_SIZE, LIVE
 import { askConfirm, notify } from '@/lib/askUser'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useFullRowPaging } from '@/lib/fullRowPage'
 import { droppedPaths } from '@/lib/droppedFiles'
 import { useRoute, useRouter } from 'vue-router'
@@ -60,7 +61,7 @@ import {
   Trash2,
   X,
 } from 'lucide-vue-next'
-import { LivePhotoVideoModelOption, VIDEO_MODEL_STORAGE_KEY, readSavedVideoChoice, videoZoomOptions, Product, ProductImageMaterialOption, readPlacementMode, PLACEMENT_MODE_STORAGE_KEY, readSwapProduct, SWAP_PRODUCT_STORAGE_KEY, LivePhotoPromptVersion, SubtitlePresetId, SubtitleCaptionStyle, defaultSubtitleCaptionStyle, LivePhotoSettings, fileNameOf, livePhotoDisplayVideoPath, itemHasAppliedSubtitle, previewSrc, livePhotoThumbnailPath, itemHasSubtitle, canCorrectReplacementRegion, canRetryImageOnce, canContinueWithVideo, showPath, openPath, sanitizeVisibleText, LIBRARY_REFRESH_DEDUP_WINDOW_MS, loadWithTimeout, dedupePaths, splitExistingReferencePaths, clampRegionValue, LIBRARY_REFRESH_INTERVAL_MS, livePhotoProductBlockedReason, replacementRegionCorners, formatTime, isPoseRedrawnProductType } from './LivePhotoGeneratorView.helpers'
+import { LivePhotoVideoModelOption, VIDEO_MODEL_STORAGE_KEY, readSavedVideoChoice, videoZoomOptions, Product, ProductImageMaterialOption, readPlacementMode, PLACEMENT_MODE_STORAGE_KEY, readSwapProduct, SWAP_PRODUCT_STORAGE_KEY, LivePhotoPromptVersion, SubtitlePresetId, SubtitleCaptionStyle, defaultSubtitleCaptionStyle, LivePhotoSettings, fileNameOf, livePhotoDisplayVideoPath, itemHasAppliedSubtitle, previewSrc, livePhotoThumbnailPath, itemHasSubtitle, canCorrectReplacementRegion, canRetryImageOnce, canContinueWithVideo, showPath, openPath, sanitizeVisibleText, LIBRARY_REFRESH_DEDUP_WINDOW_MS, loadWithTimeout, dedupePaths, splitExistingReferencePaths, clampRegionValue, LIBRARY_REFRESH_INTERVAL_MS, LIBRARY_IDLE_REFRESH_INTERVAL_MS, livePhotoProductBlockedReason, replacementRegionCorners, formatTime, isPoseRedrawnProductType } from './LivePhotoGeneratorView.helpers'
 
 const router = useRouter()
 const route = useRoute()
@@ -532,7 +533,6 @@ const retryableFailedLibraryItems = computed(() =>
   ),
 )
 
-let libraryAutoRefreshTimer: ReturnType<typeof setInterval> | null = null
 let pageVisibleRefreshTimer: ReturnType<typeof setTimeout> | null = null
 let lastLibraryRefreshAt = 0
 
@@ -1893,28 +1893,16 @@ onMounted(async () => {
   window.addEventListener('focus', refreshLibraryItemsWithWarmup)
   // 刚登录时后台设置是异步下发的，回到窗口时再取一次模型清单
   window.addEventListener('focus', reloadVideoModelsIfEmpty)
-  document.addEventListener('visibilitychange', handleVisibilityRefresh)
 })
 
 onBeforeUnmount(() => {
-  if (libraryAutoRefreshTimer) {
-    clearInterval(libraryAutoRefreshTimer)
-    libraryAutoRefreshTimer = null
-  }
   if (pageVisibleRefreshTimer) {
     clearTimeout(pageVisibleRefreshTimer)
     pageVisibleRefreshTimer = null
   }
   window.removeEventListener('focus', refreshLibraryItemsWithWarmup)
   window.removeEventListener('focus', reloadVideoModelsIfEmpty)
-  document.removeEventListener('visibilitychange', handleVisibilityRefresh)
 })
-
-function handleVisibilityRefresh() {
-  if (document.visibilityState === 'visible') {
-    void refreshLibraryItemsWithWarmup()
-  }
-}
 
 watch(activeTab, async (tab) => {
   if (tab === 'library') {
@@ -1923,21 +1911,11 @@ watch(activeTab, async (tab) => {
   }
 })
 
-watch(
-  activeTab,
-  (tab) => {
-    if (libraryAutoRefreshTimer) {
-      clearInterval(libraryAutoRefreshTimer)
-      libraryAutoRefreshTimer = null
-    }
-    if (tab === 'library') {
-      libraryAutoRefreshTimer = setInterval(() => {
-        void refreshLibraryItemsWithWarmup()
-      }, LIBRARY_REFRESH_INTERVAL_MS)
-    }
-  },
-  { immediate: true },
-)
+// 有在做的 6 秒一次，没有就慢慢看：别处也会往这里加任务
+useVisiblePolling(refreshLibraryItemsWithWarmup, {
+  interval: () => (libraryStats.value.running ? LIBRARY_REFRESH_INTERVAL_MS : LIBRARY_IDLE_REFRESH_INTERVAL_MS),
+  enabled: () => activeTab.value === 'library',
+})
 
 </script>
 

@@ -57,7 +57,7 @@ parentPort?.on('message', async (message: Request | AuthResponse) => {
       const { managerReads } = await import('../modules/ai-manager/heavyReads')
       const read = managerReads[message.method]
       if (!read) throw new Error(`Unsupported GMV MAX worker method: ${message.method}`)
-      parentPort?.postMessage({ id: message.id, result: read(message.args?.[0]) })
+      parentPort?.postMessage({ id: message.id, result: await read(message.args?.[0]) })
       return
     }
     const { gmvMaxService } = await import('../modules/tiktok-gmv-max/service')

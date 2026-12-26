@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useI18n } from 'vue-i18n'
 import { CalendarClock, CirclePause, LoaderCircle, Pause, PenLine, Play, RefreshCw, Store } from 'lucide-vue-next'
 import { ut } from '@/lib/uiText'
@@ -69,14 +70,9 @@ const togglePause = () => act(() => window.api.productLaunch.setPublishPaused({ 
 const resume = (uid: string) => act(() => window.api.productLaunch.resumeAccount({ uid }))
 const refresh = () => act(() => window.api.productLaunch.publishNow())
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(async () => {
-  await load()
-  timer = setInterval(() => {
-    if (!busy.value) void load()
-  }, 15_000)
-})
-onUnmounted(() => clearInterval(timer))
+/** 有排着的视频，或商品还在建、在审 */
+const moving = computed(() => Boolean(plan.value?.posts.some((post) => ['product', 'ready', 'scheduled'].includes(post.status)) || plan.value?.listings.some((entry) => ['creating', 'queued', 'review'].includes(entry.status))))
+useVisiblePolling(() => { if (!busy.value) return load() }, { immediate: true, interval: () => (!plan.value || moving.value ? 15_000 : 60_000) })
 </script>
 
 <template>

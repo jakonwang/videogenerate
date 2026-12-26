@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronRight, Package, Plus } from 'lucide-vue-next'
@@ -100,13 +101,10 @@ async function openLaunch() {
   return go(next ? { pane: 'edit', draft: next.id } : { pane: 'new' })
 }
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  void loadDrafts()
-  // 编辑、删除、发布都会改变没发布的数量
-  timer = setInterval(() => { if (section.value === 'launch') void loadDrafts() }, 5_000)
-})
-onUnmounted(() => clearInterval(timer))
+const draftsBusy = computed(() => drafts.value.some((draft) => draft.status === 'running' || draft.publishes.some((entry) => entry.status === 'queued' || entry.status === 'running')))
+onMounted(() => void loadDrafts())
+// 编辑、删除、发布都会改变没发布的数量；没有在采集、在发布的就慢慢看
+useVisiblePolling(loadDrafts, { interval: () => (draftsBusy.value ? 5_000 : 15_000), enabled: () => hasListing && section.value === 'launch' && !jobId.value })
 watch(() => route.query, loadDrafts)
 </script>
 

@@ -118,7 +118,14 @@ function call<T>(method: string, args: unknown[] = []) {
   clearTimeout(idleTimer)
   return new Promise<T>((resolve, reject) => {
     pending.set(id, { resolve, reject })
-    getWorker().postMessage({ id, method, args })
+    try {
+      getWorker().postMessage({ id, method, args })
+    } catch (error) {
+      // 线程没开起来：别留着占位，不然它以后一直不算闲着
+      pending.delete(id)
+      restWhenIdle()
+      reject(error instanceof Error ? error : new Error(String(error)))
+    }
   })
 }
 

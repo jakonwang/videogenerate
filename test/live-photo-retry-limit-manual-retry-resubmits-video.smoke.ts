@@ -180,7 +180,7 @@ async function main() {
     assert.equal(submittedVideoTaskIds.length, 1)
     assert.ok(existsSync(String(completed.generatedStillPath || '')))
 
-    await rm(path.join(root, 'plugin-live-photo', created.id), { recursive: true, force: true })
+    await rm(path.join(root, 'plugin-live-photo', created.id), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 
     const failedTerminal = await livePhotoRepo.upsert({
       ...completed,
@@ -300,7 +300,7 @@ async function main() {
           }),
       ),
     )
-    await rm(root, { recursive: true, force: true })
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 }
 

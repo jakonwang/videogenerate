@@ -32,16 +32,22 @@ export function useAiManager() {
   const confirming = ref<AiManagerState['pending'] | null>(null)
   const busyWork = computed(() => Boolean(state.value?.running || state.value?.asking || state.value?.pending.some((item) => item.status === 'running') || state.value?.actions.some((item) => item.status === 'running')))
 
+  let loadSeq = 0
   async function load() {
+    const mine = ++loadSeq
     loading.value = true
     try {
-      state.value = await window.api.contentHub.aiManagerState()
+      const next = await window.api.contentHub.aiManagerState()
+      // 后发的那次才算数：先发的回来晚了，别盖掉新的
+      if (mine !== loadSeq) return
+      state.value = next
       rememberPage('ai-manager', state.value)
       error.value = ''
     } catch (cause) {
+      if (mine !== loadSeq) return
       error.value = clean(cause)
     } finally {
-      loading.value = false
+      if (mine === loadSeq) loading.value = false
     }
     window.clearTimeout(timer)
     if (busyWork.value) timer = window.setTimeout(() => void load(), 6000)

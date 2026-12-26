@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useRouter } from 'vue-router'
 import {
   Archive, ArrowDownUp, BarChart3, ChevronRight, Copy, Eye, FolderOpen, List, Loader2, MoreHorizontal, Package,
@@ -86,7 +87,6 @@ const confirmBusy = ref(false)
 const toast = ref<{ id: number; text: string; tone: 'info' | 'success' | 'error' } | null>(null)
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null
-let pollTimer: ReturnType<typeof setInterval> | null = null
 
 function notify(text: string, tone: 'info' | 'success' | 'error' = 'info') {
   toast.value = { id: Date.now(), text, tone }
@@ -408,17 +408,12 @@ onMounted(() => {
   if (hasSourcing && sourcingIntent.value && Date.now() - sourcingIntent.value.at < 60_000) tab.value = 'sourcing'
   void refreshAll()
   document.addEventListener('click', onDocumentClick)
-  let tick = 0
-  pollTimer = setInterval(() => {
-    tick += 1
-    // Tasks tab / running tasks refresh every 3s; otherwise only the phone status every ~12s.
-    if (tab.value === 'tasks' || activeTasks.value > 0 || tick % 4 === 0) void loadSnapshot()
-  }, 3000)
 })
+// 有采集任务在跑 3 秒一次；停在任务页 6 秒一次（看手机在不在线）；其余 12 秒一次
+useVisiblePolling(loadSnapshot, { interval: () => (activeTasks.value > 0 ? 3_000 : tab.value === 'tasks' ? 6_000 : 12_000) })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
-  if (pollTimer) clearInterval(pollTimer)
   if (toastTimer) clearTimeout(toastTimer)
 })
 </script>

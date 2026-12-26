@@ -1,11 +1,11 @@
 import './lib/ipcGuardBootstrap'
-import { app, BrowserWindow, ipcMain, dialog, protocol, Menu, Tray, nativeImage, powerMonitor, screen, crashReporter } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, protocol, Menu, Tray, nativeImage, powerMonitor, screen, crashReporter, webContents } from 'electron'
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { freemem } from 'node:os'
 import { basename, join } from 'node:path'
 import { createReadStream, existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks'
 import { ensureAppDirs, getAppPaths } from './lib/paths'
@@ -92,6 +92,8 @@ import { livePhotoRepo } from './modules/live-photo/repo'
 import { videoParserDownloadService } from './modules/video-parser-download/service'
 import { extractLegacyCapabilityPlatform, mapPlatformToStoredProvider, normalizeCapabilityProfileState } from '../shared/platformSettings'
 import { pauseHeartbeat, stopAlwaysOn } from './lib/alwaysOn'
+import { workerCounts } from './lib/mainWorker'
+import { sampleStalls, type Stall } from './lib/stallProfile'
 import { registerMovingIpc } from './ipc/registerMovingIpc'
 import { focusMovingWindow, movingBoot } from './modules/moving/boot'
 import { startDutyWatch } from './modules/moving/duty'
@@ -158,6 +160,8 @@ function startEventLoopMonitoring() {
     }
     console.warn('[performance] main event loop delayed', details)
     void persistRendererDiagnostic('main-event-loop-delay', details)
+    // 卡得久的，接下来一分钟采样，记下是哪个函数占着主线程
+    if (maxDelayMs >= 500) sampleStalls((stalls) => { if (stalls.length) void persistStalls(stalls) })
   }, 5_000)
   eventLoopMonitorTimer.unref()
 }
@@ -221,8 +225,38 @@ async function readMemoryUse() {
 /** 合计超过 4GB 记一条，最多十分钟一条 */
 const HIGH_MEMORY_MB = 4096
 let memoryTimer: NodeJS.Timeout | null = null
+/** 开过的网页（含隐藏的）累计数 */
+let webContentsCreated = 0
+app.on('web-contents-created', () => { webContentsCreated += 1 })
+
+const monthOf = () => new Date().toISOString().slice(0, 7)
+async function appendDiagnostic(name: string, row: Record<string, unknown>) {
+  const dir = join(getAppPaths().dataDir, 'diagnostics')
+  await mkdir(dir, { recursive: true })
+  await appendFile(join(dir, `${name}-${monthOf()}.jsonl`), `${JSON.stringify({ at: new Date().toISOString(), ...row })}\n`, 'utf8')
+}
+const persistStalls = (stalls: Stall[]) => appendDiagnostic('stalls', { stalls }).catch(() => undefined)
+
+/** 每 10 分钟记一行内存和线程、网页的开关次数，看内存跟着谁涨 */
+const MEMORY_LOG_MS = 10 * 60_000
+let memoryLogTimer: NodeJS.Timeout | null = null
+async function logMemory() {
+  const { arrayBuffers, rss } = process.memoryUsage()
+  await appendDiagnostic('memory', {
+    upMin: Math.round(process.uptime() / 60),
+    ...await readMemoryUse(),
+    rssMb: Math.round(rss / 1024 / 1024),
+    arrayBuffersMb: Math.round(arrayBuffers / 1024 / 1024),
+    workers: workerCounts(),
+    webContentsCreated,
+    webContentsAlive: webContents.getAllWebContents().length,
+    sharp: { ...sharp.counters(), cacheMb: sharp.cache().memory.current },
+  })
+}
 let lastHighMemoryAt = 0
 function startMemoryWatch() {
+  memoryLogTimer ??= setInterval(() => void logMemory().catch(() => undefined), MEMORY_LOG_MS)
+  memoryLogTimer.unref()
   memoryTimer ??= setInterval(() => {
     if (Date.now() - lastHighMemoryAt < 600_000) return
     void readMemoryUse().then((memory) => {

@@ -14,6 +14,7 @@ import type { AiManagerClaudeWork } from '../../../shared/aiManager'
 import { plainProblem } from '../../../shared/managerProblem'
 import { writeJsonFile } from '../../lib/storeJson'
 import { createJsonStore } from '../content-hub/stores'
+import { watched } from './stateVersion'
 import { assertOnDuty } from '../moving/duty'
 import type { GmvMaxProductCost } from '../tiktok-gmv-max/types'
 import { claudeDeskDir } from './claudeDesk'
@@ -40,7 +41,7 @@ type Status = 'running' | 'done' | 'partial' | 'failed' | 'interrupted'
 export type ClaudeDoResult = { do: string; status: Status; message: string; detail?: unknown; /** 按内容才知道归哪组的，办的时候记下 */ group?: ClaudeSkillGroup }
 export type ClaudeDoRecord = { id: string; userSaid: string; at: number; finishedAt?: number; status: Status; results: ClaudeDoResult[] }
 type Db = { schemaVersion: 1; stamp: number; records: ClaudeDoRecord[] }
-const store = createJsonStore<Db>('ai-manager-claude-do.json', () => ({ schemaVersion: 1, stamp: 0, records: [] }))
+const store = watched(createJsonStore<Db>('ai-manager-claude-do.json', () => ({ schemaVersion: 1, stamp: 0, records: [] })))
 
 type Shop = { id: string; name: string }
 type SyncProgress = { jobId: string; status: string; progress: number; error?: string }

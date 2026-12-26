@@ -17,6 +17,7 @@ import type { ProductionResult } from '../../../shared/dailyProduction'
 import { postStage } from '../../../shared/postStage'
 import { VIRAL_KINDS, viralKindOf } from '../../../shared/viralKinds'
 import { createJsonStore } from '../content-hub/stores'
+import { watched } from './stateVersion'
 import { clipChanged } from '../content-hub/clipStamp'
 import type { HitMusic } from '../content-hub/hitMusic'
 import type { ContentItem, ReviewRecord } from '../content-hub/types'
@@ -28,19 +29,19 @@ import type { CreatokMusic, CreatokPublishTask } from '../tiktok-publisher/types
 /** 账号+商品 → 平台什么时候说过「橱窗里没有」；out：之后查橱窗确实没有；ok：后来又查到有了，就是用户加好了 */
 type Refused = Record<string, { at: number; out?: boolean; ok?: boolean }>
 type Db = { schemaVersion: 1; posts: AutoPublishPost[]; autoCount: number; failures: Record<string, number>; refused: Refused }
-const store = createJsonStore<Db>('ai-manager-publish.json', () => ({ schemaVersion: 1, posts: [], autoCount: 0, failures: {}, refused: {} }), (db) => ({
+const store = watched(createJsonStore<Db>('ai-manager-publish.json', () => ({ schemaVersion: 1, posts: [], autoCount: 0, failures: {}, refused: {} }), (db) => ({
   schemaVersion: 1,
   posts: Array.isArray(db?.posts) ? db.posts : [],
   autoCount: Number(db?.autoCount) || 0,
   failures: db?.failures && typeof db.failures === 'object' ? db.failures : {},
   refused: db?.refused && typeof db.refused === 'object' ? db.refused : {},
-}))
+})))
 
 /** 早就处理完、从上面那份里挪出来的：只记发没发过，免得以后又当成新片子排一遍 */
-const doneStore = createJsonStore<{ schemaVersion: 1; refs: Record<string, 0 | 1> }>('ai-manager-publish-done.json', () => ({ schemaVersion: 1, refs: {} }), (db) => ({
+const doneStore = watched(createJsonStore<{ schemaVersion: 1; refs: Record<string, 0 | 1> }>('ai-manager-publish-done.json', () => ({ schemaVersion: 1, refs: {} }), (db) => ({
   schemaVersion: 1,
   refs: db?.refs && typeof db.refs === 'object' ? db.refs : {},
-}))
+})))
 
 /** 一轮里同样的东西只读一次；不在推发布时照常每次现读 */
 let memo: Map<string, Promise<unknown>> | null = null

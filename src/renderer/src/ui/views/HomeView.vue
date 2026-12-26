@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -37,7 +37,9 @@ import { useAiProducerStore } from '@/stores/aiProducer'
 import TrendChart from '../components/home/TrendChart.vue'
 import { recallPage, rememberPage, usePageLoader } from '@/lib/pageCache'
 import UiSkeleton from '../components/UiSkeleton.vue'
+import { useContentHubChanges } from '@/composables/useContentHubChanges'
 import { formatKpi, kpiDeltaText, kpiDeltaTone } from '@/lib/overviewFormat'
+import { CONTENT_HUB_AREAS, type ContentHubArea } from '../../../../shared/contentHubChange'
 import type { AdsTotals, OverviewKpi, OverviewReport, OverviewSignal, OverviewTrend } from '../../../../shared/overviewReport'
 
 type BriefItem = { kind: string; level: 'ok' | 'warning' | 'error'; title: string; detail: string; route?: string; aiPrompt?: string; count?: number }
@@ -58,7 +60,6 @@ const overviewLoader = usePageLoader()
 const overviewReady = ref(false)
 const briefReady = ref(false)
 const projectsReady = ref(false)
-let unsubscribe: (() => void) | null = null
 
 // ── KPI strip ────────────────────────────────────────────────────────────────
 // One colored tile per headline number, in the order of the design.
@@ -258,20 +259,35 @@ function toggleProjects() {
   if (projectsOpen.value && projects.value.length >= FIRST_PROJECTS) void loadProjects().catch(() => undefined)
 }
 
-async function load() {
-  // The three requests are independent: each panel fills in as soon as its own data is back,
-  // instead of the quick ones waiting for the (slow) overview.
-  // 上次看过的内容先显示出来，新的到了再换上。
-  const briefTask = briefLoader.run('home:briefs', () => window.api.contentHub.latestBriefs(), (briefs) => {
+async function load(dirty: ReadonlySet<ContentHubArea> = new Set(CONTENT_HUB_AREAS)) {
+  // 过了零点，简报还是昨天的：顺手换成今天的
+  const briefStale = !brief.value || new Date(brief.value.createdAt).toDateString() !== new Date().toDateString()
+  await Promise.allSettled([
+    dirty.has('brief') || briefStale ? loadBrief() : undefined,
+    dirty.has('content') ? loadRecent() : undefined,
+    dirty.has('overview') ? loadOverview() : undefined,
+  ])
+}
+
+// The three requests are independent: each panel fills in as soon as its own data is back,
+// instead of the quick ones waiting for the (slow) overview.
+// 上次看过的内容先显示出来，新的到了再换上。
+// Home must render even if the hub is unavailable.
+function loadBrief() {
+  return briefLoader.run('home:briefs', () => window.api.contentHub.latestBriefs(), (briefs) => {
     brief.value = (briefs as { daily: Brief | null }).daily
     briefReady.value = true
   })
     .catch(() => undefined)
     .finally(() => { briefReady.value = true })
-  const projectTask = loadProjects()
+}
+function loadRecent() {
+  return loadProjects()
     .catch(() => undefined)
     .finally(() => { projectsReady.value = true })
-  const overviewTask = overviewLoader.run('content:overview:7', () => window.api.contentHub.overview(7), (report) => {
+}
+function loadOverview() {
+  return overviewLoader.run('content:overview:7', () => window.api.contentHub.overview(7), (report) => {
     overview.value = report as OverviewReport | null
     overviewReady.value = true
   })
@@ -283,8 +299,6 @@ async function load() {
     })
     .catch(() => undefined)
     .finally(() => { overviewReady.value = true })
-  // Home must render even if the hub is unavailable.
-  await Promise.allSettled([briefTask, projectTask, overviewTask])
 }
 
 function briefAction(item: BriefItem) {
@@ -296,11 +310,8 @@ function formatTime(value: number) {
   return new Date(value).toLocaleString(locale.value, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-onMounted(() => {
-  void load()
-  unsubscribe = window.api.contentHub.onChanged(() => void load())
-})
-onBeforeUnmount(() => unsubscribe?.())
+onMounted(() => void load())
+useContentHubChanges(['content', 'overview', 'brief'], load)
 </script>
 
 <template>
