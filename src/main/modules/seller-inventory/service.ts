@@ -47,6 +47,7 @@ import { normalizeCurrency, regionCurrency } from '../../../shared/displayCurren
 import { costKey } from '../../../shared/creatorHubFulfillment'
 import type { GmvMaxProductCost } from '../tiktok-gmv-max/types'
 import { addTotals, classifyProduct, emptyTotals, PC_NEW_DAYS, PC_VERDICTS, ratesOf, type PcDay, type PcOverview, type PcProduct, type PcRestock, type PcTotals } from '../../../shared/productCards'
+import { automationAllowed } from '../../lib/teamGate'
 
 const DEFAULT_TZ = 'Asia/Ho_Chi_Minh'
 const ORDER_PAGE_SIZE = 100
@@ -1150,8 +1151,9 @@ export const sellerInventoryService = {
     const tick = async () => {
       try {
         // The morning report syncs first itself; otherwise keep data fresh hourly.
+        if (!automationAllowed()) return
         const report = await this.runScheduledReport()
-        if (!report) await this.runAutoSync()
+        if (!report && automationAllowed()) await this.runAutoSync()
       } catch (error) {
         console.warn('[seller-inventory] scheduled work failed', error)
       }

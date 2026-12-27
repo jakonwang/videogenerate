@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isOwner } from '@/lib/teamAccess'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronRight, ExternalLink, History, Package, Plus } from 'lucide-vue-next'
@@ -64,7 +65,7 @@ onUnmounted(() => { alive = false; clearTimeout(timer) })
           <span class="lrec__cover"><img v-if="cover(row.draft)" :src="thumbnailUrl(cover(row.draft), 96)" alt="" /><Package v-else :size="18" /></span>
           <span class="lrec__text"><b>{{ row.draft.title || row.draft.source.title }}</b><small>{{ row.entry.shopName }} · {{ timeOf(row.at) }}</small><small v-if="row.entry.error" class="lrec__error">{{ row.entry.error }}</small></span>
         </button>
-        <button v-if="row.entry.tiktokProductId" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openSeller(row.entry)"><ExternalLink :size="12" />{{ l('openSeller') }}</button>
+        <button v-if="row.entry.tiktokProductId && isOwner()" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openSeller(row.entry)"><ExternalLink :size="12" />{{ l('openSeller') }}</button>
         <span class="vg-pill vg-pill--dot" :class="PUBLISH_PILL[row.entry.status]">{{ publishText(row.entry) }}</span>
         <ChevronRight :size="16" />
       </div>

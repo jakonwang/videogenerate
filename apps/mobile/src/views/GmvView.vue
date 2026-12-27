@@ -93,7 +93,7 @@ async function decide(id: string, decision: 'approve' | 'reject') {
             </div>
             <div class="rec__change">
               <span v-if="rec.currentBudget !== rec.proposedBudget">预算 {{ rec.currentBudget }} → <b>{{ rec.proposedBudget }}</b></span>
-              <span v-if="rec.currentRoasBid !== rec.proposedRoasBid">ROI 目标 {{ rec.currentRoasBid }} → <b>{{ rec.proposedRoasBid }}</b></span>
+              <span v-if="rec.proposedRoasBid && rec.currentRoasBid !== rec.proposedRoasBid">ROI 目标 {{ rec.currentRoasBid }} → <b>{{ rec.proposedRoasBid }}</b></span>
               <span v-if="rec.projectedGmvDelta" class="m-muted">预计 GMV {{ rec.projectedGmvDelta }}</span>
             </div>
             <p class="rec__reason">{{ rec.reason }}</p>

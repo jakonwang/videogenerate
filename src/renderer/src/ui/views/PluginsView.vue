@@ -19,6 +19,7 @@ import {
 } from 'lucide-vue-next'
 import { featureForPath, useCloudAuthStore } from '@/stores/cloudAuth'
 import KmPageHead from '../components/km/KmPageHead.vue'
+import { canOpen } from '@/lib/teamAccess'
 
 type Tool = { id: string; route: string; icon: any; group: 'source' | 'image' | 'video' }
 
@@ -46,7 +47,7 @@ const GROUPS = [
   { id: 'video', icon: Film },
 ] as const
 
-const available = computed(() => TOOLS.filter((tool) => cloudAuth.hasFeature(featureForPath(tool.route))))
+const available = computed(() => TOOLS.filter((tool) => cloudAuth.hasFeature(featureForPath(tool.route)) && canOpen(tool.route)))
 const filtered = computed(() => {
   const needle = keyword.value.trim().toLowerCase()
   if (!needle) return available.value

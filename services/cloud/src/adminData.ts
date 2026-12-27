@@ -123,7 +123,7 @@ export function createAdminDataService(deps: { db: CloudDb; now: () => number; s
     const clause = where.join(' AND ')
     const total = Number((db.prepare(`SELECT COUNT(*) AS n FROM sync_records WHERE ${clause}`).get(...values) as { n: number }).n)
     const rows = db
-      .prepare(`SELECT collection, id, data, updated_at, deleted FROM sync_records WHERE ${clause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
+      .prepare(`SELECT collection, id, data, MIN(updated_at, ${Number.MAX_SAFE_INTEGER}) AS updated_at, deleted FROM sync_records WHERE ${clause} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
       .all(...values, p.pageSize, p.offset) as Array<{ collection: string; id: string; data: string; updated_at: number; deleted: number }>
     const items: AdminDataRecord[] = rows.map((row) => ({ collection: row.collection, id: row.id, updatedAt: row.updated_at, deleted: Boolean(row.deleted), data: row.deleted ? null : parse(row.data) }))
     return { items, total, page: p.page, pageSize: p.pageSize }

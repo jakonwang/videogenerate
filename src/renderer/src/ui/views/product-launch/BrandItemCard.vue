@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Check, Images, LoaderCircle, PenLine, Plus, RefreshCw, Star, Store, Trash2, Undo2, X } from 'lucide-vue-next'
@@ -92,9 +93,9 @@ function addCover(event: Event) {
         <select v-if="otherTemplates.length && !working && item.copy && !item.awaiting" class="vg-select vg-select--sm" :disabled="busy" :aria-label="k('addCover')" @change="addCover"><option value="">{{ k('addCover') }}</option><option v-for="template in otherTemplates" :key="template.id" :value="template.id">{{ templateName(template) }}</option></select>
         <button v-if="item.copy && !item.awaiting" type="button" class="vg-btn vg-btn--sm" :disabled="busy || working" data-testid="brand-lineup-open" @click="emit('lineup')"><Images :size="13" />{{ k('lineup.open') }}</button>
         <button v-if="item.copy && !item.awaiting" type="button" class="vg-btn vg-btn--sm" :disabled="busy || working" data-testid="brand-edit-copy" @click="editing ? (editing = false) : edit()"><PenLine :size="13" />{{ k('editCopy') }}</button>
-        <button v-if="item.liveSwap && ['review', 'done'].includes(item.liveSwap.status)" type="button" class="vg-btn vg-btn--sm" :disabled="busy" data-testid="brand-live-restore" @click="emit('restore')"><Undo2 :size="13" />{{ k('live.restore') }}</button>
+        <button v-if="item.liveSwap && ['review', 'done'].includes(item.liveSwap.status)" type="button" class="vg-btn vg-btn--sm" :disabled="busy" v-need="['products','editShopProducts']" data-testid="brand-live-restore" @click="emit('restore')"><Undo2 :size="13" />{{ k('live.restore') }}</button>
         <button v-if="item.appliedAt" type="button" class="vg-btn vg-btn--sm" @click="emit('editor')">{{ k('openDraft') }}</button>
-        <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('delete')" :disabled="busy" @click="emit('remove')"><Trash2 :size="14" /></button>
+        <button type="button" class="vg-icon-btn vg-icon-btn--sm" v-need="'exportDelete'" :aria-label="k('delete')" :disabled="busy" @click="emit('remove')"><Trash2 :size="14" /></button>
       </span>
     </header>
 

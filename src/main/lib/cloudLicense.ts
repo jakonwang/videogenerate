@@ -6,17 +6,27 @@
  *   off     ：内部版，不做授权限制（登录仍可用，只是不强制）
  */
 import { app, BrowserWindow, ipcMain } from 'electron'
-import { existsSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { performance } from 'node:perf_hooks'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { hostname } from 'node:os'
 import { join } from 'node:path'
 import { machineIdSync } from 'node-machine-id'
 import { CloudClientError, createCloudClient } from '../../shared/cloud/client'
-import { checkEntitlementToken } from '../../shared/cloud/entitlementToken'
+import { checkEntitlementToken, verifyEntitlementToken } from '../../shared/cloud/entitlementToken'
 import { ENTITLEMENT_PUBLIC_KEY_PEM } from '../../shared/cloud/entitlementPublicKey'
 import type { CloudDevice, CloudEntitlement, CloudFeature, CloudPayChannel, CloudUser, EntitlementTokenPayload } from '../../shared/cloud/types'
 import { AI_PROXY_PATH, applyManagedSettings, SECRET_MASK_PREFIX, toProxiedManagedSettings, type LocalModelCredentials, type ManagedSoftwareSettings } from '../../shared/cloud/managedSettings'
-import { decryptRuntimeString, encryptRuntimeString } from './runtimeCrypto'
+import type { TeamAccess, TeamMe } from '../../shared/cloud/team'
+import { decryptRuntimeString, encryptRuntimeString, isRuntimeEncryptionAvailable } from './runtimeCrypto'
+import { assertSameSpender, setTeamGateSource, teamGateChanged, withTenant, type TeamGate } from './teamGate'
+import { confirmTeam, mayUse, MEMBER_REFRESH_MS, resolveIdentity, SESSION_FORMAT, type BlockedReason, type Identity, type SavedTeam, type TeamLock } from './teamIdentity'
+import { isAlwaysIpc, runMemberIpc } from './teamIpc'
+import { createTeamLog } from './teamLog'
+import { withMember } from './teamMember'
+import { getAppPaths } from './paths'
+import { firstVisit, lastTenant } from '../modules/cloud-sync/tenantState'
 import { setQiniuUploadGrantProvider } from '../modules/clone/qiniu'
 import { setProductCutoutProvider } from '../modules/live-photo/pasteReplace'
 import { setJustoneProvider } from '../modules/justone/client'
@@ -34,7 +44,7 @@ export type CloudLicenseStatus = {
   licensed: boolean
   loggedIn: boolean
   /** 未授权原因 */
-  reason: 'ok' | 'not_logged_in' | 'no_entitlement' | 'device_limit' | 'expired' | 'invalid_token' | 'clock_rollback' | 'account_disabled'
+  reason: 'ok' | 'not_logged_in' | 'no_entitlement' | 'device_limit' | 'expired' | 'invalid_token' | 'clock_rollback' | 'account_disabled' | 'identity_unconfirmed' | 'offline_too_long'
   account: string | null
   displayName: string | null
   role: CloudUser['role'] | null
@@ -57,9 +67,18 @@ export type CloudLicenseStatus = {
   minVersion: string
   /** 后台关闭的功能模块（商业版生效） */
   disabledFeatures: CloudFeature[]
+  /** 登录的是成员：他现在的权限。店主、没登录为 null */
+  team: TeamAccess | null
+  /** 数据归谁：店主的 id */
+  dataUserId: string | null
+  /** 成员第一次登录、被重设密码后，要先改密码 */
+  mustChangePassword: boolean
 }
 
 type PersistedState = {
+  /** 服务器确认过身份才有；旧版本存的没有 */
+  format?: number
+  team?: SavedTeam
   sessionToken: string
   user: CloudUser | null
   entitlement: CloudEntitlement | null
@@ -107,6 +126,178 @@ export function getMachineId(): string {
 const statePath = () => join(app.getPath('userData'), 'cloud-session.dat')
 
 let state: PersistedState | null = null
+/** 登录状态文件是本机加密过的（或这台电脑没有加密可用）：明文的谁都能改，不能凭它当店主 */
+let stateTrusted = true
+
+/* ------------------------------------------------------------------ 现在是谁在用（判断在 teamIdentity.ts） */
+
+const lockPath = () => join(app.getPath('userData'), 'cloud-team.json')
+let lock: TeamLock | null = null
+/** 成员被停用等：退出后登录页上说一声 */
+let endedReason: 'account_disabled' | null = null
+/** 换成第一次来的店主：说一声原来的商品不传给他。只在这次开着软件时显示 */
+let switchNotice = ''
+const SWITCH_NOTICE = '换了新的店主账号：这台电脑里原来的商品不会传到新账号'
+/** 同步进度文件，里面记着这台电脑给哪个店主同步过 */
+const syncStatePath = () => join(getAppPaths().dbDir, 'cloud-sync.json')
+let offlineMark = performance.now()
+
+function loadLock() {
+  if (!existsSync(lockPath())) return
+  try {
+    const saved = JSON.parse(readFileSync(lockPath(), 'utf8')) as TeamLock
+    lock = { userId: String(saved?.userId || ''), dataUserId: String(saved?.dataUserId || ''), since: Number(saved?.since) || Date.now() }
+  } catch {
+    // 有这个文件就说明成员用过，内容坏了也不能当没有
+    lock = { userId: '', dataUserId: '', since: Date.now() }
+  }
+}
+async function setLock(next: TeamLock | null) {
+  if (JSON.stringify(next) === JSON.stringify(lock)) return
+  lock = next
+  if (next) await writeFile(lockPath(), JSON.stringify(next), 'utf8')
+  else await rm(lockPath(), { force: true })
+}
+
+let tokenMemo: { raw: string; userId: string; payload: EntitlementTokenPayload | null } | null = null
+function signedToken(): EntitlementTokenPayload | null {
+  const raw = state?.entitlementToken
+  const userId = state?.user?.id
+  if (!raw || !userId) return null
+  if (tokenMemo?.raw !== raw || tokenMemo.userId !== userId) {
+    const payload = verifyEntitlementToken(raw, getPublicKeyPem())
+    tokenMemo = { raw, userId, payload: payload && payload.mid === getMachineId() && payload.sub === userId ? payload : null }
+  }
+  return tokenMemo.payload
+}
+function currentIdentity(): Identity {
+  const team = state?.team?.access ? { ...state.team, offlineMs: state.team.offlineMs + (performance.now() - offlineMark) } : state?.team
+  return resolveIdentity({ session: state ? { format: state.format, user: state.user, team, lastSeenAt: state.lastSeenAt, tokenMissing: !state.entitlementToken } : null, trusted: stateTrusted, token: signedToken(), lock, now: Date.now() })
+}
+const needsNewPassword = (who: Identity) => who.kind === 'member' && Boolean(state?.user?.mustChangePassword)
+
+const BLOCKED_TEXT: Record<BlockedReason, string> = {
+  signed_out: '请先登录',
+  identity_unconfirmed: '身份还没确认，联网一次就好',
+  offline_too_long: '断网太久了，联网后才能继续用',
+  other_shop: '这台电脑登录过别家店的成员账号，请原店主先登录一次',
+}
+const NEW_PASSWORD_TEXT = '第一次登录要先改密码'
+
+setTeamGateSource((): TeamGate => {
+  const who = currentIdentity()
+  if (who.kind === 'blocked') return { kind: 'blocked', reason: BLOCKED_TEXT[who.reason] }
+  if (who.kind !== 'member') return { kind: 'owner' }
+  return needsNewPassword(who) ? { kind: 'blocked', reason: NEW_PASSWORD_TEXT } : { kind: 'member', access: who.team.access, since: who.team.since }
+})
+
+/** 云端说了登录的是谁：记下来。期间换人登录了就不记 */
+async function applyMe(mine: PersistedState, me: { user: CloudUser; entitlement: CloudEntitlement; team?: TeamMe }) {
+  // 锁坏了，但登录着的就是成员：归谁以他为准，顺手把锁补好
+  const known = !lock || lock.dataUserId ? null : stateTrusted && mine.team?.access ? mine.team.dataUserId : await lastTenant(syncStatePath())
+  if (state !== mine) return
+  const now = Date.now()
+  mine.user = me.user
+  mine.entitlement = me.entitlement
+  mine.team = confirmTeam({ userId: me.user.id, team: me.team, before: mine.team, lock, now })
+  mine.format = SESSION_FORMAT
+  stateTrusted = true
+  if (mine.team.access && mine.team.confirmedAt === now) {
+    offlineMark = performance.now()
+    mine.lastSeenAt = now
+  }
+  // 先锁再存：中途断电也不会变回店主。不是原来那家店的，锁不动：成员停用这台，店主要原店主登录
+  if (mayUse(lock, mine.team.dataUserId, known)) await setLock(mine.team.access ? { userId: me.user.id, dataUserId: mine.team.dataUserId, since: mine.team.since } : null)
+  if (state === mine) await saveState()
+}
+
+const signedOut = (error: unknown) => error instanceof CloudClientError && (error.status === 401 || error.code === 'ACCOUNT_DISABLED')
+
+let confirming: Promise<void> | null = null
+let confirmTriedAt = -Infinity
+/** 问一次云端现在是谁、什么权限。成员每 5 分钟问一次；被停用马上退出 */
+function confirmIdentity(): Promise<void> {
+  if (confirming) return confirming
+  const mine = state
+  if (!mine) return Promise.resolve()
+  confirmTriedAt = performance.now()
+  const now = (async () => {
+    const before = JSON.stringify([mine.team?.access, mine.user?.mustChangePassword, currentIdentity().kind])
+    try {
+      await applyMe(mine, await clientFor(mine.sessionToken).me())
+      if (state === mine) offline = false
+      const who = currentIdentity()
+      // 不是这台电脑原来那家店的：退回登录页，登录时会说清楚
+      if (state === mine && who.kind === 'blocked' && who.reason === 'other_shop') {
+        await clearManagedCredentials()
+        if (state === mine) { state = null; await saveState() }
+      }
+    } catch (error) {
+      if (state !== mine) return
+      if (!signedOut(error)) {
+        if (error instanceof CloudClientError && error.code === 'NETWORK') offline = true
+        return
+      }
+      await endSession(error, mine)
+    }
+    if (state !== mine || JSON.stringify([mine.team?.access, mine.user?.mustChangePassword, currentIdentity().kind]) !== before) broadcast()
+  })().finally(() => { confirming = null })
+  return (confirming = now)
+}
+/** 身份没确认、断网太久：先等一次联网确认，免得店主升级后一打开就报错 */
+async function settleIdentity() {
+  const who = currentIdentity()
+  if (who.kind !== 'blocked' || who.reason === 'signed_out' || !state) return
+  if (!confirming && performance.now() - confirmTriedAt < 10_000) return
+  await Promise.race([confirmIdentity(), new Promise<void>((resolve) => { setTimeout(resolve, 8_000).unref?.() })])
+}
+/** 云端不认这个登录了 */
+async function endSession(error: unknown, mine: PersistedState) {
+  await clearManagedCredentials()
+  if (state !== mine) return
+  endedReason = error instanceof CloudClientError && error.code === 'ACCOUNT_DISABLED' && lock ? 'account_disabled' : null
+  state = null
+  await saveState()
+}
+
+const TICK_MS = 60_000
+let tickedKind: Identity['kind'] | null = null
+let tickSavedAt = 0
+/** 每分钟看一眼：成员断网多久了、权限该不该更新 */
+function tick() {
+  const mine = state
+  const who = currentIdentity()
+  if (mine && (who.kind === 'member' || who.kind === 'blocked')) {
+    if (performance.now() - confirmTriedAt >= (who.kind === 'member' ? MEMBER_REFRESH_MS : TICK_MS) - 1_000) void confirmIdentity()
+    if (who.kind === 'member' && mine.team) {
+      mine.lastSeenAt = Math.max(mine.lastSeenAt, Date.now())
+      if (performance.now() - tickSavedAt >= MEMBER_REFRESH_MS) {
+        tickSavedAt = performance.now()
+        mine.team.offlineMs += performance.now() - offlineMark
+        offlineMark = performance.now()
+        void saveState().catch(() => undefined)
+      }
+      void teamLog.flush(who.team.access.memberId)
+    }
+  }
+  if (tickedKind && tickedKind !== who.kind) broadcast()
+  tickedKind = who.kind
+}
+
+const teamLog = createTeamLog({
+  file: () => join(app.getPath('userData'), 'team-log.json'),
+  sender: (memberId) => {
+    const mine = state
+    if (!mine?.team?.access || mine.team.access.memberId !== memberId) return null
+    return (rows) => clientFor(mine.sessionToken).team.report(rows)
+  },
+  retryable: (error) => !(error instanceof CloudClientError) || error.code === 'NETWORK' || error.status >= 500 || [401, 403, 404, 429].includes(error.status),
+})
+/** 退出、换人前把没传完的操作记录传一下，传不完也不等 */
+async function flushTeamLog() {
+  const memberId = state?.team?.access?.memberId
+  if (memberId) await Promise.race([teamLog.flush(memberId), new Promise<void>((resolve) => { setTimeout(resolve, 3_000).unref?.() })])
+}
 
 type RemoteClientConfig = { announcement: string; supportContact: string; minVersion: string; disabledFeatures: CloudFeature[] }
 let remoteConfig: RemoteClientConfig = { announcement: '', supportContact: '', minVersion: '', disabledFeatures: [] }
@@ -142,6 +333,7 @@ async function syncRemoteConfig() {
 }
 let offline = false
 let refreshTimer: NodeJS.Timeout | null = null
+let tickTimer: NodeJS.Timeout | null = null
 let refreshInflight: Promise<CloudLicenseStatus> | null = null
 
 const client = createCloudClient({
@@ -149,13 +341,28 @@ const client = createCloudClient({
   getToken: () => state?.sessionToken ?? null,
   timeoutMs: 20_000,
 })
+let fixed: { token: string; client: typeof client } | null = null
+/** 只用这一次登录的客户端：做到一半换人登录，也不会拿后面那个人的身份去做 */
+function clientFor(token: string) {
+  if (fixed?.token !== token) fixed = { token, client: createCloudClient({ getBaseUrl: getCloudApiBase, getToken: () => token, timeoutMs: 20_000 }) }
+  return fixed.client
+}
+
+const tenantNow = () => state?.team?.dataUserId ?? state?.user?.id ?? null
+/** 花点数、传文件用的客户端：开始这件事的人已经换掉就停下；没换就固定用这次登录，等回复时换人也不串 */
+export function cloudForSpend(): typeof client {
+  assertSameSpender(tenantNow())
+  return state?.sessionToken ? clientFor(state.sessionToken) : client
+}
+const SPEND_PATHS = [`${AI_PROXY_PATH}/`, '/api/v1/justone/call', '/api/v1/usage/hold', '/api/v1/client/product-cutout', '/api/v1/client/qiniu-upload-grant']
+export const isSpendUrl = (url: string) => SPEND_PATHS.some((path) => url.startsWith(`${getCloudApiBase()}${path}`))
 
 // 电商数据接口（JustOneAPI）：令牌在服务器，登录后经云端调用、记账、扣点
 setJustoneProvider({
   available: () => Boolean(state?.sessionToken),
   call: async (input) => {
     try {
-      return await client.justoneCall(input)
+      return await cloudForSpend().justoneCall(input)
     } catch (error) {
       // 原文是“无法连接云端服务：fetch failed”，看不出连的是哪；开发版默认连本机 18300，没开云端服务就会这样
       if (error instanceof CloudClientError && error.code === 'NETWORK') {
@@ -176,26 +383,49 @@ async function loadState() {
   if (!existsSync(statePath())) return
   try {
     const raw = await readFile(statePath(), 'utf8')
-    const json = raw.startsWith('plain:') ? raw.slice(6) : decryptRuntimeString(raw)
+    const isPlain = raw.startsWith('plain:')
+    const json = isPlain ? raw.slice(6) : decryptRuntimeString(raw)
     if (!json) return
     const parsed = JSON.parse(json) as PersistedState
-    if (parsed && typeof parsed.sessionToken === 'string') state = parsed
+    if (parsed && typeof parsed.sessionToken === 'string') {
+      state = parsed
+      stateTrusted = !isPlain || !isRuntimeEncryptionAvailable()
+    }
   } catch (error) {
     console.warn('[cloud-license] 读取登录状态失败，需要重新登录', (error as Error).message)
     state = null
   }
 }
 
-async function saveState() {
+let saving: Promise<void> = Promise.resolve()
+/** 一个一个写：同时写会抢同一个临时文件，把后登录的人覆盖掉 */
+const saveState = (): Promise<void> => (saving = saving.catch(() => undefined).then(writeState))
+async function writeState() {
   if (!state) {
     await rm(statePath(), { force: true })
     return
   }
+  // 明文文件里读来、还没联网确认的，不能存成加密的：下次打开就分不清了
+  if (!stateTrusted) return
   const json = JSON.stringify(state)
   const encrypted = encryptRuntimeString(json)
-  const tmp = `${statePath()}.tmp`
-  await writeFile(tmp, encrypted ?? `plain:${json}`, 'utf8')
-  await rename(tmp, statePath())
+  // 临时文件每次一个名字：重开软件时旧的还没退干净，两边同时写也不会抢走对方的
+  const tmp = `${statePath()}.${randomUUID()}.tmp`
+  try {
+    await writeFile(tmp, encrypted ?? `plain:${json}`, 'utf8')
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await rename(tmp, statePath())
+      } catch (error) {
+        // 杀毒软件正在扫，等一下再换
+        if (attempt >= 4 || !['EPERM', 'EACCES', 'EBUSY'].includes(String((error as NodeJS.ErrnoException).code))) throw error
+        await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)))
+      }
+    }
+  } catch (error) {
+    await rm(tmp, { force: true }).catch(() => undefined)
+    throw error
+  }
 }
 
 function verifyLocalToken(): { ok: true; payload: EntitlementTokenPayload } | { ok: false; reason: CloudLicenseStatus['reason'] } {
@@ -214,14 +444,17 @@ function verifyLocalToken(): { ok: true; payload: EntitlementTokenPayload } | { 
 
 export function getCloudLicenseStatus(): CloudLicenseStatus {
   const mode = getLicenseMode()
+  const who = currentIdentity()
   const check = verifyLocalToken()
   const payload = check.ok ? check.payload : null
-  if (check.ok && state && Date.now() > state.lastSeenAt) state.lastSeenAt = Date.now()
+  const mustChangePassword = needsNewPassword(who)
+  if (check.ok && who.kind !== 'blocked' && state && Date.now() > state.lastSeenAt) state.lastSeenAt = Date.now()
   return {
     mode,
-    licensed: mode === 'off' || check.ok,
+    // 要先改密码的成员进得来，但只有改密码能用（见 installIpcLicenseGuard）
+    licensed: who.kind !== 'blocked' && (mode === 'off' || check.ok || mustChangePassword),
     loggedIn: Boolean(state),
-    reason: check.ok ? 'ok' : check.reason,
+    reason: who.kind === 'blocked' ? (who.reason === 'signed_out' ? endedReason ?? 'not_logged_in' : who.reason === 'other_shop' ? 'identity_unconfirmed' : who.reason) : check.ok || mustChangePassword ? 'ok' : check.reason,
     account: state?.user?.account ?? null,
     displayName: state?.user?.displayName ?? null,
     role: state?.user?.role ?? null,
@@ -234,11 +467,14 @@ export function getCloudLicenseStatus(): CloudLicenseStatus {
     cloudApiBase: getCloudApiBase(),
     machineId: getMachineId(),
     managedSettings: Boolean(state?.managedActive),
-    announcement: remoteConfig.announcement,
+    announcement: [switchNotice, remoteConfig.announcement].filter(Boolean).join('；'),
     supportContact: remoteConfig.supportContact,
     minVersion: remoteConfig.minVersion,
     updateRequired: Boolean(remoteConfig.minVersion) && compareVersions(app.getVersion(), remoteConfig.minVersion) < 0,
     disabledFeatures: mode === 'enforced' ? remoteConfig.disabledFeatures : [],
+    team: state?.team?.access ?? null,
+    dataUserId: state?.team?.dataUserId ?? state?.user?.id ?? null,
+    mustChangePassword,
   }
 }
 
@@ -250,6 +486,7 @@ export function isFeatureAllowed(feature: CloudFeature): boolean {
 }
 
 function broadcast() {
+  teamGateChanged()
   const status = getCloudLicenseStatus()
   for (const win of BrowserWindow.getAllWindows()) {
     if (!win.isDestroyed()) win.webContents.send('cloud:statusChanged', status)
@@ -262,6 +499,7 @@ function deviceInfo() {
     deviceName: hostname().slice(0, 80),
     platform: `${process.platform}-${process.arch}`,
     appVersion: app.getVersion(),
+    teamGuard: 1 as const,
   }
 }
 
@@ -287,16 +525,19 @@ const FLAT_SECRET_FIELDS = ['grsaiApiKey', 'tikhubApiKey', 'qiniuAccessKey', 'qi
 
 /** 托管模式下给渲染进程的凭据：后台下发的密钥只给掩码 */
 export function maskManagedCredentialsForRenderer<T>(creds: T): T {
-  if (!state?.managedActive || !creds || typeof creds !== 'object') return creds
+  // 成员在内部版上也只能看到掩码
+  if ((!state?.managedActive && !state?.team?.access) || !creds || typeof creds !== 'object') return creds
   const copy = JSON.parse(JSON.stringify(creds)) as Record<string, any>
   const mask = (v: unknown) => (v ? `${SECRET_MASK_PREFIX}${String(v).slice(-4)}` : '')
-  for (const field of FLAT_SECRET_FIELDS) if (field in copy) copy[field] = mask(copy[field])
+  const secrets = state?.team?.access ? [...FLAT_SECRET_FIELDS, 'seedanceApiKey', 'openaiApiKey', 'replicateApiToken'] : FLAT_SECRET_FIELDS
+  for (const field of secrets) if (field in copy) copy[field] = mask(copy[field])
   for (const field of HUB_FIELDS) if (copy[field] && typeof copy[field] === 'object') copy[field] = { ...copy[field], apiKey: mask(copy[field].apiKey) }
   return copy as T
 }
 
 /** 托管模式下保存设置：后台负责的字段始终用后台的值覆盖（掩码不会被写回） */
 export function overlayManagedCredentials(payload: Record<string, unknown>): Record<string, unknown> {
+  if (state?.team?.access) throw new Error('模型和密钥只有店主能改')
   if (!state?.managedActive) return payload
   if (!managedCache) throw new Error('当前设置由管理员统一配置，请联网同步后再修改')
   return applyManagedSettings(payload as LocalModelCredentials, managedCache)
@@ -313,11 +554,11 @@ function installManagedProxyHooks(active: boolean) {
   // 图生视频「贴真实商品」的抠图：腾讯云密钥只在服务器，商品图发到云端抠
   setProductCutoutProvider(async (input) => {
     if (!state?.sessionToken) throw new Error('请先登录账号再使用贴真实商品')
-    return await client.productCutout(input)
+    return await cloudForSpend().productCutout(input)
   })
   setQiniuUploadGrantProvider(async (input) => {
     if (!state?.sessionToken) throw new Error('请先登录账号再上传素材')
-    return await client.qiniuUploadGrant({ machineId: getMachineId(), fileName: input.fileName, keyPrefix: input.keyPrefix })
+    return await cloudForSpend().qiniuUploadGrant({ machineId: getMachineId(), fileName: input.fileName, keyPrefix: input.keyPrefix })
   })
   setTikhubBaseUrlOverride(`${getCloudApiBase().replace(/\/+$/, '')}${AI_PROXY_PATH}/tikhub`)
 }
@@ -327,20 +568,24 @@ function installManagedProxyHooks(active: boolean) {
  * 本机把各平台地址改成云端代理地址、Key 改成代理令牌，生成请求由云端转发并扣点。
  */
 async function syncManagedSettings() {
-  if (!state?.entitlementToken) return
+  const mine = state
+  if (!mine?.entitlementToken) return
   if (!managedBridge) {
     managedSyncPending = true
     return
   }
   managedSyncPending = false
   try {
-    const result = await client.getManagedSettings(getMachineId())
-    if (!state) return
+    const result = await clientFor(mine.sessionToken).getManagedSettings(getMachineId())
+    // 期间换人登录了：不能把前一个人的令牌写进来
+    if (state !== mine) return
     if (result.settings && result.proxyToken) {
       const proxied = toProxiedManagedSettings(result.settings, { cloudBaseUrl: getCloudApiBase(), token: result.proxyToken })
       managedCache = proxied
       const current = (await managedBridge.load()) as LocalModelCredentials
+      if (state !== mine) return
       await managedBridge.save(applyManagedSettings(current, proxied))
+      if (state !== mine) return
       state.managedActive = true
       state.managedVersion = result.version
       installManagedProxyHooks(true)
@@ -386,9 +631,14 @@ type ActivateResult = { ok: true } | { ok: false; reason: CloudLicenseStatus['re
 
 /** 用当前会话向云端激活本机并拿新令牌。网络失败时保留旧令牌（离线宽限） */
 async function activate(): Promise<ActivateResult> {
-  if (!state) return { ok: false, reason: 'not_logged_in', message: '请先登录' }
+  const mine = state
+  if (!mine) return { ok: false, reason: 'not_logged_in', message: '请先登录' }
+  // 改完密码才能激活
+  if (needsNewPassword(currentIdentity())) return { ok: true }
+  const replaced = { ok: false as const, reason: 'not_logged_in' as const, message: '已换了账号登录' }
   try {
-    const result = await client.activateDevice(deviceInfo())
+    const result = await clientFor(mine.sessionToken).activateDevice(deviceInfo())
+    if (state !== mine) return replaced
     offline = false
     state.entitlement = result.entitlement
     state.entitlementToken = result.entitlementToken
@@ -399,16 +649,15 @@ async function activate(): Promise<ActivateResult> {
     return { ok: true }
   } catch (error) {
     if (!(error instanceof CloudClientError)) throw error
+    if (state !== mine) return replaced
     console.warn('[cloud-license] activate failed', error.status, error.code, error.message)
     if (error.code === 'NETWORK' || error.status >= 500) {
       offline = true
       return { ok: false, reason: verifyLocalToken().ok ? 'ok' : 'not_logged_in', message: error.message }
     }
     offline = false
-    if (error.status === 401 || error.code === 'ACCOUNT_DISABLED') {
-      await clearManagedCredentials()
-      state = null
-      await saveState()
+    if (signedOut(error)) {
+      await endSession(error, mine)
       return { ok: false, reason: error.code === 'ACCOUNT_DISABLED' ? 'account_disabled' : 'not_logged_in', message: error.message }
     }
     if (error.code === 'NO_ENTITLEMENT' || error.code === 'DEVICE_LIMIT') {
@@ -427,19 +676,9 @@ async function activate(): Promise<ActivateResult> {
 async function doRefresh(): Promise<CloudLicenseStatus> {
   await syncRemoteConfig()
   if (state) {
-    try {
-      const me = await client.me()
-      state.user = me.user
-      state.entitlement = me.entitlement
-    } catch (error) {
-      if (error instanceof CloudClientError && (error.status === 401 || error.code === 'ACCOUNT_DISABLED')) {
-        await clearManagedCredentials()
-        state = null
-        await saveState()
-        return getCloudLicenseStatus()
-      }
-    }
-    await activate()
+    await confirmIdentity()
+    teamGateChanged()
+    if (state) await activate()
   }
   return getCloudLicenseStatus()
 }
@@ -461,33 +700,105 @@ function errorPayload(error: unknown) {
 }
 
 /**
- * 给所有 ipcMain.handle 套上授权检查：未授权时只放行登录、窗口控制等白名单通道。
- * 必须在注册任何业务 IPC 之前调用。
+ * 给所有 ipcMain.handle 套上检查，必须在注册任何业务 IPC 之前调用。
+ * - 商业版：没授权时只放行登录、窗口控制等白名单通道
+ * - 两种版本都装：成员按规则表检查；身份没确认的只能登录。店主照旧
  */
 export function installIpcLicenseGuard() {
-  if (getLicenseMode() !== 'enforced') return
+  const enforced = getLicenseMode() === 'enforced'
   const originalHandle = ipcMain.handle.bind(ipcMain)
-  ipcMain.handle = ((channel: string, listener: Parameters<typeof ipcMain.handle>[1]) =>
-    originalHandle(channel, async (event, ...args) => {
-      if (!IPC_ALLOW_PREFIXES.some((prefix) => channel.startsWith(prefix)) && !getCloudLicenseStatus().licensed) {
+  ipcMain.handle = ((channel: string, listener: Parameters<typeof ipcMain.handle>[1]) => {
+    const assertLicensed = () => {
+      if (enforced && !IPC_ALLOW_PREFIXES.some((prefix) => channel.startsWith(prefix)) && !getCloudLicenseStatus().licensed) {
         throw new Error('LICENSE_REQUIRED: 请先登录并开通会员')
       }
-      return listener(event, ...args)
-    })) as typeof ipcMain.handle
+    }
+    return originalHandle(channel, (event, ...args) => {
+      const run = (memberId: string | null, next: unknown[]) => withTenant(channel.startsWith('cloud:') ? null : tenantNow(), () => withMember(memberId, () => listener(event, ...next)))
+      const isOwner = (who: Identity) => who.kind === 'owner' || who.kind === 'none'
+      if (isOwner(currentIdentity())) {
+        assertLicensed()
+        return run(null, args)
+      }
+      return (async () => {
+        if (isAlwaysIpc(channel)) return await run(null, args)
+        await settleIdentity()
+        const who = currentIdentity()
+        if (isOwner(who)) {
+          assertLicensed()
+          return await run(null, args)
+        }
+        if (who.kind !== 'member') {
+          if (channel.startsWith('updater:')) return await run(null, args)
+          throw new Error(`LICENSE_REQUIRED: ${BLOCKED_TEXT[(who as Extract<Identity, { kind: 'blocked' }>).reason]}`)
+        }
+        if (needsNewPassword(who)) throw new Error(NEW_PASSWORD_TEXT)
+        assertLicensed()
+        const { access } = who.team
+        return await runMemberIpc({
+          access,
+          channel,
+          args,
+          run: (next) => run(access.memberId, next),
+          scope: () => import('../modules/cloud-sync/teamScope'),
+          log: (row) => void teamLog.add(access.memberId, row),
+        })
+      })()
+    })
+  }) as typeof ipcMain.handle
 }
 
-/** 本地 Web API 服务（127.0.0.1）是否放行 */
+/** 本地 Web API 服务（127.0.0.1）是否放行。它不经过上面的检查，成员不能用 */
 export function isLocalApiAllowed(): boolean {
-  return getCloudLicenseStatus().licensed
+  const { kind } = currentIdentity()
+  return (kind === 'owner' || kind === 'none') && getCloudLicenseStatus().licensed
 }
 
-/** 多端同步使用的云端会话：已登录才返回（离线令牌期间也返回，请求失败由调用方处理） */
-export function getCloudSyncSession(): { client: typeof client; userId: string; canWrite: boolean } | null {
+export type CloudSyncSession = {
+  client: typeof client
+  /** 数据归谁：成员用店主的 id */
+  userId: string
+  canWrite: boolean
+  access: TeamAccess | null
+  /** 成员从什么时候开始用这台电脑；店主为 0 */
+  since: number
+}
+/** 多端同步使用的云端会话：已登录才返回（离线令牌期间也返回，请求失败由调用方处理）。只认这一次登录，换人后不会变 */
+export function getCloudSyncSession(): CloudSyncSession | null {
   if (!state?.sessionToken || !state.user) return null
-  return { client, userId: state.user.id, canWrite: Boolean(state.entitlement?.active) }
+  const who = currentIdentity()
+  if (who.kind === 'blocked' || needsNewPassword(who)) return null
+  const team = who.kind === 'member' ? who.team : null
+  return { client: clientFor(state.sessionToken), userId: team?.dataUserId ?? state.user.id, canWrite: Boolean(state.entitlement?.active), access: team?.access ?? null, since: team?.since ?? 0 }
+}
+
+/** 登录：先问清楚是谁再换过来，问不到就算没登录成 */
+async function signIn(account: string, password: string) {
+  const result = await client.login({ account, password, client: 'desktop', ...deviceInfo() })
+  const theirs = clientFor(result.sessionToken)
+  const me = await theirs.me()
+  const dataUserId = me.team?.dataUserId || me.user.id
+  if (!mayUse(lock, dataUserId, lock && !lock.dataUserId ? await lastTenant(syncStatePath()) : null)) {
+    await theirs.logout().catch(() => undefined)
+    throw new CloudClientError(BLOCKED_TEXT.other_shop, 403, 'FORBIDDEN')
+  }
+  const notice = !me.team?.access && (await firstVisit(syncStatePath(), dataUserId)) ? SWITCH_NOTICE : ''
+  await flushTeamLog()
+  await clearManagedCredentials()
+  const mine: PersistedState = { sessionToken: result.sessionToken, user: result.user, entitlement: result.entitlement, entitlementToken: null, lastSeenAt: Date.now() }
+  state = mine
+  offline = false
+  endedReason = null
+  switchNotice = notice
+  await applyMe(mine, me)
+  const activation = await activate()
+  broadcast()
+  void import('../modules/cloud-sync/service').then((sync) => sync.kickCloudSync()).catch(() => undefined)
+  return { ok: true as const, status: getCloudLicenseStatus(), activation }
 }
 
 export async function initCloudLicense() {
+  loadLock()
   await loadState()
   // 商业版托管模式：生成请求走云端代理，由云端扣点（本机不再持有平台密钥，也不在本机计费）。
   // 上次退出时仍是托管状态：先装上七牛 / TikHub 的云端钩子，同步完成前也能用。
@@ -495,23 +806,24 @@ export async function initCloudLicense() {
   if (refreshTimer) clearInterval(refreshTimer)
   refreshTimer = setInterval(() => void refreshCloudLicense(), REFRESH_INTERVAL_MS)
   refreshTimer.unref?.()
+  if (tickTimer) clearInterval(tickTimer)
+  tickTimer = setInterval(tick, TICK_MS)
+  tickTimer.unref?.()
+  teamGateChanged()
   // 启动时后台刷新，不阻塞窗口显示；离线时继续用本地令牌
-  void refreshCloudLicense()
+  void refreshCloudLicense().catch((error) => console.warn('[cloud-license] 刷新登录状态失败', (error as Error)?.message))
 }
 
 export function registerCloudLicenseIpc() {
-  ipcMain.handle('cloud:getStatus', async () => getCloudLicenseStatus())
+  ipcMain.handle('cloud:getStatus', async () => {
+    await settleIdentity()
+    return getCloudLicenseStatus()
+  })
   ipcMain.handle('cloud:refresh', async () => refreshCloudLicense())
 
   ipcMain.handle('cloud:login', async (_e, input: { account: string; password: string }) => {
     try {
-      const result = await client.login({ account: input.account, password: input.password, client: 'desktop', ...deviceInfo() })
-      await clearManagedCredentials()
-      state = { sessionToken: result.sessionToken, user: result.user, entitlement: result.entitlement, entitlementToken: null, lastSeenAt: Date.now() }
-      await saveState()
-      const activation = await activate()
-      broadcast()
-      return { ok: true as const, status: getCloudLicenseStatus(), activation }
+      return await signIn(input.account, input.password)
     } catch (error) {
       return errorPayload(error)
     }
@@ -521,19 +833,44 @@ export function registerCloudLicenseIpc() {
     try {
       await client.register(input)
       // 注册拿到的是 web 会话，桌面端再以 desktop 身份登录一次
-      const result = await client.login({ account: input.account, password: input.password, client: 'desktop', ...deviceInfo() })
-      await clearManagedCredentials()
-      state = { sessionToken: result.sessionToken, user: result.user, entitlement: result.entitlement, entitlementToken: null, lastSeenAt: Date.now() }
-      await saveState()
-      const activation = await activate()
-      broadcast()
-      return { ok: true as const, status: getCloudLicenseStatus(), activation }
+      return await signIn(input.account, input.password)
     } catch (error) {
       return errorPayload(error)
     }
   })
 
+  ipcMain.handle('cloud:changePassword', async (_e, oldPassword: string, newPassword: string) => {
+    try {
+      await client.changePassword(String(oldPassword ?? ''), String(newPassword ?? ''))
+      return { ok: true as const, status: await refreshCloudLicense() }
+    } catch (error) {
+      return errorPayload(error)
+    }
+  })
+
+  // 成员与权限：能不能做由云端按登录的人判断
+  const team = <A extends unknown[], T extends object>(name: string, call: (...args: A) => Promise<T>) =>
+    ipcMain.handle(`cloud:team:${name}`, async (_e, ...args) => {
+      try {
+        return { ...(await call(...(args as A))), ok: true as const }
+      } catch (error) {
+        return errorPayload(error)
+      }
+    })
+  team('overview', client.team.overview)
+  team('addMember', client.team.addMember)
+  team('patchMember', client.team.patchMember)
+  team('addRole', client.team.addRole)
+  team('saveRole', client.team.saveRole)
+  team('removeRole', client.team.removeRole)
+  team('logs', client.team.logs)
+  team('requests', client.team.requests)
+  team('submitRequest', client.team.submitRequest)
+  team('decideRequest', client.team.decideRequest)
+
   ipcMain.handle('cloud:logout', async () => {
+    await flushTeamLog()
+    endedReason = null
     try {
       if (state) await client.logout()
     } catch {
@@ -542,6 +879,7 @@ export function registerCloudLicenseIpc() {
     await clearManagedCredentials()
     state = null
     offline = false
+    switchNotice = ''
     await saveState()
     broadcast()
     return { ok: true as const, status: getCloudLicenseStatus() }

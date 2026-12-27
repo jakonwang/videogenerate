@@ -12,6 +12,7 @@ import { extname, join } from 'node:path'
 import { realSizeMm } from '../../../shared/productSize'
 import sharp from 'sharp'
 import { getAppPaths } from '../../lib/paths'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { createJsonStore } from '../content-hub/stores'
 import {
   BRAND_AUTO_RETRY,
@@ -61,6 +62,7 @@ import type { LiveProduct, LiveSellerApi, LiveShop } from './liveProducts'
 import { REAL_FUSE_PROMPT, composeRealProduct, cropForCutout, cutoutLooksClean, dropFrameBits, pasteRealBack, placementBox } from './realProduct'
 import { cropSquare, pasteSquareBack } from './zoomFix'
 import { renderBrandCare, renderBrandCraft, renderBrandMain, renderBrandMood, renderBrandSpec } from './render'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 type Db = { schemaVersion: 1; kit: BrandKit; templates: BrandTemplate[]; items: BrandItem[]; /** 点了删除的模板：id → 时间，云同步用 */ deleted?: Record<string, number> }
 const store = createJsonStore<Db>('brand-templates.json', () => ({ schemaVersion: 1, kit: emptyBrandKit(), templates: [], items: [] }), (db) => ({
@@ -578,11 +580,11 @@ const needsWork = (item: BrandItem) =>
 async function work() {
   for (;;) {
     const db = await store.read()
-    const next = [...db.items].sort((a, b) => a.createdAt - b.createdAt).find((item) => !active.has(item.id) && needsWork(item))
+    const next = [...db.items].sort((a, b) => a.createdAt - b.createdAt).find((item) => !active.has(item.id) && needsWork(item) && mayStartJob({ createdAt: item.createdAt, key: `brand:${item.id}` }))
     if (!next) return
     active.add(next.id)
     try {
-      await runItem(next.id)
+      await withJobMember(`brand:${next.id}`, () => runItem(next.id))
     } finally {
       active.delete(next.id)
     }
@@ -662,9 +664,12 @@ async function noteSwap(live: BrandLiveRef, swap: BrandLiveSwap) {
   })
 }
 
+/** 换到店铺：换人登录后只换这个人自己点的；店主的留着，回来接着换 */
+const maySwap = (item: BrandItem) => mayStartJob({ createdAt: item.liveSwap?.at }, ['editShopProducts'])
+
 async function runLive() {
   for (;;) {
-    const queued = (await store.read()).items.filter((item) => item.live && item.liveSwap?.status === 'queued').sort((a, b) => a.liveSwap!.at - b.liveSwap!.at)
+    const queued = (await store.read()).items.filter((item) => item.live && item.liveSwap?.status === 'queued' && maySwap(item)).sort((a, b) => a.liveSwap!.at - b.liveSwap!.at)
     if (!queued.length) return
     const shopKey = queued[0].live!.shopKey
     const ids = queued.filter((item) => item.live!.shopKey === shopKey).map((item) => item.id)
@@ -683,6 +688,7 @@ async function runLive() {
           if (!item?.live || item.liveSwap?.status !== 'queued') continue
           // 一个一个来，中间隔一会儿，别像机器一样连着提交
           if (index) await deps.sleep(8_000 + Math.random() * 8_000)
+          if (!maySwap(item)) continue
           await mark(id, { status: 'running' })
           try {
             await withShopLock(shopKey, () => swapOne(item as BrandItem & { live: BrandLiveRef }, item.liveSwap!.keepOld, seller))
@@ -706,7 +712,9 @@ async function runLive() {
     }
     // 这家店剩下的：说明原因，没有提交过
     for (const id of ids) {
-      const swap = (await readItem(id))?.liveSwap
+      const left = await readItem(id)
+      const swap = left?.liveSwap
+      if (left && swap?.status === 'queued' && !maySwap(left)) continue
       if (swap?.status === 'queued' || swap?.status === 'running') await mark(id, { status: 'failed', error: stopped || '没换成，点「换到店铺」再试' })
     }
   }
@@ -890,6 +898,7 @@ export const brandTemplatesService = {
     await store.mutate((next) => {
       next.items.unshift(...items)
     })
+    for (const item of items) rememberJobMember(`brand:${item.id}`)
     kick()
     return items.map(withStatus)
   },
@@ -938,6 +947,7 @@ export const brandTemplatesService = {
     }
     if (!count) throw new Error(input?.id ? '这个商品已经删掉了，或者还没看完图' : '没有等着确认的商品')
     await Promise.all(stale.map((path) => rm(path, { force: true }).catch(() => undefined)))
+    for (const id of ids) rememberJobMember(`brand:${id}`)
     kick()
     // 图都留着、只改了名字或礼盒：重新排版就行
     for (const id of ids) {
@@ -958,6 +968,7 @@ export const brandTemplatesService = {
       }
     })
     if (!item) throw new Error('这个商品已经删掉了')
+    rememberJobMember(`brand:${item.id}`)
     // 只有排版失败：直接再排一次
     if (needsWork(item) && Object.values(item.shots).some((state) => state.status === 'pending')) kick()
     else await compose(item.id)
@@ -975,6 +986,7 @@ export const brandTemplatesService = {
       entry.shots[key] = { status: 'pending', shot: 'cover', templateId: input.templateId, ...(isMultiLineup(entry.lineup) ? { optionId: lineupOf(entry).options[0].id } : {}) }
     })
     if (!item) throw new Error('这个商品已经删掉了')
+    rememberJobMember(`brand:${item.id}`)
     kick()
     return withStatus(item)
   },
@@ -1189,6 +1201,7 @@ export const brandTemplatesService = {
       }
     })
     kick()
+    onAutomationBack(() => { kick(); kickLive() })
   },
 
   /** 测试用 */
@@ -1200,6 +1213,12 @@ export const brandTemplatesService = {
   async syncExport() {
     const db = await store.read()
     return structuredClone({ kit: db.kit, templates: db.templates, deleted: db.deleted || {}, backups: Object.values((await backups.read()).products) })
+  },
+  /** 只从这台电脑拿掉，不算删除 */
+  async syncForget(id: string) {
+    await store.mutate((db) => {
+      db.templates = db.templates.filter((entry) => entry.id !== id)
+    })
   },
   async syncApplyKit(kit: BrandKit) {
     const next: BrandKit = { ...emptyBrandKit(), ...kit }

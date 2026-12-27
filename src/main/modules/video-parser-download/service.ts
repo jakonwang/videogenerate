@@ -11,6 +11,8 @@ import { getAppPaths } from '../../lib/paths'
 import { cloneRepo } from '../clone/repo'
 import { videoParserDownloadRepo } from './repo'
 import type { VideoParserDownloadItem } from './types'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
+import { bindMember } from '../../lib/teamMember'
 
 
 type VideoParserDownloadServiceDeps = {
@@ -31,21 +33,25 @@ let deps: VideoParserDownloadServiceDeps = {
 
 /** 后台下载：同时最多 2 条，页面每 4 秒刷新看进度 */
 const DOWNLOAD_CONCURRENCY = 2
-const queue: Array<() => Promise<void>> = []
+const queue: Array<{ run: () => Promise<void>; at: number }> = []
 let active = 0
-function enqueue(task: () => Promise<void>) {
-  queue.push(task)
-  const pump = () => {
-    while (active < DOWNLOAD_CONCURRENCY && queue.length) {
-      const next = queue.shift()!
-      active += 1
-      void next().finally(() => {
-        active -= 1
-        pump()
-      })
-    }
+function pumpDownloads() {
+  while (active < DOWNLOAD_CONCURRENCY) {
+    // 换了人：前一个人排的先不下，店主回来接着下
+    const index = queue.findIndex((item) => mayStartJob({ createdAt: item.at }))
+    if (index < 0) return
+    const [next] = queue.splice(index, 1)
+    active += 1
+    void next!.run().finally(() => {
+      active -= 1
+      pumpDownloads()
+    })
   }
-  pump()
+}
+onAutomationBack(pumpDownloads)
+function enqueue(task: () => Promise<void>) {
+  queue.push({ run: bindMember(task), at: Date.now() })
+  pumpDownloads()
 }
 
 function now() {

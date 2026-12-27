@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, CircleArrowDown, CircleArrowUp, ClipboardCheck, CopyPlus, ExternalLink, FileText, ImagePlus, LoaderCircle, Package, Tag, Trash2, Type, X } from 'lucide-vue-next'
@@ -77,18 +79,18 @@ async function save(value: string) {
       <button v-if="siblings.length" type="button" class="vg-btn vg-btn--sm sp__more" data-testid="goods-siblings" @click="emit('more', siblings)">{{ k('addSiblings', { count: siblings.length }) }}</button>
 
       <section>
-        <button type="button" class="vg-btn sp__main" :disabled="!swappable.length || swappable.length > BRAND_MAX_ITEMS" data-testid="goods-swap" @click="emit('swap', swappable)"><ImagePlus :size="15" />{{ k('swapTitle') }}</button>
+        <button type="button" class="vg-btn sp__main" :disabled="!swappable.length || swappable.length > BRAND_MAX_ITEMS" v-need="['products','editShopProducts']" data-testid="goods-swap" @click="emit('swap', swappable)"><ImagePlus :size="15" />{{ k('swapTitle') }}</button>
         <p>{{ swapHint }}</p>
       </section>
 
       <section v-if="lacking">
-        <button type="button" class="vg-btn sp__main" data-testid="goods-fill" @click="emit('fill')"><ClipboardCheck :size="15" />{{ k('fill.title') }}</button>
+        <button type="button" class="vg-btn sp__main" v-need="['products','editShopProducts']" data-testid="goods-fill" @click="emit('fill')"><ClipboardCheck :size="15" />{{ k('fill.title') }}</button>
         <p>{{ ids.length > MAX_CODE ? k('fill.panelMany') : k('fill.panel', { count: countText(lacking, locale) }) }}</p>
       </section>
 
       <section>
-        <div class="sp__grid"><button v-for="item in CHANGES" :key="item.kind" type="button" class="vg-btn" :data-testid="`goods-${item.kind}`" @click="emit('change', item.kind)"><component :is="item.icon" :size="14" />{{ k(`change.title.${item.kind}`) }}</button></div>
-        <button v-if="canCopy" type="button" class="vg-btn sp__main" data-testid="goods-copy" @click="emit('copy')"><CopyPlus :size="15" />{{ k('copy.title') }}</button>
+        <div class="sp__grid"><button v-for="item in CHANGES" :key="item.kind" type="button" class="vg-btn" v-need="['products','editShopProducts']" :data-testid="`goods-${item.kind}`" @click="emit('change', item.kind)"><component :is="item.icon" :size="14" />{{ k(`change.title.${item.kind}`) }}</button></div>
+        <button v-if="canCopy" type="button" class="vg-btn sp__main" v-need="['products','editShopProducts']" data-testid="goods-copy" @click="emit('copy')"><CopyPlus :size="15" />{{ k('copy.title') }}</button>
       </section>
 
       <section>
@@ -103,8 +105,8 @@ async function save(value: string) {
       </section>
 
       <section>
-        <button v-if="ids.length === 1" type="button" class="vg-btn sp__main" @click="emit('editor', ids[0])"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
-        <button type="button" class="sp__link sp__remove" data-testid="goods-remove" @click="emit('change', 'remove')"><Trash2 :size="13" />{{ k('change.title.remove') }}</button>
+        <button v-if="ids.length === 1 && isOwner()" type="button" class="vg-btn sp__main" @click="emit('editor', ids[0])"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
+        <button type="button" class="sp__link sp__remove" v-need="['products','editShopProducts']" data-testid="goods-remove" @click="emit('change', 'remove')"><Trash2 :size="13" />{{ k('change.title.remove') }}</button>
       </section>
     </div>
   </aside>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { can } from '@/lib/teamAccess'
 import { computed } from 'vue'
 import { AlertTriangle, ChevronRight, Clapperboard, Clock3, Coins, LayoutDashboard, MessageSquareReply, Package, ShoppingBag, Store, TrendingUp, Users, Wallet, type LucideIcon } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -120,7 +121,7 @@ function shopRow(item: CreatorHubShopOverview) {
         </div>
       </section>
 
-      <ChMoneySection :shops="shops" :shop-id="shopId" :tick="overview" @saved="emit('saved')" @notify="(text, tone) => emit('notify', text, tone)" />
+      <ChMoneySection v-if="can('tiktokCreatorHub.creatorMoney')" :shops="shops" :shop-id="shopId" :tick="overview" @saved="emit('saved')" @notify="(text, tone) => emit('notify', text, tone)" />
 
       <div class="ch-overview-grid" :class="{ 'is-single': !(showShops && overview?.shops.length) }">
         <section class="vg-card">

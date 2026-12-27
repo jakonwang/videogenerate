@@ -21,6 +21,7 @@ import {
   type PoolClip,
   type PoolSource,
 } from '../../../../shared/mixPool'
+import { vNeed } from '@/lib/teamNeed'
 
 type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 type Overview = MixPoolOverview & { running: boolean }
@@ -320,7 +321,7 @@ onBeforeUnmount(() => {
         <button type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('real'))"><Camera :size="15" /> {{ t('production.pool.importReal') }}</button>
         <button type="button" :disabled="!products.length || busy" @click="withProduct(() => importFiles('ai'))"><Bot :size="15" /> {{ t('production.pool.importAi') }}</button>
       </KmMenu>
-      <button class="vg-btn vg-btn--primary" type="button" :disabled="busy || running || !pendingCount" @click="startProcess">
+      <button v-need="['create','spendPoints']" class="vg-btn vg-btn--primary" type="button" :disabled="busy || running || !pendingCount" @click="startProcess">
         <Loader v-if="running" :size="15" class="vg-spin" /><Sparkles v-else :size="15" />
         {{ running ? t('production.pool.processing') : t('production.pool.process', { count: pendingCount }) }}
       </button>
@@ -360,7 +361,7 @@ onBeforeUnmount(() => {
           </select>
           <KmMenu sm testid="pool-more">
             <button type="button" role="menuitemcheckbox" :aria-checked="showDisabled" @click="showDisabled = !showDisabled"><Check v-if="showDisabled" :size="15" /><EyeOff v-else :size="15" /> {{ t('production.pool.showDisabled') }}</button>
-            <button v-if="productId" type="button" :disabled="!stats?.clipCount || busy || running" @click="retag()"><ScanSearch :size="15" /> {{ t('production.pool.retagAll') }}</button>
+            <button v-if="productId" v-need="['create','spendPoints']" type="button" :disabled="!stats?.clipCount || busy || running" @click="retag()"><ScanSearch :size="15" /> {{ t('production.pool.retagAll') }}</button>
           </KmMenu>
         </div>
       </div>
@@ -464,7 +465,7 @@ onBeforeUnmount(() => {
                   <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="t('production.pool.sources.resplit')" :disabled="running" @click="resplit(s)">
                     <RefreshCw :size="14" />
                   </button>
-                  <button class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="t('production.pool.sources.remove')" @click="removeSource(s)">
+                  <button v-need="['create','exportDelete']" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" type="button" :title="t('production.pool.sources.remove')" @click="removeSource(s)">
                     <Trash2 :size="14" />
                   </button>
                 </div>

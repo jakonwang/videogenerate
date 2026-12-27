@@ -11,7 +11,8 @@ import CloudImage from '@/components/CloudImage.vue'
 import ManagerTodo from '@/components/ManagerTodo.vue'
 import SyncStatus from '@/components/SyncStatus.vue'
 import { coverOf, relativeTime, useModels, useProducts } from '@/lib/library'
-import { MODULES, PHASE_LABEL, type MobileModule } from '@/lib/modules'
+import { openModules, PHASE_LABEL, type MobileModule } from '@/lib/modules'
+import { canOpen, may, teamAccess } from '@desktop-src/lib/teamAccess'
 import { session } from '@/lib/session'
 import { toast } from '@/lib/toast'
 import { useGenerations } from '@/lib/generate'
@@ -31,6 +32,7 @@ const greeting = computed(() => {
 })
 const displayName = computed(() => session.user?.displayName || (session.user?.account || '').split('@')[0])
 const plan = computed(() => {
+  if (teamAccess.value) return { label: teamAccess.value.roleName, tone: 'green' }
   const e = session.entitlement
   if (!e) return { label: '离线', tone: 'muted' }
   if (e.unlimited) return { label: '不受限账号', tone: 'green' }
@@ -43,7 +45,12 @@ const tasks = useTasks()
 const running = computed(() => tasks.value.filter((task) => task.state === 'running'))
 const failedCount = computed(() => tasks.value.filter((task) => task.state === 'failed').length)
 const toReview = useGenerations((item) => item.status === 'succeeded' && item.review === 'pending')
-const featured = ['research', 'garment-studio', 'clone', 'live-photo', 'product-images', 'production', 'producer', 'review', 'publish', 'works', 'tasks'].flatMap((key) => MODULES.filter((m) => m.key === key))
+const seeProducts = computed(() => canOpen('/library?tab=products'))
+const seeCreate = computed(() => may('create'))
+// 新建商品 / 模特：和云端同一口径，款式要选品或商品管理能操作
+const canAddProduct = computed(() => seeProducts.value && (may('research', 'edit') || may('products', 'edit')))
+const canAddModel = computed(() => may('create', 'edit'))
+const featured = computed(() => ['research', 'garment-studio', 'clone', 'live-photo', 'product-images', 'production', 'producer', 'review', 'publish', 'works', 'tasks'].flatMap((key) => openModules().filter((m) => m.key === key)))
 
 function open(module: MobileModule) {
   if (module.route) router.push(module.route)
@@ -69,32 +76,32 @@ function open(module: MobileModule) {
         <span class="m-badge" :class="`m-badge--${plan.tone}`">{{ plan.label }}</span>
       </div>
       <div class="hero__stats">
-        <button type="button" class="stat" @click="router.push('/library?tab=products')">
+        <button v-if="seeProducts" type="button" class="stat" @click="router.push('/library?tab=products')">
           <strong>{{ products.length }}</strong><span>商品</span>
         </button>
-        <button type="button" class="stat" @click="router.push('/library?tab=models')">
+        <button v-if="seeCreate" type="button" class="stat" @click="router.push('/library?tab=models')">
           <strong>{{ models.length }}</strong><span>模特</span>
         </button>
-        <button type="button" class="stat" @click="router.push(running.length || failedCount || !toReview.length ? '/tasks' : '/review')">
+        <button v-if="seeCreate" type="button" class="stat" @click="router.push(running.length || failedCount || !toReview.length ? '/tasks' : '/review')">
           <strong>{{ running.length }}</strong><span>{{ failedCount ? `进行中 · ${failedCount} 失败` : toReview.length ? `进行中 · ${toReview.length} 待审` : '进行中' }}</span>
         </button>
       </div>
     </section>
 
-    <ManagerTodo />
+    <ManagerTodo v-if="canOpen('/ai-manager')" />
 
-    <section class="m-section">
+    <section v-if="canAddProduct || canAddModel" class="m-section">
       <div class="quick">
-        <button type="button" class="quick__item quick__item--primary" @click="router.push('/library/products/new')">
+        <button v-if="canAddProduct" type="button" class="quick__item quick__item--primary" @click="router.push('/library/products/new')">
           <Plus :size="18" /> 新建商品
         </button>
-        <button type="button" class="quick__item" @click="router.push('/library/models/new')">
+        <button v-if="canAddModel" type="button" class="quick__item" @click="router.push('/library/models/new')">
           <Plus :size="18" /> 新建模特
         </button>
       </div>
     </section>
 
-    <section class="m-section">
+    <section v-if="featured.length" class="m-section">
       <div class="m-section__head"><h2 class="m-section__title">常用功能</h2></div>
       <div class="grid">
         <button v-for="module in featured" :key="module.key" type="button" class="grid__item" :class="{ 'is-soon': !module.route }" @click="open(module)">
@@ -105,7 +112,7 @@ function open(module: MobileModule) {
       </div>
     </section>
 
-    <section class="m-section">
+    <section v-if="seeProducts" class="m-section">
       <div class="m-section__head">
         <h2 class="m-section__title">最近的商品</h2>
         <button v-if="products.length" type="button" class="m-section__link" @click="router.push('/library?tab=products')">全部</button>

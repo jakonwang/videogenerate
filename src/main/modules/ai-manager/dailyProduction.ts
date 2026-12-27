@@ -39,6 +39,7 @@ import { referenceVets } from './referenceVet'
 import { creditsToday } from './spend'
 import type { ReviewRecord } from '../content-hub/types'
 import { VIRAL_REF, startStockWork, startViralWork, viralWorks } from './viralWork'
+import { automationAllowed } from '../../lib/teamGate'
 
 const MINUTE = 60_000
 const DAY = 86_400_000
@@ -784,7 +785,7 @@ export const dailyProduction = {
     try {
       for (;;) {
         const context = await readContext()
-        if (!context.settings.enabled || ticking !== mine) break
+        if (!context.settings.enabled || ticking !== mine || !automationAllowed()) break
         const { now, settings } = context
         const state = await productionSnapshot(context, true)
         await store.mutate((db) => {
@@ -812,7 +813,7 @@ export const dailyProduction = {
           /** 准备好了、马上要开：这期间关掉了、名额用完了就不开 */
           const mayStart = async () => {
             const latest = await readContext()
-            if (!latest.settings.enabled || !latest.managerOn || latest.settings.pickFirst !== settings.pickFirst || ticking !== mine) return false
+            if (!automationAllowed() || !latest.settings.enabled || !latest.managerOn || latest.settings.pickFirst !== settings.pickFirst || ticking !== mine) return false
             // 这期间别处（店长补素材、Claude 开拍）可能把名额用完了；正在开的里有自己这条
             const used = await this.usedToday(latest.now)
             return used.taken.length + used.starting <= latest.settings.perDay && used.taken.filter((item) => item.productId === product.id).length + startingIds.filter((id) => id === product.id).length <= Math.min(target, latest.settings.productMax)

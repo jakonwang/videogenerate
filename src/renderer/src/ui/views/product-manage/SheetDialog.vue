@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowRight, Check, FileSpreadsheet, X } from 'lucide-vue-next'
@@ -96,8 +97,8 @@ async function go(count: number) {
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ items.length ? t('listing.goods.cancel') : k('close') }}</button>
           <template v-if="items.length">
-            <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || busy" data-testid="sheet-all" @click="go(items.length)">{{ k('all', { count: countText(items.length, locale) }) }}</button>
-            <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || busy" data-testid="sheet-first" @click="go(1)">{{ t('listing.goods.change.first') }}</button>
+            <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || busy" v-need="['products','editShopProducts']" data-testid="sheet-all" @click="go(items.length)">{{ k('all', { count: countText(items.length, locale) }) }}</button>
+            <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || busy" v-need="['products','editShopProducts']" data-testid="sheet-first" @click="go(1)">{{ t('listing.goods.change.first') }}</button>
           </template>
         </div>
       </footer>

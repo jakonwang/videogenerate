@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { basename, isAbsolute, join, resolve, sep } from 'node:path'
 import { CloudError, badRequest } from './security'
+import { currentTeamActor, withTeamActor } from './teamContext'
+import { countOnlyActor } from './memberQuota'
 import type { ModelCredentials } from '../../../src/main/modules/clone/types'
 import { cloudFileRef } from '../../../src/shared/cloud/relay'
 
@@ -126,7 +128,7 @@ export function createCloneEngine(deps: CloneEngineDeps) {
         if (raw?.type === 'meter') {
           let error = ''
           try {
-            deps.meter(userId)
+            withTeamActor(raw.memberId ? countOnlyActor(userId, String(raw.memberId)) : null, () => deps.meter(userId))
           } catch (meterError) {
             error = (meterError as Error).message || '今天的生成次数已用完'
           }
@@ -156,8 +158,11 @@ export function createCloneEngine(deps: CloneEngineDeps) {
   /** 网页调用一个复刻功能（与电脑端页面的 window.api.clone.* 同名同参数） */
   async function call(userId: string, ns: string, method: string, args: unknown[]): Promise<{ result: unknown }> {
     if (!/^[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(method)) throw badRequest('方法名不合法')
+    // 店主和成员共用一个子进程：每次调用带上是谁，子进程里花的点数各记各的
+    const memberId = currentTeamActor()?.memberId
     let worker = workers.get(userId)
-    if (!worker || !worker.child.connected) worker = start(userId)
+    // 子进程以后的消息都在「启动它的地方」处理，不能留着这次成员的身份
+    if (!worker || !worker.child.connected) worker = withTeamActor(null, () => start(userId))
     worker.lastUsedAt = Date.now()
     try {
       await worker.ready
@@ -172,7 +177,7 @@ export function createCloneEngine(deps: CloneEngineDeps) {
         reject(new CloudError('ENGINE_TIMEOUT', '复刻执行超时，请稍后刷新查看', 504))
       }, CALL_TIMEOUT_MS)
       worker!.pending.set(id, { resolve: resolvePromise, reject, timer })
-      worker!.child.send({ type: 'call', id, ns, method, args })
+      worker!.child.send({ type: 'call', id, ns, method, args, memberId })
     })
     return { result }
   }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isOwner } from '@/lib/teamAccess'
 import { Check, ListChecks, Loader2, Target, TrendingUp } from 'lucide-vue-next'
 import type { AiManagerGoals } from '../../../../../shared/aiManager'
 import { currencyTag, formatMoney, type useAiManager } from './useAiManager'
@@ -57,7 +58,7 @@ const submit = () => save({ goals: { ...form, monthlyGmv: Number(form.monthlyGmv
         <textarea id="aim-goal-direction" v-model="form.direction" class="vg-textarea" rows="3" maxlength="300" :placeholder="t('aiManager.goals.directionPlaceholder')"></textarea>
       </label>
       <div class="aim-goals__actions">
-        <button type="submit" class="vg-btn vg-btn--primary" :disabled="!dirty || busy === 'settings'" data-testid="ai-manager-goal-save">
+        <button v-if="isOwner()" type="submit" class="vg-btn vg-btn--primary" :disabled="!dirty || busy === 'settings'" data-testid="ai-manager-goal-save">
           <Loader2 v-if="busy === 'settings'" :size="14" class="vg-spin" /><Check v-else :size="14" /> {{ t('aiManager.goals.save') }}
         </button>
       </div>

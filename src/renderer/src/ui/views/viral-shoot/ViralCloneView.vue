@@ -21,6 +21,7 @@ import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { ut } from '@/lib/uiText'
 import { VIRAL_KIND_RULES, shootKindOf, type ViralKind } from '../../../../../shared/viralKinds'
 import { isFirstImageFailure, PHOTO_UNCLEAR, viralFilms, viralShootEstimate, type ViralClipOutcome, type ViralShootJob } from '../../../../../shared/viralShoot'
+import { vNeed } from '@/lib/teamNeed'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -138,6 +139,7 @@ function progress(job: ViralShootJob) {
 const WHY: Array<[RegExp, string]> = [
   [/^这条参考不合适/, 'k_vs_why_unfit'],
   [/改小过还是太大/, 'k_vs_why_size'],
+  [/不是商品图的问题/, 'k_vs_why_picture'],
   [/没看清商品|商品没有图片/, 'k_vs_why_photo'],
   [/没有一条视频合格/, 'k_vs_why_video'],
   [/余额|额度|点数不|insufficient|quota|balance/i, 'k_vs_why_money'],
@@ -329,7 +331,7 @@ const shellApi = window.api.shell
                 <button type="button" class="vg-icon-btn" data-testid="viral-shoot-watch" :title="ut('k_vs_watch')" :aria-label="`${ut('k_vs_watch')} ${job.productName}`" @click="play(job)"><Play :size="16" /></button>
                 <button type="button" class="vg-btn vg-btn--sm" data-testid="viral-shoot-keep" @click="run(() => viralApi.keep(job.id))"><Check :size="14" />{{ ut('k_vs_keep') }}</button>
               </template>
-              <button v-else type="button" class="vg-btn vg-btn--sm" :title="ut('k_vs_retry_hint')" @click="run(() => viralApi.retry(job.id))"><RotateCcw :size="14" />{{ ut('k_vs_retry') }}</button>
+              <button v-else v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--sm" :title="ut('k_vs_retry_hint')" @click="run(() => viralApi.retry(job.id))"><RotateCcw :size="14" />{{ ut('k_vs_retry') }}</button>
               <span class="vg-menu-wrap">
                 <button type="button" class="vg-icon-btn" :title="ut('k_vs_more')" :aria-label="ut('k_vs_more')" :aria-expanded="menuId === job.id" @click="menuId = menuId === job.id ? '' : job.id"><MoreHorizontal :size="16" /></button>
                 <div v-if="menuId === job.id" class="vg-menu" @click="menuId = ''">
@@ -337,7 +339,7 @@ const shellApi = window.api.shell
                   <button v-if="canReanalyze(job)" type="button" :title="ut('k_vs_reanalyze_hint')" @click="run(() => viralApi.reanalyze(job.id))"><ScanSearch :size="14" />{{ ut('k_vs_reanalyze') }}</button>
                   <button v-if="job.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(job.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
                   <button v-for="old in oldClips(job)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(job, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
-                  <button type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
+                  <button v-need="['create','exportDelete']" type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
                 </div>
               </span>
             </template>
@@ -386,13 +388,13 @@ const shellApi = window.api.shell
                   <button v-if="item.top.finalPath" type="button" @click="play(item.top)"><Play :size="14" />{{ ut('k_vs_play') }}</button>
                   <button v-if="item.top.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(item.top.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
                   <button v-for="old in oldClips(item.top)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(item.top, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
-                  <button type="button" class="danger" @click="remove(item.top)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
+                  <button v-need="['create','exportDelete']" type="button" class="danger" @click="remove(item.top)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
                 </div>
               </span>
               </template>
             </div>
             <span class="vs__line vg-ellipsis">{{ when(item.top.updatedAt) }}<template v-if="item.list.length < 2 && costMoney(item.top)"> · {{ costMoney(item.top) }}</template></span>
-            <span class="vs__outcome"><span v-if="outcomes[item.top.id]" class="km-tag" :class="OUTCOME_TONE[outcomes[item.top.id]!]" data-testid="viral-shoot-outcome">{{ ut(`k_vs_out_${outcomes[item.top.id]}`) }}</span><NearCopyTag v-if="nearOf(item.list)" :why="nearOf(item.list)!.why" :open="menuId === `near:${item.key}`" @toggle="toggleMenu(`near:${item.key}`)" /></span>
+            <span class="vs__outcome"><span v-if="outcomes[item.top.id]" class="km-tag" :class="OUTCOME_TONE[outcomes[item.top.id]!]" data-testid="viral-shoot-outcome">{{ ut(`k_vs_out_${outcomes[item.top.id]}`) }}</span><span v-if="item.list.length < 2 && item.top.lightOff" class="km-tag info" :title="ut('k_vs_light_off_why')" data-testid="viral-shoot-light-off">{{ ut('k_vs_light_off') }}</span><NearCopyTag v-if="nearOf(item.list)" :why="nearOf(item.list)!.why" :open="menuId === `near:${item.key}`" @toggle="toggleMenu(`near:${item.key}`)" /></span>
           </div>
         </article>
       </div>
@@ -420,7 +422,7 @@ const shellApi = window.api.shell
                     <button v-if="canReanalyze(job)" type="button" :title="ut('k_vs_reanalyze_hint')" @click="run(() => viralApi.reanalyze(job.id))"><ScanSearch :size="14" />{{ ut('k_vs_reanalyze') }}</button>
                     <button v-if="job.finalPath" type="button" @click="run(() => shellApi.showItemInFolder(job.finalPath!))"><FolderOpen :size="14" />{{ ut('k_vs_folder') }}</button>
                     <button v-for="old in oldClips(job)" :key="old.path || 'last'" type="button" data-testid="viral-shoot-restore" @click="restoreClip(job, old.path)"><Undo2 :size="14" />{{ old.label }}</button>
-                    <button type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
+                    <button v-need="['create','exportDelete']" type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ ut('k_vs_remove') }}</button>
                   </div>
                 </span>
               </template>
@@ -478,7 +480,7 @@ const shellApi = window.api.shell
           <span>{{ ut('k_vs_free_hint') }}</span>
           <div class="vg-dialog__foot-actions">
             <button type="button" class="vg-btn" @click="createOpen = false">{{ ut('k_vs_cancel') }}</button>
-            <button type="button" class="vg-btn vg-btn--primary" data-testid="viral-shoot-analyze" :disabled="creating || !form.referencePath || !form.productId" @click="create"><LoaderCircle v-if="creating" class="vg-spin" />{{ ut('k_vs_analyze') }}</button>
+            <button type="button" class="vg-btn vg-btn--primary" v-need="['create','spendPoints']" data-testid="viral-shoot-analyze" :disabled="creating || !form.referencePath || !form.productId" @click="create"><LoaderCircle v-if="creating" class="vg-spin" />{{ ut('k_vs_analyze') }}</button>
           </div>
         </footer>
       </div>
@@ -520,7 +522,7 @@ const shellApi = window.api.shell
           <span>{{ ut('k_vs_estimate', [estimate.images, estimate.videos, estimate.maxImages, estimate.maxVideos]) }}</span>
           <div class="vg-dialog__foot-actions">
             <button type="button" class="vg-btn" @click="viewId = ''">{{ ut('k_vs_cancel') }}</button>
-            <button type="button" class="vg-btn vg-btn--primary" data-testid="viral-shoot-start" :disabled="starting" @click="start">{{ ut('k_vs_start') }}</button>
+            <button type="button" class="vg-btn vg-btn--primary" v-need="['create','spendPoints']" data-testid="viral-shoot-start" :disabled="starting" @click="start">{{ ut('k_vs_start') }}</button>
           </div>
         </footer>
       </div>

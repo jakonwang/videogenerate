@@ -15,6 +15,7 @@ import KmPager from '../components/km/KmPager.vue'
 import KmStatusFilter from '../components/km/KmStatusFilter.vue'
 import KmViewSwitch from '../components/km/KmViewSwitch.vue'
 import { ut } from '@/lib/uiText'
+import { vNeed } from '@/lib/teamNeed'
 
 type CloneProjectSummary = {
   id: string
@@ -1158,8 +1159,8 @@ onBeforeUnmount(() => {
       <span class="ctl-selbar__gap" />
       <button type="button" class="vg-btn vg-btn--sm" :disabled="exporting || !exportableSelectedCount" @click="exportSelectedFinalVideos"><Download :size="14" />{{ exporting ? t('cloneTasks.actions.exporting') : t('cloneUi.exportFinals') }} ({{ exportableSelectedCount }})</button>
       <button v-if="cloneGroupAssignReady" type="button" class="vg-btn vg-btn--sm" @click="openMoveBatchDialog"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
-      <button v-if="subtitleFeatureReady" type="button" class="vg-btn vg-btn--sm" :disabled="!subtitleEligibleSelectedCount" @click="openBatchSubtitleDialog"><Captions :size="14" />{{ t('cloneUi.subtitle') }} ({{ subtitleEligibleSelectedCount }})</button>
-      <button type="button" class="vg-btn vg-btn--sm vg-btn--danger" :disabled="Boolean(removingId)" @click="confirmBatchRemoveTasks"><Trash2 :size="14" />{{ removingId ? t('cloneTasks.actions.deleting') : t('cloneUi.delete') }}</button>
+      <button v-if="subtitleFeatureReady" v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--sm" :disabled="!subtitleEligibleSelectedCount" @click="openBatchSubtitleDialog"><Captions :size="14" />{{ t('cloneUi.subtitle') }} ({{ subtitleEligibleSelectedCount }})</button>
+      <button v-need="['create','exportDelete']" type="button" class="vg-btn vg-btn--sm vg-btn--danger" :disabled="Boolean(removingId)" @click="confirmBatchRemoveTasks"><Trash2 :size="14" />{{ removingId ? t('cloneTasks.actions.deleting') : t('cloneUi.delete') }}</button>
     </div>
 
     <!-- ---------- List ---------- -->
@@ -1214,7 +1215,7 @@ onBeforeUnmount(() => {
                   <button type="button" role="menuitem" @click="openRenameDialog(item)"><Pencil :size="14" />{{ t('cloneTasks.actions.rename') }}</button>
                   <button v-if="cloneGroupAssignReady" type="button" role="menuitem" @click="openMoveSingleDialog(item)"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
                   <button v-if="canSubtitle(item)" type="button" role="menuitem" @click="openSingleSubtitleDialog(item)"><Captions :size="14" />{{ t('cloneUi.subtitle') }}</button>
-                  <button type="button" role="menuitem" class="danger" :disabled="removingId === item.id" @click="confirmRemoveTask(item)"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
+                  <button v-need="['create','exportDelete']" type="button" role="menuitem" class="danger" :disabled="removingId === item.id" @click="confirmRemoveTask(item)"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
                 </KmMenu>
               </span>
             </td>
@@ -1258,7 +1259,7 @@ onBeforeUnmount(() => {
             <button type="button" role="menuitem" @click="openRenameDialog(item)"><Pencil :size="14" />{{ t('cloneTasks.actions.rename') }}</button>
             <button v-if="cloneGroupAssignReady" type="button" role="menuitem" @click="openMoveSingleDialog(item)"><FolderInput :size="14" />{{ t('cloneUi.move') }}</button>
             <button v-if="canSubtitle(item)" type="button" role="menuitem" @click="openSingleSubtitleDialog(item)"><Captions :size="14" />{{ t('cloneUi.subtitle') }}</button>
-            <button type="button" role="menuitem" class="danger" :disabled="removingId === item.id" @click="confirmRemoveTask(item)"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
+            <button v-need="['create','exportDelete']" type="button" role="menuitem" class="danger" :disabled="removingId === item.id" @click="confirmRemoveTask(item)"><Trash2 :size="14" />{{ t('cloneTasks.actions.delete') }}</button>
           </KmMenu>
         </template>
       </VideoTaskCard>

@@ -6,6 +6,7 @@ import { createEngine } from './engine'
 import { appSecretStore } from './secret'
 import { createApprovalStore } from './store'
 import type { Channel, InboundText, InboundWho, Notice, Source } from './types'
+import { automationAllowed } from '../../lib/teamGate'
 
 const TICK_MS = 60_000
 /** 有新成片、新待办时提前看一眼；两次之间至少隔这么久 */
@@ -88,7 +89,7 @@ export function createChatApprovalService(deps: ChatApprovalDeps): ChatApprovalA
   }
 
   async function onText(from: Channel, event: InboundText): Promise<void> {
-    if (from !== current) return
+    if (from !== current || !automationAllowed()) return
     const result = pairing.tryBind(event)
     if (result === 'none') return isOwner(await owner(), event.who) ? engine.handlers.onText(event) : undefined
     if (result === 'bound') await bind(event.who)
@@ -117,14 +118,14 @@ export function createChatApprovalService(deps: ChatApprovalDeps): ChatApprovalA
     current = mine
     try {
       await mine.start({
-        onClick: async (event) => (mine === current ? engine.handlers.onClick(event) : { toast: '这条已经失效', tone: 'warning' }),
+        onClick: async (event) => (!automationAllowed() ? { toast: '电脑上现在是成员在用，店主登录后再点', tone: 'warning' } : mine === current ? engine.handlers.onClick(event) : { toast: '这条已经失效', tone: 'warning' }),
         onText: (event) => onText(mine, event),
         onState(state, error) {
           if (mine !== current) return
           const came = state === 'online' && link !== 'online'
           link = state
           linkError = error
-          if (came) void engine.online().catch((reason) => log('重连后整理出错', reason))
+          if (came && automationAllowed()) void engine.online().catch((reason) => log('重连后整理出错', reason))
         },
       })
     } catch (error) {
@@ -137,7 +138,7 @@ export function createChatApprovalService(deps: ChatApprovalDeps): ChatApprovalA
   // ---------------------------------------------------------------- 定时
 
   async function beat(): Promise<void> {
-    if (!settings.enabled || link !== 'online' || !await owner()) return
+    if (!automationAllowed() || !settings.enabled || link !== 'online' || !await owner()) return
     try {
       await engine.tick()
       if (settings.kinds.notice) for (const notice of await deps.collectNotices()) await engine.notify(notice)

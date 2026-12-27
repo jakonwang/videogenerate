@@ -26,6 +26,8 @@
     "expired": "离线授权已过期，请联网刷新",
     "invalid_token": "授权凭证无效，请重新登录",
     "clock_rollback": "检测到系统时间异常，请校准时间后联网刷新",
+    "identity_unconfirmed": "身份还没确认，请联网后重试",
+    "offline_too_long": "断网太久了，联网后才能继续用",
     "account_disabled": "账号已被停用，请联系客服"
   },
   "membership": {

@@ -14,7 +14,7 @@ import { earringTargetMm, keepEarringSize } from '../clone/earringSizeFix'
 import { getAppPaths } from '../../lib/paths'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
-import { productImageMaterialsQueue } from './queue'
+import { mayProcessBatch, productImageMaterialsQueue, rememberBatchMember } from './queue'
 import { productImageMaterialsRepo } from './repo'
 import { videoParserDownloadService } from '../video-parser-download/service'
 import { sceneSwapService } from '../scene-swap/service'
@@ -287,7 +287,7 @@ async function listProductSummaries(): Promise<ProductImageMaterialProductSummar
   }))
 }
 
-async function processBatch(batchId: string) {
+async function processBatch(batchId: string): Promise<'paused' | void> {
   const db = await productImageMaterialsRepo.readDb()
   const batch = db.batches.find((item) => item.id === batchId) ?? null
   if (!batch) return
@@ -302,6 +302,11 @@ async function processBatch(batchId: string) {
 
   for (const sourceItem of working.sourceItems) {
     if (sourceItem.status === 'completed') continue
+    // 做到一半换了人：没做的留在排队里，店主回来接着做
+    if (!mayProcessBatch(batch)) {
+      await productImageMaterialsRepo.upsertBatch({ ...updateBatchProgress(working), status: 'queued', currentSourceVideoPath: undefined })
+      return 'paused'
+    }
     const sourceIndex = working.sourceItems.findIndex((item) => item.id === sourceItem.id)
     if (sourceIndex < 0) continue
 
@@ -472,7 +477,7 @@ export const productImageMaterialsService = {
     const db = await productImageMaterialsRepo.readDb()
     for (const batch of db.batches) {
       if (batch.status === 'queued' || batch.status === 'processing') {
-        productImageMaterialsQueue.schedule(batch.id)
+        productImageMaterialsQueue.schedule(batch.id, batch.createdAt)
       }
     }
   },
@@ -526,7 +531,8 @@ export const productImageMaterialsService = {
         ids: parserVideoIds,
       })
     }
-    productImageMaterialsQueue.schedule(saved.id)
+    rememberBatchMember(saved.id)
+    productImageMaterialsQueue.schedule(saved.id, saved.createdAt)
     return saved
   },
 
@@ -554,7 +560,8 @@ export const productImageMaterialsService = {
       ),
     }
     const saved = await productImageMaterialsRepo.upsertBatch(updateBatchProgress(reset))
-    productImageMaterialsQueue.schedule(saved.id)
+    rememberBatchMember(saved.id)
+    productImageMaterialsQueue.schedule(saved.id, saved.createdAt)
     return saved
   },
 

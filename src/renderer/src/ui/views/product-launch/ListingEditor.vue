@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -505,7 +507,7 @@ onUnmounted(() => {
               <label>{{ k('rate') }}<input v-model.number="pricing.rate" type="number" class="vg-input vg-input--sm" /></label>
               <label>{{ k('markup') }}<input v-model.number="pricing.markup" type="number" step="0.1" class="vg-input vg-input--sm" /></label>
               <label>{{ k('shipping') }}<input v-model.number="pricing.shipping" type="number" step="1000" class="vg-input vg-input--sm" /></label>
-              <button type="button" class="vg-btn vg-btn--sm" @click="reprice"><RefreshCw :size="13" />{{ k('reprice') }}</button>
+              <button type="button" class="vg-btn vg-btn--sm" v-need="'listingDrafts.reprice'" @click="reprice"><RefreshCw :size="13" />{{ k('reprice') }}</button>
             </div>
             <div v-for="prop in single ? [] : draft.skuProps" :key="prop.id" class="led__props">
               <label><span>{{ prop.name }} →</span><input v-model="prop.nameVi" class="vg-input vg-input--sm" @input="touch" /></label>
@@ -646,7 +648,7 @@ onUnmounted(() => {
         </button>
         <div v-for="entry in draft.publishes" :key="entry.shopKey" class="led__pub">
           <span>{{ entry.shopName }}</span><span class="vg-pill" :class="entry.status === 'done' ? 'vg-pill--green' : entry.status === 'failed' ? 'vg-pill--red' : 'vg-pill--blue'">{{ k(`pub.${entry.status}`) }}</span>
-          <button v-if="entry.tiktokProductId" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openSeller(entry.tiktokProductId)"><ExternalLink :size="12" /></button>
+          <button v-if="entry.tiktokProductId && isOwner()" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openSeller(entry.tiktokProductId)"><ExternalLink :size="12" /></button>
         </div>
         <button type="button" class="vg-btn vg-btn--primary vg-btn--block" :disabled="blocking > 0 || running" data-testid="listing-go-publish" @click="save().then(() => emit('publish', [draft!.id]))"><Send :size="15" />{{ k('goPublish') }}</button>
         <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="remove(draft.id)"><Trash2 :size="13" />{{ k('removeDraft') }}</button>

@@ -1,5 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { notify } from '@/lib/askUser'
+import { isOwner } from '@/lib/teamAccess'
+import { tt } from '@/lib/teamText'
 
 export type AiAttachment = { id: string; name: string; path: string; mediaType: 'image' | 'video' | 'file' }
 
@@ -240,6 +243,7 @@ export const useAiProducerStore = defineStore('aiProducer', () => {
   }
 
   async function open(options: AiOpenOptions = {}) {
+    if (!isOwner()) return notify(tt('need.owner'))
     panelOpen.value = true
     commandOpen.value = false
     error.value = ''

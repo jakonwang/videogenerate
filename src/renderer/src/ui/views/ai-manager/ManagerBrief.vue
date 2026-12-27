@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
 import { ChevronDown, Loader2, Play, Sun } from 'lucide-vue-next'
 import ManagerDigest from './ManagerDigest.vue'
 import type { useAiManager } from './useAiManager'
@@ -57,7 +58,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
       <p v-else-if="latest?.status === 'failed'" class="aim-brief__error">{{ latest.error }}</p>
       <div v-else class="aim-brief__empty">
         <p class="vg-muted">{{ t('aiManager.brief.never') }}</p>
-        <button type="button" class="vg-btn vg-btn--sm" :disabled="busy === 'run'" @click="run"><Play :size="14" /> {{ t('aiManager.runNow') }}</button>
+        <button type="button" class="vg-btn vg-btn--sm" :disabled="busy === 'run'" v-need="'contentHub.aiManagerRun'" @click="run"><Play :size="14" /> {{ t('aiManager.runNow') }}</button>
       </div>
       <ManagerDigest :manager="manager" />
       <template v-if="more">

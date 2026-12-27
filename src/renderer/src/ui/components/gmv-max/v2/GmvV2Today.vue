@@ -42,6 +42,7 @@ import UiSkeleton from '../../UiSkeleton.vue'
 import KmFold from '../../km/KmFold.vue'
 import GmvV2LineChart from './GmvV2LineChart.vue'
 import './gmv-v2-viz.css'
+import { isOwner } from '@/lib/teamAccess'
 import {
   CODE_ORDER,
   CODE_STATUS,
@@ -402,7 +403,7 @@ onMounted(load)
             <strong>{{ t('gmvV2.simple.start.connect') }}</strong>
             <p>{{ connected ? t('gmvV2.simple.start.connectDone') : t('gmvV2.simple.start.connectDesc') }}</p>
           </div>
-          <button v-if="!connected" type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="emit('connect')"><Link2 :size="14" /> {{ t('gmvV2.simple.start.connectBtn') }}</button>
+          <button v-if="!connected && isOwner()" type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="emit('connect')"><Link2 :size="14" /> {{ t('gmvV2.simple.start.connectBtn') }}</button>
         </li>
         <li :class="{ 'is-done': hasData, 'is-current': connected && !hasData, 'is-locked': !connected }">
           <span class="sim-start__mark"><CheckCircle2 v-if="hasData" :size="18" /><b v-else>2</b></span>

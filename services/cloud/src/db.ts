@@ -358,6 +358,72 @@ const MIGRATIONS: Array<{ id: number; sql: string }> = [
       CREATE INDEX idx_api_keys_user ON api_keys(user_id, revoked_at);
     `,
   },
+  {
+    // 子账号与角色权限（见 src/shared/cloud/team.ts）：成员、角色、操作记录、提交给店主批；点数记到人
+    id: 13,
+    sql: `
+      ALTER TABLE users ADD COLUMN team_seats INTEGER;
+      ALTER TABLE devices ADD COLUMN team_guard INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE usage_holds ADD COLUMN member_id TEXT;
+      ALTER TABLE usage_holds ADD COLUMN member_points INTEGER NOT NULL DEFAULT 0;
+      CREATE INDEX idx_usage_holds_member ON usage_holds(member_id, created_at);
+      CREATE TABLE team_roles (
+        owner_id TEXT NOT NULL REFERENCES users(id),
+        id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        permissions TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (owner_id, id)
+      );
+      CREATE TABLE team_members (
+        user_id TEXT PRIMARY KEY REFERENCES users(id),
+        owner_id TEXT NOT NULL REFERENCES users(id),
+        name TEXT NOT NULL,
+        role_id TEXT NOT NULL,
+        shops TEXT,
+        daily_points INTEGER,
+        created_by TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX idx_team_members_owner ON team_members(owner_id);
+      CREATE TABLE team_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_id TEXT NOT NULL,
+        member_id TEXT NOT NULL,
+        member_name TEXT NOT NULL,
+        role_name TEXT NOT NULL,
+        action TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        shop TEXT NOT NULL DEFAULT '',
+        result TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        details TEXT NOT NULL DEFAULT '[]',
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX idx_team_logs_owner ON team_logs(owner_id, created_at);
+      CREATE TABLE team_requests (
+        id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        member_id TEXT NOT NULL,
+        ns TEXT NOT NULL,
+        method TEXT NOT NULL,
+        args TEXT NOT NULL,
+        snapshot TEXT NOT NULL DEFAULT '',
+        summary TEXT NOT NULL,
+        details TEXT NOT NULL DEFAULT '[]',
+        shop TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        decided_by TEXT,
+        decided_at INTEGER,
+        finished_at INTEGER,
+        created_at INTEGER NOT NULL
+      );
+      CREATE INDEX idx_team_requests_owner ON team_requests(owner_id, status, created_at);
+    `,
+  },
 ]
 
 export function openCloudDb(path: string): CloudDb {

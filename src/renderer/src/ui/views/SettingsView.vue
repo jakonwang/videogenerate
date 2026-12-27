@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   AlarmClock, Brain, Check, Cloud, DownloadCloud, FolderOpen, HardDrive, Info, KeyRound, MonitorSmartphone, Palette, RefreshCw, Save,
-  Server, Settings as SettingsIcon, Sparkles, UserRoundCheck,
+  Server, Settings as SettingsIcon, Sparkles, UserRound, UserRoundCheck, Users,
 } from 'lucide-vue-next'
 import { useAppSettingsStore, type AppTheme } from '@/stores/appSettings'
 import KmPageHead from '../components/km/KmPageHead.vue'
@@ -17,6 +17,10 @@ import { useModelSettings } from '../composables/useModelSettings'
 import ModelSettingsSection from '../components/settings/ModelSettingsSection.vue'
 import ModelSettingsSummary from '../components/settings/ModelSettingsSummary.vue'
 import ManagedAiServicePanel from '../components/settings/ManagedAiServicePanel.vue'
+import TeamPanel from '../components/team/TeamPanel.vue'
+import TeamMyAccount from '../components/team/TeamMyAccount.vue'
+import { confirmTeamLeave } from '../components/team/teamLeave'
+import { canManageTeam, canOpen, isOwner } from '@/lib/teamAccess'
 
 const settingsBusy = ref(false)
 const settingsMessage = ref('')
@@ -31,6 +35,8 @@ type SettingsSection =
   | 'automation'
   | 'ai-service'
   | 'own-ai'
+  | 'team'
+  | 'me'
 
 /** 换电脑只有电脑端有：网页版没有这个接口，整栏不出现 */
 const movingAvailable = Boolean((window.api as Partial<typeof window.api>).moving)
@@ -43,7 +49,7 @@ const appSettings = useAppSettingsStore()
 
 watch(() => route.query.section, (value) => {
   const section = String(Array.isArray(value) ? value[0] : value || '') as SettingsSection
-  if (['appearance', 'platforms', 'capabilities', 'storage-management', 'qiniu', 'brand', 'automation', 'ai-service', 'own-ai'].includes(section) || (section === 'moving' && movingAvailable)) settingsSection.value = section
+  if (['appearance', 'platforms', 'capabilities', 'storage-management', 'qiniu', 'brand', 'automation', 'ai-service', 'own-ai', 'team', 'me'].includes(section) || (section === 'moving' && movingAvailable)) settingsSection.value = section
 }, { immediate: true })
 
 function revealActiveSettingsSection() {
@@ -75,6 +81,13 @@ const allSectionGroups = [
     labelKey: 'settings.navigation.groups.general',
     items: [
       { key: 'appearance', labelKey: 'settings.sections.appearance.label', icon: Palette },
+    ],
+  },
+  {
+    key: 'team',
+    labelKey: 'team.nav.group',
+    items: [
+      { key: 'team', labelKey: 'team.nav.title', icon: Users },
     ],
   },
   {
@@ -116,7 +129,14 @@ const OwnAiSettings = defineAsyncComponent(() => import('../components/settings/
 const ownAiAvailable = ref(false)
 const OWN_AI_ITEM = { key: 'own-ai', labelKey: 'cloud.ownAi.navTitle', icon: UserRoundCheck } as const
 const MOVING_ITEM = { key: 'moving', labelKey: 'settings.sections.moving.label', icon: MonitorSmartphone } as const
-const sectionGroups = computed(() =>
+const ME_ITEM = { key: 'me', labelKey: 'team.nav.me', icon: UserRound } as const
+/** 成员只看得到自己能用的：外观、我的账号、成员与权限（副管理员）、品牌记忆；密钥、存储、换电脑、自动化都是店主的 */
+const memberSections = computed(() => [
+  { key: 'general', labelKey: 'settings.navigation.groups.general', items: [allSectionGroups[0].items[0], ME_ITEM] },
+  ...(canManageTeam() ? [allSectionGroups[1]] : []),
+  ...(canOpen('/brand') ? [{ key: 'producer', labelKey: 'ai.settingsGroup', items: [allSectionGroups[3].items[0]] }] : []),
+])
+const sectionGroups = computed(() => !isOwner() ? memberSections.value :
   allSectionGroups.map((group) => {
     const extra = group.key === 'ai' && ownAiAvailable.value ? [OWN_AI_ITEM] : group.key === 'storage' && movingAvailable ? [MOVING_ITEM] : []
     if (!managedAi.value) return { ...group, items: [...group.items, ...extra] }
@@ -129,12 +149,35 @@ const sectionGroups = computed(() =>
 watch(
   [managedAi, settingsSection],
   ([managed, section]) => {
+    if (!isOwner()) return
     if (managed && MANAGED_HIDDEN.includes(section)) settingsSection.value = 'ai-service'
     else if (!managed && section === 'ai-service') settingsSection.value = 'platforms'
   },
   { immediate: true },
 )
-const isModelSettingsSection = computed(() => !managedAi.value && ['platforms', 'capabilities', 'qiniu'].includes(settingsSection.value))
+// 地址写了没权限的栏目、店主打开「我的账号」：回到外观
+watch(
+  [sectionGroups, settingsSection],
+  ([groups, section]) => {
+    if (section === 'own-ai' && isOwner()) return // 有没有这一栏要等 checkOwnAi
+    if (!groups.some((group) => group.items.some((item) => item.key === section))) settingsSection.value = 'appearance'
+  },
+  { immediate: true },
+)
+async function openSection(section: SettingsSection) {
+  if (section === settingsSection.value || !(await confirmTeamLeave())) return
+  settingsSection.value = section
+  // 地址里还写着旧栏目时一起换掉，不然再点同一个链接没反应
+  if (route.query.section) void router.replace({ query: { section } })
+}
+async function logout() {
+  const result = await window.api.cloud.logout()
+  if (!result.ok) return
+  cloudAuth.setStatus(result.status)
+  await router.replace('/login')
+}
+const heroDesc = computed(() => settingsSection.value === 'team' || !isOwner() ? t('team.nav.heroSubtitle') : managedAi.value ? t('cloud.settings.heroSubtitleManaged') : t('settings.hero.subtitle'))
+const isModelSettingsSection = computed(() => isOwner() && !managedAi.value && ['platforms', 'capabilities', 'qiniu'].includes(settingsSection.value))
 
 const settingsMessageTone = computed(() => {
   const text = String(settingsMessage.value || '').trim().toLowerCase()
@@ -204,8 +247,8 @@ async function checkOwnAi() {
 }
 
 onMounted(() => {
-  void checkOwnAi()
-  void refreshModelSettings().then(() => { if (settingsMessageTone.value === 'success') settingsMessage.value = '' })
+  if (isOwner()) void checkOwnAi()
+  if (isOwner()) void refreshModelSettings().then(() => { if (settingsMessageTone.value === 'success') settingsMessage.value = '' })
   window.addEventListener('resize', revealActiveSettingsSection)
   revealActiveSettingsSection()
 })
@@ -217,11 +260,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="vg-scope vg-page settings" data-testid="settings-page" :class="{ 'is-storage-section': settingsSection === 'storage-management' }">
-    <KmPageHead :icon="SettingsIcon" :title="t('settings.hero.title')" :desc="managedAi ? t('cloud.settings.heroSubtitleManaged') : t('settings.hero.subtitle')">
+    <KmPageHead :icon="SettingsIcon" :title="t('settings.hero.title')" :desc="heroDesc">
+      <!-- 成员与权限：右边只放这一页自己的按钮（TeamPanel 传送过来） -->
+      <div v-if="settingsSection === 'team'" id="settings-team-actions" class="settings__team-actions"></div>
+      <template v-else>
       <button class="vg-btn" type="button" :disabled="settingsBusy" @click="checkUpdatesNow"><DownloadCloud :size="15" /> {{ t('settings.actions.checkUpdates') }}</button>
-      <button class="vg-btn" type="button" data-testid="settings-open-data-dir" @click="openDataDir"><FolderOpen :size="15" /> {{ t('settings.actions.openDataDir') }}</button>
-      <button v-if="!managedAi" class="vg-btn km-icon-btn" type="button" :title="t('settings.actions.refresh')" :aria-label="t('settings.actions.refresh')" @click="refreshModelSettings"><RefreshCw :size="15" /></button>
+      <button v-if="isOwner()" class="vg-btn" type="button" data-testid="settings-open-data-dir" @click="openDataDir"><FolderOpen :size="15" /> {{ t('settings.actions.openDataDir') }}</button>
+      <button v-if="!managedAi && isOwner()" class="vg-btn km-icon-btn" type="button" :title="t('settings.actions.refresh')" :aria-label="t('settings.actions.refresh')" @click="refreshModelSettings"><RefreshCw :size="15" /></button>
       <button v-if="isModelSettingsSection" class="vg-btn vg-btn--primary" type="button" :disabled="modelSettingsBusy" @click="saveModelSettings"><Save :size="15" /> {{ modelSettingsBusy ? t('settings.actions.saving') : t('settings.actions.saveSettings') }}</button>
+      </template>
     </KmPageHead>
 
     <div v-if="settingsMessage && (!managedAi || settingsMessageTone === 'error')" class="vg-notice" :class="settingsMessageTone === 'success' ? 'vg-notice--accent' : settingsMessageTone === 'error' ? 'vg-notice--danger' : ''">
@@ -239,7 +286,7 @@ onBeforeUnmount(() => {
             class="settings-nav__item"
             :class="{ 'is-active': settingsSection === item.key }"
             :data-settings-section="item.key"
-            @click="settingsSection = item.key"
+            @click="openSection(item.key)"
           >
             <component :is="item.icon" :size="17" class="settings-nav__icon" />
             <span>{{ t(item.labelKey) }}</span>
@@ -277,6 +324,10 @@ onBeforeUnmount(() => {
           </section>
         </template>
 
+        <TeamPanel v-else-if="settingsSection === 'team'" :logged-in="Boolean(cloudAuth.status?.loggedIn)" actions-to="#settings-team-actions" @login="router.push({ name: 'login', query: { next: '/settings?section=team' } })" />
+
+        <TeamMyAccount v-else-if="settingsSection === 'me'" :account="cloudAuth.status?.account ?? ''" @logout="logout" />
+
         <!-- 托管模式：AI 服务说明 -->
         <ManagedAiServicePanel v-else-if="settingsSection === 'ai-service'" @open-billing="router.push({ name: 'billing' })" />
 
@@ -305,6 +356,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.settings__team-actions { display: flex; align-items: center; gap: 8px; min-height: var(--km-control-md); }
 .settings { width: min(1408px, 100%); margin: 0 auto; }
 .settings__layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
 .settings__main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

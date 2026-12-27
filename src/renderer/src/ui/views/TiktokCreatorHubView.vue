@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { isOwner, can } from '@/lib/teamAccess'
 import { recallPage, rememberPage, usePageLoader } from '@/lib/pageCache'
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, MessageSquareReply, RefreshCw, Settings2, Users, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -146,6 +147,7 @@ function goInbox(shopId?: string) {
 let tickTimer: ReturnType<typeof setTimeout> | null = null
 let inboxTimer: ReturnType<typeof setTimeout> | null = null
 
+const canLedger = can('tiktokCreatorHub.ledgerList')
 const tabs = computed(() => [
   { key: 'overview', label: t('creatorHub.tabs.overview') },
   { key: 'discover', label: t('creatorHub.tabs.discover'), count: poolTotal.value || '' },
@@ -154,7 +156,7 @@ const tabs = computed(() => [
   { key: 'videos', label: t('creatorHub.tabs.videos') },
   { key: 'creators', label: t('creatorHub.tabs.creators') },
   { key: 'orders', label: t('creatorHub.tabs.orders') },
-].map((item) => ({ ...item, testid: `creator-hub-tab-${item.key}` })))
+].filter((item) => item.key !== 'creators' || canLedger).map((item) => ({ ...item, testid: `creator-hub-tab-${item.key}` })))
 /** 总览的统计区间；还没同步过就说一声 */
 const windowText = computed(() => {
   if (tab.value !== 'overview' || !overview.value || !shops.value.length) return ''
@@ -654,7 +656,7 @@ onBeforeUnmount(() => {
     </div>
     <div v-if="selectedShop?.loginState === 'expired'" class="vg-notice vg-notice--warning ch-login" data-testid="creator-hub-login-expired">
       <AlertTriangle :size="16" /><span>{{ ut('k_lay_shops_hub_expired', [selectedShop.name]) }}</span>
-      <button class="vg-btn vg-btn--sm" @click="cookieDialog = { open: true, shop: selectedShop }">{{ t('creatorHub.shops.updateCookie') }}</button>
+      <button v-if="isOwner()" class="vg-btn vg-btn--sm" @click="cookieDialog = { open: true, shop: selectedShop }">{{ t('creatorHub.shops.updateCookie') }}</button>
       <button class="vg-btn vg-btn--sm" @click="router.push('/shops?tab=accounts')">{{ ut('k_lay_shops_accounts') }}</button>
     </div>
 
@@ -710,7 +712,7 @@ onBeforeUnmount(() => {
     />
     <ChVideosPanel v-else-if="tab === 'videos'" :videos="videos" :loading="shown.videos !== keyOf('videos')" :shops="shops" :show-shop="showShopColumn" :shop-id="shopFilter" :spark-tick="sparkTick" @spark="openSpark" @notify="notify" />
     <ChLedgerPanel
-      v-else-if="tab === 'creators'"
+      v-else-if="tab === 'creators' && canLedger"
       ref="ledgerPanel"
       :shops="shops"
       :shop-id="shopFilter"

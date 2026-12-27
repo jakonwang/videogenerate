@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
+import { vNeed } from '@/lib/teamNeed'
 
 defineProps<{
   loading: boolean
@@ -62,7 +63,7 @@ const emit = defineEmits<{
           <div class="info-row"><span>{{ ut('k_045859e7926b') }}</span><strong>{{ finalOutputPath ? ut('k_628c69ced93c') : ut('k_a7b6e9736ec6') }}</strong></div>
         </div>
         <div class="card-actions">
-          <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('compose-final')">
+          <button v-need="['create','spendPoints']" class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('compose-final')">
             {{ loading ? ut('k_459388d36a3f') : finalButtonLabel }}
           </button>
         </div>

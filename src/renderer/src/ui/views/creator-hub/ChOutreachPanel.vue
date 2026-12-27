@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
+import { isOwner } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
 import { usePageLoader } from '@/lib/pageCache'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, Loader2, MessageSquare, MessageSquareText, PackageCheck, Pause, Percent, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, Trophy, X } from 'lucide-vue-next'
@@ -253,8 +255,8 @@ const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers 
         <ShieldAlert :size="20" />
         <div><b>{{ t('creatorHub.outreach.tasks.verifyTitle', { shop: shop.name }) }}</b>{{ t('creatorHub.outreach.tasks.verifyDesc') }}</div>
         <div class="co-verify__actions">
-          <button class="vg-btn vg-btn--sm vg-btn--outline" @click="openVerify(shop)"><ExternalLink :size="13" />{{ t('creatorHub.outreach.tasks.verifyOpen') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" @click="verified(shop)"><Play :size="13" />{{ t('creatorHub.outreach.tasks.verifyDone') }}</button>
+          <button v-if="isOwner()" class="vg-btn vg-btn--sm vg-btn--outline" @click="openVerify(shop)"><ExternalLink :size="13" />{{ t('creatorHub.outreach.tasks.verifyOpen') }}</button>
+          <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--primary" @click="verified(shop)"><Play :size="13" />{{ t('creatorHub.outreach.tasks.verifyDone') }}</button>
         </div>
       </div>
 
@@ -304,9 +306,9 @@ const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers 
                   <td v-if="!detail" class="vg-muted ch-nowrap vg-num">{{ nextText(task) }}</td>
                   <td class="ch-nowrap" @click.stop>
                     <button v-if="task.status === 'running'" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.pause')" @click="act(task, 'pause')"><Pause :size="14" /></button>
-                    <button v-else-if="task.status === 'paused' || task.status === 'verify'" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.resume')" @click="act(task, 'resume')"><Play :size="14" /></button>
+                    <button v-else-if="task.status === 'paused' || task.status === 'verify'" v-need="['creators','contactCreators']" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.resume')" @click="act(task, 'resume')"><Play :size="14" /></button>
                     <button v-if="task.status !== 'done' && task.status !== 'stopped'" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.stop')" @click="act(task, 'stop')"><Square :size="13" /></button>
-                    <button v-if="task.counts.failed || task.counts.stopped" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.retry')" @click="act(task, 'retry')"><RotateCcw :size="14" /></button>
+                    <button v-if="task.counts.failed || task.counts.stopped" v-need="['creators','contactCreators']" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.retry')" @click="act(task, 'retry')"><RotateCcw :size="14" /></button>
                     <button v-if="task.status !== 'running'" class="vg-icon-btn vg-icon-btn--danger" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.remove')" @click="act(task, 'remove')"><Trash2 :size="14" /></button>
                   </td>
                 </tr>
@@ -341,7 +343,7 @@ const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers 
             <div v-if="filteredItems.length > shown" class="co-dlist__more"><button class="vg-link" @click="shown += 200">{{ t('creatorHub.outreach.tasks.more', { count: filteredItems.length - shown }) }}</button></div>
           </div>
           <div v-if="detail.task.counts.failed" class="co-drawer__foot">
-            <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="busyId === detail.task.id" @click="act(detail.task, 'retry')"><RotateCcw :size="13" />{{ t('creatorHub.outreach.tasks.retry') }}</button>
+            <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--soft" :disabled="busyId === detail.task.id" @click="act(detail.task, 'retry')"><RotateCcw :size="13" />{{ t('creatorHub.outreach.tasks.retry') }}</button>
           </div>
         </aside>
       </div>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // 审核：每个待审申请给建议（按自动审核规则算），每行能直接通过 / 拒绝，勾选多个一起处理。
 import { computed, ref, watch } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
 import { Check, ClipboardCheck, ExternalLink, Search, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -188,10 +190,10 @@ function onStarted(count: number) {
               <td class="num vg-num ch-nowrap">{{ row.cost != null ? money(row, row.cost) : t('creatorHub.samples.noCost') }}</td>
               <td class="ch-nowrap">
                 <template v-if="!row.queued">
-                  <button class="vg-btn vg-btn--sm" :data-testid="`creator-hub-sample-approve-${row.sample.applyId}`" @click="open([row], [], 0)"><Check :size="12" />{{ t('creatorHub.samples.review.approve') }}</button>
-                  <button class="vg-btn vg-btn--sm cs-reject" @click="open([], [row], 0)"><X :size="12" />{{ t('creatorHub.samples.review.reject') }}</button>
+                  <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm" :data-testid="`creator-hub-sample-approve-${row.sample.applyId}`" @click="open([row], [], 0)"><Check :size="12" />{{ t('creatorHub.samples.review.approve') }}</button>
+                  <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm cs-reject" @click="open([], [row], 0)"><X :size="12" />{{ t('creatorHub.samples.review.reject') }}</button>
                 </template>
-                <button class="vg-icon-btn" :title="t('creatorHub.shops.openBackend')" @click="emit('open', row.sample.shopId)"><ExternalLink :size="14" /></button>
+                <button v-if="isOwner()" class="vg-icon-btn" :title="t('creatorHub.shops.openBackend')" @click="emit('open', row.sample.shopId)"><ExternalLink :size="14" /></button>
               </td>
             </tr>
             <tr v-if="!paged.length"><td :colspan="showShop ? 11 : 10" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
@@ -204,8 +206,8 @@ function onStarted(count: number) {
         <span class="vg-muted"><template v-if="pickedSummary.allApprove">{{ t('creatorHub.samples.review.allApprove') }}</template><template v-if="pickedSummary.cost"><template v-if="pickedSummary.allApprove"> · </template>{{ t('creatorHub.samples.review.costAbout', { cost: pickedSummary.cost }) }}</template><template v-if="pickedSummary.costMissing"><template v-if="pickedSummary.allApprove || pickedSummary.cost"> · </template>{{ t('creatorHub.samples.costMissingN', { n: pickedSummary.costMissing }) }}</template></span>
         <div class="cg-actbar__r">
           <button class="vg-btn vg-btn--sm vg-btn--ghost" @click="picked = new Set()">{{ t('creatorHub.samples.review.clearPick') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--outline cs-reject" @click="open([], pickedRows, 0)"><X :size="13" />{{ t('creatorHub.samples.review.reject') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" data-testid="creator-hub-sample-approve-picked" @click="open(pickedRows, [], 0)"><Check :size="13" />{{ t('creatorHub.samples.review.approveN', { n: pickedRows.length }) }}</button>
+          <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--outline cs-reject" @click="open([], pickedRows, 0)"><X :size="13" />{{ t('creatorHub.samples.review.reject') }}</button>
+          <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--primary" data-testid="creator-hub-sample-approve-picked" @click="open(pickedRows, [], 0)"><Check :size="13" />{{ t('creatorHub.samples.review.approveN', { n: pickedRows.length }) }}</button>
         </div>
       </div>
     </template>

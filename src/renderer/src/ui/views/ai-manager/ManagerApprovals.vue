@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
 import { useRouter } from 'vue-router'
 import { Bell, CheckCheck, ListChecks, Loader2, Package, ShieldCheck } from 'lucide-vue-next'
 import type { AiManagerArea, AiManagerProposal } from '../../../../../shared/aiManager'
@@ -137,7 +138,7 @@ const decided = computed(() => (state.value?.recentDecided || []).slice(0, 6))
           <template v-if="stats && taskCap"><dt>{{ t('aiManager.stats.tasks') }}</dt><dd>{{ stats.tasksThisMonth }} / {{ taskCap }}</dd></template>
           <dt>{{ t('aiManager.approvals.undoable') }}</dt><dd>{{ t('aiManager.approvals.groupCount', { count: undoableCount }) }}</dd>
         </dl>
-        <button type="button" class="vg-btn vg-btn--primary aim-ap__all" :disabled="!approvable.length || Boolean(busy)" data-testid="ai-manager-approvals-all" @click="approveAll">
+        <button type="button" class="vg-btn vg-btn--primary aim-ap__all" :disabled="!approvable.length || Boolean(busy)" data-testid="ai-manager-approvals-all" v-need="'contentHub.aiManagerApproveAll'" @click="approveAll">
           <Loader2 v-if="busy === 'all'" :size="14" class="vg-spin" /><CheckCheck v-else :size="14" /> {{ t('aiManager.approveAllCount', { count: approvable.length }) }}
         </button>
         <div v-if="heldNotes.length" class="aim-ap__held" data-testid="ai-manager-held-note"><p v-for="note in heldNotes" :key="note.key">{{ t(`aiManager.bulk.solo.${note.key}`, { count: note.count }) }}</p></div>

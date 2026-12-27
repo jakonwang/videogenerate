@@ -6,6 +6,7 @@ import type { SceneSwapBatch, SceneSwapItem } from '../../../../../shared/sceneS
 import ReviewDialog from './ReviewDialog.vue'
 import CompareImage from './CompareImage.vue'
 import SwapImage from './SwapImage.vue'
+import { vNeed } from '@/lib/teamNeed'
 
 const props = defineProps<{ batch: SceneSwapBatch; busy: boolean; pointsPerImage: number }>()
 const emit = defineEmits<{
@@ -57,10 +58,10 @@ const runCost = computed(() => count('waiting') * props.pointsPerImage)
         <p>{{ trialMode ? k(batch.task === 'tryon' ? 'trialHintTryon' : 'trialHint') : k('batchHint', { mode: batch.task === 'scene' ? k(`mode.${batch.mode}`) : [k(`task.${batch.task}.name`), batch.modelName, batch.productName].filter(Boolean).join(' · ') }) }}</p>
       </div>
       <div class="batch__actions">
-        <button type="button" class="vg-icon-btn" :aria-label="k('removeBatch')" :title="k('removeBatch')" :disabled="busy" @click="emit('remove')"><Trash2 :size="16" /></button>
+        <button v-need="['create','exportDelete']" type="button" class="vg-icon-btn" :aria-label="k('removeBatch')" :title="k('removeBatch')" :disabled="busy" @click="emit('remove')"><Trash2 :size="16" /></button>
         <button type="button" class="vg-btn vg-btn--ghost" :disabled="busy" @click="emit('again')">{{ k(batch.task === 'scene' ? 'again' : batch.task === 'product' ? 'againProduct' : 'againModel') }}</button>
         <button v-if="batch.status === 'running'" type="button" class="vg-btn" :disabled="busy" @click="emit('action', 'pause')"><Pause :size="15" /> {{ k('pause') }}</button>
-        <button v-if="batch.status === 'paused'" type="button" class="vg-btn vg-btn--primary" :disabled="busy" @click="emit('action', 'resume')"><Play :size="15" /> {{ k('resume') }}</button>
+        <button v-if="batch.status === 'paused'" v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--primary" :disabled="busy" @click="emit('action', 'resume')"><Play :size="15" /> {{ k('resume') }}</button>
         <button v-if="passed.length && !trialMode" type="button" class="vg-btn" :class="{ 'vg-btn--primary': batch.status !== 'paused' }" :disabled="busy" @click="emit('download', passed)"><Download :size="15" /> {{ k('downloadPassed', { count: passed.length }) }}</button>
       </div>
       <div v-if="!trialMode && percent < 100" class="batch__bar" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100"><span :style="{ width: `${percent}%` }" /></div>
@@ -101,8 +102,8 @@ const runCost = computed(() => count('waiting') * props.pointsPerImage)
 
     <footer v-if="trialMode && batch.status === 'trial_ready'" class="batch__foot">
       <div><strong>{{ k('runTitle', { count: count('waiting') }) }}</strong><span>{{ k('runCost', { points: runCost }) }}</span></div>
-      <button v-if="canRetrial" type="button" class="vg-btn" :disabled="busy" @click="emit('action', 'retrial')">{{ k('retrial') }}</button>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--lg" :disabled="busy" @click="emit('action', 'run')">{{ k('run') }}</button>
+      <button v-if="canRetrial" v-need="['create','spendPoints']" type="button" class="vg-btn" :disabled="busy" @click="emit('action', 'retrial')">{{ k('retrial') }}</button>
+      <button v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--primary vg-btn--lg" :disabled="busy" @click="emit('action', 'run')">{{ k('run') }}</button>
     </footer>
 
     <ReviewDialog v-if="opened" :item="opened" :task="batch.task" :aligned="aligned" :busy="busy" @close="openId = ''" @step="step" @act="(action, reasons) => emit('item', opened!.id, action, reasons)" @download="emit('download', [opened!])" />

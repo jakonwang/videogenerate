@@ -2,16 +2,19 @@
 import { useRouter } from 'vue-router'
 import { ChevronRight } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
-import { MODULES, PHASE_LABEL, type MobileModule } from '@/lib/modules'
+import { computed } from 'vue'
+import { openModules, PHASE_LABEL, type MobileModule } from '@/lib/modules'
 import { toast } from '@/lib/toast'
 
 const router = useRouter()
-const groups: { key: MobileModule['group']; title: string }[] = [
+const ALL_GROUPS: { key: MobileModule['group']; title: string }[] = [
   { key: 'create', title: '内容生产' },
   { key: 'sell', title: '发布与经营' },
   { key: 'research', title: '选品' },
   { key: 'library', title: '素材管理' },
 ]
+
+const groups = computed(() => ALL_GROUPS.map((group) => ({ ...group, modules: openModules().filter((item) => item.group === group.key) })).filter((group) => group.modules.length))
 
 function open(module: MobileModule) {
   if (module.route) router.push(module.route)
@@ -25,7 +28,7 @@ function open(module: MobileModule) {
     <section v-for="group in groups" :key="group.key" class="m-section">
       <div class="m-section__head"><h2 class="m-section__title">{{ group.title }}</h2></div>
       <div class="m-card m-list">
-        <button v-for="module in MODULES.filter((m) => m.group === group.key)" :key="module.key" type="button" class="m-row" @click="open(module)">
+        <button v-for="module in group.modules" :key="module.key" type="button" class="m-row" @click="open(module)">
           <span class="icon" :class="{ 'is-ready': module.route }"><component :is="module.icon" :size="20" /></span>
           <span class="m-row__main">
             <span class="m-row__title">{{ module.name }}</span>

@@ -37,7 +37,9 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
   const service = createCloudService({ config, db, repo, entitlementPrivateKey: privateKey, now: options.now })
   service.ensureSeed()
   const sync = createSyncService({ db, dataDir: config.dataDir, quotaBytes: config.syncQuotaBytes, now: options.now ?? Date.now })
-  const relay = createRelay()
+  const relay = createRelay({ memberAccess: service.team.accessOf })
+  // 上次批准后没执行完就断了的申请：标成失败，不自动重发
+  service.team.recoverRequests()
   // AI 店长闹钟：电脑没开时推飞书（只对打开了这个开关的账号）
   const aiManagerAlarm = createAiManagerAlarm({ db, sync, now: options.now ?? Date.now, fetchImpl: options.fetchImpl, desktopOnline: (userId) => relay.online(userId).online })
   const ai = createAiService({
@@ -150,6 +152,11 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
   }
   function runCleanup() {
     try {
+      service.team.sweep()
+    } catch (error) {
+      console.warn('[cloud] 清理成员操作记录失败', error)
+    }
+    try {
       justone.sweep()
     } catch (error) {
       console.warn('[cloud] 清理电商数据缓存失败', error)
@@ -167,6 +174,8 @@ export function createCloudApp(overrides: Partial<CloudConfig> = {}, options: { 
   return {
     config,
     db,
+    relay,
+    routes: handler.routes,
     repo,
     service,
     server,

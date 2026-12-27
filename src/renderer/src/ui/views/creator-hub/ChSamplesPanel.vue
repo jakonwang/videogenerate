@@ -6,6 +6,7 @@ let usedPreset = 0
 <script setup lang="ts">
 // 寄样管理：顶上一排待办，下面分「审核 / 发货与催视频 / 样品效果 / 履约率 / 样品成本 / 全部记录」。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
 import { AlertTriangle, Bot, Coins, PackageOpen, RefreshCw, Store, Timer, Truck, Video } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { usePageLoader } from '@/lib/pageCache'
@@ -131,7 +132,7 @@ function onRulesSaved(enabled: boolean) {
       <div v-if="sub === 'review' || sub === 'ship'" class="km-filterrow__right">
         <template v-if="shop">
           <span v-if="page?.autoCheckedAt" class="vg-muted cg-synced">{{ t('creatorHub.samples.rules.checkedAt', { time: formatDateTime(page.autoCheckedAt) }) }}</span>
-          <button type="button" class="vg-btn" data-testid="creator-hub-samples-rules" @click="rulesOpen = true"><Bot :size="14" />{{ rules?.enabled ? t('creatorHub.samples.rules.chipOn') : t('creatorHub.samples.rules.chipOff') }}</button>
+          <button v-if="isOwner()" type="button" class="vg-btn" data-testid="creator-hub-samples-rules" @click="rulesOpen = true"><Bot :size="14" />{{ rules?.enabled ? t('creatorHub.samples.rules.chipOn') : t('creatorHub.samples.rules.chipOff') }}</button>
           <button class="vg-btn" :disabled="syncing" data-testid="creator-hub-samples-sync" @click="sync"><RefreshCw :size="14" :class="{ 'vg-spin': syncing }" />{{ t('creatorHub.samples.review.sync') }}</button>
         </template>
         <span v-else class="cs-hint">{{ t('creatorHub.samples.pickShop') }}</span>

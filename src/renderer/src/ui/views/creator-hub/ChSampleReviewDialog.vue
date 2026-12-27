@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 审核确认：通过几个、拒绝几个（每个选原因），提醒发货期限和今天的名额。点开始后建一个后台任务，每批最多 5 个。
 import { computed, reactive, ref, watch } from 'vue'
+import { vNeed } from '@/lib/teamNeed'
 import { Check, ClipboardCheck, Coins, Info, Layers, RefreshCw, Truck, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
@@ -117,7 +118,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.samples.review.checkAfter') }}</span>
           <div class="vg-dialog__foot-actions">
             <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
-            <button class="vg-btn vg-btn--primary" :disabled="busy || (!approve.length && !reject.length)" data-testid="creator-hub-sample-review-start" @click="start">
+            <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--primary" :disabled="busy || (!approve.length && !reject.length)" data-testid="creator-hub-sample-review-start" @click="start">
               <RefreshCw v-if="busy" :size="14" class="vg-spin" /><Check v-else :size="14" />{{ !reject.length ? t('creatorHub.samples.review.approveN', { n: approve.length }) : !approve.length ? t('creatorHub.samples.review.rejectN', { n: reject.length }) : t('creatorHub.samples.review.startBtn', { a: approve.length, r: reject.length }) }}
             </button>
           </div>

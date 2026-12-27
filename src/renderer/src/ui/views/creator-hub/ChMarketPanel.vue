@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 达人广场：直接翻平台（和平台「Find creators」同一个接口），翻到哪页读哪页；「不发给」规则在主进程里先排除掉。
 import PageQueue from '../../components/PageQueue.vue'
+import { isOwner } from '@/lib/teamAccess'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { AlertTriangle, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Download, Eye, FolderPlus, Info, MessageSquare, RefreshCw, Search, Send, Trash2, UserSearch, Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -364,7 +365,7 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
           </div>
         </div>
 
-        <div v-if="error" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ error }}</span><em><button v-if="needsVerify" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button><button class="vg-btn vg-btn--sm vg-btn--outline" @click="load(page)">{{ t('creatorHub.find.retry') }}</button></em></div>
+        <div v-if="error" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ error }}</span><em><button v-if="needsVerify && isOwner()" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button><button class="vg-btn vg-btn--sm vg-btn--outline" @click="load(page)">{{ t('creatorHub.find.retry') }}</button></em></div>
         <div v-if="loading && !result" class="cf-loading"><RefreshCw :size="16" class="vg-spin" /><PageQueue name="market">{{ t('creatorHub.find.loading') }}</PageQueue></div>
         <div v-else-if="result && !rows.length && !loading" class="vg-empty">
           <span class="vg-empty__icon"><UserSearch :size="26" /></span>

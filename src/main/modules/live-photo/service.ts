@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { runFfmpeg } from '../ffmpeg/runner'
 import { cloneRepo } from '../clone/repo'
 import { withSpendOwner } from '../clone/spendLog'
+import { bindMember, rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { askOnce, isBadKey, isMaybePaid, OPEN_TASK_MS, resultLinkDead } from '../clone/paidTask'
 import { openTaskAt } from '../clone/paidResume'
 import { styleReferenceService } from '../style-reference/service'
@@ -48,6 +49,7 @@ import { ExternalReferenceImagePreparationState } from './videoPrompts'
 import { submitLivePhotoVideoTask } from './stillTasks'
 import { queueFinishedVideoCheck, waitFinishedVideoChecksForTest } from './finishedVideoCheck'
 import { materializeItem, classifyLivePhotoQualityFailures, restoreCompletedMaterializedItem, canResumeLivePhotoAutoFlow, resolveLivePhotoFailureStage, isLivePhotoImageValidationFailure, shouldForceTerminalLivePhotoFailure, resolveLivePhotoRemoteRetryDelayMs, pickCloneShotMedia, clearMaterializedArtifactsForVideoRetry, clearMaterializedArtifactsForImageRetry, shouldUpgradeFailedItemToTerminal } from './retryMaterialize'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 export type { ExternalReferenceImagePreparationState } from './videoPrompts'
 export { prepareReferenceImageForExternalWorkflow, resolvePasteStillCount } from './videoPrompts'
 import { listProductRealPhotos } from './videoPrompts'
@@ -923,6 +925,13 @@ function isInterruptedPasteItem(item: LivePhotoItem) {
   return auto.enabled !== false && !auto.paused && (auto.status === 'idle' || auto.status === 'running')
 }
 
+const heldLivePhotos = new Map<string, () => void>()
+onAutomationBack(() => {
+  const waiting = [...heldLivePhotos.values()]
+  heldLivePhotos.clear()
+  for (const again of waiting) again()
+})
+
 function enqueueLivePhotoAutoFlow(
   item: LivePhotoItem,
   motionTemplate: LivePhotoMotionTemplate | undefined,
@@ -937,18 +946,24 @@ function enqueueLivePhotoAutoFlow(
   const lane = options?.lane ?? livePhotoLane(item)
   const waiting = livePhotoAutoFlowScheduled.get(safeItemId)
   if (waiting?.started) {
-    if (options?.bypassCooldown) waiting.rerun = () => enqueueLivePhotoAutoFlow(item, motionTemplate, reason, options)
+    if (options?.bypassCooldown) waiting.rerun = bindMember(() => enqueueLivePhotoAutoFlow(item, motionTemplate, reason, options))
     return
   }
   // 还排在出图那条队里，现在图好了：换到视频队，原来那张排队号作废
   if (waiting && !(waiting.lane === 'image' && lane === 'video')) return
   const ticket: LivePhotoTicket = { lane, started: false }
   livePhotoAutoFlowScheduled.set(safeItemId, ticket)
+  rememberJobMember(`livephoto:${safeItemId}`)
   livePhotoAutoFlowLastQueuedAt.set(safeItemId, currentTime)
   const queue = lane === 'video' ? livePhotoVideoQueue : livePhotoAutoFlowQueue
   void queue
     .add(async () => {
       if (livePhotoAutoFlowScheduled.get(safeItemId) !== ticket) return
+      // 换人登录后不做别人的，换回来再排
+      if (!mayStartJob({ createdAt: item.createdAt, key: `livephoto:${safeItemId}` })) {
+        heldLivePhotos.set(safeItemId, () => enqueueLivePhotoAutoFlow(item, motionTemplate, reason, { ...options, bypassCooldown: true }))
+        return
+      }
       ticket.started = true
       console.log('[live-photo-debug] auto-flow:queue-start', {
         itemId: safeItemId,
@@ -957,7 +972,7 @@ function enqueueLivePhotoAutoFlow(
         queueSize: queue.size,
         queuePending: queue.pending,
       })
-      await withSpendOwner({ job: `livephoto:${safeItemId}`, product: item.productId }, async () => queueFinishedVideoCheck(await runLivePhotoItemAutoFlow(safeItemId, motionTemplate)))
+      await withJobMember(`livephoto:${safeItemId}`, () => withSpendOwner({ job: `livephoto:${safeItemId}`, product: item.productId }, async () => queueFinishedVideoCheck(await runLivePhotoItemAutoFlow(safeItemId, motionTemplate))))
     })
     .catch(async (error: any) => {
       if (error instanceof LivePhotoAutoFlowHandledError) {
@@ -2307,8 +2322,8 @@ export const livePhotoService = {
     for (const item of normalizedItems) {
       if (item.replaceMode !== 'hit' || item.shotGroup?.key !== 'touch') continue
       const closeUp = item.generatedStillPath && existsSync(item.generatedStillPath) ? await hitSibling(item, 'puton') : undefined
-      if (closeUp) await resumeWaitingShot(closeUp.id)
-      if (!item.hitCut) queueFinishedVideoCheck(item)
+      if (closeUp) await withJobMember(`livephoto:${closeUp.id}`, () => resumeWaitingShot(closeUp.id))
+      if (!item.hitCut) withJobMember(`livephoto:${item.id}`, () => queueFinishedVideoCheck(item))
     }
     resumable.forEach((item, index) => {
       const delayMs = Math.min(index, 6) * 900

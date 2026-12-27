@@ -15,9 +15,11 @@ import { AI_PROXY_PATH } from '../../../src/shared/cloud/managedSettings'
 import { WEB_API_RENDER, assertWebApiPath } from './webApiPath'
 import { assertOwnPaths as assertOwnPathsIn } from './ownPaths'
 import { stripCredentialOverrides } from './credentialArgs'
+import { currentMember, installTeamMemberHeader, withMember } from '../../../src/main/lib/teamMember'
+import { TEAM_MEMBER_HEADER } from '../../../src/shared/cloud/billing'
 
 type InitMessage = { type: 'init'; baseUrl: string; token: string; userId: string; credentials: ModelCredentials; idleMs: number }
-type CallMessage = { type: 'call'; id: string; ns: string; method: string; args: unknown[] }
+type CallMessage = { type: 'call'; id: string; ns: string; method: string; args: unknown[]; /** 哪个成员点的；店主没有 */ memberId?: string }
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
 /** 服务器上不提供的复刻操作：密钥和运行参数归后台管；tk创意室要用电脑上的 TikTok 账号 */
@@ -129,7 +131,7 @@ function askMeter(): Promise<void> {
       if (result.ok) resolveMeter()
       else rejectMeter(new Error(result.error || '今天的生成次数已用完'))
     })
-    send({ type: 'meter', id })
+    send({ type: 'meter', id, memberId: currentMember() ?? undefined })
   })
 }
 
@@ -174,6 +176,7 @@ function installFetchMeter(cloudBaseUrl: string) {
 }
 
 async function init(message: InitMessage) {
+  installTeamMemberHeader(() => message.baseUrl)
   installFetchMeter(message.baseUrl)
   const dataDir = process.env.VIDEOGENERATE_DATA_DIR!
   await mkdir(join(dataDir, 'db'), { recursive: true })
@@ -382,7 +385,7 @@ async function ensureWebApi() {
   webApiPort ??= (async () => {
     const http = await import('node:http')
     const { handleWebApiRequest } = await import('../../../src/main/modules/web-platform/webApiRouter')
-    const server = http.createServer((req, res) => void handleWebApiRequest(req, res))
+    const server = http.createServer((req, res) => void withMember(String(req.headers[TEAM_MEMBER_HEADER] || '') || null, () => handleWebApiRequest(req, res)))
     await new Promise<void>((resolveListen, reject) => {
       server.once('error', reject)
       server.listen(0, '127.0.0.1', () => resolveListen())
@@ -401,7 +404,9 @@ async function webApiRequest(input: WebApiRequest) {
     const http = await import('node:http')
     const body = input.body === undefined || method === 'GET' ? undefined : JSON.stringify(input.body)
     return await new Promise<{ status: number; text: string }>((resolveReq, reject) => {
-      const req = http.request({ host: '127.0.0.1', port, path: requestPath, method, headers: body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {} }, (res) => {
+      const member = currentMember()
+      const headers = { ...(body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}), ...(member ? { [TEAM_MEMBER_HEADER]: member } : {}) }
+      const req = http.request({ host: '127.0.0.1', port, path: requestPath, method, headers }, (res) => {
         const chunks: Buffer[] = []
         res.on('data', (chunk: Buffer) => chunks.push(chunk))
         res.on('end', () => resolveReq({ status: res.statusCode || 0, text: Buffer.concat(chunks).toString('utf8') }))
@@ -478,7 +483,7 @@ process.on('message', (raw: unknown) => {
     void (async () => {
       try {
         await ready
-        const result = await handle(message)
+        const result = await withMember(message.memberId ?? null, () => handle(message))
         send({ type: 'result', id: message.id, ok: true, result: result === undefined ? null : JSON.parse(JSON.stringify(result)) })
       } catch (error) {
         send({ type: 'result', id: message.id, ok: false, error: String((error as Error)?.message || error).slice(0, 500) })

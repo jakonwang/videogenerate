@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
 import { brokenAvatars } from './brokenAvatars'
 import { Contact, ExternalLink, MessageCircle, Package, RefreshCw, Star, UserSearch, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
@@ -227,7 +228,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
               <h3 class="ch-detail__title"><Contact :size="15" />{{ t('creatorHub.contact.title') }}</h3>
               <div class="vg-row">
                 <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!zaloReady" data-testid="creator-hub-detail-zalo" @click="emit('zalo', { zalo: contactForm.zalo, phone: contactForm.phone })"><MessageCircle :size="13" />{{ t('creatorHub.contact.zaloAction') }}</button>
-                <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="!hasMarketId" @click="emit('openBackend')"><ExternalLink :size="13" />{{ t('creatorHub.contact.openBackend') }}</button>
+                <button v-if="isOwner()" class="vg-btn vg-btn--sm vg-btn--outline" :disabled="!hasMarketId" @click="emit('openBackend')"><ExternalLink :size="13" />{{ t('creatorHub.contact.openBackend') }}</button>
                 <span v-if="contact?.contactInfoAvailable" class="vg-pill vg-pill--blue">{{ t('creatorHub.contact.onBackend') }}</span>
               </div>
               <div class="vg-form-grid ch-contact-grid">

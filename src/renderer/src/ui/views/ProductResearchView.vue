@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isOwner } from '@/lib/teamAccess'
 import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
@@ -695,7 +696,7 @@ onBeforeUnmount(() => {
 
     <!-- Dialogs -->
     <PrSchemeFormDialog :open="formOpen" :mode="formMode" :initial="formInitial" :busy="formBusy" @close="formOpen = false" @submit="submitForm" />
-    <PrPairingDialog :open="pairingOpen" @close="pairingOpen = false" @paired="(name) => { notify(`${name} 已连接`, 'success'); loadSnapshot() }" />
+    <PrPairingDialog v-if="isOwner()" :open="pairingOpen" @close="pairingOpen = false" @paired="(name) => { notify(`${name} 已连接`, 'success'); loadSnapshot() }" />
     <PrConfirmDialog
       :open="Boolean(confirmState)"
       :title="confirmState?.title || ''"

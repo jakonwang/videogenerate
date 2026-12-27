@@ -109,5 +109,5 @@ export function relayChannel(ns: RelayNamespace, method: string) {
   return `${RELAY_MODULES[ns].channel}${method}`
 }
 
-export type RelayCall = { id: string; ns: string; method: string; args: unknown[] }
+export type RelayCall = { id: string; ns: string; method: string; args: unknown[]; /** 哪个成员在操作；店主没有 */ actor?: import('./team').TeamRelayActor; /** 执行「批准的申请」时才有：任务编号 → 提交时的 contentStamp。电脑执行前重算，有一条不一样就整个拒绝 */ expect?: { stamps: Record<string, string> } }
 export type RelayResult = { id: string; ok: boolean; result?: unknown; error?: string }

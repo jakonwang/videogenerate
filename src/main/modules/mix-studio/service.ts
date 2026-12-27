@@ -38,6 +38,7 @@ import { describeMaking } from './making'
 import { fillPublishVideoIds, matchPosts, postedAtOf, type ShopVideoLike } from './postMatch'
 import { creativeOptions, mixLedger, type CreativeVideoLike, type MixLearnedWeights, type PublishTaskLike } from './insights'
 import type { MixCreativeOption, MixLedgerEntry, MixLibraryItem, MixRefreshResult } from '../../../shared/mixInsights'
+import { automationAllowed } from '../../lib/teamGate'
 
 // Every finished mix render goes into the ledger so its TikTok results can be traced back later.
 taskQueue.onEvent((evt) => {
@@ -469,6 +470,7 @@ export const mixStudioService = {
   startAutoRefresh() {
     if (autoTimer) return
     const tick = async () => {
+      if (!automationAllowed()) return
       const recent = (await mixLedger.list()).some((e) => !e.legacy && Date.now() - e.renderedAt < 60 * 86_400_000)
       if (recent) await this.refreshIfStale()
     }

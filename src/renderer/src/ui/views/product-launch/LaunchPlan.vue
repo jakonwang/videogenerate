@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { computed, ref } from 'vue'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useI18n } from 'vue-i18n'
@@ -85,8 +87,8 @@ useVisiblePolling(() => { if (!busy.value) return load() }, { immediate: true, i
         <span class="lpl__stat">{{ k('kpiReview') }}<b>{{ summary.listingsReview }}</b></span>
       </template>
       <div class="lpl__actions">
-        <button type="button" class="vg-btn km-icon-btn" :disabled="busy" :title="k('refresh')" :aria-label="k('refresh')" @click="refresh"><LoaderCircle v-if="busy" :size="15" class="vg-spin" /><RefreshCw v-else :size="15" /></button>
-        <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': plan?.paused }" :disabled="busy || !plan" data-testid="plan-pause" @click="togglePause"><Play v-if="plan?.paused" :size="14" /><Pause v-else :size="14" />{{ plan?.paused ? k('planResumeAll') : k('planPauseAll') }}</button>
+        <button type="button" class="vg-btn km-icon-btn" :disabled="busy" :title="k('refresh')" v-need="'productLaunch.publishNow'" :aria-label="k('refresh')" @click="refresh"><LoaderCircle v-if="busy" :size="15" class="vg-spin" /><RefreshCw v-else :size="15" /></button>
+        <button v-if="isOwner()" type="button" class="vg-btn" :class="{ 'vg-btn--primary': plan?.paused }" :disabled="busy || !plan" data-testid="plan-pause" @click="togglePause"><Play v-if="plan?.paused" :size="14" /><Pause v-else :size="14" />{{ plan?.paused ? k('planResumeAll') : k('planPauseAll') }}</button>
       </div>
     </div>
 
@@ -99,7 +101,7 @@ useVisiblePolling(() => { if (!busy.value) return load() }, { immediate: true, i
         <div v-for="account in pausedAccounts" :key="account.uid" class="km-todo">
           <CirclePause class="lpl__warn" :size="20" />
           <span class="vg-list__main"><b>{{ ut('k_lay_goods_stopped', [account.name]) }}</b><small><template v-if="account.failures">{{ k('failuresN', { count: account.failures }) }} · </template>{{ stoppedText(account.uid) }}</small></span>
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" :data-testid="`plan-resume-${account.uid}`" @click="resume(account.uid)"><Play :size="14" />{{ k('resume') }}</button>
+          <button v-if="isOwner()" type="button" class="vg-btn vg-btn--sm" :disabled="busy" :data-testid="`plan-resume-${account.uid}`" @click="resume(account.uid)"><Play :size="14" />{{ k('resume') }}</button>
         </div>
         <div v-for="entry in stuckListings" :key="`${entry.jobId}-${entry.itemId}-${entry.shopKey}`" class="km-todo">
           <img v-if="entry.thumb" :src="thumbnailUrl(entry.thumb, 64)" alt="" /><Store v-else class="lpl__muted" :size="20" />

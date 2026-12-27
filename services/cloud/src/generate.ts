@@ -5,6 +5,8 @@ import { extname, join } from 'node:path'
 import type { CloudDb } from './db'
 import type { BillingService } from './billing'
 import { badRequest, CloudError } from './security'
+import { currentTeamActor, withTeamActor } from './teamContext'
+import { assertMemberShare, memberShare } from './memberQuota'
 import { applyManagedSettings, type ManagedSoftwareSettings } from '../../../src/shared/cloud/managedSettings'
 import type { AiGenerationJob, AiGenerationKind, AiGenerationRequest } from '../../../src/shared/cloud/ai'
 import { AI_MAX_IMAGES, AI_MAX_PROMPT_CHARS } from '../../../src/shared/cloud/ai'
@@ -86,6 +88,7 @@ const MIME_BY_EXT: Record<string, string> = { '.png': 'image/png', '.jpg': 'imag
 const EXT_BY_MIME: Record<string, string> = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' }
 const PUBLIC_LINK_TTL_MS = 2 * 60 * 60 * 1000
 const FILE_LINK_TTL_MS = 12 * 60 * 60 * 1000
+const MEMBER_LINK_TTL_MS = 60 * 60 * 1000
 
 /** GRS 普通 gpt-image-2 / 2.5 / 2.6 支持的比例里挑最接近的；vip、flare 等模型不收比例写法，沿用原来的三种 */
 export function grsAspectRatio(model: string, ratio: number) {
@@ -185,8 +188,9 @@ export function createGenerationService(deps: {
 
   /* ---------------------------------------------------------------- 参考图对外链接 */
 
-  function sign(userId: string, fileId: string, expiresAt: number) {
-    return createHmac('sha256', deps.linkSecret).update(`${userId}:${fileId}:${expiresAt}`).digest('hex')
+  /** memberId：这个链接是给哪个成员的，去掉或换成别人签名就不对 */
+  function sign(userId: string, fileId: string, expiresAt: number, memberId = '') {
+    return createHmac('sha256', deps.linkSecret).update(`${userId}:${fileId}:${expiresAt}${memberId ? `:${memberId}` : ''}`).digest('hex')
   }
 
   /** 校验签名链接，返回文件属于哪个用户 */
@@ -194,7 +198,7 @@ export function createGenerationService(deps: {
     const userId = String(query.u || '')
     const expiresAt = Number(query.e || 0)
     const signature = Buffer.from(String(query.s || ''), 'hex')
-    const expected = Buffer.from(sign(userId, fileId, expiresAt), 'hex')
+    const expected = Buffer.from(sign(userId, fileId, expiresAt, String(query.m || '')), 'hex')
     if (!userId || expiresAt < now() || signature.length !== expected.length || !timingSafeEqual(signature, expected)) {
       throw new CloudError('FORBIDDEN', '链接无效或已过期', 403)
     }
@@ -211,9 +215,9 @@ export function createGenerationService(deps: {
   }
 
   /** 给某个用户的文件签一条站内链接（相对地址） */
-  function signedLink(userId: string, fileId: string, mime: string, expiresAt: number) {
+  function signedLink(userId: string, fileId: string, mime: string, expiresAt: number, memberId = '') {
     const ext = EXT_BY_MIME[mime] || (mime.startsWith('video/') ? '.mp4' : '')
-    return `/api/v1/public-files/${fileId}?u=${encodeURIComponent(userId)}&e=${expiresAt}&s=${sign(userId, fileId, expiresAt)}${ext ? `&t=${ext}` : ''}`
+    return `/api/v1/public-files/${fileId}?u=${encodeURIComponent(userId)}&e=${expiresAt}${memberId ? `&m=${encodeURIComponent(memberId)}` : ''}&s=${sign(userId, fileId, expiresAt, memberId)}${ext ? `&t=${ext}` : ''}`
   }
 
   async function publicUrl(credentials: ModelCredentials, userId: string, fileId: string, localPath: string, ttlMs = PUBLIC_LINK_TTL_MS, keyPrefix = 'tiktokcut/mobile') {
@@ -392,7 +396,8 @@ export function createGenerationService(deps: {
       if (!row || row.status !== 'queued') continue
       lane.running += 1
       setStatus(id, { status: 'running' })
-      void execute(row)
+      // 点数在提交时已经记到人；排队的活不能带着「正好在提交的那个人」的身份跑
+      void withTeamActor(null, () => execute(row))
         .catch((error) => {
           const message = error instanceof CloudError ? error.message : `生成失败：${String((error as Error)?.message || error).slice(0, 300)}`
           console.warn('[cloud-generate] job failed', id, (error as Error)?.message)
@@ -445,6 +450,7 @@ export function createGenerationService(deps: {
     // Validate ownership up front so a bad id fails now rather than minutes later.
     for (const fileId of [...imageFileIds, ...(endImageFileId ? [endImageFileId] : []), ...(videoFileId ? [videoFileId] : []), ...(clips ?? []).map((clip) => clip.fileId)]) deps.files.read(userId, fileId)
     assertConfigured(kind)
+    const memberId = currentTeamActor()?.memberId
     if (usesAi(kind)) deps.quota.assert(userId)
     if (FFMPEG_KINDS.has(kind) && deps.ffmpegPerDay) {
       const since = now() - 24 * 60 * 60 * 1000
@@ -453,9 +459,14 @@ export function createGenerationService(deps: {
       if (Number(used.count) >= deps.ffmpegPerDay) {
         throw new CloudError('RATE_LIMITED', `视频处理 24 小时内最多 ${deps.ffmpegPerDay} 次，已用完，请稍后再试`, 429)
       }
+      if (memberId) {
+        const own = db.prepare(`SELECT COUNT(*) AS count FROM ai_jobs WHERE user_id = ? AND created_at >= ? AND kind IN (${kinds.map(() => '?').join(',')}) AND json_extract(input, '$.memberId') = ?`).get(userId, since, ...kinds, memberId) as { count: number }
+        assertMemberShare(Number(own.count), memberShare(deps.ffmpegPerDay), '视频处理次数')
+      }
     }
 
-    const input: AiGenerationRequest = {
+    const input: AiGenerationRequest & { memberId?: string } = {
+      ...(memberId ? { memberId } : {}),
       kind,
       prompt,
       videoFileId,
@@ -506,9 +517,10 @@ export function createGenerationService(deps: {
    * 网页上直接显示自己的图片 / 视频（<img> / <video> 带不了登录头）：给每个文件一个签名的相对链接，12 小时有效。
    * 链接末尾带上文件类型（如 &t=.mp4），电脑端复用过来的页面按扩展名判断是不是视频。
    */
-  function fileLinks(userId: string, body: { fileIds?: unknown }) {
+  /** member：成员来要链接时，有效期短一点，看不了的文件略过；店主不传 */
+  function fileLinks(userId: string, body: { fileIds?: unknown }, member?: { id: string; canRead: (mime: string) => boolean }) {
     const ids = [...new Set((Array.isArray(body?.fileIds) ? body.fileIds : []).map(String).filter(Boolean))].slice(0, 200)
-    const expiresAt = now() + FILE_LINK_TTL_MS
+    const expiresAt = now() + (member ? MEMBER_LINK_TTL_MS : FILE_LINK_TTL_MS)
     const links: Record<string, string> = {}
     for (const fileId of ids) {
       let mime = ''
@@ -517,7 +529,8 @@ export function createGenerationService(deps: {
       } catch {
         continue
       }
-      links[fileId] = signedLink(userId, fileId, mime, expiresAt)
+      if (member && !member.canRead(mime)) continue
+      links[fileId] = signedLink(userId, fileId, mime, expiresAt, member?.id)
     }
     return { links, expiresAt }
   }

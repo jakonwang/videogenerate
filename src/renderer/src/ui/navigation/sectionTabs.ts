@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import { BarChart3, Boxes, Building2, Clapperboard, Film, FolderOpen, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Radio, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
+import { canOpen } from '@/lib/teamAccess'
 
 /**
  * 侧边栏的合并入口：一个入口下的几个页面在页面上方用标签切换（菜单更短，功能都还在、地址不变）。
@@ -136,13 +137,16 @@ export function rememberSectionTab(path: string) {
     // storage unavailable: always open the first tab
   }
 }
+/** 成员没权限的标签跳过；都没有时返回第一个（调用处按 canOpen 隐藏整个入口） */
 export function lastSectionTab(key: SectionGroup['key']): SectionTab {
-  const group = sectionGroup(key)
+  const all = sectionGroup(key).tabs
+  const open = all.filter((tab) => canOpen(tab.to))
+  const tabs = open.length ? open : all
   try {
     const saved = JSON.parse(localStorage.getItem(LAST_TAB_KEY) || '{}') as Record<string, string>
-    return group.tabs.find((tab) => tab.key === saved[key]) ?? group.tabs[0]!
+    return tabs.find((tab) => tab.key === saved[key]) ?? tabs[0]!
   } catch {
-    return group.tabs[0]!
+    return tabs[0]!
   }
 }
 

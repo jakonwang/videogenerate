@@ -1,6 +1,7 @@
 /**
  * 云端服务的轻量 fetch 客户端：桌面端主进程与 Web 管理后台共用。不依赖 Node 专有模块。
  */
+import type { TeamLogPage, TeamLogQuery, TeamMember, TeamMemberInput, TeamMemberPatch, TeamOverview, TeamPermissions, TeamRequest, TeamRole } from './team'
 import type {
   CloudApiKey,
   CloudAdminStats,
@@ -162,7 +163,7 @@ export function createCloudClient(options: CloudClientOptions) {
       call: <T = unknown>(ns: string, method: string, args: unknown[], target?: 'server' | 'desktop') =>
         request<{ result: T }>('POST', '/api/v1/relay/call', { ns, method, args, target }, 11 * 60_000).then((r) => r.result),
       status: () => request<{ online: boolean }>('GET', '/api/v1/relay/status'),
-      next: (waitMs = 25_000) => request<{ calls: import('./relay').RelayCall[] }>('GET', `/api/v1/relay/next${qs({ wait: waitMs })}`, undefined, waitMs + 15_000),
+      next: (waitMs = 25_000) => request<{ calls: import('./relay').RelayCall[] }>('GET', `/api/v1/relay/next${qs({ wait: waitMs, team: 1 })}`, undefined, waitMs + 15_000),
       result: (result: import('./relay').RelayResult) => request<{ ok: boolean }>('POST', '/api/v1/relay/result', result, 120_000),
     },
     sync: {
@@ -213,6 +214,22 @@ export function createCloudClient(options: CloudClientOptions) {
     unbindDevice: (deviceId: string) => request<{ devices: CloudDevice[] }>('DELETE', `/api/v1/devices/${encodeURIComponent(deviceId)}`),
 
     /** 服务器对接用的 API Key（明文只在创建时返回一次） */
+    /** 子账号与角色权限（见 ./team.ts） */
+    team: {
+      overview: () => request<TeamOverview>('GET', '/api/v1/team'),
+      addMember: (input: TeamMemberInput) => request<{ member: TeamMember }>('POST', '/api/v1/team/members', input),
+      patchMember: (id: string, patch: TeamMemberPatch) => request<{ member: TeamMember }>('PATCH', `/api/v1/team/members/${encodeURIComponent(id)}`, patch),
+      addRole: (input: { name: string } & Omit<TeamPermissions, 'manageMembers'>) => request<{ role: TeamRole }>('POST', '/api/v1/team/roles', input),
+      saveRole: (id: string, input: { name?: string } & Omit<TeamPermissions, 'manageMembers'>) => request<{ role: TeamRole }>('PUT', `/api/v1/team/roles/${encodeURIComponent(id)}`, input),
+      /** 自建角色 = 删除（有人在用时不行）；内置角色 = 恢复默认 */
+      removeRole: (id: string) => request<object>('DELETE', `/api/v1/team/roles/${encodeURIComponent(id)}`),
+      logs: (query: TeamLogQuery = {}) => request<TeamLogPage>('GET', `/api/v1/team/logs${qs(query as Record<string, string | number | undefined>)}`),
+      /** 电脑端成员在本机做的操作，补记到云端 */
+      report: (entries: Array<{ channel: string; result: 'ok' | 'denied' | 'failed'; reason?: string; shop?: string; at: number }>) => request<object>('POST', '/api/v1/team/logs', { entries }),
+      requests: (status?: string) => request<{ requests: TeamRequest[] }>('GET', `/api/v1/team/requests${qs({ status })}`),
+      submitRequest: (input: { ns: string; method: string; args: unknown[] }) => request<{ request: TeamRequest }>('POST', '/api/v1/team/requests', input),
+      decideRequest: (id: string, approve: boolean, reason?: string) => request<{ request: TeamRequest }>('POST', `/api/v1/team/requests/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, { reason }, 130_000),
+    },
     listApiKeys: () => request<{ keys: CloudApiKey[] }>('GET', '/api/v1/me/api-keys'),
     createApiKey: (name: string) => request<{ key: CloudApiKey; secret: string }>('POST', '/api/v1/me/api-keys', { name }),
     revokeApiKey: (id: string) => request<Record<string, never>>('DELETE', `/api/v1/me/api-keys/${encodeURIComponent(id)}`),

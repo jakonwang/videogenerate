@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Check, LoaderCircle, Sparkles, Square, Type, Undo2, X } from 'lucide-vue-next'
@@ -128,7 +129,7 @@ async function go(count: number) {
             <template v-else>
               <label class="vg-field"><span class="vg-field__label">{{ k('want') }}</span><textarea v-model="want" class="vg-input td__want" rows="3" maxlength="200" :placeholder="k('wantHint')" data-testid="retitle-want" /></label>
               <button v-if="writing" type="button" class="vg-btn" @click="halted = true"><LoaderCircle :size="14" class="vg-spin" />{{ k('writing', { done: writing.done, total: writing.total }) }}<Square :size="11" /></button>
-              <button v-else type="button" class="vg-btn" :disabled="!ready.length" data-testid="retitle-write" @click="write"><Sparkles :size="14" />{{ k(unwritten.length ? 'write' : 'rewrite', { count: countText(unwritten.length || ready.length, locale) }) }}</button>
+              <button v-else type="button" class="vg-btn" :disabled="!ready.length" v-need="['products','spendPoints']" data-testid="retitle-write" @click="write"><Sparkles :size="14" />{{ k(unwritten.length ? 'write' : 'rewrite', { count: countText(unwritten.length || ready.length, locale) }) }}</button>
               <p class="cd__note">{{ k('aiTip') }}</p>
             </template>
           </form>
@@ -157,8 +158,8 @@ async function go(count: number) {
         <button type="button" class="cd__confirm" role="checkbox" :aria-checked="confirmed" :disabled="!usable.length || Boolean(writing)" data-testid="retitle-confirm" @click="confirmed = !confirmed"><i :class="{ 'is-on': confirmed }"><Check :size="13" /></i><span><b>{{ k('confirm') }}</b><small>{{ t('listing.goods.change.time', { count: minutes }) }}</small></span></button>
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ t('listing.goods.cancel') }}</button>
-          <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !usable.length || busy || Boolean(writing)" data-testid="retitle-all" @click="go(usable.length)">{{ usable.length > 1 ? t('listing.goods.change.all.price', { count: countText(usable.length, locale) }) : t('listing.goods.change.title.title') }}</button>
-          <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || busy || Boolean(writing)" data-testid="retitle-first" @click="go(1)">{{ t('listing.goods.change.first') }}</button>
+          <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !usable.length || busy || Boolean(writing)" v-need="['products','editShopProducts']" data-testid="retitle-all" @click="go(usable.length)">{{ usable.length > 1 ? t('listing.goods.change.all.price', { count: countText(usable.length, locale) }) : t('listing.goods.change.title.title') }}</button>
+          <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || busy || Boolean(writing)" v-need="['products','editShopProducts']" data-testid="retitle-first" @click="go(1)">{{ t('listing.goods.change.first') }}</button>
         </div>
       </footer>
     </section>

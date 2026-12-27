@@ -8,6 +8,7 @@ import PQueue from 'p-queue'
 import { ownCloneSpend } from './spendTag'
 import { getFfmpegExecutable } from '../../lib/binariesPath'
 import { getAppPaths } from '../../lib/paths'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { cloneRepo } from './repo'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { buildVideoNegativePrompt, publicUrlForCloudFrame } from './providers'
@@ -32,6 +33,7 @@ import { createCloneGenerationQueue } from './cloud-queue'
 import { GLOBAL_VIDEO_TASK_LIMITS, globalVideoTaskPoolState } from './videoTaskPoolRuntime'
 import { GLOBAL_STORYBOARD_FRAME_TASK_LIMIT, runStoryboardFrameTaskPoolJob } from './storyboardFrameTaskPoolRuntime'
 import type { CloneLocale, CloneProject, CloneShotVideoOutput, ModelCredentials, ModelIdentityLibraryItem, ShotSpec, CloneProductType, CloneQualityMode, ImageProviderName, CloneWorkflowV2Step, CloneShotVideoFailureBreakdown, CloneShotVideoSubmissionAuditLog } from './types'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 export const CLONE_SUBTITLE_USER_ID = 'desktop-clone-task-list'
 const AUTO_FLOW_PROJECT_QUEUE_CONCURRENCY = 2
@@ -217,9 +219,18 @@ export function isBackgroundAutoRunRecoverable(project: CloneProject) {
   )
 }
 
+const heldProjects = new Map<string, () => void>()
+onAutomationBack(() => {
+  const waiting = [...heldProjects.values()]
+  heldProjects.clear()
+  for (const again of waiting) again()
+})
+
 async function dispatchBackgroundAutoRunIfReady(service: any, projectId: string, reason: string) {
   const latest = await cloneRepo.getProject(projectId)
   if (!latest || !canStartBackgroundAutoRun(latest)) return
+  // 换人登录后不接着做别人的，换回来再排
+  if (!mayStartJob({ createdAt: latest.createdAt, key: `clone:${projectId}` })) return void heldProjects.set(projectId, () => enqueueBackgroundAutoRunIfReady(service, projectId, reason))
   const productReferenceImagePaths = [...collectProjectProductReferenceImages(latest)]
   const selectedModelIdentityId = resolveAutoRunModelIdentityId(latest) || undefined
   console.log('[clone-debug] background-auto-run:ready', {
@@ -278,6 +289,7 @@ export function enqueueBackgroundAutoRunIfReady(service: any, projectId: string,
     return
   }
   autoFlowProjectScheduled.add(safeProjectId)
+  rememberJobMember(`clone:${safeProjectId}`)
   autoFlowProjectLastQueuedAt.set(safeProjectId, currentTime)
   void autoFlowProjectQueue
     .add(async () => {
@@ -287,7 +299,7 @@ export function enqueueBackgroundAutoRunIfReady(service: any, projectId: string,
         queueSize: autoFlowProjectQueue.size,
         queuePending: autoFlowProjectQueue.pending,
       })
-      await dispatchBackgroundAutoRunIfReady(service, safeProjectId, reason)
+      await withJobMember(`clone:${safeProjectId}`, () => dispatchBackgroundAutoRunIfReady(service, safeProjectId, reason))
     })
     .catch((error: any) => {
       console.error('[clone-debug] background-auto-run:queue-failed', {
@@ -2934,7 +2946,7 @@ function flushScheduledRemoteStoryboardVideoReconcile() {
     const safeProjectId = String(projectId || '').trim()
     if (!safeProjectId || storyboardVideoReconcileInFlight.has(safeProjectId)) continue
     storyboardVideoReconcileInFlight.add(safeProjectId)
-    void reconcileRemoteStoryboardVideosInternal(safeProjectId)
+    void withJobMember(`clone:${safeProjectId}`, () => reconcileRemoteStoryboardVideosInternal(safeProjectId))
       .catch(() => null)
       .finally(() => {
         storyboardVideoReconcileInFlight.delete(safeProjectId)
@@ -3297,6 +3309,8 @@ export async function ensureAi666SegmentVideoTask(input: {
             onlyShotIds: [plannedShot.id],
           })
           const saved = await cloneRepo.upsertProject(latestProject)
+          // 提交视频的人；只是来看进度的不改
+          rememberJobMember(`clone:${saved.id}`)
           scheduleRemoteStoryboardVideoReconcile(saved.id, 0)
           return saved
         }
@@ -3788,6 +3802,7 @@ export async function ensureAi666SegmentVideoTask(input: {
       taskId: created.taskId,
     })
     const savedProject = await cloneRepo.upsertProject(latestProject)
+    rememberJobMember(`clone:${savedProject.id}`)
     scheduleRemoteStoryboardVideoReconcile(savedProject.id, 0)
     return savedProject
   })().finally(() => {

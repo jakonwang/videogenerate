@@ -12,7 +12,7 @@ const busy = ref('')
 const error = ref('')
 const askCancel = ref(false)
 /** 正在登录；登录好之后要做的事 */
-const login = ref<'' | 'takeOver' | 'check'>('')
+const login = ref<'' | 'takeOver' | 'check' | 'switch'>('')
 /** 刚在这里登录成功，主进程的下一次状态还没来 */
 const signedIn = ref(false)
 const left = ref<number | null>(null)
@@ -74,6 +74,7 @@ function onLogin() {
   const next = login.value
   login.value = ''
   signedIn.value = true
+  error.value = ''
   if (next === 'takeOver') takeOver()
 }
 function minimize() {
@@ -105,7 +106,7 @@ onBeforeUnmount(() => off?.())
       <button type="button" class="vg-icon-btn" title="退出" aria-label="退出" @click="api.quit()"><X :size="16" /></button>
     </header>
 
-    <MovingLogin v-if="login" :account="standby?.account" :submit-text="login === 'takeOver' ? '登录并接手' : '登录'" @done="onLogin" @back="login = ''" />
+    <MovingLogin v-if="login" :account="login === 'switch' ? '' : standby?.account" :submit-text="login === 'takeOver' ? '登录并接手' : '登录'" @done="onLogin" @back="login = ''" />
 
     <section v-else class="mv" :data-screen="view?.screen">
       <div v-if="!view" class="mv__main mv__main--center">
@@ -198,6 +199,7 @@ onBeforeUnmount(() => off?.())
         <button type="button" class="vg-btn vg-btn--primary" :disabled="Boolean(busy)" @click="run('retry', () => api.retryJob())">重试</button>
       </footer>
       <footer v-else-if="standby" class="mv__foot">
+        <button v-if="loggedIn" type="button" class="vg-btn mv__switch" data-testid="moving-switch" :disabled="Boolean(busy)" @click="login = 'switch'">换账号登录</button>
         <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': standby.reason !== 'packed' && standby.reason !== 'taken' }" :disabled="Boolean(busy)" @click="takeOver">
           <LoaderCircle v-if="busy === 'takeOver'" :size="16" class="vg-spin" />
           {{ standby.reason === 'packed' ? '不搬了，这台继续用' : standby.reason === 'taken' ? '换回这台' : '让这台接手' }}
@@ -208,6 +210,7 @@ onBeforeUnmount(() => off?.())
         <button v-if="view.canForce" type="button" class="vg-btn vg-btn--primary" :disabled="Boolean(busy)" @click="run('force', () => api.takeOver({ force: true }))">确认那台已经关了，继续接手</button>
       </footer>
       <footer v-else-if="view.screen === 'checking'" class="mv__foot">
+        <button v-if="loggedIn" type="button" class="vg-btn mv__switch" data-testid="moving-switch" :disabled="Boolean(busy)" @click="login = 'switch'">换账号登录</button>
         <button type="button" class="vg-btn" :disabled="Boolean(busy)" @click="run('open', () => api.openAnyway())">那台没开，照常打开</button>
         <button v-if="!loggedIn" type="button" class="vg-btn vg-btn--primary" @click="login = 'check'">登录</button>
       </footer>
@@ -247,6 +250,7 @@ body { background: var(--km-panel); }
 .mv__steps { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-left: 20px; color: var(--km-body); font-size: var(--km-size-body); line-height: var(--km-line-body); }
 .mv__error { flex-shrink: 0; margin: 0 24px 12px; }
 .mv__foot { display: flex; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 8px; min-height: 64px; padding: 0 24px; border-top: 1px solid var(--km-line); }
+.mv__switch { margin-right: auto; }
 .mv__foot:empty { visibility: hidden; }
 .mv__ask { flex: 1; color: var(--km-body); font-size: var(--km-size-label); }
 </style>

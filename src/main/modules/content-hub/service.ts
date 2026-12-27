@@ -32,6 +32,7 @@ import { reviewInbox } from './reviewInbox'
 import { brandMemoryStore, lineage } from './stores'
 import { contentHubAreas, contentHubClipsChanged, type ContentHubArea, type ContentHubChange, type ContentHubCounts } from '../../../shared/contentHubChange'
 import type { BrandProfile, ContentLine, ContentStatus, ProductMemory, ReviewDecision } from './types'
+import { automationAllowed, onAutomationBack } from '../../lib/teamGate'
 
 export type AutomationSettings = {
   dailyBrief: { enabled: boolean; hour: number }
@@ -89,6 +90,7 @@ let claudeTimer: ReturnType<typeof setInterval> | null = null
 let syncTimer: NodeJS.Timeout | null = null
 let initialized = false
 let firstRound: NodeJS.Timeout | null = null
+let stopBack: (() => void) | null = null
 
 function showNotification(title: string, body: string) {
   if (!Notification.isSupported()) return
@@ -161,7 +163,7 @@ const MANAGER_ONLY: ContentHubArea[] = []
 /** 达人数据每天自动同步：一次只同步一个店，同步要几分钟，不挡别的定时任务 */
 let creatorSyncing = false
 async function runCreatorSync() {
-  if (creatorSyncing) return
+  if (creatorSyncing || !automationAllowed()) return
   creatorSyncing = true
   try {
     const managerSettings = await aiManager.settings()
@@ -193,7 +195,7 @@ let postIdsAt = 0
 let publishing = false
 /** 收派活单和自动发布单独走：到点前只有十几分钟能提交，不能等看店 */
 async function publishRound() {
-  if (publishing) return
+  if (publishing || !automationAllowed()) return
   publishing = true
   try {
     // Claude 的派活单要先收：它说有问题的片子、先别做的事，下面自动发布和看店时才来得及拦
@@ -222,6 +224,7 @@ async function publishRound() {
 
 /** 每天出片：要下载参考视频，可能几分钟，单独走，不挡别的定时任务 */
 async function productionRound() {
+  if (!automationAllowed()) return
   try {
     if (await aiManager.produce()) await emitChange('aiManager')
   } catch (error) {
@@ -231,6 +234,7 @@ async function productionRound() {
 
 /** 先挑图再拍：补画、挑图要好几分钟，也单独走。没打开时什么都不做 */
 async function stockRound() {
+  if (!automationAllowed()) return
   try {
     if (await aiManager.produceStock()) await emitChange('aiManager')
   } catch (error) {
@@ -249,10 +253,12 @@ function stockSoon() {
 
 /** Claude 直接办事：几秒看一眼有没有新指令，平时只查一下文件时间 */
 async function claudeDoRound() {
+  if (!automationAllowed()) return
   try {
     const record = await claudeDo.tick(async () => {
       const manager = await aiManager.settings()
-      return manager.enabled && manager.claudeDesk && manager.claudeDirect
+      // 办到一半换成员登录了：剩下的不做
+      return automationAllowed() && manager.enabled && manager.claudeDesk && manager.claudeDirect
     }, async (group) => group !== 'read' && (await aiManager.settings()).claudeGroups[group])
     // 只看不动的不打扰你
     if (!record || record.results.every((item) => claudeDoReadOnly(item.do))) return
@@ -266,6 +272,8 @@ async function claudeDoRound() {
 let tickingAt = 0
 /** 上一轮还没做完就等下一轮（卡住超过 1 小时的不等） */
 async function runScheduledAutomations() {
+  // 成员在用这台电脑：自动任务全停，店主回来再跑。下面每一步开始前还会再看一次
+  if (!automationAllowed()) return
   void productionRound()
   void stockRound()
   void postCheckRound()
@@ -278,6 +286,7 @@ async function runScheduledAutomations() {
 
 /** 自动发布开着时：后台慢慢查参考视频是谁发的，下一轮排发布就用得上 */
 async function sourceRound() {
+  if (!automationAllowed()) return
   try {
     const manager = await aiManager.settings()
     if (!manager.enabled || !manager.areas.publish || manager.autoPublish.mode === 'off') return
@@ -291,7 +300,7 @@ async function sourceRound() {
 let checkingPosts = false
 /** 发出去的到点后核对：真发了没有、视频编号是多少；一天还没对上提醒一次 */
 async function postCheckRound() {
-  if (checkingPosts) return
+  if (checkingPosts || !automationAllowed()) return
   checkingPosts = true
   try {
     const { found, failed, overdue } = await (await import('../tiktok-publisher/postCheck')).postCheck.run()
@@ -306,6 +315,7 @@ async function postCheckRound() {
 }
 
 async function scheduledRound() {
+  if (!automationAllowed()) return
   await syncAlwaysOn()
   void runCreatorSync()
   if (Date.now() - postIdsAt > 3 * 3_600_000) {
@@ -315,7 +325,7 @@ async function scheduledRound() {
   const settings = await readSettings()
   const now = new Date()
   try {
-    if (settings.dailyBrief.enabled && now.getHours() >= settings.dailyBrief.hour) {
+    if (automationAllowed() && settings.dailyBrief.enabled && now.getHours() >= settings.dailyBrief.hour) {
       const latest = await briefs.latest('daily')
       if (!latest || latest.periodKey !== briefs.dayKey(now)) {
         const brief = await briefs.generateDaily({ summarize: settings.aiSummary })
@@ -325,7 +335,7 @@ async function scheduledRound() {
         await emitChange('brief')
       }
     }
-    if (settings.weeklyReview.enabled && now.getDay() === settings.weeklyReview.weekday && now.getHours() >= settings.weeklyReview.hour) {
+    if (automationAllowed() && settings.weeklyReview.enabled && now.getDay() === settings.weeklyReview.weekday && now.getHours() >= settings.weeklyReview.hour) {
       const latest = await briefs.latest('weekly')
       if (!latest || latest.periodKey !== briefs.weekKey(now)) {
         const brief = await briefs.generateWeekly({ summarize: settings.aiSummary })
@@ -339,7 +349,7 @@ async function scheduledRound() {
   }
   // AI 店长（代替原来的每日自动驾驶）：到点看一遍全店，权限内的自己做，其余放进待批准
   try {
-    const run = await aiManager.runDaily()
+    const run = automationAllowed() ? await aiManager.runDaily() : null
     if (run) {
       const { done, pending } = run.counts
       if (done || pending) {
@@ -359,18 +369,18 @@ async function scheduledRound() {
   }
   // AI 店长每小时巡检（只用程序看，不花点数）和每周复盘
   try {
-    const fresh = await aiManager.runHourly()
+    const fresh = automationAllowed() ? await aiManager.runHourly() : null
     if (fresh?.length) {
       await sendManagerAlerts(settings, fresh)
       await emitChange('aiManager')
     }
     // 巡检到点的这一次，顺手把放开了的达人小事做掉
-    if (fresh && await aiManager.creatorsHourly()) await emitChange('aiManager')
+    if (fresh && automationAllowed() && await aiManager.creatorsHourly()) await emitChange('aiManager')
   } catch (error) {
     console.warn('[content-hub] ai manager hourly check failed', error)
   }
   try {
-    const review = await aiManager.runWeekly()
+    const review = automationAllowed() ? await aiManager.runWeekly() : null
     if (review) {
       const managerSettings = (await aiManager.state()).settings
       if (managerSettings.alertDesktop) showNotification('AI 店长 · 每周复盘', review.summary.slice(0, 120))
@@ -384,14 +394,16 @@ async function scheduledRound() {
   }
   // 云手机自动养号：给养号期内的 GeeLark TikTok 号建今天的养号任务
   try {
-    await geelarkWarmup.run()
-    await geelarkWarmup.sync()
+    if (automationAllowed()) {
+      await geelarkWarmup.run()
+      await geelarkWarmup.sync()
+    }
   } catch (error) {
     console.warn('[content-hub] geelark warmup failed', error)
   }
   // 竞品爆款雷达：每 6 小时看一次竞品账号
   try {
-    const radar = await competitorRadar.runScheduled()
+    const radar = automationAllowed() ? await competitorRadar.runScheduled() : null
     if (radar?.newBreakouts.length) {
       const top = radar.newBreakouts[0]!
       notify('竞品爆款雷达', radar.newBreakouts.length === 1
@@ -406,7 +418,7 @@ async function scheduledRound() {
   // Claude 值班：收了单、今天的看店又没用上，就照着再看一遍；然后更新给它看的数据
   try {
     const manager = await aiManager.settings()
-    if (manager.enabled && manager.claudeDesk) {
+    if (automationAllowed() && manager.enabled && manager.claudeDesk) {
       const before = await aiManager.state()
       if (!before.running && await claudeDesk.needsRun()) {
         await aiManager.run('manual')
@@ -445,13 +457,14 @@ export const contentHubService = {
     syncTimer = setInterval(() => {
       void reviewInbox.sync().then(({ added }) => {
         if (added) {
-          notify('有新内容待审核', `${added} 条新产出进入审核收件箱`)
+          if (automationAllowed()) notify('有新内容待审核', `${added} 条新产出进入审核收件箱`)
           void emitChange('inbox')
         }
       }).catch(() => undefined)
     }, 90_000)
     schedulerTimer = setInterval(() => void runScheduledAutomations(), 10 * 60_000)
     firstRound = setTimeout(() => void runScheduledAutomations(), 20_000)
+    stopBack = onAutomationBack(() => { if (initialized) void runScheduledAutomations() })
     onStockDrawn(stockSoon)
     void claudeDo.recover().catch((error) => console.warn('[content-hub] claude do recover', error)).finally(() => { if (initialized) claudeTimer = setInterval(() => void claudeDoRound(), 3000) })
   },
@@ -465,6 +478,8 @@ export const contentHubService = {
     if (schedulerTimer) clearInterval(schedulerTimer)
     if (claudeTimer) clearInterval(claudeTimer)
     if (firstRound) clearTimeout(firstRound)
+    stopBack?.()
+    stopBack = null
     firstRound = null
     claudeTimer = null
     syncTimer = null

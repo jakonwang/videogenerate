@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
+import { isOwner, can } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
 import { symbolOfCurrency, syncStageText } from './shops/shopFormat'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -460,7 +462,7 @@ watch([filteredItems, filteredMappings], () => {
 
     <div v-if="!loading && dashboard && !allShops.length" class="vg-notice vg-notice--warning si-notice">
       <AlertTriangle :size="16" /><span>{{ t('sellerInv.noShop') }}</span>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" data-testid="si-add-shop" @click="openCookieDialog()"><Plus :size="13" />{{ t('sellerInv.addShop') }}</button>
+      <button v-if="isOwner()" type="button" class="vg-btn vg-btn--primary vg-btn--sm" data-testid="si-add-shop" @click="openCookieDialog()"><Plus :size="13" />{{ t('sellerInv.addShop') }}</button>
     </div>
     <div v-else-if="neverSynced && syncing" class="vg-notice vg-notice--accent si-notice">
       <LoaderCircle :size="16" class="vg-spin" /><span>{{ t('sellerInv.firstSyncHint', { orders: settingsForm.orderWindowDays, history: settingsForm.historyDays }) }}</span>
@@ -468,7 +470,7 @@ watch([filteredItems, filteredMappings], () => {
     <div v-for="shop in failedShops" :key="`err-${shop.shopKey}`" class="vg-notice vg-notice--danger si-notice">
       <AlertTriangle :size="16" />
       <span>{{ (shop.state.lastSyncError || '').includes('LOGIN') ? t('sellerInv.loginExpired', { shop: shop.name }) : `${shop.name}：${friendlySyncError(shop.state.lastSyncError, locale)}` }}</span>
-      <template v-if="(shop.state.lastSyncError || '').includes('LOGIN')">
+      <template v-if="(shop.state.lastSyncError || '').includes('LOGIN') && isOwner()">
         <button type="button" class="vg-btn vg-btn--sm" :data-testid="`si-update-cookie-${shop.shopKey}`" @click="openCookieDialog(shop)"><Cookie :size="13" />{{ t('sellerInv.updateCookie') }}</button>
         <button type="button" class="vg-btn vg-btn--sm" @click="openSellerCenter(shop.shopKey)"><ExternalLink :size="13" />{{ t('sellerInv.openSellerCenter') }}</button>
       </template>
@@ -637,7 +639,7 @@ watch([filteredItems, filteredMappings], () => {
 
     <!-- Stock -->
     <section v-else-if="tab === 'stock'" class="si-stock" data-testid="si-stock">
-      <form class="vg-card si-move-form" @submit.prevent="saveMove">
+      <form v-if="can('sellerInventory.addMove')" class="vg-card si-move-form" @submit.prevent="saveMove">
         <h2 class="vg-section-title">{{ t('sellerInv.stock.addTitle') }}</h2>
         <div class="vg-seg vg-seg--sm si-kinds">
           <button v-for="kind in (['count', 'inbound', 'adjust'] as SiStockMoveKind[])" :key="kind" type="button" class="vg-seg__btn" :class="{ 'is-active': moveForm.kind === kind }" @click="moveForm.kind = kind">{{ t(`sellerInv.stock.kindShort.${kind}`) }}</button>
@@ -658,7 +660,7 @@ watch([filteredItems, filteredMappings], () => {
           <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.stock.unitCost') }}</span><input v-model.number="moveForm.unitCost" class="vg-input" type="number" min="0" step="any" /></label>
         </div>
         <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.stock.note') }}</span><input v-model.trim="moveForm.note" class="vg-input" maxlength="200" /></label>
-        <button type="submit" class="vg-btn" :disabled="!moveForm.code || moveForm.quantity === null || (moveForm.quantity as unknown as string) === ''" data-testid="si-move-save">{{ t('sellerInv.stock.save') }}</button>
+        <button v-need="'business'" type="submit" class="vg-btn" :disabled="!moveForm.code || moveForm.quantity === null || (moveForm.quantity as unknown as string) === ''" data-testid="si-move-save">{{ t('sellerInv.stock.save') }}</button>
       </form>
       <div class="si-stock__side">
       <section class="vg-card vg-card--flush si-ledger">
@@ -674,7 +676,7 @@ watch([filteredItems, filteredMappings], () => {
                 <td><span class="km-tag" :class="move.kind === 'count' ? 'info' : move.kind === 'inbound' ? 'success' : 'warning'">{{ t(`sellerInv.stock.kindShort.${move.kind}`) }}</span></td>
                 <td class="num">{{ move.kind === 'inbound' ? '+' : move.kind === 'adjust' && move.quantity > 0 ? '+' : '' }}{{ fmt(move.quantity) }}</td>
                 <td class="vg-muted">{{ move.note || '' }}<template v-if="move.unitCost"> · {{ fmtMoney(move.unitCost) }}</template></td>
-                <td><button type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="t('sellerInv.stock.remove')" @click="removeMove(move)"><Trash2 :size="13" /></button></td>
+                <td><button v-need="'business'" type="button" class="vg-icon-btn vg-icon-btn--sm vg-icon-btn--danger" :title="t('sellerInv.stock.remove')" @click="removeMove(move)"><Trash2 :size="13" /></button></td>
               </tr>
             </tbody>
           </table>
@@ -745,7 +747,7 @@ watch([filteredItems, filteredMappings], () => {
               <span class="vg-list__sub">{{ shop.region }} · {{ t('sellerInv.lastSync', { time: fmtTime(shop.state.lastSyncAt) }) }}<template v-if="shop.state.skuCount"> · {{ t('sellerInv.settings.skuCount', { n: shop.state.skuCount }) }}</template></span>
             </span>
             <button type="button" class="vg-btn vg-btn--sm" :disabled="syncing" @click="sync(shop.shopKey)"><RefreshCcw :size="13" />{{ t('sellerInv.sync') }}</button>
-            <KmMenu sm>
+            <KmMenu v-if="isOwner()" sm>
               <button type="button" @click="openCookieDialog(shop)"><Cookie :size="14" />{{ t('sellerInv.updateCookie') }}</button>
               <button type="button" @click="openSellerCenter(shop.shopKey)"><ExternalLink :size="14" />{{ t('sellerInv.openSellerCenter') }}</button>
             </KmMenu>
@@ -798,7 +800,7 @@ watch([filteredItems, filteredMappings], () => {
               <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.settings.leadDays') }}</span><input v-model.number="detailRules.leadDays" class="vg-input vg-input--sm" type="number" min="0" :placeholder="`${t('sellerInv.detail.useDefault')} (${settingsForm.leadDays})`" /></label>
               <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.settings.safetyDays') }}</span><input v-model.number="detailRules.safetyDays" class="vg-input vg-input--sm" type="number" min="0" :placeholder="`${t('sellerInv.detail.useDefault')} (${settingsForm.safetyDays})`" /></label>
               <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.detail.cost') }}</span><input v-model.number="detailRules.cost" class="vg-input vg-input--sm" type="number" min="0" step="any" :placeholder="t('sellerInv.detail.costPlaceholder')" data-testid="si-detail-cost" /></label>
-              <button type="submit" class="vg-btn vg-btn--sm">{{ t('sellerInv.detail.saveRules') }}</button>
+              <button v-need="['business','seeProfit']" type="submit" class="vg-btn vg-btn--sm">{{ t('sellerInv.detail.saveRules') }}</button>
             </form>
 
             <h3 class="vg-section-title">{{ t('sellerInv.detail.moves') }}</h3>

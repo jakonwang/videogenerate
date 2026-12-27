@@ -13,7 +13,9 @@ import {
 import { EARRING_MEASURE_PROMPT, measuredByEar, parseEarringMm } from '../../../shared/earringSize'
 import { cleanSizeMm, parseSizeMm } from '../../../shared/productSize'
 import { getAppPaths } from '../../lib/paths'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { createJsonStore } from '../content-hub/stores'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 const WORKERS = 3
 /** 没通过检查再出一次，不无限花钱 */
@@ -221,13 +223,13 @@ let workers = 0
 async function work() {
   for (;;) {
     const next = await store.mutate((db) => {
-      const shot = db.shots.find((item) => item.status === 'pending')
+      const shot = db.shots.find((item) => item.status === 'pending' && mayStartJob({ createdAt: item.createdAt, key: `photo-shot:${item.id}` }))
       if (!shot) return null
       shot.status = 'running'
       return { ...shot }
     })
     if (!next) return
-    await shoot(next)
+    await withJobMember(`photo-shot:${next.id}`, () => shoot(next))
   }
 }
 function kick() {
@@ -236,6 +238,8 @@ function kick() {
     void work().catch((error) => console.error('[photo-shots] worker failed', error)).finally(() => { workers -= 1 })
   }
 }
+
+onAutomationBack(kick)
 
 const readPlan = (input: { kinds: PhotoShotKind[]; each: number }) => {
   const kinds = PHOTO_SHOT_KINDS.filter((kind) => input?.kinds?.includes(kind))
@@ -251,7 +255,11 @@ async function enqueue(productIds: string[], { kinds, each }: { kinds: PhotoShot
       const mine = db.shots.filter((shot) => shot.productId === productId)
       for (const kind of kinds) {
         const made = mine.filter((shot) => shot.kind === kind).length
-        for (let i = 0; i < each; i += 1) db.shots.push({ id: randomUUID(), productId, kind, scene: pickPhotoScene(style, kind, productId, made + i), status: 'pending', createdAt: now })
+        for (let i = 0; i < each; i += 1) {
+          const id = randomUUID()
+          rememberJobMember(`photo-shot:${id}`)
+          db.shots.push({ id, productId, kind, scene: pickPhotoScene(style, kind, productId, made + i), status: 'pending', createdAt: now })
+        }
       }
     }
   })
@@ -318,7 +326,9 @@ export const photoShotsService = {
       delete shot.note
       return true
     })
-    if (changed) kick()
+    if (!changed) return
+    rememberJobMember(`photo-shot:${id}`)
+    kick()
   },
 
   /** 不要这张；图文里正用着的只从这里拿掉，文件留着 */

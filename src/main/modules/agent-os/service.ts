@@ -31,6 +31,7 @@ import type {
   AgentToolResult,
   AgentWorkflowStep,
 } from './types'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 const activeRuns = new Map<string, Promise<void>>()
 const resourceLocks = new Map<string, Promise<void>>()
@@ -558,6 +559,13 @@ async function finishRun(runId: string) {
   })
 }
 
+const heldRuns = new Set<string>()
+onAutomationBack(() => {
+  const ids = [...heldRuns]
+  heldRuns.clear()
+  for (const id of ids) scheduleRun(id)
+})
+
 async function executeRun(runId: string) {
   // 兜底：执行完一轮 ready 步骤后状态毫无变化，说明卡在某个分支里，别无限空转占满主进程
   let stalledRounds = 0
@@ -566,6 +574,8 @@ async function executeRun(runId: string) {
     const db = await agentOsStore.read()
     const run = db.runs.find((item) => item.id === runId)
     if (!run || run.status !== 'running') return
+    // 换人登录了：店主的计划先停在这一步，回来接着做
+    if (!mayStartJob({ createdAt: Number(new Date(run.createdAt)) })) return void heldRuns.add(runId)
     const steps = db.steps.filter((item) => item.runId === run.id && item.revision === run.activeRevision)
     const failedIds = new Set(steps.filter((item) => item.status === 'failed' || item.status === 'blocked').map((item) => item.id))
     const completedIds = new Set(steps.filter((item) => item.status === 'completed' || item.status === 'skipped').map((item) => item.id))

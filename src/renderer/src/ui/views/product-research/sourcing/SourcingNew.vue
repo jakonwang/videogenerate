@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { takeSourcingIntent } from './sourcingIntent'
@@ -687,7 +688,7 @@ onMounted(async () => {
           </template>
         </div>
         <footer class="sp-card__foot sp-card__foot--stack">
-          <button class="prd-btn prd-btn--primary prd-btn--lg prd-btn--block" :disabled="!canStart || starting" data-testid="sp-start" @click="start">
+          <button class="prd-btn prd-btn--primary prd-btn--lg prd-btn--block" :disabled="!canStart || starting" data-testid="sp-start" v-need="['research', 'spendPoints']" @click="start">
             <Loader2 v-if="starting" :size="15" class="prd-spin" /><Sparkles v-else :size="15" />{{ ut('k_454d2244c116') }}
           </button>
           <div v-if="startHint" class="sp-start-hint">{{ startHint }}</div>

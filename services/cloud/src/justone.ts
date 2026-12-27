@@ -17,6 +17,8 @@ import type { BillingService } from './billing'
 import { transaction, type CloudDb } from './db'
 import type { CloudRepo } from './repo'
 import { CloudError, badRequest } from './security'
+import { currentTeamActor } from './teamContext'
+import { assertMemberShare, memberShare } from './memberQuota'
 
 /**
  * JustOneAPI 数据接口网关：令牌在服务器、按单价表记账、全用户共享缓存、按成本扣点。
@@ -70,6 +72,14 @@ export function createJustoneService(deps: { db: CloudDb; repo: CloudRepo; billi
     CREATE INDEX IF NOT EXISTS idx_justone_cache_expires ON justone_cache(expires_at);
   `)
 
+  // 哪个成员读的、折算多少点（店主不限量时也记，成员的每日上限要用）
+  const columns = new Set((db.prepare('PRAGMA table_info(justone_calls)').all() as Row[]).map((row) => String(row.name)))
+  if (!columns.has('member_id')) db.exec('ALTER TABLE justone_calls ADD COLUMN member_id TEXT')
+  if (!columns.has('member_points')) db.exec('ALTER TABLE justone_calls ADD COLUMN member_points INTEGER NOT NULL DEFAULT 0')
+  deps.billing.addMemberUsage('justone', (ownerId, memberId, since) =>
+    Number((db.prepare('SELECT COALESCE(SUM(member_points), 0) AS n FROM justone_calls WHERE user_id = ? AND member_id = ? AND created_at >= ?').get(ownerId, memberId, since) as Row).n),
+  )
+
   function readSettings(): JustoneSettings {
     const entry = repo.listConfig('private').find((item) => item.key === SETTINGS_KEY)
     const settings = normalizeJustoneSettings(entry?.value)
@@ -103,18 +113,20 @@ export function createJustoneService(deps: { db: CloudDb; repo: CloudRepo; billi
     }
   }
 
-  function record(row: { userId: string; path: string; key: string; fen: number; listFen: number; points: number; cached: boolean; code: number; message: string; feature: string; client: string }) {
+  function record(row: { userId: string; path: string; key: string; fen: number; listFen: number; points: number; memberPoints?: number; cached: boolean; code: number; message: string; feature: string; client: string }) {
     const id = `jo_${randomUUID().replace(/-/g, '')}`
     db.prepare(
-      'INSERT INTO justone_calls (id, user_id, path, cache_key, fen, list_fen, points, cached, code, message, feature, client, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    ).run(id, row.userId, row.path, row.key.slice(0, 500), row.fen, row.listFen, row.points, row.cached ? 1 : 0, row.code, row.message.slice(0, 300), row.feature.slice(0, 40), row.client.slice(0, 20), now())
+      'INSERT INTO justone_calls (id, user_id, path, cache_key, fen, list_fen, points, cached, code, message, feature, client, created_at, member_id, member_points) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(id, row.userId, row.path, row.key.slice(0, 500), row.fen, row.listFen, row.points, row.cached ? 1 : 0, row.code, row.message.slice(0, 300), row.feature.slice(0, 40), row.client.slice(0, 20), now(), currentTeamActor()?.memberId ?? null, currentTeamActor() ? (row.memberPoints ?? 0) : 0)
     return id
   }
 
-  function spentToday(userId: string) {
-    const row = db.prepare('SELECT COALESCE(SUM(fen), 0) AS fen FROM justone_calls WHERE user_id = ? AND created_at >= ?').get(userId, chinaDayStart(now())) as Row
+  function spentToday(userId: string, memberId?: string) {
+    const row = db.prepare(`SELECT COALESCE(SUM(fen), 0) AS fen FROM justone_calls WHERE user_id = ? AND created_at >= ?${memberId ? ' AND member_id = ?' : ''}`).get(userId, chinaDayStart(now()), ...(memberId ? [memberId] : [])) as Row
     return Number(row.fen)
   }
+  /** 成员正在等结果、还没记账的钱（分）：同时点很多次也不能超 */
+  const pendingFen = new Map<string, number>()
 
   async function call(userId: string, input: JustoneCallInput, client = 'desktop'): Promise<JustoneCallResult> {
     const settings = readSettings()
@@ -144,7 +156,8 @@ export function createJustoneService(deps: { db: CloudDb; repo: CloudRepo; billi
 
     // 2. 额度与点数：先看够不够，成功后再扣（失败 JustOneAPI 不收钱，我们也不扣）
     const unlimited = deps.billing.isUnlimited(userId)
-    const points = unlimited ? 0 : justonePoints(endpoint.fen, settings.pointsPerYuan)
+    const memberPoints = justonePoints(endpoint.fen, settings.pointsPerYuan)
+    const points = unlimited ? 0 : memberPoints
     if (!unlimited && settings.dailyLimitYuan > 0 && spentToday(userId) + endpoint.fen > settings.dailyLimitYuan * 100) {
       throw new CloudError('RATE_LIMITED', `今天的电商数据费用已到上限（¥${settings.dailyLimitYuan}），请明天再试或联系客服`, 429, { limitYuan: settings.dailyLimitYuan })
     }
@@ -153,54 +166,69 @@ export function createJustoneService(deps: { db: CloudDb; repo: CloudRepo; billi
       if (balance < points) throw new CloudError('INSUFFICIENT_CREDITS', `点数不足：读取这页数据需要 ${points} 点，当前剩余 ${balance} 点`, 402, { needed: points, balance })
     }
 
-    // 3. 转发
-    const target = new URL(`${baseUrl}${path}`)
-    for (const [name, value] of Object.entries(params)) target.searchParams.set(name, value)
-    target.searchParams.set('token', settings.token)
-    let json: Row | null = null
-    try {
-      const res = await doFetch(target, {
-        method: endpoint.method,
-        headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(120_000),
-      })
-      const text = await res.text()
+    const forward = async (): Promise<JustoneCallResult> => {
+      // 3. 转发
+      const target = new URL(`${baseUrl}${path}`)
+      for (const [name, value] of Object.entries(params)) target.searchParams.set(name, value)
+      target.searchParams.set('token', settings.token)
+      let json: Row | null = null
       try {
-        json = JSON.parse(text)
-      } catch {
-        json = null
+        const res = await doFetch(target, {
+          method: endpoint.method,
+          headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+          body: body ? JSON.stringify(body) : undefined,
+          signal: AbortSignal.timeout(120_000),
+        })
+        const text = await res.text()
+        try {
+          json = JSON.parse(text)
+        } catch {
+          json = null
+        }
+        if (!json || typeof json !== 'object') {
+          record({ userId, path, key, fen: 0, listFen: endpoint.fen, points: 0, cached: false, code: -res.status || -1, message: text.slice(0, 200), feature, client })
+          throw new CloudError('UPSTREAM', `电商数据接口返回异常（HTTP ${res.status}）`, 502)
+        }
+      } catch (error) {
+        if (error instanceof CloudError) throw error
+        record({ userId, path, key, fen: 0, listFen: endpoint.fen, points: 0, cached: false, code: -1, message: String((error as Error)?.message ?? error), feature, client })
+        throw new CloudError('UPSTREAM', `连接电商数据接口失败：${(error as Error)?.message ?? error}`, 502)
       }
-      if (!json || typeof json !== 'object') {
-        record({ userId, path, key, fen: 0, listFen: endpoint.fen, points: 0, cached: false, code: -res.status || -1, message: text.slice(0, 200), feature, client })
-        throw new CloudError('UPSTREAM', `电商数据接口返回异常（HTTP ${res.status}）`, 502)
+      const code = Number(json.code)
+      if (code !== 0) {
+        const message = JUSTONE_ERROR_TEXT[code] || String(json.message || `错误码 ${code}`)
+        record({ userId, path, key, fen: 0, listFen: endpoint.fen, points: 0, cached: false, code, message, feature, client })
+        const status = code === 302 || code === 303 ? 429 : code === 400 || code === 202 ? 400 : code === 404 ? 404 : 502
+        throw new CloudError('UPSTREAM', message, status, { code })
       }
-    } catch (error) {
-      if (error instanceof CloudError) throw error
-      record({ userId, path, key, fen: 0, listFen: endpoint.fen, points: 0, cached: false, code: -1, message: String((error as Error)?.message ?? error), feature, client })
-      throw new CloudError('UPSTREAM', `连接电商数据接口失败：${(error as Error)?.message ?? error}`, 502)
-    }
-    const code = Number(json.code)
-    if (code !== 0) {
-      const message = JUSTONE_ERROR_TEXT[code] || String(json.message || `错误码 ${code}`)
-      record({ userId, path, key, fen: 0, listFen: endpoint.fen, points: 0, cached: false, code, message, feature, client })
-      const status = code === 302 || code === 303 ? 429 : code === 400 || code === 202 ? 400 : code === 404 ? 404 : 502
-      throw new CloudError('UPSTREAM', message, status, { code })
+
+      // 4. 成功：记账、扣点、写缓存
+      const data = json.data ?? null
+      transaction(db, () => {
+        const id = record({ userId, path, key, fen: endpoint.fen, listFen: endpoint.fen, points, memberPoints, cached: false, code: 0, message: '', feature, client })
+        if (points > 0) deps.billing.applyCreditsInTx({ userId, delta: -points, kind: 'charge', ref: id, note: `电商数据 ${endpoint.label}`, actorUserId: currentTeamActor()?.memberId, clampAtZero: true })
+      })
+      if (endpoint.cacheHours > 0 && data !== null) {
+        const text = JSON.stringify(data)
+        if (text.length <= MAX_CACHE_BYTES) {
+          db.prepare('INSERT OR REPLACE INTO justone_cache (cache_key, path, body, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(key, path, text, now(), now() + endpoint.cacheHours * 60 * 60 * 1000)
+        }
+      }
+      return { data, cost: { fen: endpoint.fen, points, cached: false } }
     }
 
-    // 4. 成功：记账、扣点、写缓存
-    const data = json.data ?? null
-    transaction(db, () => {
-      const id = record({ userId, path, key, fen: endpoint.fen, listFen: endpoint.fen, points, cached: false, code: 0, message: '', feature, client })
-      if (points > 0) deps.billing.applyCreditsInTx({ userId, delta: -points, kind: 'charge', ref: id, note: `电商数据 ${endpoint.label}`, clampAtZero: true })
-    })
-    if (endpoint.cacheHours > 0 && data !== null) {
-      const text = JSON.stringify(data)
-      if (text.length <= MAX_CACHE_BYTES) {
-        db.prepare('INSERT OR REPLACE INTO justone_cache (cache_key, path, body, created_at, expires_at) VALUES (?, ?, ?, ?, ?)').run(key, path, text, now(), now() + endpoint.cacheHours * 60 * 60 * 1000)
-      }
+    // 成员：要有「花点数」，并先占住今天的额度，两次一起来不会都过
+    const memberId = currentTeamActor()?.memberId
+    const waiting = () => pendingFen.get(memberId!) ?? 0
+    if (memberId) assertMemberShare(spentToday(userId, memberId) + waiting(), memberShare(settings.dailyLimitYuan * 100), '电商数据费用', '元', endpoint.fen)
+    const release = deps.billing.reserveMemberPoints(userId, memberPoints)
+    if (memberId) pendingFen.set(memberId, waiting() + endpoint.fen)
+    try {
+      return await forward()
+    } finally {
+      release()
+      if (memberId) pendingFen.set(memberId, Math.max(0, waiting() - endpoint.fen))
     }
-    return { data, cost: { fen: endpoint.fen, points, cached: false } }
   }
 
   function usage(userId: string): JustoneUsageSummary {

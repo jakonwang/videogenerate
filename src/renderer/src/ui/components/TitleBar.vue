@@ -6,8 +6,11 @@ import { Copy, Minus, Square, X } from 'lucide-vue-next'
 import AiTitlebarActions from './ai/AiTitlebarActions.vue'
 import SectionTabs from '../navigation/SectionTabs.vue'
 import { featureForPath, useCloudAuthStore } from '@/stores/cloudAuth'
+import { canOpen } from '@/lib/teamAccess'
 import brandIconAsset from '../../../../../resources/icon-brand-green.png'
 
+/** minimal：只有窗口按钮（没登录好、要先改密码时） */
+defineProps<{ minimal?: boolean }>()
 const { t } = useI18n()
 const route = useRoute()
 const cloudAuth = useCloudAuthStore()
@@ -46,11 +49,11 @@ async function close() {
       <span class="vg-titlebar__subtitle">{{ t('titleBar.productSubtitle') }}</span>
     </div>
 
-    <SectionTabs v-if="!route.meta.public" :translate="(key) => t(key)" :allow="(to) => cloudAuth.hasFeature(featureForPath(to))" />
+    <SectionTabs v-if="!route.meta.public && !minimal" :translate="(key) => t(key)" :allow="(to) => cloudAuth.hasFeature(featureForPath(to)) && canOpen(to)" />
     <div class="vg-titlebar__drag" @dblclick="toggleMax"></div>
 
     <div class="vg-titlebar__actions">
-      <AiTitlebarActions v-if="!route.meta.public" />
+      <AiTitlebarActions v-if="!route.meta.public && !minimal" />
     </div>
 
     <div class="vg-titlebar__window">

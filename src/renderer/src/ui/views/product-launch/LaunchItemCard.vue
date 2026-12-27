@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, Hourglass, LoaderCircle, MousePointerClick, Package, RotateCw, ShieldCheck, SkipForward, X } from 'lucide-vue-next'
@@ -92,8 +93,8 @@ async function copyText(value: string, key: string) {
     <div v-if="failed" class="li__error" role="alert">
       <span>{{ k('failedAt', { stage: k(`stage.${failed}`) }) }}{{ item.stages[failed].error }}</span>
       <span class="li__error-actions">
-        <button v-if="failed !== 'product'" type="button" class="vg-btn vg-btn--sm" :disabled="busy" @click="emit('skip', failed)"><SkipForward :size="14" />{{ k('skipStage') }}</button>
-        <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy" @click="emit('retry', failed)"><RotateCw :size="14" />{{ k('retryStage') }}</button>
+        <button v-if="failed !== 'product'" type="button" class="vg-btn vg-btn--sm" :disabled="busy" v-need="'productLaunch.skip'" @click="emit('skip', failed)"><SkipForward :size="14" />{{ k('skipStage') }}</button>
+        <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy" v-need="'productLaunch.retry'" @click="emit('retry', failed)"><RotateCw :size="14" />{{ k('retryStage') }}</button>
       </span>
     </div>
 

@@ -170,7 +170,7 @@ async function main() {
   assert.equal(stopped.draw, 0)
   assert.match(stopped.stopped!, /连着画了 20 张.*款式画错 20 张/, '按类数，不把写给模型的英文给人看')
   assert.ok(plan(failed(20), { restarted: { n: now + 2 } }).draw > 0, '换过图重新打开')
-  assert.equal(plan([...failed(20, { createdAt: now - 5 }), fake({})]).stopped, undefined, '后来有合格的就不停')
+  assert.equal(plan([...failed(20, { createdAt: now - DAY }), fake({})]).stopped, undefined, '后来有合格的，不算一直不合格')
 
   // 同一天连着 6 张款式或大小画错：今天先停，明天自己放开；露脸、有字这些不算进去也不打断；合格一张重新数
   const wrong = (reason: string, over: object = {}) => fake({ status: 'discarded', verdict: { ok: false, reason, at: now }, createdAt: now + 1, ...over })
@@ -182,6 +182,15 @@ async function main() {
   assert.equal(plan([...five, wrong(bigOne)], { now: now + DAY }).stopped, undefined, '第二天自己放开')
   assert.equal(plan([...five, wrong(bigOne)], { restarted: { n: now + 2 } }).stopped, undefined, '重新开始也放开')
   assert.equal(plan([...five, fake({ createdAt: now + 2 }), wrong(bigOne, { createdAt: now + 3 })]).stopped, undefined, '中间合格过，重新数')
+  // 同一天画满 10 张、合格不到一成：中间碰巧过了一张也停（A-264、A-286，12-27）
+  const few = (n: number, goods = 1) => Array.from({ length: n }, (_, i) => (i % 5 === 2 && i < goods * 5 ? fake({ createdAt: now + 1 + i }) : wrong(messOne, { createdAt: now + 1 + i })))
+  const low = plan(few(10))
+  assert.deepEqual([low.draw, /今天画了 10 张，只有 1 张合格.*真实尺寸.*重新开始/.test(low.stopped!), /[a-z]/i.test(low.stopped!)], [0, true, false])
+  assert.match(plan(few(10, 0)).stopped!, /没有一张合格/)
+  assert.equal(plan(few(9)).stopped, undefined, '不到 10 张先不停')
+  assert.equal(plan(few(10, 2)).stopped, undefined, '10 张过了 2 张：接着画')
+  assert.equal(plan(few(10), { now: now + DAY }).stopped, undefined, '第二天自己放开')
+  assert.equal(plan(few(10), { restarted: { n: now + 50 } }).stopped, undefined, '重新开始从头数')
   assert.equal(shared.stockStopReason([...five, wrong(bigOne)] as never, 'n'), undefined, '只停今天的不留旧记录')
   for (const [reason, kind] of [
     ['Keep the full face out of the photo.', 'mess'], ['Remove the visible necklace.', 'mess'], [shared.STOCK_BLUR_REASON, 'blur'], ['你看过，和真货不一样', 'design'],

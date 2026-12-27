@@ -14,6 +14,7 @@ import {
  */
 
 type Dashboard = {
+  connections?: Array<{ createdAt?: number }>
   connection?: { name?: string; state?: string } | null
   campaigns: Array<{ id: string; name: string; campaignType: 'PRODUCT' | 'LIVE'; operationStatus: string; budget: string; roasBid: string }>
   dailyMetrics: Array<{ campaignId: string; statDate: string; cost: string; grossRevenue: string; orders: string }>
@@ -51,8 +52,10 @@ function totalsOf(rows: Dashboard['dailyMetrics']): GmvDigestTotals {
 
 const round = (value: number) => Math.round(value * 100) / 100
 
-export async function buildGmvDigest(service: GmvService, now = Date.now()): Promise<SyncGmvDigest> {
+/** allow：这台电脑登录过别的店主时，不是现在这个账号的不传 */
+export async function buildGmvDigest(service: GmvService, now = Date.now(), allow: (dashboard: Dashboard) => boolean = () => true): Promise<SyncGmvDigest | null> {
   const dashboard = await service.getDashboard({ includeCreativeMetrics: false })
+  if (!allow(dashboard)) return null
   const dates = dashboard.dailyMetrics.map((row) => row.statDate).sort()
   const names = new Map(dashboard.campaigns.map((campaign) => [campaign.id, campaign.name]))
   const campaigns = dashboard.campaigns

@@ -1,6 +1,7 @@
 <script lang="ts">
 // Account overview page. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
 import { computed, defineComponent } from "vue";
+import { isOwner } from "@/lib/teamAccess";
 import { Gauge, ArrowUpRight, Clock3, Store, ChevronRight, RefreshCw, Unlink, ClipboardCheck, CheckCircle2, CircleDot } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
 import { periodChange } from "./periodChange";
@@ -10,6 +11,7 @@ type Totals = { cost: number; revenue: number; orders: number };
 
 export default defineComponent({
   name: "GmvOverviewPage",
+  methods: { isOwner },
   components: { Gauge, ArrowUpRight, Clock3, Store, ChevronRight, RefreshCw, Unlink, ClipboardCheck, CheckCircle2, CircleDot, GmvKpiStrip },
   setup() {
     const ws = useGmvWorkspace();
@@ -258,7 +260,7 @@ export default defineComponent({
               }}</span
             >
             <button
-              v-if="connection.state === 'error'"
+              v-if="connection.state === 'error' && isOwner()"
               class="gmv-icon-button"
               :title="t('gmvMax.actions.refresh')"
               :disabled="!!busyAction"
@@ -267,6 +269,7 @@ export default defineComponent({
               <RefreshCw class="gmv-icon" />
             </button>
             <button
+              v-if="isOwner()"
               class="gmv-icon-button"
               :title="t('gmvMax.actions.disconnect')"
               :disabled="!!busyAction"

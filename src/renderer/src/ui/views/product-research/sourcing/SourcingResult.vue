@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import PageQueue from '../../../components/PageQueue.vue'
 import { ut } from '@/lib/uiText'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -277,7 +278,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="sp-bar__r">
-        <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />{{ busy === 'export' ? ut('k_5ae0c42ee198') : ut('k_8fbdc64d73c1') }}</button>
+        <button class="prd-btn prd-btn--outline" :disabled="!!busy || !scoredItems.length" data-testid="sp-export" v-need="'exportDelete'" @click="exportExcel"><Loader2 v-if="busy === 'export'" :size="14" class="prd-spin" /><Download v-else :size="14" />{{ busy === 'export' ? ut('k_5ae0c42ee198') : ut('k_8fbdc64d73c1') }}</button>
         <button v-if="isApiSource(run.source.kind)" class="prd-btn prd-btn--outline" :disabled="!!busy || running" data-testid="sp-refill" @click="openRefill"><DatabaseZap :size="14" />{{ ut('k_ed3c245906c4') }}</button>
         <button v-if="run.source.kind === 'feishu'" class="prd-btn prd-btn--outline" :disabled="!!busy || !pickedItems.length" @click="writeOpen = true"><Upload :size="14" />{{ ut('k_82728947d1e0') }}</button>
         <button class="prd-btn prd-btn--primary" :disabled="!!busy || !pickedItems.length" @click="addToResearch"><Package :size="14" />{{ ut('k_996e68d8b319') }}</button>
@@ -291,7 +292,7 @@ onBeforeUnmount(() => {
       <div v-if="running" class="sp-progress__bar"><i :style="{ width: `${progress}%` }" /></div>
       <span v-else style="flex: 1" />
       <button v-if="running" class="prd-btn prd-btn--outline prd-btn--sm" @click="cancel"><Square :size="12" />{{ ut('k_a17f70a8d3d6') }}</button>
-      <button v-else class="prd-btn prd-btn--soft prd-btn--sm" :disabled="!!busy" @click="resume"><Play :size="12" />{{ run.status === 'done' && !run.error && noImageCount ? ut('k_9d2c5b65315c') : ut('k_1fc1afc5c55e') }}</button>
+      <button v-else class="prd-btn prd-btn--soft prd-btn--sm" :disabled="!!busy" v-need="['research', 'spendPoints']" @click="resume"><Play :size="12" />{{ run.status === 'done' && !run.error && noImageCount ? ut('k_9d2c5b65315c') : ut('k_1fc1afc5c55e') }}</button>
     </div>
 
     <div v-if="run.readGaps && !running" class="sp-progress" data-testid="sp-read-gaps">
@@ -437,7 +438,7 @@ onBeforeUnmount(() => {
           <div class="prd-dialog__foot">
             <div class="prd-dialog__foot-actions">
               <button class="prd-btn prd-btn--outline" :disabled="busy === 'refill'" @click="refillOpen = false">{{ ut('k_4d0b4688c787') }}</button>
-              <button class="prd-btn prd-btn--primary" :disabled="busy === 'refill'" data-testid="sp-refill-go" @click="refill">{{ busy === 'refill' ? ut('k_cea333ca08c4') : ut('k_09606de0dacb') }}</button>
+              <button class="prd-btn prd-btn--primary" :disabled="busy === 'refill'" data-testid="sp-refill-go" v-need="['research', 'spendPoints']" @click="refill">{{ busy === 'refill' ? ut('k_cea333ca08c4') : ut('k_09606de0dacb') }}</button>
             </div>
           </div>
         </div>

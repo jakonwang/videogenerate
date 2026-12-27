@@ -20,6 +20,7 @@ import type {
   ProductResearchSchemeStatus,
   ProductResearchTaskStatus,
 } from '../../../shared/productResearch'
+import { lanEntryOpen, mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 type PersistedState = {
   /** 这台电脑的固定标识：手机或电脑换了 IP 后，手机靠它在局域网里重新找到电脑 */
@@ -167,7 +168,7 @@ class ProductResearchService {
    * 新建任务、任务结束 / 取消、手机连上时都会调一次。
    */
   private pump() {
-    const waiting = this.state.tasks.filter((item) => item.status === 'queued' && !item.dispatchedAt).sort((a, b) => a.createdAt - b.createdAt)
+    const waiting = this.state.tasks.filter((item) => item.status === 'queued' && !item.dispatchedAt && mayStartJob(item)).sort((a, b) => a.createdAt - b.createdAt)
     let dispatched = false
     for (const deviceId of this.sockets.keys()) {
       if (this.deviceBusy(deviceId)) continue
@@ -348,7 +349,9 @@ class ProductResearchService {
   async ensureServer() {
     if (this.server) return this.endpoint()
     await this.ensureLoaded()
+    onAutomationBack(() => this.pump())
     this.server = createServer((request, response) => {
+      if (!lanEntryOpen('research', 'edit')) return json(response, 403, { error: '电脑上换了账号，暂时不能用' })
       if (request.method === 'POST' && request.url === '/device') return this.handleDeviceRequest(request, response)
       // 手机或电脑换了 IP 后，手机扫局域网靠这个认出配对过的电脑
       if (request.method === 'GET' && request.url === '/hello') return json(response, 200, { app: 'klipmill-research', serverId: this.state.serverId })
@@ -356,6 +359,7 @@ class ProductResearchService {
     })
     this.socketServer = new WebSocketServer({ server: this.server })
     this.socketServer.on('connection', (socket, request) => {
+      if (!lanEntryOpen('research', 'edit')) return socket.close(4003, 'Not available')
       const url = new URL(String(request.url), 'ws://localhost')
       const deviceId = url.searchParams.get('deviceId') || ''
       const token = url.searchParams.get('token') || ''
@@ -369,6 +373,7 @@ class ProductResearchService {
         device.lastSeenAt = Date.now()
       }
       socket.on('message', (data) => {
+        if (!lanEntryOpen('research', 'edit')) return socket.close(4003, 'Not available')
         try {
           const message = JSON.parse(String(data)) as SocketMessage
           this.handleSocketMessage(deviceId, message)
@@ -384,7 +389,7 @@ class ProductResearchService {
       })
       // 断线前手上的任务重新下发（手机还在跑同一个任务时会忽略），然后接着领排队的任务
       const inFlight = this.state.tasks.filter((item) => item.deviceId === deviceId && (item.status === 'running' || (item.status === 'queued' && item.dispatchedAt)))
-      for (const task of inFlight) this.dispatchTask(task, deviceId)
+      for (const task of inFlight) if (mayStartJob(task)) this.dispatchTask(task, deviceId)
       this.pump()
     })
     await new Promise<void>((resolve) => {

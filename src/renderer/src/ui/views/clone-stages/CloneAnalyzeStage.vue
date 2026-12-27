@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import type { StageItem } from './types'
+import { vNeed } from '@/lib/teamNeed'
 
 defineProps<{
   loading: boolean
@@ -53,7 +54,7 @@ function beatTime(index: number) {
         </div>
         <div class="stage-actions">
           <button class="ghost-button small" type="button" :disabled="loading" @click="emit('refresh-project')">{{ ut('k_7cc7f07a2c03') }}</button>
-          <button class="primary-button small" type="button" :disabled="loading" @click="emit('create-blueprint')">
+          <button v-need="['create','spendPoints']" class="primary-button small" type="button" :disabled="loading" @click="emit('create-blueprint')">
             {{ loading ? ut('k_2c2a1493ca90') : ut('k_4769da8dd617') }}
           </button>
         </div>

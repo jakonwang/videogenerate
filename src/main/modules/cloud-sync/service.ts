@@ -31,6 +31,7 @@ import {
   type AiManagerDecision,
 } from '../../../shared/cloud/aiManagerSync'
 import type { AiManagerState } from '../../../shared/aiManager'
+import type { MixFormula } from '../../../shared/mixFormula'
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { cloneRepo } from '../clone/repo'
@@ -48,10 +49,13 @@ import { defaultTemplateStore, fromSyncTemplate, toSyncTemplate, type TemplateLi
 import { mergeProductDesktopFields, productDesktopFields, productDesktopFilePaths, type ProductFileKey } from './productBridge'
 import { brandDirection, defaultBrandStore, toSyncBrand, type BrandLink, type BrandStore } from './brandBridge'
 import { fromSyncProfile, profileAction, toSyncProfile, type SyncSourcingProfile } from './sourcingBridge'
-import { emptyStoreSync, syncStore, type StoreSyncState } from './storeBridge'
+import { clearHiddenStore, emptyStoreSync, syncStore, type StoreSyncState } from './storeBridge'
 import { defaultCreativeService, reportFingerprint, requestState, shotState, type CreativeService } from './creativeBridge'
-import { defaultCloneStore, syncCloneWorkspaces, type CloneIdMaps, type CloneStore } from './cloneBridge'
+import { clearHiddenClones, defaultCloneStore, syncCloneWorkspaces, type CloneIdMaps, type CloneStore } from './cloneBridge'
 import type { Product, ProductImageAsset } from '../products/types'
+import { accessChanged, clearable, isForeign, mayPull, mayPush, openTenantState, ownerState, peekTenantState, reconcileLinks, settle, tenantClient, type TenantState } from './tenantState'
+import { ownAiManager, ownAlarm, ownBusiness, ownItems, ownsAds, type AlarmMark } from './ownership'
+import type { TeamAccess } from '../../../shared/cloud/team'
 
 /**
  * 桌面端 ↔ 云端同步（商品库、模特库），让手机 App 看到电脑上的数据，反之亦然。
@@ -75,9 +79,9 @@ type Link = {
   extra?: Record<string, unknown>
 }
 
-type SyncStateFile = {
-  userId: string
-  cursor: number
+type SyncStateFile = TenantState & {
+  /** 成员：被云端拒绝过的（集合/编号 → 版本），不再重推 */
+  refused?: Record<string, number>
   links: Record<Collection, Record<string, Link>>
   /** 本地图片路径 → 内容 hash（按大小 + 修改时间判断是否需要重算） */
   fileHashes: Record<string, { size: number; mtimeMs: number; fileId: string }>
@@ -90,6 +94,8 @@ type SyncStateFile = {
   /** 上次发布的 AI 店长摘要指纹和时间 */
   aiManagerFingerprint?: string
   aiManagerDigestAt?: number
+  /** 提醒用的飞书机器人是不是这个账号自己配的 */
+  alarm?: AlarmMark
   /** 上次发布的经营摘要（经营数据 / 达人 / 库存 / 创意室）指纹 */
   businessFingerprint?: string
   /** 已导入电脑素材库的手机作品（generations 记录 id） */
@@ -114,6 +120,8 @@ type SyncStateFile = {
   poolFingerprints?: Record<string, string>
   poolFiles?: { thumbs: Record<string, string>; sources: Record<string, string> }
   formulaFingerprint?: string
+  /** 自己的公式，本机被别的店主删掉或改掉了：继续带着云端那份 */
+  formulasKept?: MixFormula[]
   /** 已应用的网页镜头修正版本（云端商品 id → updatedAt） */
   poolEditsApplied?: Record<string, number>
   /** 网页上传进素材池、还没处理完的视频 / 网页下的生产单（处理中断网也不会丢） */
@@ -157,11 +165,22 @@ function emptyState(userId: string): SyncStateFile {
   return { userId, cursor: 0, links: { products: {}, models: {} }, fileHashes: {}, uploaded: {} }
 }
 
-async function loadState(userId: string): Promise<SyncStateFile> {
-  const saved = await readJsonFile<SyncStateFile | null>(statePath(), null)
-  // A different account on this computer starts a fresh link table; nothing is shared across accounts.
-  if (!saved || saved.userId !== userId) return emptyState(userId)
-  return { ...emptyState(userId), ...saved, links: { products: saved.links?.products ?? {}, models: saved.links?.models ?? {} } }
+/** 每份进度写回自己的文件：成员的不动店主的 */
+const stateFiles = new WeakMap<SyncStateFile, string>()
+const complete = (userId: string, saved: SyncStateFile): SyncStateFile => ({ ...emptyState(userId), ...saved, links: { products: saved.links?.products ?? {}, models: saved.links?.models ?? {} } })
+
+async function loadState(session: Session): Promise<SyncStateFile> {
+  // A different account on this computer has its own link table; nothing is shared across accounts.
+  const opened = await openTenantState(statePath(), session, emptyState(session.userId))
+  const state = complete(session.userId, opened.state)
+  stateFiles.set(state, opened.file)
+  return state
+}
+const saveState = (state: SyncStateFile) => writeJsonFile(stateFiles.get(state) ?? statePath(), state)
+/** 只看对照表，不切换 */
+async function peekState(session: Session): Promise<SyncStateFile> {
+  const saved = await peekTenantState<SyncStateFile>(statePath(), session)
+  return saved ? complete(session.userId, saved) : emptyState(session.userId)
 }
 
 /* ------------------------------------------------------------------ 文件 */
@@ -183,6 +202,9 @@ type Session = {
   client: ReturnType<typeof import('../../../shared/cloud/client').createCloudClient>
   userId: string
   canWrite: boolean
+  /** 成员登录时有；店主为空 */
+  access?: TeamAccess | null
+  since?: number
 }
 
 /** 上传本地图片（云端已有则跳过），返回云端引用；不支持的格式或文件丢失返回 null */
@@ -348,11 +370,22 @@ function extraFields(data: Record<string, unknown> | null, own: string[]) {
   return Object.keys(extra).length ? extra : undefined
 }
 
+/** 换回来后先核对商品、模特，不管现在能不能写 */
+async function settleLibraries(state: SyncStateFile) {
+  const check = (collection: Collection, list: () => Promise<Array<{ id: string; updatedAt: number }>>) => settle(state, collection, async () => {
+    const now = new Map((await list()).map((item) => [item.id, Number(item.updatedAt || 0)]))
+    reconcileLinks(state, state.links[collection], (cloudId) => now.get(state.links[collection][cloudId]!.localId))
+  })
+  await check('products', () => productsRepo.list())
+  await check('models', () => cloneRepo.listModelIdentityLibrary())
+}
+
 async function push(session: Session, state: SyncStateFile): Promise<number> {
   const changes: SyncChange[] = []
   const pending: Array<{ collection: Collection; cloudId: string; localUpdatedAt: number; data: Record<string, unknown> | null }> = []
 
   const queue = async <T extends { id: string; updatedAt: number }>(collection: Collection, items: T[], toSync: (item: T, extra?: Record<string, unknown>) => Promise<unknown>) => {
+    if (session.access && !mayPush(session.access, COLLECTION_NAME[collection])) return
     const links = state.links[collection]
     const byLocal = new Map(Object.entries(links).map(([cloudId, link]) => [link.localId, cloudId]))
     const present = new Set<string>()
@@ -361,6 +394,7 @@ async function push(session: Session, state: SyncStateFile): Promise<number> {
       const cloudId = byLocal.get(item.id) ?? item.id
       const link = links[cloudId]
       if (link && Number(item.updatedAt || 0) <= link.localUpdatedAt) continue
+      if (isForeign(state, Number(item.updatedAt || 0))) continue
       const data = (await toSync(item, link?.extra)) as Record<string, unknown>
       // Never send an older version than the one the cloud already has.
       const updatedAt = Math.max(Number(item.updatedAt || Date.now()), (link?.cloudUpdatedAt ?? 0) + 1)
@@ -375,6 +409,11 @@ async function push(session: Session, state: SyncStateFile): Promise<number> {
     }
     for (const [cloudId, link] of Object.entries(links)) {
       if (present.has(link.localId)) continue
+      // 从云端取回过，本机编号换成了云端的
+      if (present.has(cloudId)) {
+        link.localId = cloudId
+        continue
+      }
       changes.push({ collection: COLLECTION_NAME[collection], id: cloudId, updatedAt: Math.max(Date.now(), link.cloudUpdatedAt + 1), deleted: true, data: null })
       pending.push({ collection, cloudId, localUpdatedAt: 0, data: null })
     }
@@ -398,6 +437,17 @@ async function push(session: Session, state: SyncStateFile): Promise<number> {
         links[entry.cloudId] = { localId, cloudUpdatedAt: change.updatedAt, localUpdatedAt: entry.localUpdatedAt, extra: links[entry.cloudId]?.extra }
       }
       applied += 1
+    }
+    for (const item of result.denied ?? []) {
+      const entry = pending.find((one) => COLLECTION_NAME[one.collection] === item.collection && one.cloudId === item.id)
+      if (!entry) continue
+      const links = state.links[entry.collection]
+      if (entry.data) links[entry.cloudId] = { ...links[entry.cloudId], localId: links[entry.cloudId]?.localId ?? entry.cloudId, cloudUpdatedAt: links[entry.cloudId]?.cloudUpdatedAt ?? 0, localUpdatedAt: entry.localUpdatedAt }
+      else {
+        // 不让删：本机的从云端取回来
+        delete links[entry.cloudId]
+        state.cursor = 0
+      }
     }
     // Conflicts (cloud newer) are left for the pull that follows.
   }
@@ -494,11 +544,11 @@ async function publishGmvDigest(session: Session, state: SyncStateFile) {
   if (!service) return
   let digest
   try {
-    digest = await buildGmvDigest(service)
+    digest = await buildGmvDigest(service, Date.now(), (dashboard) => ownsAds(state, dashboard))
   } catch {
     return // GMV Max not set up on this computer
   }
-  if (!digest.connected && !digest.campaigns.length) return
+  if (!digest || (!digest.connected && !digest.campaigns.length)) return
   const fingerprint = digestFingerprint(digest)
   if (fingerprint === state.gmvDigestFingerprint) return
   await session.client.sync.push([{ collection: SYNC_COLLECTIONS.gmvDigest, id: GMV_DIGEST_ID, updatedAt: Date.now(), deleted: false, data: digest }])
@@ -589,9 +639,13 @@ async function publishAiManagerDigest(session: Session, state: SyncStateFile) {
   if (!source) return
   let digest
   try {
-    const current = await source.state()
+    const manager = await source.state()
+    const alarm = ownAlarm(state, await source.alarm(manager.settings).catch(() => undefined))
+    await settle(state, 'alarm', () => undefined)
+    const current = await ownAiManager(state, manager, businessSources.origins)
+    if (!current) return
     const { hideContacts } = await import('../ai-manager/claudeSkills/growthOpsDeps')
-    digest = buildAiManagerDigest(current, { hide: hideContacts, at: Date.now(), dailyRanOn: await source.dailyRanOn(), alarm: await source.alarm(current.settings).catch(() => undefined) })
+    digest = buildAiManagerDigest(current, { hide: hideContacts, at: Date.now(), dailyRanOn: await source.dailyRanOn(), alarm })
   } catch {
     return
   }
@@ -614,7 +668,7 @@ export function setCloudSyncBusinessSources(sources: BusinessSources) {
 }
 
 async function publishBusinessDigest(session: Session, state: SyncStateFile) {
-  const digest = await buildBusinessDigest(businessSources)
+  const digest = await buildBusinessDigest(ownBusiness(state, businessSources))
   if (isEmptyBusinessDigest(digest)) return
   const fingerprint = businessFingerprint(digest)
   if (fingerprint === state.businessFingerprint) return
@@ -790,8 +844,9 @@ async function pull(session: Session, state: SyncStateFile, creativeInbox: SyncC
             ? await applyProduct(session, state, change.id, change.data as SyncProduct, localId)
             : await applyModel(session, state, change.id, change.data as SyncModel, localId)
         links[change.id] = { localId: saved.id, cloudUpdatedAt: change.updatedAt, localUpdatedAt: Number(saved.updatedAt), extra: extraFields(change.data as Record<string, unknown>, own) }
+        if (session.access && !localId) (state.pulled ??= {})[`${change.collection}/${change.id}`] = true
         // 每拉下一条就记下对照表：同步中途被关掉，下次也不会把它当新记录再传上去
-        await writeJsonFile(statePath(), state)
+        await saveState(state)
         pulled += 1
       } catch (error) {
         console.warn('[cloud-sync] 应用云端改动失败', change.collection, change.id, (error as Error).message)
@@ -819,6 +874,11 @@ async function syncBrand(session: Session, state: SyncStateFile): Promise<number
   // One small record: read it directly instead of tracking it through the shared cursor.
   const remoteChange = (await session.client.sync.pull(0, [SYNC_COLLECTIONS.brand])).changes.find((change) => change.id === BRAND_RECORD_ID && !change.deleted && change.data)
   const local = await store.read()
+  if (isForeign(state, local.updatedAt)) {
+    // 登录别的店主时写的：不上传，用云端自己的
+    link.localUpdatedAt = local.updatedAt
+    if (!remoteChange || state.rejoin) link.cloudUpdatedAt = 0
+  }
   const direction = brandDirection(link, local, remoteChange ?? null)
   if (direction === 'pull' && remoteChange) {
     const saved = await store.save(toSyncBrand(remoteChange.data as SyncBrand))
@@ -838,12 +898,13 @@ async function syncBrand(session: Session, state: SyncStateFile): Promise<number
  * 网页的商品库在服务器引擎上重新分析时，要和电脑上用同一个提示词。
  */
 const PRODUCT_PROMPTS_RECORD_ID = 'analysis-board'
-async function syncProductPrompts(session: Session): Promise<number> {
+async function syncProductPrompts(session: Session, state: SyncStateFile): Promise<number> {
   const { productAnalysisBoardPromptVersionService: prompts } = await import('../products/promptVersions')
   const remote = (await session.client.sync.pull(0, [SYNC_COLLECTIONS.productAnalysisPrompts])).changes.find((change) => change.id === PRODUCT_PROMPTS_RECORD_ID && !change.deleted && change.data)
   const theirs = remote?.data as { versions?: unknown[]; changedAt?: number } | undefined
   const theirsAt = Number(theirs?.changedAt || 0)
   const mine = await prompts.exportForSync()
+  if (isForeign(state, mine.changedAt)) mine.changedAt = 0
   if (theirs && theirsAt > mine.changedAt) {
     await prompts.importFromSync(theirs.versions as never)
     return 1
@@ -860,10 +921,12 @@ async function syncSourcingProfiles(session: Session, state: SyncStateFile): Pro
   const links = (state.sourcingProfiles ??= {})
   const local = new Map((await sourcingPickService.listProfiles()).map((profile) => [profile.id, profile]))
   const remote = new Map((await session.client.sync.pull(0, [SYNC_COLLECTIONS.sourcingProfiles])).changes.map((change) => [change.id, change]))
+  await settle(state, 'profiles', () => reconcileLinks(state, links, (id) => local.get(id)?.updatedAt))
   let pulled = 0
   const pushes: SyncChange[] = []
   for (const id of new Set([...local.keys(), ...remote.keys()])) {
     const mine = local.get(id)
+    if (mine && isForeign(state, mine.updatedAt)) continue
     const theirs = remote.get(id)
     const action = profileAction(mine, theirs, links[id])
     try {
@@ -871,6 +934,7 @@ async function syncSourcingProfiles(session: Session, state: SyncStateFile): Pro
         const data = theirs.data as SyncSourcingProfile
         const samples: string[] = []
         for (const ref of (Array.isArray(data.samples) ? data.samples : []).slice(0, 20)) samples.push(await downloadImage(session, state, ref))
+        if (session.access && !mine) (state.pulled ??= {})[`${SYNC_COLLECTIONS.sourcingProfiles}/${id}`] = true
         const saved = await sourcingPickService.applySyncedProfile(fromSyncProfile(id, data, samples, theirs.updatedAt))
         links[id] = { cloudUpdatedAt: theirs.updatedAt, localUpdatedAt: saved.updatedAt }
         pulled += 1
@@ -909,6 +973,8 @@ async function syncStoreData(session: Session, state: SyncStateFile): Promise<nu
     download: (ref) => downloadImage(session, state, ref),
     productToCloud: (id) => Object.entries(products).find(([, link]) => link.localId === id)?.[0],
     productFromCloud: (id) => products[id]?.localId,
+    foreign: (at) => isForeign(state, at),
+    member: Boolean(session.access),
   }, (state.store ??= emptyStoreSync()))
 }
 
@@ -916,12 +982,13 @@ async function syncStoreData(session: Session, state: SyncStateFile): Promise<nu
  * 竞品雷达：账号列表 + 爆款整份一条记录，谁后改谁为准。
  * 电脑开着时网页的操作都转给电脑做，所以两边同时改的情况很少；电脑关着时网页直接改云端这条。
  */
-async function syncRadar(session: Session): Promise<number> {
+async function syncRadar(session: Session, state: SyncStateFile): Promise<number> {
   const { competitorRadar } = await import('../content-hub/competitorRadar')
   const { RADAR_RECORD_ID, normalizeSyncRadar } = await import('../../../shared/radarService')
   const remote = (await session.client.sync.pull(0, [SYNC_COLLECTIONS.competitorRadar])).changes.find((change) => change.id === RADAR_RECORD_ID && !change.deleted && change.data)
   const theirs = remote ? normalizeSyncRadar(remote.data as never) : null
   const mine = await competitorRadar.exportForSync()
+  if (isForeign(state, mine.changedAt)) mine.changedAt = 0
   if (theirs && theirs.changedAt > mine.changedAt) {
     await competitorRadar.importFromSync(theirs)
     return 1
@@ -939,14 +1006,14 @@ async function syncRadar(session: Session): Promise<number> {
 export async function cloudProductIdForLocal(localId: string): Promise<string> {
   const session = await sessionSource()
   if (!session) return localId
-  const links = (await loadState(session.userId)).links.products
+  const links = (await peekState(session)).links.products
   return Object.entries(links).find(([, link]) => link.localId === localId)?.[0] ?? localId
 }
 
 export async function localProductIdForCloud(cloudId: string): Promise<string> {
   const session = await sessionSource()
   if (!session) return cloudId
-  return (await loadState(session.userId)).links.products[cloudId]?.localId ?? cloudId
+  return (await peekState(session)).links.products[cloudId]?.localId ?? cloudId
 }
 
 /** 商品记忆：每个已同步商品一条，两边都能改，以后改的为准 */
@@ -962,6 +1029,10 @@ async function syncProductMemory(session: Session, state: SyncStateFile, store: 
     const link = (links[cloudId] ??= { cloudUpdatedAt: 0, localUpdatedAt: 0 })
     const mine = local[productLink.localId] ?? { ...clean({}), updatedAt: 0 }
     const theirs = remote.get(cloudId) ?? null
+    if (isForeign(state, mine.updatedAt)) {
+      link.localUpdatedAt = mine.updatedAt
+      if (state.rejoin) link.cloudUpdatedAt = 0
+    }
     const direction = brandDirection(link, mine, theirs)
     if (direction === 'pull' && theirs) {
       const saved = await store.saveProduct(productLink.localId, clean(theirs.data as SyncProductMemory))
@@ -1005,8 +1076,17 @@ async function syncTemplates(session: Session, state: SyncStateFile): Promise<nu
   // A template library is small: read the whole collection instead of tracking it through the shared cursor.
   const remote = (await session.client.sync.pull(0, [SYNC_COLLECTIONS.templates])).changes
   let local = await store.list()
+  await settle(state, 'templates', () => reconcileLinks(state, links, (cloudId) => local.find((t) => t.id === links[cloudId]!.localId)?.updatedAt))
   const byLocal = new Map(Object.entries(links).map(([cloudId, link]) => [link.localId, cloudId]))
   let pulled = 0
+
+  // 成员登录时取回来的，编号就是云端的：认出来，不再建一份
+  const fromCloud = new Set(remote.map((change) => change.id))
+  for (const item of local) {
+    if (!fromCloud.has(item.id) || links[item.id] || byLocal.has(item.id)) continue
+    links[item.id] = { localId: item.id, cloudUpdatedAt: 0, localUpdatedAt: item.updatedAt }
+    byLocal.set(item.id, item.id)
+  }
 
   for (const change of remote) {
     const link = links[change.id]
@@ -1027,7 +1107,8 @@ async function syncTemplates(session: Session, state: SyncStateFile): Promise<nu
       if (prev && link && prev.updatedAt > link.localUpdatedAt && prev.updatedAt > change.updatedAt) continue
       const bgmPaths: string[] = []
       for (const fileId of data.bgmFileIds ?? []) bgmPaths.push(await downloadImage(session, state, { fileId, mime: 'audio/mpeg' }))
-      const saved = await store.upsert({ ...fromSyncTemplate(data, prev, bgmPaths), ...(prev ? { id: prev.id } : {}) })
+      const saved = await store.upsert({ ...fromSyncTemplate(data, prev, bgmPaths), ...(prev ? { id: prev.id } : {}) }, session.access ? { createId: change.id } : {})
+      if (session.access && !prev) (state.pulled ??= {})[`${change.collection}/${change.id}`] = true
       links[change.id] = { localId: saved.id, cloudUpdatedAt: change.updatedAt, localUpdatedAt: saved.updatedAt }
       byLocal.set(saved.id, change.id)
       pulled += 1
@@ -1043,7 +1124,7 @@ async function syncTemplates(session: Session, state: SyncStateFile): Promise<nu
   for (const template of local) {
     const cloudId = byLocal.get(template.id) ?? `tpl_${template.id}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120)
     const link = links[cloudId]
-    if (link && template.updatedAt <= link.localUpdatedAt) continue
+    if ((link && template.updatedAt <= link.localUpdatedAt) || isForeign(state, template.updatedAt)) continue
     const bgmFileIds: string[] = []
     for (const path of template.bgm?.filePaths ?? []) {
       const fileId = await uploadLocalAudio(session, state, path)
@@ -1120,7 +1201,17 @@ async function handleResearchRequest(session: Session, svc: ResearchService, cha
 
 async function syncResearch(session: Session, state: SyncStateFile, svc: ResearchService) {
   const links = (state.researchSchemes ??= {})
-  let data = await svc.exportForSync()
+  const read = async () => {
+    const all = await svc.exportForSync()
+    return { ...all, tasks: ownItems(state, all.tasks, (task) => task.createdAt), results: ownItems(state, all.results, (result) => result.capturedAt), devices: ownItems(state, all.devices, (device) => device.pairedAt) }
+  }
+  let data = await read()
+  await settle(state, 'research', () => {
+    reconcileLinks(state, links, (id) => data.schemes.find((scheme) => scheme.id === id)?.updatedAt)
+    const kept = <T>(marks: Record<string, T> | undefined, rows: Array<{ id: string }>) => { for (const id of Object.keys(marks ?? {})) if (!rows.some((row) => row.id === id)) delete marks![id] }
+    kept(state.researchTasks, data.tasks)
+    kept(state.researchResults, data.results)
+  })
 
   // 1. Schemes edited / created / deleted on the web.
   const remote = (await session.client.sync.pull(0, [RESEARCH_COLLECTIONS.schemes])).changes
@@ -1140,13 +1231,13 @@ async function syncResearch(session: Session, state: SyncStateFile, svc: Researc
     await svc.applySchemeFromSync({ ...incoming.scheme, id: change.id }, incoming.state)
     links[change.id] = { cloudUpdatedAt: change.updatedAt, localUpdatedAt: incoming.scheme.updatedAt }
   }
-  data = await svc.exportForSync()
+  data = await read()
   if (!session.canWrite) return
 
   const pushes: SyncChange[] = []
   for (const scheme of data.schemes) {
     const link = links[scheme.id]
-    if (link && scheme.updatedAt <= link.localUpdatedAt) continue
+    if ((link && scheme.updatedAt <= link.localUpdatedAt) || isForeign(state, scheme.updatedAt)) continue
     const updatedAt = Math.max(scheme.updatedAt, (link?.cloudUpdatedAt ?? 0) + 1)
     const record: SyncResearchScheme = { scheme, state: data.schemeStates[scheme.id] ?? { keywords: [], candidateIds: [], productEdits: [], liveTestRecords: [] } }
     pushes.push({ collection: RESEARCH_COLLECTIONS.schemes, id: scheme.id, updatedAt, deleted: false, data: record } as SyncChange)
@@ -1274,7 +1365,15 @@ async function publishPools(session: Session, state: SyncStateFile, svc: Product
 
 /** 电脑端自建的公式给网页选用（内置公式两边都有） */
 async function publishFormulas(session: Session, state: SyncStateFile, svc: ProductionService) {
-  const formulas = (await svc.formulas().catch(() => [])).filter((formula) => formula.source !== 'builtin')
+  const all = (await svc.formulas().catch(() => [])).filter((formula) => formula.source !== 'builtin')
+  const mine = ownItems(state, all, (formula) => formula.updatedAt)
+  await settle(state, 'formulas', async () => {
+    const cloud = (await session.client.sync.pull(0, [PRODUCTION_COLLECTIONS.formulas])).changes.find((change) => change.id === 'formulas' && !change.deleted)?.data as { formulas?: MixFormula[] } | undefined
+    state.formulasKept = (cloud?.formulas ?? []).filter((formula) => !mine.some((item) => item.id === formula.id))
+  })
+  const formulas = [...mine, ...(state.formulasKept ?? []).filter((formula) => !mine.some((item) => item.id === formula.id))]
+  // 换了店主，还没有自己的公式：不用传一份空的
+  if (!formulas.length && all.length && !state.formulaFingerprint) return
   const fingerprint = JSON.stringify(formulas.map((f) => [f.id, f.updatedAt]))
   if (state.formulaFingerprint === fingerprint) return
   await session.client.sync.push([{ collection: PRODUCTION_COLLECTIONS.formulas, id: 'formulas', updatedAt: Date.now(), deleted: false, data: { formulas } }] as any)
@@ -1601,19 +1700,52 @@ export function setCloudSyncMode(mode: 'desktop' | 'clone-engine') {
   syncMode = mode
 }
 
+/** 成员的权限收回后，清掉同步来的副本。只删本机，不往云端传删除；店主账号不会走到这里 */
+async function clearHidden(access: TeamAccess, state: SyncStateFile) {
+  const S = SYNC_COLLECTIONS
+  const pulled = (state.pulled ??= {})
+  const hidden = (collection: string) => !mayPull(access, collection) && Object.keys(pulled).some((key) => key.startsWith(`${collection}/`))
+  const owner = await ownerState<SyncStateFile>(statePath(), state.userId)
+  const clear = async (collection: string, items: Array<{ id: string; updatedAt: number }>, links: Record<string, { localId?: string; localUpdatedAt: number }>, owners: Record<string, unknown> | undefined, remove: (id: string) => Promise<unknown>) => {
+    const at = new Map(items.map((item) => [item.id, Number(item.updatedAt || 0)]))
+    for (const [cloudId, link] of Object.entries(links)) {
+      const key = `${collection}/${cloudId}`
+      const localId = link.localId ?? cloudId
+      if (!clearable({ pulled: Boolean(pulled[key]), localUpdatedAt: at.get(localId), link, refused: key in (state.refused ?? {}), owners: Boolean(owners?.[cloudId]) })) continue
+      // 先忘掉对应关系再删：中途断了也不会被当成「删除了」
+      delete links[cloudId]
+      delete pulled[key]
+      await saveState(state)
+      await remove(localId)
+    }
+  }
+  if (hidden(S.products)) await clear(S.products, await productsRepo.list(), state.links.products, owner?.links?.products, (id) => productsRepo.remove(id))
+  if (hidden(S.models)) await clear(S.models, await cloneRepo.listModelIdentityLibrary(), state.links.models, owner?.links?.models, (id) => cloneRepo.deleteModelIdentity(id))
+  if (hidden(S.templates)) {
+    const store = await templateSource().catch(() => null)
+    if (store) await clear(S.templates, await store.list(), (state.templates ??= {}), owner?.templates, (id) => store.remove(id))
+  }
+  if (hidden(S.sourcingProfiles)) {
+    const { sourcingPickService } = await import('../sourcing-pick/service')
+    await clear(S.sourcingProfiles, await sourcingPickService.listProfiles(), (state.sourcingProfiles ??= {}), owner?.sourcingProfiles, (id) => sourcingPickService.deleteProfile(id))
+  }
+  if (state.store) await clearHiddenStore(state.store, (collection) => mayPull(access, collection), owner?.store, new Set(Object.keys(state.refused ?? {})), () => saveState(state))
+}
+
 async function runOnce(): Promise<CloudSyncStatus> {
-  const session = await sessionSource()
-  status.enabled = Boolean(session)
-  if (!session) return { ...status }
+  const signedIn = await sessionSource()
+  status.enabled = Boolean(signedIn)
+  if (!signedIn) return { ...status }
+  let session: Session = signedIn
   status.running = true
-  const state = await loadState(session.userId)
+  const state = await loadState(session)
   if (syncMode === 'clone-engine') {
     try {
       status.pushed = session.canWrite ? await push(session, state) : 0
       status.pulled = await pull(session, state, [], [], [COLLECTION_NAME.products, COLLECTION_NAME.models])
       // 网页的模板库是电脑端同一个页面，在引擎里编辑：模板和电脑端经云端互通
       status.pulled += await syncTemplates(session, state)
-      status.pulled += await syncProductPrompts(session).catch(() => 0)
+      status.pulled += await syncProductPrompts(session, state).catch(() => 0)
       // 网页的挑货源在引擎里跑：爆款画像和电脑端互通（挑款记录各自一份）
       status.pulled += await syncSourcingProfiles(session, state).catch(() => 0)
       status.pulled += await syncClone(session, state)
@@ -1622,41 +1754,62 @@ async function runOnce(): Promise<CloudSyncStatus> {
     } catch (error) {
       status.lastError = (error as Error).message
     } finally {
-      await writeJsonFile(statePath(), state)
+      await saveState(state)
       status.running = false
     }
     return { ...status }
   }
+  const access = signedIn.access ?? null
+  const same = async () => {
+    const current = await sessionSource()
+    return Boolean(current && current.userId === signedIn.userId && (current.access?.memberId ?? '') === (access?.memberId ?? ''))
+  }
+  session = { ...signedIn, client: tenantClient(signedIn.client, access, same, (state.refused ??= {})) }
+  if (access) {
+    // 权限变了：以前略过的从头再拉；已经不能看的，清掉同步来的副本
+    if (accessChanged(state, access)) {
+      state.cursor = 0
+      if (state.store) state.store.cursor = 0
+    }
+    await clearHidden(access, state).catch((error) => console.warn('[cloud-sync] 清理看不到的数据失败', (error as Error).message))
+  }
+  /** 成员：这一类一样都不能改的，就不准备、不传图 */
+  const part = (...collections: string[]): Session => (access && !collections.some((item) => mayPush(access, item)) ? { ...session, canWrite: false } : session)
+  const S = SYNC_COLLECTIONS
   try {
+    if (state.rejoin) state.cursor = 0
+    await settleLibraries(state)
     // Membership lapsed: still receive the phone's data, but the cloud refuses new uploads.
     status.pushed = session.canWrite ? await push(session, state) : 0
     const creativeInbox: SyncChange[] = []
     const productionInbox: SyncChange[] = []
     status.pulled = await pull(session, state, creativeInbox, productionInbox)
-    status.pulled += await syncBrand(session, state)
-    status.pulled += await syncTemplates(session, state)
-    status.pulled += await syncProductPrompts(session).catch((error) => {
+    status.pulled += await syncBrand(part(S.brand, S.productMemory), state)
+    if (mayPull(access, S.templates)) status.pulled += await syncTemplates(part(S.templates), state)
+    status.pulled += await syncProductPrompts(part(S.productAnalysisPrompts), state).catch((error) => {
       console.warn('[cloud-sync] 商品分析提示词同步失败', (error as Error).message)
       return 0
     })
-    status.pulled += await syncSourcingProfiles(session, state).catch((error) => {
+    if (mayPull(access, S.sourcingProfiles)) status.pulled += await syncSourcingProfiles(part(S.sourcingProfiles), state).catch((error) => {
       console.warn('[cloud-sync] 爆款画像同步失败', (error as Error).message)
       return 0
     })
-    status.pulled += await syncRadar(session).catch((error) => {
+    status.pulled += await syncRadar(part(S.competitorRadar), state).catch((error) => {
       console.warn('[cloud-sync] 竞品雷达同步失败', (error as Error).message)
       return 0
     })
-    status.pulled += await syncStoreData(session, state).catch((error) => {
+    status.pulled += await syncStoreData(part(S.brandTemplates, S.listingDrafts, S.storeIdentity, S.storeEdits), state).catch((error) => {
       console.warn('[cloud-sync] 商品管理数据同步失败', (error as Error).message)
       return 0
     })
     // After products / models, so projects can find them by their local ids.
-    status.pulled += await syncClone(session, state).catch((error) => {
+    if (access && !mayPull(access, S.cloneWorkspaces)) await clearHiddenClones(session, await cloneStoreSource()).catch((error) => console.warn('[cloud-sync] 清理看不到的复刻项目失败', (error as Error).message))
+    else status.pulled += await syncClone(part(S.cloneWorkspaces), state).catch((error) => {
       console.warn('[cloud-sync] 复刻项目同步失败', (error as Error).message)
       return 0
     })
-    if (session.canWrite) {
+    // 摘要、接网页的单子、选品采集：只有店主的电脑做
+    if (session.canWrite && !access) {
       await publishGmvDigest(session, state)
       await publishBusinessDigest(session, state)
       // 排队的决定已在 pull 里执行，这里传的是执行后的状态
@@ -1666,12 +1819,13 @@ async function runOnce(): Promise<CloudSyncStatus> {
       await reportCreativeProgress(session, state)
       await syncProduction(session, state, productionInbox)
     }
+    state.rejoin = undefined
     status.lastSyncedAt = Date.now()
     status.lastError = ''
   } catch (error) {
     status.lastError = error instanceof CloudClientError && error.code === 'NETWORK' ? '网络不可用' : (error as Error).message
   } finally {
-    await writeJsonFile(statePath(), state)
+    await saveState(state)
     status.running = false
   }
   return { ...status }
@@ -1705,6 +1859,11 @@ export function startCloudSync() {
   timer = setInterval(() => void runCloudSync(), INTERVAL_MS)
   timer.unref?.()
   setTimeout(() => void runCloudSync(), 5_000).unref?.()
+}
+
+/** 刚登录：马上同步一次，换了店主的话进度也马上切过去 */
+export function kickCloudSync() {
+  if (timer) void runCloudSync()
 }
 
 export function stopCloudSync() {

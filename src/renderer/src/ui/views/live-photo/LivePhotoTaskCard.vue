@@ -22,6 +22,7 @@ import { livePhotoProgress, pasteReplaceSteps, useNow } from './progress'
 import { useProgressText } from './useProgressText'
 import KmMenu from '@/ui/components/km/KmMenu.vue'
 import VideoTaskCard from '@/ui/components/VideoTaskCard.vue'
+import { vNeed } from '@/lib/teamNeed'
 
 /**
  * 一条图生视频任务：把进度翻成状态、一句话和当下最该点的那个操作，其余操作收进「更多」菜单。
@@ -206,7 +207,7 @@ const run = (action: LivePhotoCardAction) => emit('action', action)
         <button v-for="entry in menu" :key="entry.action" type="button" role="menuitem" :data-testid="entry.testid" :disabled="entry.disabled" @click="run(entry.action)">
           <component :is="entry.icon" :size="14" />{{ entry.label }}
         </button>
-        <button type="button" role="menuitem" class="danger" :data-testid="`live-photo-remove-${item.id}`" @click="run('delete')"><Trash2 :size="14" />{{ t('lpTask.action.delete') }}</button>
+        <button v-need="['create','exportDelete']" type="button" role="menuitem" class="danger" :data-testid="`live-photo-remove-${item.id}`" @click="run('delete')"><Trash2 :size="14" />{{ t('lpTask.action.delete') }}</button>
       </KmMenu>
     </template>
   </VideoTaskCard>

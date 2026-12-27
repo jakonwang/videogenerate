@@ -25,6 +25,7 @@ import { isShowcaseRefusal } from '../tiktok-publisher/showcase'
 import { leaning } from './ownLearning'
 import { createClipGuard, markFileSent, recordRelease, type ClipFacts, type ClipGuard, type GuardClipInput } from './publishGuard'
 import type { CreatokMusic, CreatokPublishTask } from '../tiktok-publisher/types'
+import { automationAllowed } from '../../lib/teamGate'
 
 /** 账号+商品 → 平台什么时候说过「橱窗里没有」；out：之后查橱窗确实没有；ok：后来又查到有了，就是用户加好了 */
 type Refused = Record<string, { at: number; out?: boolean; ok?: boolean }>
@@ -776,7 +777,7 @@ export const autoPublish = {
   /** 推一步；没打开、没选账号就什么都不做，已经排好的也不提交 */
   async tick(settings: AutoPublishSettings, market: LaunchMarket, claude = false) {
     const result = { published: 0, failed: 0 }
-    if (running || settings.mode === 'off' || !settings.accounts.length || !settings.since) return result
+    if (running || !automationAllowed() || settings.mode === 'off' || !settings.accounts.length || !settings.since) return result
     running = true
     memo = new Map()
     try {
@@ -793,7 +794,7 @@ export const autoPublish = {
       if (settings.mode === 'checked') {
         let room = settings.perDay - db.posts.filter((post) => post.auto && post.at >= dayStart(now)).length
         for (const record of records.filter((item) => item.decision === 'pending' && unlocked(item) && item.firstSeenAt >= settings.since && !item.spotCheck && !(claude && item.claude?.ok === false))) {
-          if (room <= 0) break
+          if (room <= 0 || !automationAllowed()) break
           if (!(await deps.viral(record.ref))?.passed) continue
           db.autoCount += 1
           if (db.autoCount % SPOT_CHECK_EVERY === 0) {
@@ -871,7 +872,8 @@ export const autoPublish = {
       for (const post of waiting) products.set(post.ref, (await deps.content(post.ref))?.productId || '')
       const byRef = new Map([...reviews, ...records].map((item) => [item.ref, item]))
       let last = [...round.booked.values()].sort((a, b) => b.at - a.at)[0]?.productId || ''
-      while (queued.length || waiting.length || spare.length) {
+      // 排到一半换成员登录了：剩下的店主回来再排
+      while (automationAllowed() && (queued.length || waiting.length || spare.length)) {
         const post = queued.shift() || (waiting.length ? takeNext(waiting, products, last)! : spare.shift()!)
         const mark = () => [post.status, post.taskId, post.uid, post.scheduleAt].join('|')
         const before = mark()

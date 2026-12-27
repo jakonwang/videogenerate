@@ -26,6 +26,8 @@
     "expired": "Offline license expired. Connect to the internet to refresh.",
     "invalid_token": "License is invalid. Please sign in again.",
     "clock_rollback": "System clock looks wrong. Fix the time and refresh online.",
+    "identity_unconfirmed": "We could not confirm who is signed in. Go online and try again",
+    "offline_too_long": "You have been offline too long. Go online to continue",
     "account_disabled": "This account has been disabled. Please contact support."
   },
   "membership": {

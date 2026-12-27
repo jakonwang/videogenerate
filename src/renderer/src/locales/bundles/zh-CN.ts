@@ -17,5 +17,6 @@ import aiGrowth from '../ai-growth/zh-CN.json'
 import liveBoard from '../live-board/zh-CN.json'
 import listing from '../listing/zh-CN.json'
 import publishErr from '../publish-errors/zh-CN.json'
+import team from '../team/zh-CN.json'
 
-export default { ...base, publishErr, listing, aiManager, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask, liveBoard }
+export default { ...base, publishErr, team, listing, aiManager, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask, liveBoard }

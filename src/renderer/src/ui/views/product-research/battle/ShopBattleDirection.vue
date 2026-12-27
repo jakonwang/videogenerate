@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ArrowRight, Check, Compass, Loader2, Plus, RefreshCw, Save, X } from 'lucide-vue-next'
@@ -180,7 +181,7 @@ onMounted(loadSourcingRuns)
         <h2>{{ ut('k_3eb8608a4933') }}</h2>
         <p>{{ ut('k_cb43a0f83940', [run.shops.length > 1 ? ut('k_de7bc2144afe') : ut('k_3999b5c05314')]) }}</p>
       </div>
-      <button v-if="directions.length" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="making" data-testid="sb-direction-remake" @click="make">
+      <button v-if="directions.length" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="making" data-testid="sb-direction-remake" v-need="['research', 'spendPoints']" @click="make">
         <Loader2 v-if="making" :size="14" class="prd-spin" /><RefreshCw v-else :size="14" />{{ ut('k_5387b55bb903') }}
       </button>
     </div>
@@ -192,7 +193,7 @@ onMounted(loadSourcingRuns)
         <b>{{ run.directionError ? ut('k_c8bf34b091c0') : ut('k_c780e8608bee') }}</b>
         <small>{{ run.directionError || ut('k_729f1675a661') }}</small>
       </div>
-      <button class="prd-btn prd-btn--primary" :disabled="making" data-testid="sb-direction-make" @click="make">
+      <button class="prd-btn prd-btn--primary" :disabled="making" data-testid="sb-direction-make" v-need="['research', 'spendPoints']" @click="make">
         <Loader2 v-if="making" :size="14" class="prd-spin" /><Compass v-else :size="14" />{{ making ? ut('k_0de0c99a97ea') : ut('k_2d152453ef15') }}
       </button>
     </div>

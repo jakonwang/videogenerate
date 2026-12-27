@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { normalizeLivePhotoReplacementRegion } from '../live-photo/replacementRegion'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import type { MuseImage, MuseJob, MuseQueue, MuseRegion } from './types'
+import { mayStartJob } from '../../lib/teamGate'
 
 const MAX_POLLS = 360
 const MAX_ACTIVE = 2
@@ -74,8 +76,10 @@ export function createMuseImages(options: {
         if (active.size >= MAX_ACTIVE) break
         if (active.has(job.id) || (dueAt.get(job.id) ?? 0) > Date.now()) continue
         if (paused && !job.image?.waiting) continue
+        // 换人登录后不开始别人的新换图；已经提交的照样等结果
+        if (!job.image?.waiting && !mayStartJob({ createdAt: job.createdAt, key: `muse:${job.id}` })) continue
         active.add(job.id)
-        void step(job.id)
+        void withJobMember(`muse:${job.id}`, () => step(job.id))
           .catch((error) => console.error('[muse-creative] image step failed', error instanceof Error ? error.message : error))
           .finally(() => {
             active.delete(job.id)
@@ -201,6 +205,8 @@ export function createMuseImages(options: {
   }
 
   return {
+    /** 新建、重试：换图的点数记到点的人头上 */
+    remember: (ids: string[]) => ids.forEach((id) => rememberJobMember(`muse:${id}`)),
     start: () => schedule(0),
     stop() {
       stopped = true
@@ -253,6 +259,7 @@ export function createMuseImages(options: {
         preparedImagePath: undefined,
         image: { ...current.image!, runId: randomUUID(), state, awaitingPick: false, picked: !input.regenerate, retryCount: 0, polls: 0, submitting: false, waiting: false },
       }), input.regenerate ? '几张图都不行，重新生成' : `挑了第 ${Math.floor(Number(input.index)) + 1} 张图`)
+      rememberJobMember(`muse:${input.id}`)
       dueAt.delete(input.id)
       schedule(0)
     },
@@ -279,6 +286,7 @@ export function createMuseImages(options: {
         ...(closing ? { preparedLastFramePath: undefined } : { preparedImagePath: undefined }),
         image: { ...current.image!, runId: randomUUID(), awaitingPick: false, picked: false, ...(closing ? { lastState: state, lastRegion: state.replacementRegion as MuseRegion | undefined, lastFailed: undefined } : { state, region: state.replacementRegion as MuseRegion | undefined }), retryCount: 0, polls: 0, submitting: false, waiting: false },
       }), input.region ? '按框选区域重新换图' : '重新换图')
+      rememberJobMember(`muse:${input.id}`)
       dueAt.delete(input.id)
       schedule(0)
     },

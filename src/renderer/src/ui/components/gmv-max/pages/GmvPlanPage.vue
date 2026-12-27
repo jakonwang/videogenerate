@@ -1,6 +1,7 @@
 <script lang="ts">
 // sop page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
 import { computed, defineComponent, ref } from "vue";
+import { vNeed } from "@/lib/teamNeed";
 import { ArrowLeftRight, CalendarCheck, Package, Activity, CheckCircle2, PauseCircle, ChevronRight, CalendarRange, Settings2, ChevronDown, ShieldAlert, ArrowUpRight, RefreshCw, Check, Clock3, Film, Plus, Copy, Rocket, BookOpen, ExternalLink, ShieldCheck, Save, FileSpreadsheet, Download, Upload, PlayCircle, X } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
 import { ut } from "@/lib/uiText";
@@ -18,6 +19,7 @@ const SOP_TONE: Record<string, string> = { active: "info", blocked: "danger", pa
 
 export default defineComponent({
   name: "GmvPlanPage",
+  directives: { need: vNeed },
   components: { KmPager, KmStatusFilter, ArrowLeftRight, CalendarCheck, Package, Activity, CheckCircle2, PauseCircle, ChevronRight, CalendarRange, Settings2, ChevronDown, ShieldAlert, ArrowUpRight, RefreshCw, Check, Clock3, Film, Plus, Copy, Rocket, BookOpen, ExternalLink, ShieldCheck, Save, FileSpreadsheet, Download, Upload, PlayCircle, X },
   setup() {
     const ws = useGmvWorkspace();
@@ -1326,7 +1328,7 @@ export default defineComponent({
                 {{ structuredValueLabel(primarySopIssue.currentValue) }}
               </dd>
             </div>
-            <div>
+            <div v-if="primarySopIssue.targetValue !== ''">
               <dt>{{ t("gmvMaxIssueResolutions.targetValue") }}</dt>
               <dd>
                 {{ structuredValueLabel(primarySopIssue.targetValue) }}
@@ -1391,10 +1393,10 @@ export default defineComponent({
                           >{{
                             structuredValueLabel(issue.currentValue)
                           }}
-                          /
+                          <template v-if="issue.targetValue !== ''">/
                           {{
                             structuredValueLabel(issue.targetValue)
-                          }}</small
+                          }}</template></small
                         >
                       </div>
                       <div class="gmv-row__actions">
@@ -1523,6 +1525,7 @@ export default defineComponent({
               v-else-if="task.status === 'pending' && task.experimentId"
               class="gmv-button gmv-button--primary"
               :disabled="!!busyAction"
+              v-need="['ads', 'editAds']"
               @click="approveExperimentTask(task)"
             >
               <ShieldCheck class="gmv-icon" />{{

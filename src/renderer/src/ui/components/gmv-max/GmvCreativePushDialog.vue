@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-vue-next'
+import { vNeed } from '@/lib/teamNeed'
 
 /**
  * Confirms excluding (REMOVE) or restoring (ADD) videos in their GMV MAX campaigns, then shows what TikTok accepted.
@@ -73,6 +74,7 @@ const verb = computed(() => (props.operation === 'REMOVE' ? 'exclude' : 'restore
               :class="['gcp__primary', { 'is-danger': operation === 'REMOVE' }]"
               data-testid="gmv-creative-push-confirm"
               :disabled="phase === 'running'"
+              v-need="['ads', 'editAds']"
               @click="emit('confirm')"
             >
               <Loader2 v-if="phase === 'running'" class="is-spin" />{{ t(`gmvMaxCreativesSimple.push.${verb}Confirm`) }}

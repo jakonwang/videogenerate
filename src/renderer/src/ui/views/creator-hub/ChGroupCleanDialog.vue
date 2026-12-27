@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
+import { vNeed } from '@/lib/teamNeed'
 // 一键清理：删掉没接受的人（删空的组结束）/ 只删人 / 整组结束。已接受、申请过样品、发过视频的人永远不删。
 import { computed, ref, watch } from 'vue'
 import { CircleX, Eraser, Info, Package, RefreshCw, Store, Timer, UserCheck, UserX, Video, X } from 'lucide-vue-next'
@@ -130,7 +131,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.outreach.groups.checkAfter') }}</span>
           <div class="vg-dialog__foot-actions">
             <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
-            <button class="vg-btn vg-btn--primary" :disabled="busy || !preview?.groups" data-testid="creator-outreach-clean-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Eraser v-else :size="14" />{{ t('creatorHub.outreach.groups.cleanStart', { n: formatCount(preview?.groups || 0) }) }}</button>
+            <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--primary" :disabled="busy || !preview?.groups" data-testid="creator-outreach-clean-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Eraser v-else :size="14" />{{ t('creatorHub.outreach.groups.cleanStart', { n: formatCount(preview?.groups || 0) }) }}</button>
           </div>
         </div>
       </div>

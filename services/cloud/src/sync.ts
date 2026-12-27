@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import type { CloudDb } from './db'
 import { transaction } from './db'
 import { badRequest, CloudError } from './security'
+import { canSwitch, type TeamAccess } from '../../../src/shared/cloud/team'
+import { PROFIT_WORDS } from '../../../src/shared/cloud/teamScope'
 import type { SyncChange, SyncPullResponse, SyncPushResponse } from '../../../src/shared/cloud/sync'
-import { SYNC_COLLECTION_PATTERN, SYNC_MAX_PULL, SYNC_MAX_PUSH, SYNC_MAX_RECORD_BYTES } from '../../../src/shared/cloud/sync'
+import { SYNC_COLLECTIONS, SYNC_COLLECTION_PATTERN, SYNC_MAX_PULL, SYNC_MAX_PUSH, SYNC_MAX_RECORD_BYTES } from '../../../src/shared/cloud/sync'
 
 /**
  * 多端数据同步：桌面端与手机端共用的「记录 + 文件」云存储。
@@ -20,6 +22,56 @@ type RecordRow = { collection: string; id: string; data: string; updated_at: num
 const FILE_ID_PATTERN = /^[a-f0-9]{64}$/
 // 表格（xlsx / xls / csv）：网页的「按爆款挑货源」上传货源表格，由服务器引擎读取
 const ALLOWED_MIME = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|quicktime|webm)|audio\/(mpeg|mp4|wav|x-wav|aac|x-m4a|m4a|ogg)|application\/(json|gzip|vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet|vnd\.ms-excel)|text\/(plain|csv))$/
+
+/**
+ * 给成员看之前去掉密钥：AI 店长摘要的 alarm 里有飞书机器人的地址和密钥（云端替店主发提醒用），任何成员都不能拿到。
+ * 只改返回的内容，存着的不动。
+ */
+export function withoutSecrets(change: SyncChange): SyncChange {
+  if (change.collection !== SYNC_COLLECTIONS.aiManagerDigest || !change.data) return change
+  const clean = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(clean)
+    if (!value || typeof value !== 'object') return value
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !['alarm', 'webhookUrl', 'secret'].includes(key)).map(([key, item]) => [key, clean(item)]))
+  }
+  return { ...change, data: clean(change.data) as SyncChange['data'] }
+}
+
+/** 几台电脑的时钟差几个小时是正常的；超前一天以上就是写错了，不然以后谁都改不动这条 */
+const MAX_AHEAD_MS = 24 * 60 * 60 * 1000
+
+const PROFIT_KEYS = /profit|margin|break_?even|roiFloor|cost|settle/i
+const ADVICE_KEYS = ['recommendedRoasBid', 'proposedTargetRoi', 'targetValue']
+const TEXT_KEYS = ['reason', 'note', 'message', 'description', 'summary']
+const TARGET_WORDS = /target\s+ro(i|as)|目标\s*(roi|roas|回报)/i
+
+/**
+ * 投放摘要（字段见 cloud-sync/gmvBridge.ts）：没有「看成本和利润」的去掉成本利润；
+ * 系统建议的目标回报是拿保本线算的，也不能「改广告」的一起去掉（能改的要批准，留着）。和电脑端 teamScopeMethods 同一套口径。
+ */
+function trimGmvDigest(value: unknown, keepAdvice: boolean): unknown {
+  if (Array.isArray(value)) return value.map((item) => trimGmvDigest(item, keepAdvice))
+  if (!value || typeof value !== 'object') return value
+  const row = value as Record<string, unknown>
+  const hideBid = !keepAdvice && 'proposedRoasBid' in row && Number(row.proposedRoasBid) !== Number(row.currentRoasBid)
+  // 一句一句看：写到保本线、毛利、目标回报，或直接写出那个数的去掉
+  const hidden = (text: string) => PROFIT_WORDS.test(text) || (!keepAdvice && TARGET_WORDS.test(text)) || (hideBid && (text.match(/\d+(\.\d+)?/g) ?? []).some((num) => Number(num) === Number(row.proposedRoasBid)))
+  return Object.fromEntries(
+    Object.entries(row)
+      .filter(([key]) => !PROFIT_KEYS.test(key) && (keepAdvice || !ADVICE_KEYS.includes(key)))
+      .map(([key, item]) => {
+        if (key === 'proposedRoasBid' && hideBid) return [key, '']
+        if (TEXT_KEYS.includes(key) && typeof item === 'string') return [key, item.split(/(?<=[。；！？;!?\n]|\.(?=\s))/).filter((text) => !hidden(text)).join('').trim().replace(/[；;]$/, '')]
+        return [key, trimGmvDigest(item, keepAdvice)]
+      }),
+  )
+}
+
+/** 成员看到的样子：谁都拿不到密钥，再按他的开关去掉成本利润。只改返回的内容，存着的不动 */
+export function forMember(change: SyncChange, access: TeamAccess): SyncChange {
+  if (change.collection === SYNC_COLLECTIONS.gmvDigest && change.data && !canSwitch(access, 'seeProfit')) return { ...change, data: trimGmvDigest(change.data, canSwitch(access, 'editAds')) as SyncChange['data'] }
+  return withoutSecrets(change)
+}
 
 export function createSyncService(deps: { db: CloudDb; dataDir: string; quotaBytes: number; now: () => number }) {
   const { db, now } = deps
@@ -40,27 +92,56 @@ export function createSyncService(deps: { db: CloudDb; dataDir: string; quotaByt
     }
   }
 
+  /** 库里的修改时间；以前写进去的离谱时间（大到读都读不出来）按服务器收到的时间算 */
+  const updatedAtColumn = () => {
+    const cap = Math.floor(now()) + MAX_AHEAD_MS
+    return `CASE WHEN updated_at > ${cap} THEN MIN(server_updated_at, ${cap}) ELSE updated_at END AS updated_at`
+  }
+
   function currentSeq(userId: string): number {
     const row = db.prepare('SELECT COALESCE(MAX(seq), 0) AS seq FROM sync_records WHERE user_id = ?').get(userId) as { seq: number }
     return Number(row.seq)
   }
 
-  function pull(userId: string, input: { since?: unknown; collections?: unknown; limit?: unknown }): SyncPullResponse {
+  /** 这个用户有哪些集合：顺着主键一个个跳着找，不用扫全部记录 */
+  function collectionsOf(userId: string): string[] {
+    const next = db.prepare('SELECT MIN(collection) AS name FROM sync_records WHERE user_id = ? AND collection > ?')
+    const names: string[] = []
+    for (let name = ''; ; ) {
+      const row = next.get(userId, name) as { name: string | null } | undefined
+      if (!row?.name) return names
+      names.push((name = String(row.name)))
+    }
+  }
+
+  /** canRead：成员能看哪些集合。看不到的略过，游标照常前进；show：给他看之前去掉什么。店主都不传 */
+  function pull(userId: string, input: { since?: unknown; collections?: unknown; limit?: unknown }, canRead?: (collection: string) => boolean, show: (change: SyncChange) => SyncChange = withoutSecrets): SyncPullResponse {
     const since = Math.max(0, Math.floor(Number(input.since) || 0))
     const limit = Math.min(SYNC_MAX_PULL, Math.max(1, Math.floor(Number(input.limit) || SYNC_MAX_PULL)))
-    const collections = String(input.collections || '')
+    let collections = String(input.collections || '')
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean)
     collections.forEach(assertCollection)
+    if (canRead) {
+      collections = (collections.length ? collections : collectionsOf(userId)).filter(canRead)
+      if (!collections.length) return { changes: [], cursor: Math.max(since, currentSeq(userId)), hasMore: false }
+    }
     const filter = collections.length ? ` AND collection IN (${collections.map(() => '?').join(',')})` : ''
     const rows = db
-      .prepare(`SELECT collection, id, data, updated_at, deleted, seq FROM sync_records WHERE user_id = ? AND seq > ?${filter} ORDER BY seq ASC LIMIT ?`)
+      .prepare(`SELECT collection, id, data, ${updatedAtColumn()}, deleted, seq FROM sync_records WHERE user_id = ? AND seq > ?${filter} ORDER BY seq ASC LIMIT ?`)
       .all(userId, since, ...collections, limit + 1) as RecordRow[]
     const hasMore = rows.length > limit
     const page = rows.slice(0, limit)
     const cursor = page.length ? page[page.length - 1].seq : hasMore ? since : Math.max(since, currentSeq(userId))
-    return { changes: page.map(toChange), cursor, hasMore }
+    const changes = page.map(toChange)
+    return { changes: canRead ? changes.map(show) : changes, cursor, hasMore }
+  }
+
+  /** 现在存着的内容；没有或已删除返回 null */
+  function current(userId: string, collection: string, id: string): unknown {
+    const row = db.prepare('SELECT data FROM sync_records WHERE user_id = ? AND collection = ? AND id = ? AND deleted = 0').get(userId, collection, id) as { data: string } | undefined
+    return row ? JSON.parse(row.data) : null
   }
 
   function push(userId: string, input: { changes?: unknown }): SyncPushResponse {
@@ -70,7 +151,7 @@ export function createSyncService(deps: { db: CloudDb; dataDir: string; quotaByt
     const conflicts: SyncChange[] = []
     transaction(db, () => {
       let seq = currentSeq(userId)
-      const select = db.prepare('SELECT collection, id, data, updated_at, deleted, seq FROM sync_records WHERE user_id = ? AND collection = ? AND id = ?')
+      const select = db.prepare(`SELECT collection, id, data, ${updatedAtColumn()}, deleted, seq FROM sync_records WHERE user_id = ? AND collection = ? AND id = ?`)
       const upsert = db.prepare(`
         INSERT INTO sync_records (user_id, collection, id, data, updated_at, deleted, seq, server_updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -83,8 +164,10 @@ export function createSyncService(deps: { db: CloudDb; dataDir: string; quotaByt
         const id = String(raw?.id || '')
         assertCollection(collection)
         if (!id || id.length > 128) throw badRequest('记录 id 不合法')
-        const updatedAt = Math.floor(Number(raw.updatedAt) || 0)
-        if (updatedAt <= 0) throw badRequest('缺少 updatedAt')
+        const sentAt = Math.floor(Number(raw.updatedAt) || 0)
+        if (sentAt <= 0) throw badRequest('缺少 updatedAt')
+        if (!Number.isSafeInteger(sentAt)) throw badRequest('updatedAt 不合法')
+        const updatedAt = sentAt > now() + MAX_AHEAD_MS ? Math.floor(now()) : sentAt
         const deleted = Boolean(raw.deleted)
         const data = deleted ? 'null' : JSON.stringify(raw.data ?? null)
         if (Buffer.byteLength(data) > SYNC_MAX_RECORD_BYTES) throw badRequest(`记录过大：${collection}/${id}`)
@@ -219,7 +302,7 @@ export function createSyncService(deps: { db: CloudDb; dataDir: string; quotaByt
     return uploadFile(userId, body, mime, { skipQuota: true })
   }
 
-  return { pull, push, uploadFile, storeSystemFile, readFile, fileInfo, usage, cleanupOrphans }
+  return { pull, push, current, uploadFile, storeSystemFile, readFile, fileInfo, usage, cleanupOrphans }
 }
 
 export type SyncService = ReturnType<typeof createSyncService>

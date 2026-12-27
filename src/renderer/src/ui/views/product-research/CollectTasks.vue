@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isOwner } from '@/lib/teamAccess'
 import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { Loader2, RefreshCw, Search, Smartphone, Trash2, X } from 'lucide-vue-next'
@@ -69,7 +70,7 @@ function resetFilters() {
   <section class="sp-card" data-testid="pr-tasks">
     <PrPageHead :icon="Smartphone" :title="ut('k_3a46bc1cece0')" :desc="ut('k_f02a14d3523f')" tone="green">
       <span class="pr-server"><i class="pr-dot" :class="{ 'is-on': onlineDevices > 0 }" />{{ onlineDevices ? ut('k_b444e152ac54', [onlineDevices]) : ut('k_3c1c071aabd3') }}</span>
-      <button class="prd-btn prd-btn--primary" @click="emit('connect')"><Smartphone :size="15" />{{ ut('k_047db3a3efdf') }}</button>
+      <button v-if="isOwner()" class="prd-btn prd-btn--primary" @click="emit('connect')"><Smartphone :size="15" />{{ ut('k_047db3a3efdf') }}</button>
     </PrPageHead>
 
     <div class="spr-tools">

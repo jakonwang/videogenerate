@@ -32,6 +32,8 @@ import {
   type LocalizeLanguage,
   type SourceCue,
 } from '../../../shared/localize'
+import { automationAllowed } from '../../lib/teamGate'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 
 const LOCKED_STATES: CreatokPublishTask['state'][] = ['published', 'uploading', 'queued', 'scheduled', 'publishing', 'result_unknown']
 
@@ -231,6 +233,8 @@ async function renderLocalized(input: { task: CreatokPublishTask; cues: SourceCu
 let queue = Promise.resolve()
 const queued = new Set<string>()
 let resumed = false
+/** 点数算到让做的人头上，重启后也对 */
+const jobKey = (id: string) => `localize:${id}`
 
 async function patchLocalize(id: string, patch: Partial<CreatokPublishLocalize>, taskPatch: Partial<CreatokPublishTask> = {}) {
   const latest = await creatokPublisherRepo.get(id)
@@ -250,29 +254,31 @@ function enqueue(ids: string[]) {
 }
 
 async function processAll(ids: string[]) {
-  for (const id of ids) {
-    const task = await creatokPublisherRepo.get(id)
-    if (!task?.localize || !['pending', 'rendering'].includes(task.localize.status)) continue
-    const settings = task.localize
-    try {
-      await patchLocalize(id, { status: 'rendering', stage: 'recognizing', error: undefined })
-      const cues = await recognizeSpeech(settings.originalVideoPath)
-      await patchLocalize(id, { stage: 'translating' })
-      const localized = await translate({ cues, language: settings.language, title: task.videoTitle, description: task.description })
-      const captions = {
-        ...(localized.title ? { videoTitle: localized.title } : {}),
-        ...(localized.description ? { description: localized.description } : {}),
-      }
-      if (!cues.length) {
-        await patchLocalize(id, { status: 'ready', stage: undefined, noSpeech: true }, { ...captions, sourceVideoPath: settings.originalVideoPath })
-        continue
-      }
-      const output = await renderLocalized({ task, cues, lines: localized.lines })
-      await patchLocalize(id, { status: 'ready', stage: undefined, noSpeech: false }, { ...captions, sourceVideoPath: output, posterPath: undefined })
-    } catch (error: any) {
-      console.error('[publish-localize] failed', { taskId: id, error })
-      await patchLocalize(id, { status: 'failed', stage: undefined, error: String(error?.message || error).slice(0, 500) })
+  for (const id of ids) await withJobMember(jobKey(id), () => processOne(id))
+}
+
+async function processOne(id: string) {
+  const task = await creatokPublisherRepo.get(id)
+  if (!task?.localize || !['pending', 'rendering'].includes(task.localize.status)) return
+  const settings = task.localize
+  try {
+    await patchLocalize(id, { status: 'rendering', stage: 'recognizing', error: undefined })
+    const cues = await recognizeSpeech(settings.originalVideoPath)
+    await patchLocalize(id, { stage: 'translating' })
+    const localized = await translate({ cues, language: settings.language, title: task.videoTitle, description: task.description })
+    const captions = {
+      ...(localized.title ? { videoTitle: localized.title } : {}),
+      ...(localized.description ? { description: localized.description } : {}),
     }
+    if (!cues.length) {
+      await patchLocalize(id, { status: 'ready', stage: undefined, noSpeech: true }, { ...captions, sourceVideoPath: settings.originalVideoPath })
+      return
+    }
+    const output = await renderLocalized({ task, cues, lines: localized.lines })
+    await patchLocalize(id, { status: 'ready', stage: undefined, noSpeech: false }, { ...captions, sourceVideoPath: output, posterPath: undefined })
+  } catch (error: any) {
+    console.error('[publish-localize] failed', { taskId: id, error })
+    await patchLocalize(id, { status: 'failed', stage: undefined, error: String(error?.message || error).slice(0, 500) })
   }
 }
 
@@ -338,6 +344,7 @@ export const publishLocalizeService = {
       }
     }
     await creatokPublisherRepo.upsertMany(created)
+    for (const task of created) rememberJobMember(jobKey(task.id))
     void enqueue(created.map((task) => task.id))
     return { tasks: created }
   },
@@ -351,12 +358,14 @@ export const publishLocalizeService = {
         ok.push(task.id)
       }
     }
+    for (const id of ok) rememberJobMember(jobKey(id))
     if (ok.length) void enqueue(ok)
     return creatokPublisherRepo.list()
   },
 
   resumePending(tasks: CreatokPublishTask[]) {
-    if (resumed) return
+    // 店主的等店主回来再接着做
+    if (resumed || !automationAllowed()) return
     resumed = true
     const ids = tasks.filter((t) => t.localize && ['pending', 'rendering'].includes(t.localize.status)).map((t) => t.id)
     if (ids.length) void enqueue(ids)

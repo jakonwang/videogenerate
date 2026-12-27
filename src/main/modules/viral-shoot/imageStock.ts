@@ -101,7 +101,7 @@ export type StockAddInput = {
   productName: string
   kind: ViralKind
   card: ViralShotCard
-  images: Array<{ shot: ViralShot; path: string; box?: [number, number, number, number]; bottom?: number; near?: true; /** 这个画面在原片里的每一段 */ shots?: ViralShot[]; /** 原片开头就是它 */ opening?: true }>
+  images: Array<{ shot: ViralShot; path: string; box?: [number, number, number, number]; bottom?: number; near?: true; lightOff?: true; /** 这个画面在原片里的每一段 */ shots?: ViralShot[]; /** 原片开头就是它 */ opening?: true }>
   /** 第一关就没过的，一张一条：算合格率、连着几张不合格 */
   failures?: Array<{ shot: ViralShot; reason: string }>
   referencePath?: string

@@ -7,6 +7,7 @@ import CloudImage from '@/components/CloudImage.vue'
 import CloudVideo from '@/components/CloudVideo.vue'
 import GenerationTile from '@/components/GenerationTile.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import TeamRequests from '@desktop-src/ui/components/team/TeamRequests.vue'
 import { approve, reject, startPolling, useGenerations, type GenerationItem } from '@/lib/generate'
 import { relativeTime } from '@/lib/library'
 import { toast } from '@/lib/toast'
@@ -93,6 +94,7 @@ function open(item: GenerationItem) {
       </template>
     </PageHeader>
     <main class="vg-page rv" data-testid="web-review">
+      <TeamRequests mode="decide" />
       <div class="rv-bar">
         <nav class="rv-tabs" role="tablist">
           <button v-for="[key, label] in [['pending', '待审核'], ['running', '生成中'], ['done', '已处理']] as const" :key="key" type="button" class="rv-tab" :class="{ 'is-active': tab === key }" @click="tab = key">
@@ -153,6 +155,7 @@ function open(item: GenerationItem) {
   <template v-else>
   <PageHeader title="审核收件箱" back="/create" />
   <main class="m-page m-page--no-tabs">
+    <TeamRequests mode="decide" class="vg-scope" />
     <div class="seg" role="tablist">
       <button type="button" :class="{ 'is-active': tab === 'pending' }" @click="tab = 'pending'">待审核 <small>{{ lists.pending.length }}</small></button>
       <button type="button" :class="{ 'is-active': tab === 'running' }" @click="tab = 'running'">生成中 <small>{{ lists.running.length }}</small></button>

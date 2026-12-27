@@ -1,5 +1,5 @@
 import { computed, reactive } from 'vue'
-import { refreshAccount, session } from '@/lib/session'
+import { needsNewPassword, refreshAccount, session } from '@/lib/session'
 
 /**
  * 网页版替身：电脑端「账号与会员」页用的 `useCloudAuthStore()`，状态来自网页的登录会话。
@@ -33,6 +33,9 @@ export function statusFromSession() {
     updateRequired: false,
     minVersion: '',
     disabledFeatures: [],
+    team: session.team?.access ?? null,
+    dataUserId: session.team?.dataUserId ?? session.user?.id ?? null,
+    mustChangePassword: needsNewPassword(),
   }
 }
 

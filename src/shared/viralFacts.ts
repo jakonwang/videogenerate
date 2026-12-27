@@ -11,8 +11,8 @@ import { VIRAL_KIND_RULES, type ViralKind } from './viralKinds'
 /** outline = 只有一圈边、中间是空的（D-16 的空心星变成实心星，数量和材质都没变，查不出来）；只有项链这类才问 */
 export type ViralMade = 'stone' | 'pave' | 'metal' | 'outline' | 'pearl' | 'other'
 /** part 只写位置和形状，不带数量和材质，免得提示答案 */
-export type ViralFact = { part: string; count: number; made: ViralMade; /** 钻的颜色；只有项链问，两次说法一样才留 */ colour?: ViralColour; /** 珐琅、贝壳这类说不成钻也说不成金属的：什么材质、什么颜色 */ finish?: string; /** 轮廓长什么样：六个尖角的雪花被画成圆钻带圆爪，数量材质都对，查不出来（D-16） */ shape?: string; /** 数不准：约几个 */ about?: true; /** 几十颗小珠子：只看有没有，不数 */ many?: true }
-type SeenPart = { clear: boolean; count: number; made: ViralMade; colour?: ViralColour; /** 在，但已经不是那个样子 */ changed?: true } | undefined
+export type ViralFact = { part: string; count: number; made: ViralMade; /** 钻的颜色；只有项链问，两次说法一样才留 */ colour?: ViralColour; /** 浅浅一层颜色；两次说法一样才留 */ pale?: true; /** 珐琅、贝壳这类说不成钻也说不成金属的：什么材质、什么颜色 */ finish?: string; /** 轮廓长什么样：六个尖角的雪花被画成圆钻带圆爪，数量材质都对，查不出来（D-16） */ shape?: string; /** 数不准：约几个 */ about?: true; /** 几十颗小珠子：只看有没有，不数 */ many?: true }
+type SeenPart = { clear: boolean; count: number; made: ViralMade; colour?: ViralColour; /** 浅的还是深的；没说就没有 */ pale?: boolean; /** 在，但已经不是那个样子 */ changed?: true } | undefined
 const COLOURS = ['clear', 'blue', 'teal', 'green', 'pink', 'red', 'purple', 'yellow', 'black'] as const
 export type ViralColour = (typeof COLOURS)[number]
 export type ViralLook = { parts: SeenPart[]; /** 一对都看得清时，另一只的 */ second?: SeenPart[]; /** 最下面那块开始之前占整只长度的几成 */ share?: number; extra: string[] }
@@ -34,9 +34,9 @@ const OUTLINE = ' "outline" = a star, heart, flower or other shape made only of 
 const madeWords = (kind: ViralKind) => (kind === 'earring' ? MADE : `${MADE};${OUTLINE}${wantsColour(kind) ? `;${COLOUR}` : ''}`)
 const DROP = '"drop": three points [y,x] on a 0-1000 scale of the image along that same earring: its very top, the place where its lowest hanging piece (charm, bar, bow, stone) begins, its lowest tip. null if nothing hangs or you cannot see all three.'
 /** 左上小白钻画成了蓝的，数量、材质都对，查不出来（D-21） */
-const COLOUR = ' colour, only for "stone": "clear" (no colour of its own; white, grey or faint sky reflections are still clear), "blue", "teal", "green", "pink", "red", "purple", "yellow", "black"; a pale tint through the whole stone counts as that colour; "" when you cannot tell. Judge each stone by itself, never by the stones around it.'
+const COLOUR = ' colour, only for "stone": "clear" (no colour of its own; white, grey or faint sky reflections are still clear), "blue", "teal", "green", "pink", "red", "purple", "yellow", "black"; a pale tint through the whole stone counts as that colour. "yellow" is also lemon or champagne with a faint greenish tinge; "green" only when it is plainly leaf or emerald green, never for a pale yellowish stone; "" when you cannot tell. Judge each stone by itself, never by the stones around it. pale, only for "stone": true = only a light tint, almost see-through (baby pink, lemon, lavender, ice blue); false = a deep, strong colour (emerald, ruby, sapphire, magenta, bright sky blue).'
 const wantsColour = (kind: ViralKind) => kind === 'necklace'
-const MADE_JSON = (kind: ViralKind) => `"made":"metal"${wantsColour(kind) ? ',"colour":""' : ''}`
+const MADE_JSON = (kind: ViralKind) => `"made":"metal"${wantsColour(kind) ? ',"colour":"","pale":false' : ''}`
 const wantsShare = (kind: ViralKind) => kind === 'earring'
 
 /** 挂绳、其他商品另有一套问法，不提爪子、戒圈、扣头这些首饰话 */
@@ -181,9 +181,9 @@ export function matchInventories(a: ViralPlaced[], b: ViralPlaced[], kind: Viral
     usedA.add(i)
     usedB.add(j)
     const [x, y] = [a[i]!, b[j]!]
-    const agreed = x.count === y.count && (x.made === 'other') === (y.made === 'other') && (x.made !== 'other' || Boolean(x.finish || y.finish)) && sameMade(x.made, y.made, x.part, kind) && sameColour(x.colour, y.colour)
+    const agreed = x.count === y.count && (x.made === 'other') === (y.made === 'other') && (x.made !== 'other' || Boolean(x.finish || y.finish)) && sameMade(x.made, y.made, x.part, kind) && sameColour(x, y)
     if (agreed && tipsOf(x) && tipsOf(y) && tipsOf(x) !== tipsOf(y)) sure.push(withoutTips(x))
-    else if (agreed) sure.push(x.made === 'other' ? { ...x, finish: x.finish ?? y.finish } : x.made === y.made && x.colour === y.colour ? x : { ...x, ...(x.colour !== y.colour ? { colour: undefined } : {}) })
+    else if (agreed) sure.push(x.made === 'other' ? { ...x, finish: x.finish ?? y.finish } : x.made === y.made && x.colour === y.colour && x.pale === y.pale ? x : { ...x, ...agreedColour(x, y) })
     else disputes.push({ part: x.part, ...place(x, y), votes: [plain(x), plain(y)] })
   }
   for (const [list, used] of [[a, usedA], [b, usedB]] as const) list.forEach((item, i) => { if (!used.has(i)) disputes.push({ part: item.part, ...place(item), votes: [plain(item)] }) })
@@ -282,6 +282,39 @@ export function parseHoopTurnConfirm(raw: any): { bad: boolean } | null {
   const plain = Number(raw?.plain)
   return typeof raw?.fault === 'string' && raw.fault && Number.isFinite(plain) ? { bad: raw.fault !== 'none' && plain >= 6 } : null
 }
+/**
+ * 吊坠、手链有没有一开头就换了一件：整张画面里它只占一小块，比款式那一问看不出来。
+ * D-22 的天鹅首帧图是对的，视频第一帧就成了长脖子、大蓝钻、多一颗玫红钻，照样判「一致 0.94」（12-27）
+ */
+export const pieceTurnPrompt = (kind: ViralKind) => `Image 1 is the REAL ${nounOf(kind)}. Image 2 is the approved photo a video was made from, enlarged around the jewelry. Images 3 and 4 show twelve moments of that video, tiles 1 to 12 in order, enlarged the same way. AI video often swaps the piece for a similar one, sometimes already in tile 1: find the tiles in which it can no longer be the object of image 2.
+First "real": describe the main piece in images 1 and 2 in at most 60 words: its outline, how long each part is beside the others (neck, wing, drop), how many large stones, and WHERE each coloured or largest one sits.
+Then for every tile describe the same things as you see them there, and only then judge:
+piece: "same" = the same object, also turned, swinging, partly hidden, softer, or its stones flashing white or dark in the light; "other" = a shopper would see another design: another outline or proportion of the parts, a large coloured stone that is gone, has moved, became much bigger or got plainly another strong colour, a part more or fewer, stones that became bare or dark metal; "unclear" = too small, blurred, turned away or cut off to tell.
+Small stones that only look blurred or paler are "same". Never answer from habit: compare the places one by one.
+what: at most twelve words, only when it is "other".
+JSON: {"real":"","tiles":[{"n":1,"seen":"","piece":"same","what":""}]}`
+/** 哪几格换了样。没答全 12 格算没答 */
+export function parsePieceTurn(raw: any): Set<number> | null {
+  const tiles = Array.isArray(raw?.tiles) ? raw.tiles.filter((tile: any) => ['same', 'other', 'unclear'].includes(tile?.piece)) : []
+  if (new Set(tiles.map((tile: any) => Number(tile.n))).size < HOOP_TURN_TILES) return null
+  return new Set(tiles.filter((tile: any) => tile.piece === 'other').map((tile: any) => Number(tile.n)))
+}
+/** 两次都说换了样的格，至少两格才算 */
+export function pieceTurnFault(seen: Set<number>[]): { tile: number; show: [number, number] } | null {
+  const both = seen.length < 2 ? [] : [...seen[0]!].filter((n) => seen.every((one) => one.has(n))).sort((a, b) => a - b)
+  return both.length < 2 ? null : { tile: both[0]!, show: [both[Math.floor(both.length / 3)]!, both[Math.floor((both.length * 2) / 3)]!] }
+}
+/** 挑两格放大，和首帧图再并排看一次：角度、反光、糊了一点都不算 */
+export const pieceTurnConfirmPrompt = (kind: ViralKind) => `Image 1 is the REAL ${nounOf(kind)}. Image 2 is the approved photo a video was made from. Images 3 and 4 are moments of that video. All are enlarged around the jewelry. An inspector says the piece in image 3 or 4 is no longer the object of image 2. Inspectors often mistake an angle, a reflection or softness for a change, so judge yourself.
+First "seen": in at most 60 words, go through image 2 and then images 3 and 4, place by place: outline, length of each part, where the large and the coloured stones sit and how big they are.
+"other": true only when the differences are in the object itself and an angle, light or blur cannot explain them.
+"plain": 0 to 10, how plainly a shopper who knows the real piece would see it.
+"reason": the difference in at most 25 Simplified Chinese characters, "" when none.
+JSON: {"seen":"","other":false,"plain":0,"reason":""}`
+export function parsePieceTurnConfirm(raw: any): { bad: boolean; reason: string } | null {
+  const plain = Number(raw?.plain)
+  return typeof raw?.other === 'boolean' && Number.isFinite(plain) ? { bad: raw.other && plain >= 6, reason: String(raw.reason ?? '').trim().slice(0, 40) } : null
+}
 const RING_FAULTS: Record<string, string> = {
   double: 'the hoop must be one single band, not two rings side by side', gone: 'the open ring of the hoop must be seen behind the ornament', stud: 'it must be a hoop whose band goes around under the ear lobe, not a stud lying flat on it',
   bent: 'the ring must be as round as the real one, not a U or a drop', extra: 'no rod, wire or ball may stick out or float beside the ring', closed: 'the hoop must show its hinge and fastening, not a seamless finger ring',
@@ -358,7 +391,7 @@ export function settleDisputes(disputes: ViralDispute[], raw: any): { facts: Vir
     const seen = tile?.sure === true
     if (seen && tile.there === false && votes.length < 2) return
     const count = countOf(tile?.count)
-    const all = [...votes, ...(seen && tile.there === true && count ? [{ part, count, made: madeOf(tile.made), ...colourOf(tile.colour, tile.made) }] : [])]
+    const all = [...votes, ...(seen && tile.there === true && count ? [{ part, count, made: madeOf(tile.made), ...factColour(tile) }] : [])]
     const pick = <T>(values: T[]) => values.find((value) => values.filter((other) => other === value).length >= 2)
     const same = pick(all.map((vote) => vote.count))
     // 花、挂件数得不一样多：取中间写「约几个」，不整项丢
@@ -371,7 +404,8 @@ export function settleDisputes(disputes: ViralDispute[], raw: any): { facts: Vir
     if (!agreed) return
     const shape = votes.find((vote) => vote.made === made && vote.shape)?.shape
     const colour = made === 'stone' ? pick(all.flatMap((vote) => vote.colour ?? [])) : undefined
-    facts.push({ part, count: agreed, made: made ?? 'other', ...(about ? { about: true as const } : {}), ...(colour ? { colour } : {}), ...(finish ? { finish } : {}), ...(shape ? { shape } : {}), ...(box ? { box } : {}), ...(outside ? { outside } : {}) })
+    const pale = colour && all.filter((vote) => vote.colour === colour && vote.pale).length >= 2
+    facts.push({ part, count: agreed, made: made ?? 'other', ...(about ? { about: true as const } : {}), ...(colour ? { colour } : {}), ...(pale ? { pale: true as const } : {}), ...(finish ? { finish } : {}), ...(shape ? { shape } : {}), ...(box ? { box } : {}), ...(outside ? { outside } : {}) })
   })
   return { facts, unsure }
 }
@@ -381,7 +415,7 @@ const A_FEW_DOZEN = 'a few dozen, not an exact number'
 /** 描述直接由核对过的清单写成，不会出现「清单一颗、描述一簇」。整句话里提到钻、数量的小句去掉，以清单为准 */
 export function viralDesignFromFacts(overall: string, facts: ViralFact[], /** 有定不下来的小件时，不说「别的都没有」 */ whole = true, /** 最显眼的凸出件、怎么连和大小比例 */ notes: string[] = []) {
   const lead = overall.replace(/\s+/g, ' ').split(/(?<=[.;])\s+/).map((sentence) => sentence.replace(/[.;]\s*$/, '').split(/,\s*|\s+(?=with\b)/).filter((part) => part.trim() && !TOLD_BY_LIST.test(part)).join(', ').replace(/, with\b/g, ' with').replace(/^(and|with|while)\s+/i, '')).filter(Boolean).map((line) => `${line}.`).join(' ').slice(0, 260)
-  const line = (fact: ViralFact) => `${fact.part}: ${fact.many ? A_FEW_DOZEN : `${fact.about ? 'about' : 'exactly'} ${fact.count === 1 ? 'one' : fact.count}`}${fact.made === 'metal' ? ', bare polished metal without any stone' : MADE_EN[fact.made] || fact.finish ? `, ${MADE_EN[fact.made] || fact.finish}` : ''}${COLOUR_EN(fact.colour)}${fact.shape ? ` (outline: ${fact.shape})` : ''}`
+  const line = (fact: ViralFact) => `${fact.part}: ${fact.many ? A_FEW_DOZEN : `${fact.about ? 'about' : 'exactly'} ${fact.count === 1 ? 'one' : fact.count}`}${fact.made === 'metal' ? ', bare polished metal without any stone' : MADE_EN[fact.made] || fact.finish ? `, ${MADE_EN[fact.made] || fact.finish}` : ''}${COLOUR_EN(fact)}${fact.shape ? ` (outline: ${fact.shape})` : ''}`
   return `${lead} ${whole ? 'Complete list of its parts' : 'Its parts'}: ${facts.map(line).join('; ')}.${whole ? ' Nothing else sits on it: no further stone, star, flower or charm.' : ''}${notes.map((note) => ` ${note.replace(/[.\s]+$/, '')}.`).join('')}`.trim()
 }
 
@@ -405,7 +439,9 @@ export function viralLookPrompt(facts: ViralFact[], kind: ViralKind = 'earring',
 }
 
 const madeOf = (value: unknown): ViralMade => (value === 'stone' || value === 'pave' || value === 'metal' || value === 'outline' || value === 'pearl' ? value : 'other')
-const colourOf = (value: unknown, made: unknown) => (made === 'stone' && COLOURS.includes(value as ViralColour) ? { colour: value as ViralColour } : {})
+const colourOf = (value: unknown, made: unknown, pale?: unknown) => (made === 'stone' && COLOURS.includes(value as ViralColour) ? { colour: value as ViralColour, ...(typeof pale === 'boolean' && value !== 'clear' ? { pale } : {}) } : {})
+/** 清单里只记「浅」：深的不写，照原来的说法 */
+const factColour = (item: any) => { const { colour, pale } = colourOf(item?.colour, item?.made, item?.pale) as { colour?: ViralColour; pale?: boolean }; return colour ? { colour, ...(pale ? { pale: true as const } : {}) } : {} }
 const countOf = (value: unknown) => (Number.isInteger(value) && Number(value) >= 0 && Number(value) < 100 ? Number(value) : undefined)
 
 /** aspect = 宽 / 高 */
@@ -421,7 +457,7 @@ export function parseViralFacts(raw: any, kind: ViralKind = 'earring'): ViralFac
   return (Array.isArray(raw?.facts) ? raw.facts : []).flatMap((fact: any) => {
     const part = String(fact?.part ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
     const count = countOf(fact?.count)
-    return part && count ? [{ part, count, made: madeOf(fact?.made), ...colourOf(fact?.colour, fact?.made) }] : []
+    return part && count ? [{ part, count, made: madeOf(fact?.made), ...factColour(fact) }] : []
   }).slice(0, maxFacts(kind))
 }
 
@@ -434,7 +470,7 @@ export function parseViralLook(raw: any, facts: ViralFact[], aspect = 1): ViralL
   const partsOf = (list: unknown): SeenPart[] => facts.map((_, i) => {
     const part = (Array.isArray(list) ? list : []).find((item) => Number(item?.n) === i + 1)
     const count = part?.state === 'missing' ? 0 : countOf(part?.count)
-    return count === undefined ? undefined : { clear: part.clear === true, count, made: madeOf(part.made), ...colourOf(part.colour, part.made), ...(part.state === 'changed' ? { changed: true as const } : {}) }
+    return count === undefined ? undefined : { clear: part.clear === true, count, made: madeOf(part.made), ...colourOf(part.colour, part.made, part.pale), ...(part.state === 'changed' ? { changed: true as const } : {}) }
   })
   return {
     parts: partsOf(raw.parts),
@@ -464,13 +500,21 @@ const sameMade = (a: ViralMade, b: ViralMade, part = '', kind: ViralKind = 'earr
 
 /** 挨着的颜色常混着叫，灯光一黄白钻也发黄：都不算错 */
 const NEAR_COLOURS = ['blue,teal', 'green,teal', 'pink,red', 'pink,purple', 'blue,purple', 'clear,yellow']
-const sameColour = (a?: ViralColour, b?: ViralColour) => !a || !b || a === b || NEAR_COLOURS.includes([a, b].sort().join())
-const COLOUR_EN = (colour?: ViralColour) => (!colour ? '' : colour === 'clear' ? ', clear and colourless' : `, ${colour}`)
+type Tint = { colour?: ViralColour; pale?: boolean }
+/** 浅柠檬黄常被叫成绿色（D-22 中间那颗照着写成 green，全画成翠绿）；浅色在视频里看着像透明的也正常。浅的变成浓的才算变 */
+const sameColour = (a: Tint, b: Tint, /** a 是画面里看到的、b 是清单 */ seen = false) => {
+  if (!a.colour || !b.colour) return true
+  if ((a.pale && b.pale === false) || (b.pale && a.pale === false)) return false
+  return a.colour === b.colour || NEAR_COLOURS.includes([a.colour, b.colour].sort().join()) || (Boolean(a.pale || b.pale) && [a.colour, b.colour].sort().join() === 'green,yellow') || (seen && Boolean(b.pale) && a.colour === 'clear')
+}
+/** 两家说得不一样的，只留说得一样的那部分 */
+const agreedColour = (a: ViralFact, b: ViralFact) => ({ colour: a.colour === b.colour ? a.colour : undefined, pale: a.colour === b.colour && a.pale && b.pale ? a.pale : undefined })
+const COLOUR_EN = ({ colour, pale }: Pick<ViralFact, 'colour' | 'pale'>) => (!colour ? '' : colour === 'clear' ? ', clear and colourless' : pale ? `, very pale ${colour}, almost clear` : `, ${colour}`)
 const COLOUR_ZH: Record<ViralColour, string> = { clear: '透明的', blue: '蓝色', teal: '蓝绿色', green: '绿色', pink: '粉色', red: '红色', purple: '紫色', yellow: '黄色', black: '黑色' }
 
 const MADE_EN: Record<ViralMade, string> = { stone: 'stone', pave: 'covered with rows of tiny stones', metal: 'plain polished metal, not a stone', outline: 'a hollow metal rim with an empty see-through middle, never filled in', pearl: 'pearl', other: '' }
 const MADE_ZH: Record<ViralMade, string> = { stone: '水钻', pave: '镶满小钻', metal: '光面金属', outline: '空心的金属边', pearl: '珍珠', other: '别的材质' }
-const factLine = (fact: ViralFact) => `${fact.part}: ${fact.many ? A_FEW_DOZEN : `${fact.about ? 'about' : 'exactly'} ${fact.count}`}${MADE_EN[fact.made] ? `, ${MADE_EN[fact.made]}` : ''}${COLOUR_EN(fact.colour)}`
+const factLine = (fact: ViralFact) => `${fact.part}: ${fact.many ? A_FEW_DOZEN : `${fact.about ? 'about' : 'exactly'} ${fact.count}`}${MADE_EN[fact.made] ? `, ${MADE_EN[fact.made]}` : ''}${COLOUR_EN(fact)}`
 export const viralFactLines = (facts: ViralFact[]) => facts.map(factLine).join('; ')
 
 export const extraDiff = (extra: string[]): ViralDiff => ({ key: 'extra', fix: `remove what does not belong there: ${extra.join(', ')}`, text: `画面里多出了东西（${extra[0]}）` })
@@ -503,7 +547,7 @@ export type ViralDoubt = { part: string; about: 'count' | 'made' | 'colour' | 's
 /** 真商品和新画面放一起，说明可疑的是哪一处、哪方面，同一个规则两边各看一遍 */
 export const viralPairPrompt = (doubts: ViralDoubt[], share: boolean, reals: number, kind: ViralKind) => [
   `${reals > 1 ? `The first ${reals} images are` : 'Image 1 is'} the REAL ${nounOf(kind)}. The last image is NEW and should show the same design; it may be drawn wrong. Look at ONE ${nounOf(kind)} in each.`,
-  doubts.length ? `Someone suspects a difference at these places, and may be right or wrong:\n${doubts.map(({ part, about }, i) => `${i + 1}. ${part} (suspected: ${{ count: 'the number', made: 'stone or bare metal', colour: 'the colour of the stone', shape: 'the outline' }[about]})`).join('\n')}\nThe names are loose, one place may have been given two names. For each place first set one rule that fits the REAL photo (what counts as one, what does not), then use exactly that rule for REAL and for NEW: count, following each piece from its start to its end, and say what it is made of. ${madeWords(kind)}. Rope-like, twisted or beaded metal that glitters is still metal.` : '',
+  doubts.length ? `Someone suspects a difference at these places, and may be right or wrong:\n${doubts.map(({ part, about }, i) => `${i + 1}. ${part} (suspected: ${{ count: 'the number', made: 'stone or bare metal', colour: 'the colour of the stone, also pale against deep', shape: 'the outline' }[about]})`).join('\n')}\nThe names are loose, one place may have been given two names. For each place first set one rule that fits the REAL photo (what counts as one, what does not), then use exactly that rule for REAL and for NEW: count, following each piece from its start to its end, and say what it is made of. ${madeWords(kind)}. Rope-like, twisted or beaded metal that glitters is still metal.` : '',
   doubts.length ? 'answer: "different" = you see this place clearly in both and the thing itself is not the same, also when one petal, point, tail or stone is added or gone; "same" = the same thing, only the angle, light, reflection, softness or the name differ; "hidden" = in one of them it is covered, turned away, cut off by the edge or too small to tell. Never agree or object out of habit.' : '',
   // 花是整条合计的：第五朵在手后面、背面时，别把「看得见四朵」当成少一朵
   doubts.length && kind === 'phone_strap' ? 'Flowers, bows, charms and strings are counted over the whole strap. When NEW shows fewer, find in REAL which one is lacking and where it sits. "different" only when that very spot is in plain view in NEW and is empty or holds another thing; when the spot is behind a hand, the phone or a bigger flower, on the side turned away or outside the picture, the answer is "hidden".' : '',
@@ -546,6 +590,8 @@ export const sameExtra = (own: string[], other: string[], /** 挂绳上珠子多
   return own.filter((item) => [...thingsIn(item)].some((thing) => seen.has(thing)))
 }
 
+const tone = ({ pale }: Tint) => (pale === undefined ? '' : pale ? 'pale ' : 'deep ')
+const toneZh = ({ pale }: Tint) => (pale === undefined ? '' : pale ? '浅' : '深')
 /** 哪几样小到看不清 */
 export const viralUnseen = (look: ViralLook, facts: ViralFact[]) => facts.filter((_, i) => look.parts[i] && !look.parts[i]!.clear).map((fact) => fact.part)
 
@@ -556,14 +602,14 @@ export function viralLookDiffs(look: ViralLook, facts: ViralFact[], share?: numb
   const countFits = (seen: number, fact: ViralFact) => (fact.many ? seen > 0 : fact.about ? seen > 0 && Math.abs(seen - fact.count) <= aboutRoom(Math.max(seen, fact.count)) : sameCount(seen, fact.count, kind, strict ? fact.part : ''))
   facts.forEach((fact, i) => {
     // 一对里有一只不对就算，取不对的那只（A-125 只看了好的那只）
-    const wrong = (part: SeenPart) => part?.clear && (!countFits(part.count, fact) || !sameMade(part.made, fact.made, fact.part, kind) || !sameColour(part.colour, fact.colour) || (part.changed && !fact.many))
+    const wrong = (part: SeenPart) => part?.clear && (!countFits(part.count, fact) || !sameMade(part.made, fact.made, fact.part, kind) || !sameColour(part, fact, true) || (part.changed && !fact.many))
     const seen = [look.parts[i], look.second?.[i]].find(wrong)
     if (!seen) return
     // 一圈重复的小花，戴着时总有一两朵绕到背面：少看到几朵不算，少一半以上才算（C-24）
     if (worn && wraps(kind) && fact.count >= 4 && seen.count < fact.count && seen.count >= fact.count / 2 && sameMade(seen.made, fact.made, fact.part, kind) && !seen.changed) return
     if (!countFits(seen.count, fact)) diffs.push(fact.many ? { key: `count${i}`, fix: `${factLine(fact)}; the picture shows a bare string`, text: `${label}上的珠子不见了` } : { key: `count${i}`, count: seen.count, fix: `${factLine(fact)}; the picture shows ${seen.count}`, text: `${label}有一处本来是 ${fact.count} 个，变成了 ${seen.count} 个（${fact.part}）` })
-    else if (sameMade(seen.made, fact.made, fact.part, kind) && sameColour(seen.colour, fact.colour)) diffs.push({ key: `shape${i}`, fix: `${factLine(fact)}; the picture shows something with another outline there`, text: `${label}有一处变了样（${fact.part}）` })
-    else if (sameMade(seen.made, fact.made, fact.part, kind)) diffs.push({ key: `colour${i}`, fix: `${factLine(fact)}; the picture shows a ${seen.colour} one`, text: `${label}有一颗钻本来是${COLOUR_ZH[fact.colour!]}，变成了${COLOUR_ZH[seen.colour!]}（${fact.part}）` })
+    else if (sameMade(seen.made, fact.made, fact.part, kind) && sameColour(seen, fact, true)) diffs.push({ key: `shape${i}`, fix: `${factLine(fact)}; the picture shows something with another outline there`, text: `${label}有一处变了样（${fact.part}）` })
+    else if (sameMade(seen.made, fact.made, fact.part, kind)) diffs.push({ key: `colour${i}`, fix: `${factLine(fact)}; the picture shows a ${tone(seen)}${seen.colour} one`, text: `${label}有一颗钻本来是${toneZh(fact)}${COLOUR_ZH[fact.colour!]}，变成了${toneZh(seen)}${COLOUR_ZH[seen.colour!]}（${fact.part}）` })
     else diffs.push({ key: `made${i}`, fix: `${factLine(fact)}; the picture shows ${seen.made}`, text: `${label}有一处本来是${MADE_ZH[fact.made]}，变成了${MADE_ZH[seen.made]}（${fact.part}）` })
   })
   // 同一处同类的件叫法不同（飘带、丝带末端）：一个多数了、一个少数了，加起来一样多就没变（D-12）。耳环的清单已经对着真图数过两遍，不用
@@ -599,7 +645,8 @@ export function settleViralFacts(listed: ViralFact[], looks: Array<ViralLook | n
     const count = pick(votes.map((vote) => vote.count))
     if (count === undefined) return []
     const colour = pick(votes.flatMap((vote) => vote.colour ?? []))
-    return [{ part: fact.part, count, made: pick(votes.map((vote) => vote.made)) ?? 'other', ...(colour ? { colour } : {}) }]
+    const pale = colour && votes.filter((vote) => vote.colour === colour && vote.pale).length >= 2
+    return [{ part: fact.part, count, made: pick(votes.map((vote) => vote.made)) ?? 'other', ...(colour ? { colour } : {}), ...(pale ? { pale: true as const } : {}) }]
   })
 }
 

@@ -19,7 +19,10 @@ import { analyzeVideoFolderAndSuggestTemplate } from './modules/style/analyzeVid
 import { normalizeAppLocale, type AppLocale } from '../shared/locale'
 import { defaultOpenDialogTitle } from './lib/dialogDefaults'
 import { registerUpdaterIpc, setupAutoUpdater } from './lib/updater'
-import { initCloudLicense, maskManagedCredentialsForRenderer, overlayManagedCredentials, registerCloudLicenseIpc, registerManagedCredentialsBridge } from './lib/cloudLicense'
+import { getCloudApiBase, getCloudSyncSession, initCloudLicense, isSpendUrl, maskManagedCredentialsForRenderer, overlayManagedCredentials, registerCloudLicenseIpc, registerManagedCredentialsBridge } from './lib/cloudLicense'
+import { installTeamSpendGuard, teamGate, whenAutomationAllowed } from './lib/teamGate'
+import { memberEvent } from './lib/teamIpc'
+import { installTeamMemberHeader } from './lib/teamMember'
 import { collectVideoFilesFromDropRoots } from './lib/collectVideoFiles'
 import { registerMediaAssetsIpc } from './ipc/registerMediaAssetsIpc'
 import { stopPreviewHttpServer } from './lib/previewHttpServer'
@@ -72,7 +75,7 @@ import { registerSourcingPickIpc } from './ipc/registerSourcingPickIpc'
 import { registerShopBattleIpc } from './ipc/registerShopBattleIpc'
 import { registerCloudSyncIpc } from './ipc/registerCloudSyncIpc'
 import { startCloudSync, stopCloudSync } from './modules/cloud-sync/service'
-import { recordAllIpcHandlers, recordIpcHandlers, registerRelayHandler, startRelayWorker, stopRelayWorker } from './modules/cloud-sync/relayWorker'
+import { recordAllIpcHandlers, recordIpcHandlers, registerRelayHandler, setRelayClientSource, startRelayWorker, stopRelayWorker } from './modules/cloud-sync/relayWorker'
 import { registerProductManageRelay } from './ipc/registerProductManageRelay'
 import { defaultRelayMediaDeps, publishLocalMedia, type RelayMediaDeps } from './modules/cloud-sync/relayMedia'
 
@@ -227,6 +230,15 @@ const HIGH_MEMORY_MB = 4096
 let memoryTimer: NodeJS.Timeout | null = null
 /** 开过的网页（含隐藏的）累计数 */
 let webContentsCreated = 0
+/** 推给窗口的消息不经过 IPC 检查：成员在用时按权限过滤（规则在 lib/teamIpc），店主照旧 */
+app.on('web-contents-created', (_event, contents) => {
+  const send = contents.send.bind(contents)
+  contents.send = (channel: string, ...args: any[]) => {
+    const gate = teamGate()
+    const allowed = gate.kind === 'owner' ? args : memberEvent(gate.kind === 'member' ? gate.access : null, channel, args)
+    if (allowed) send(channel, ...allowed)
+  }
+})
 app.on('web-contents-created', () => { webContentsCreated += 1 })
 
 const monthOf = () => new Date().toISOString().slice(0, 7)
@@ -420,6 +432,9 @@ function guessMimeByPath(p: string) {
   return 'application/octet-stream'
 }
 
+/** 成员只能看图片、视频、声音和字体；数据文件、表格不给 */
+const MEDIA_FILE = /\.(png|jpe?g|webp|gif|bmp|svg|avif|mp4|mov|webm|mkv|avi|m4v|mp3|wav|m4a|aac|ogg|flac|ttf|otf|woff2?)$/i
+
 async function wireMediaProtocol() {
   protocol.handle('vg', async (request) => {
     try {
@@ -427,6 +442,8 @@ async function wireMediaProtocol() {
       if (u.hostname !== 'file') return new Response('not found', { status: 404 })
       const filePath = u.searchParams.get('path') ?? ''
       if (!filePath) return new Response('bad request', { status: 400 })
+      const gate = teamGate().kind
+      if (gate === 'blocked' || (gate === 'member' && !MEDIA_FILE.test(filePath))) return new Response('forbidden', { status: 403 })
       const fileStat = await stat(filePath)
       const size = fileStat.size
       const range = request.headers.get('range')
@@ -1006,7 +1023,7 @@ function wireIpc() {
   void import('./ipc/registerChatApprovalIpc')
     .then(({ registerChatApprovalIpc }) => registerChatApprovalIpc(ipcMain))
     .catch((error) => console.error('[chat-approval] 启动失败', error))
-  void productReplacementService.recoverOnStartup()
+  whenAutomationAllowed(() => productReplacementService.recoverOnStartup())
 }
 
 app.whenReady().then(async () => {
@@ -1017,6 +1034,8 @@ app.whenReady().then(async () => {
   markStartupStage('legacy-storage-migrated')
   registerCloudLicenseIpc()
   await initCloudLicense()
+  installTeamSpendGuard(isSpendUrl)
+  installTeamMemberHeader(getCloudApiBase)
   markStartupStage('cloud-license-ready')
   if (dataLocation.missing && !hasPendingMovingJob()) {
     dialog.showErrorBox('找不到数据文件夹', `数据放在这里：${dataLocation.missing}\n\n如果在移动硬盘上，插好后再打开软件。数据没有丢。`)
@@ -1037,6 +1056,21 @@ app.whenReady().then(async () => {
   })
   // 商品库、模特库与手机 App 经云端同步（未登录时自动跳过）
   startCloudSync()
+  // 网页代办只在店主登录时接。成员登录后收到的请求（正在等的那一轮）退回去，不做
+  setRelayClientSource(async () => {
+    const session = getCloudSyncSession()
+    if (!session?.canWrite || session.access) return null
+    const { relay } = session.client
+    return {
+      result: relay.result,
+      next: async (waitMs) => {
+        const { calls } = await relay.next(waitMs)
+        if (getCloudSyncSession()?.client === session.client) return { calls }
+        for (const call of calls) void relay.result({ id: call.id, ok: false, error: '电脑上换了账号，请稍后再试' }).catch(() => undefined)
+        return { calls: [] }
+      },
+    }
+  })
   startRelayWorker()
   // 搬过家的电脑才看：被另一台接手了就停下，重开进待命
   const duty = startDutyWatch({ onLost: () => restartApp({ force: true }) })
@@ -1093,23 +1127,26 @@ app.whenReady().then(async () => {
           console.log('[managed-assets] external-asset-migration', { migrated: migratedManagedAssets })
         }
         await videoParserDownloadService.initialize()
-        await productImageMaterialsService.initialize()
+        whenAutomationAllowed(() => productImageMaterialsService.initialize())
         await ensureWebApiServer()
-        // 一个接不上，不能连累后面的
-        await cloneService.resumePendingRemoteStoryboardVideosOnStartup().catch((error) => console.error('[clone] startup resume failed', error))
-        await livePhotoService.resumePendingTasksOnStartup().catch((error) => console.error('[live-photo] startup resume failed', error))
-        try {
-          const resumedTiktokTasks = await tiktokCreativeStudioService.resumePending()
-          markStartupStage('tiktok-creative-auto-resume-complete', resumedTiktokTasks)
-        } catch (error) {
-          console.error('[tiktok-creative] startup resume failed', error)
-          markStartupStage('tiktok-creative-auto-resume-failed')
-        }
-        try {
-          markStartupStage('muse-creative-auto-resume-complete', await museCreativeStudioService.resumeJobs())
-        } catch (error) {
-          console.error('[muse-creative] startup resume failed', error)
-        }
+        // 上次没做完的：店主在用才接着跑，成员登录时先放着
+        whenAutomationAllowed(async () => {
+          // 一个接不上，不能连累后面的
+          await cloneService.resumePendingRemoteStoryboardVideosOnStartup().catch((error) => console.error('[clone] startup resume failed', error))
+          await livePhotoService.resumePendingTasksOnStartup().catch((error) => console.error('[live-photo] startup resume failed', error))
+          try {
+            const resumedTiktokTasks = await tiktokCreativeStudioService.resumePending()
+            markStartupStage('tiktok-creative-auto-resume-complete', resumedTiktokTasks)
+          } catch (error) {
+            console.error('[tiktok-creative] startup resume failed', error)
+            markStartupStage('tiktok-creative-auto-resume-failed')
+          }
+          try {
+            markStartupStage('muse-creative-auto-resume-complete', await museCreativeStudioService.resumeJobs())
+          } catch (error) {
+            console.error('[muse-creative] startup resume failed', error)
+          }
+        })
         // Background synchronization must be started explicitly by the user.
         markStartupStage('background-initialization-complete')
       } catch (error: any) {

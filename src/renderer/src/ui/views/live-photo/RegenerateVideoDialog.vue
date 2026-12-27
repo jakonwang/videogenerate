@@ -9,6 +9,7 @@ import { Film, RefreshCcw, X } from 'lucide-vue-next'
 import UiModelSelect, { type UiModelSelectGroup } from '../../components/UiModelSelect.vue'
 import type { LivePhotoVideoModelOption } from '../LivePhotoGeneratorView.helpers'
 import type { LivePhotoItem } from './types'
+import { vNeed } from '@/lib/teamNeed'
 
 export type RegenerateVideoChoice = {
   scope: 'video' | 'all'
@@ -113,7 +114,7 @@ function confirm() {
         <span />
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" :disabled="busy" @click="emit('close')">{{ ut('k_4d0b4688c787') }}</button>
-          <button type="button" class="vg-btn vg-btn--primary" data-testid="live-photo-regenerate-confirm" :disabled="!modelId || busy" @click="confirm">
+          <button v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--primary" data-testid="live-photo-regenerate-confirm" :disabled="!modelId || busy" @click="confirm">
             <RefreshCcw :size="15" />{{ ut('k_2e19057052a3') }}
           </button>
         </div>

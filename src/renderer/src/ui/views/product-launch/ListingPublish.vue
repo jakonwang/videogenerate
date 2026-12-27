@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -121,7 +123,7 @@ onUnmounted(() => timer && clearInterval(timer))
       <label class="lpb__gap"><span>{{ k('gap') }}</span><span><input v-model.number="gap[0]" type="number" min="0" class="vg-input vg-input--sm" /> – <input v-model.number="gap[1]" type="number" min="0" class="vg-input vg-input--sm" /> {{ k('gapUnit') }}</span></label>
       <small class="lpb__note">{{ k('linkBack') }}</small>
       <p v-if="confirmLive" class="vg-notice lpb__confirm" data-testid="listing-live-confirm">{{ k('liveConfirm', { drafts: chosenDrafts.length, shops: chosenShops.length }) }}</p>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" :disabled="!canPublish" data-testid="listing-publish-start" @click="publish"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Send v-else :size="16" />{{ confirmLive ? k('liveConfirmButton') : mode === 'live' ? k('publishLiveCount', { drafts: chosenDrafts.length, shops: chosenShops.length }) : k('publishCount', { drafts: chosenDrafts.length, shops: chosenShops.length }) }}</button>
+      <button type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" :disabled="!canPublish" v-need="['products','editShopProducts']" data-testid="listing-publish-start" @click="publish"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Send v-else :size="16" />{{ confirmLive ? k('liveConfirmButton') : mode === 'live' ? k('publishLiveCount', { drafts: chosenDrafts.length, shops: chosenShops.length }) : k('publishCount', { drafts: chosenDrafts.length, shops: chosenShops.length }) }}</button>
     </section>
 
     <section class="vg-card lpb__card">
@@ -135,8 +137,8 @@ onUnmounted(() => timer && clearInterval(timer))
             <div class="lpb__pips"><span v-for="(step, index) in stepsOf(entry)" :key="step" :class="{ 'is-done': entry.status === 'done' || index < stepIndex(entry), 'is-now': entry.status === 'running' && index === stepIndex(entry) }">{{ k(`step.${step}`) }}</span></div>
             <small v-if="entry.error" class="lpb__err">{{ entry.error }}</small>
             <span class="lpb__acts">
-              <button v-if="entry.tiktokProductId" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openSeller(entry.shopKey, entry.tiktokProductId)"><ExternalLink :size="12" />{{ k('openSeller') }}</button>
-              <button v-if="entry.status === 'queued'" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="cancel(draft.id, entry.shopKey)"><X :size="12" />{{ k('cancelQueued') }}</button>
+              <button v-if="entry.tiktokProductId && isOwner()" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openSeller(entry.shopKey, entry.tiktokProductId)"><ExternalLink :size="12" />{{ k('openSeller') }}</button>
+              <button v-if="entry.status === 'queued'" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" v-need="['products','editShopProducts']" @click="cancel(draft.id, entry.shopKey)"><X :size="12" />{{ k('cancelQueued') }}</button>
             </span>
           </div>
         </div>

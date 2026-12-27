@@ -2,6 +2,7 @@
 // 利润与成本页（GMV MAX → 利润）。数据和操作都由 TiktokGmvMaxOptimizerView 通过 provide/inject 提供。
 // 版式照 docs/mockups/gmv-profit-v1.html：4 张统计卡 → 店铺利润表 → 商品成本表；店铺默认成本在抽屉里填。
 import { defineComponent } from "vue";
+import { vNeed } from "@/lib/teamNeed";
 import { Upload, Download, Store, Plus, Maximize2, ImageOff, Pencil, Trash2, TrendingUp, ShieldCheck, Package, AlertTriangle, Search, Info } from "lucide-vue-next";
 import UiSkeleton from "../../UiSkeleton.vue";
 import { useGmvWorkspace } from "./workspaceContext";
@@ -10,6 +11,7 @@ const STORE_TONES = ["var(--gpf-acc)", "var(--gpf-violet)", "var(--gpf-blue)", "
 
 export default defineComponent({
   name: "GmvProfitPage",
+  directives: { need: vNeed },
   components: { Upload, Download, Store, Plus, Maximize2, ImageOff, Pencil, Trash2, TrendingUp, ShieldCheck, Package, AlertTriangle, Search, Info, UiSkeleton },
   setup() {
     const workspace = useGmvWorkspace();
@@ -136,7 +138,7 @@ export default defineComponent({
           <Upload />{{ t("gmvMaxAdvanced.actions.import") }}
           <input class="gmv-file" data-testid="gmv-import-product-costs" type="file" accept=".csv,text/csv" :disabled="!!busyAction" @change="importCosts" />
         </label>
-        <button type="button" class="gpf-btn gpf-btn--sm" :disabled="!!busyAction" @click="exportCosts"><Download />{{ t("gmvMaxAdvanced.actions.export") }}</button>
+        <button type="button" class="gpf-btn gpf-btn--sm" :disabled="!!busyAction" v-need="'exportDelete'" @click="exportCosts"><Download />{{ t("gmvMaxAdvanced.actions.export") }}</button>
         <button type="button" class="gpf-btn gpf-btn--sm" data-testid="gmv-add-product-cost" @click="openProduct()"><Plus />{{ t("gmvMaxConsole.addProductCost") }}</button>
       </div>
     </header>

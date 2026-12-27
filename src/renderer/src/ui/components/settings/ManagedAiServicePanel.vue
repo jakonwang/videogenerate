@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { has } from '@/lib/teamAccess'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Coins, Image as ImageIcon, LoaderCircle, MessageSquare, Sparkles, Video } from 'lucide-vue-next'
@@ -16,7 +17,7 @@ const loading = ref(false)
 const error = ref('')
 
 async function load() {
-  if (typeof window.api?.cloud?.credits !== 'function') return
+  if (typeof window.api?.cloud?.credits !== 'function' || !has('spendPoints')) return
   loading.value = true
   error.value = ''
   try {

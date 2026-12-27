@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // 发货与催视频：通过后的样品按阶段放一起；到货没发视频的可以私信催，也能打开自动催。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
 import { AlarmClock, AlertTriangle, ExternalLink, MessageSquare, RefreshCw, Search, Truck } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { usePageLoader } from '@/lib/pageCache'
@@ -124,7 +126,7 @@ function onSaved(enabled: boolean) {
         </button>
       </div>
       <label class="vg-search" style="margin-left: auto; width: 220px"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.ship.search')" /></label>
-      <button v-if="shop" type="button" class="co-chip" :class="{ 'is-on': nudge?.enabled }" data-testid="creator-hub-sample-nudge-auto" @click="dialog = 'auto'">
+      <button v-if="shop && isOwner()" type="button" class="co-chip" :class="{ 'is-on': nudge?.enabled }" data-testid="creator-hub-sample-nudge-auto" @click="dialog = 'auto'">
         <AlarmClock :size="13" />{{ nudge?.enabled ? t('creatorHub.samples.nudge.chipOn', { days: nudge.days[1] ? `${nudge.days[0]}、${nudge.days[0] + nudge.days[1]}` : nudge.days[0] }) : t('creatorHub.samples.nudge.chipOff') }}
       </button>
     </div>
@@ -182,7 +184,7 @@ function onSaved(enabled: boolean) {
               <td class="vg-num ch-nowrap">{{ row.nudges ? t('creatorHub.samples.ship.nudged', { n: row.nudges, date: formatDate(row.lastNudgeAt).slice(5) }) : '–' }}</td>
               <td class="ch-nowrap" :class="{ 'vg-muted': !nudge?.enabled }">{{ nextText(row) }}</td>
               <td class="ch-nowrap">
-                <button v-if="canNudge(row)" class="vg-btn vg-btn--sm" @click="dialog = [row]"><MessageSquare :size="12" />{{ t('creatorHub.samples.ship.nudgeOne') }}</button>
+                <button v-if="canNudge(row)" v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm" @click="dialog = [row]"><MessageSquare :size="12" />{{ t('creatorHub.samples.ship.nudgeOne') }}</button>
                 <button class="vg-icon-btn" :title="t('creatorHub.shops.openBackend')" @click="emit('open', row.sample.shopId)"><ExternalLink :size="14" /></button>
               </td>
             </tr>
@@ -194,7 +196,7 @@ function onSaved(enabled: boolean) {
         <b>{{ t('creatorHub.samples.review.picked', { n: pickedRows.length }) }}</b>
         <div class="cg-actbar__r">
           <button class="vg-btn vg-btn--sm vg-btn--ghost" @click="picked = new Set()">{{ t('creatorHub.samples.review.clearPick') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" data-testid="creator-hub-sample-nudge-picked" @click="dialog = pickedRows"><MessageSquare :size="13" />{{ t('creatorHub.samples.ship.nudgeN', { n: new Set(pickedRows.map((row) => row.sample.creatorId)).size }) }}</button>
+          <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--primary" data-testid="creator-hub-sample-nudge-picked" @click="dialog = pickedRows"><MessageSquare :size="13" />{{ t('creatorHub.samples.ship.nudgeN', { n: new Set(pickedRows.map((row) => row.sample.creatorId)).size }) }}</button>
         </div>
       </div>
     </template>

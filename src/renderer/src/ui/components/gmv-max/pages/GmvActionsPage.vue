@@ -1,6 +1,7 @@
 <script lang="ts">
 // actions page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
 import { computed, defineComponent } from "vue";
+import { vNeed } from "@/lib/teamNeed";
 import { ShieldAlert, Rocket, Gauge, Clock3, Filter, ChevronDown, Check, RotateCcw, ShieldCheck, X } from "lucide-vue-next";
 import { useGmvWorkspace } from "./workspaceContext";
 import KmPager from "../../km/KmPager.vue";
@@ -8,6 +9,7 @@ import KmStatusFilter, { type KmStatus } from "../../km/KmStatusFilter.vue";
 
 export default defineComponent({
   name: "GmvActionsPage",
+  directives: { need: vNeed },
   components: { KmPager, KmStatusFilter, ShieldAlert, Rocket, Gauge, Clock3, Filter, ChevronDown, Check, RotateCcw, ShieldCheck, X },
   setup() {
     const ws = useGmvWorkspace();
@@ -153,6 +155,7 @@ export default defineComponent({
         !batchRisk ||
         dashboard.scheduler.emergencyStopped
       "
+      v-need="['ads', 'editAds']"
       @click="approveSelectedActions"
     >
       <Check class="gmv-icon" />{{
@@ -255,7 +258,7 @@ export default defineComponent({
             }}</small></template
           >
         </div>
-        <div>
+        <div v-if="item.proposedRoasBid !== ''">
           <span>{{ t("gmvMax.fields.targetRoi") }}</span
           ><template
             v-if="
@@ -375,12 +378,14 @@ export default defineComponent({
         <button
           class="gmv-button gmv-button--secondary"
           :disabled="!!busyAction"
+          v-need="['ads', 'editAds']"
           @click.stop="reject(item.id)"
         >
           <X class="gmv-icon" />{{ t("gmvMax.actions.reject") }}</button
         ><button
           class="gmv-button gmv-button--secondary"
           :disabled="!!busyAction || !canExecute(item)"
+          v-need="['ads', 'editAds']"
           @click.stop="approve(item.id)"
         >
           <Check class="gmv-icon" />{{
@@ -395,6 +400,7 @@ export default defineComponent({
         <button
           class="gmv-button gmv-button--secondary"
           :disabled="!!busyAction"
+          v-need="['ads', 'editAds']"
           @click.stop="reject(item.id)"
         >
           <X class="gmv-icon" />{{
@@ -404,6 +410,7 @@ export default defineComponent({
           v-if="item.retryAllowed"
           class="gmv-button gmv-button--secondary"
           :disabled="!!busyAction"
+          v-need="['ads', 'editAds']"
           @click.stop="approve(item.id)"
         >
           <RotateCcw class="gmv-icon" />{{
@@ -429,6 +436,7 @@ export default defineComponent({
         <button
           class="gmv-button gmv-button--secondary"
           :disabled="!!busyAction"
+          v-need="['ads', 'editAds']"
           @click.stop="rollback(item.id)"
         >
           <RotateCcw class="gmv-icon" />{{

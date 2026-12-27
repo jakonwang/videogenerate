@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { has } from '@/lib/teamAccess'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Coins, Image as ImageIcon, LoaderCircle, Video } from 'lucide-vue-next'
@@ -18,7 +19,7 @@ const hasMore = computed(() => (data.value ? ledger.value.length < data.value.le
 
 async function load(reset = true) {
   // 电脑端旧版本的预加载里没有 credits（例如还没重启），直接不显示
-  if (typeof window.api?.cloud?.credits !== 'function') return
+  if (typeof window.api?.cloud?.credits !== 'function' || !has('spendPoints')) return
   loading.value = true
   error.value = ''
   try {

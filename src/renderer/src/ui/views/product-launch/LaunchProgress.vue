@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { askConfirm } from '@/lib/askUser'
 import { computed, ref } from 'vue'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
@@ -70,9 +71,9 @@ useVisiblePolling(() => { if (!busy.value) return load() }, { immediate: true, i
         <p v-if="job">{{ k('progressSub', { count: job.items.length, mode: k(`mode.${job.publishMode || 'draft'}`), markets: job.markets.map((code) => k(`market.${code}`)).join('、') || '—', time: new Date(job.createdAt).toLocaleString(String(locale), { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }) }}</p>
       </div>
       <div class="vg-page-head__actions">
-        <button v-if="job && (job.status === 'running' || job.status === 'paused')" type="button" class="vg-btn" :disabled="busy" @click="togglePause"><Play v-if="job.paused" :size="14" /><Pause v-else :size="14" />{{ job.paused ? k('resume') : k('pause') }}</button>
+        <button v-if="job && (job.status === 'running' || job.status === 'paused')" type="button" class="vg-btn" :disabled="busy" v-need="'productLaunch.setPaused'" @click="togglePause"><Play v-if="job.paused" :size="14" /><Pause v-else :size="14" />{{ job.paused ? k('resume') : k('pause') }}</button>
         <button type="button" class="vg-btn" :disabled="busy" :aria-label="k('refresh')" @click="load"><RefreshCw :size="14" /></button>
-        <button v-if="job" type="button" class="vg-btn vg-btn--ghost" :disabled="busy" @click="remove"><Trash2 :size="14" />{{ k('remove') }}</button>
+        <button v-if="job" type="button" class="vg-btn vg-btn--ghost" :disabled="busy" v-need="'productLaunch.remove'" @click="remove"><Trash2 :size="14" />{{ k('remove') }}</button>
         <button type="button" class="vg-btn vg-btn--primary" @click="emit('again')"><Plus :size="14" />{{ k('again') }}</button>
       </div>
     </header>

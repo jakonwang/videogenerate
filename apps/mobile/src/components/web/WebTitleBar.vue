@@ -7,7 +7,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import SectionTabs from '@desktop-src/ui/navigation/SectionTabs.vue'
 import { Activity, Inbox, Loader2, Search, Wand2 } from 'lucide-vue-next'
-import { MODULES } from '@/lib/modules'
+import { openModules } from '@/lib/modules'
+import { canOpen, isOwner } from '@desktop-src/lib/teamAccess'
 import { useGenerations } from '@/lib/generate'
 import { useTasks } from '@/lib/tasks'
 
@@ -26,7 +27,7 @@ const cursor = ref(0)
 const searchInput = ref<HTMLInputElement>()
 const results = computed(() => {
   const word = query.value.trim().toLowerCase()
-  const list = MODULES.filter((item) => item.route)
+  const list = openModules().filter((item) => item.route)
   return (word ? list.filter((item) => `${item.name}${item.description}${item.key}`.toLowerCase().includes(word)) : list).slice(0, 8)
 })
 
@@ -51,7 +52,7 @@ function onSearchKey(event: KeyboardEvent) {
     const hit = results.value[cursor.value]
     if (hit?.route) go(hit.route)
     // Anything that isn't a page becomes an instruction for the AI producer.
-    else if (query.value.trim()) go(`/producer?prompt=${encodeURIComponent(query.value.trim())}`)
+    else if (query.value.trim() && isOwner()) go(`/producer?prompt=${encodeURIComponent(query.value.trim())}`)
     return
   } else return
   event.preventDefault()
@@ -63,7 +64,7 @@ function onGlobalKey(event: KeyboardEvent) {
     event.preventDefault()
     if (searchOpen.value) searchOpen.value = false
     else void openSearch()
-  } else if (event.key.toLowerCase() === 'j') {
+  } else if (event.key.toLowerCase() === 'j' && isOwner()) {
     event.preventDefault()
     void router.push('/producer')
   }
@@ -108,26 +109,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey))
             <span class="tb-search__icon"><component :is="item.icon" :size="15" /></span>
             <span class="tb-search__text"><strong>{{ item.name }}</strong><small>{{ item.description }}</small></span>
           </button>
-          <button v-if="query.trim()" type="button" class="tb-search__item tb-search__ai" @mousedown.prevent="go(`/producer?prompt=${encodeURIComponent(query.trim())}`)">
+          <button v-if="query.trim() && isOwner()" type="button" class="tb-search__item tb-search__ai" @mousedown.prevent="go(`/producer?prompt=${encodeURIComponent(query.trim())}`)">
             <span class="tb-search__icon"><Wand2 :size="15" /></span>
             <span class="tb-search__text"><strong>交给 AI 制片人</strong><small>{{ query.trim() }}</small></span>
           </button>
         </div>
       </div>
 
-      <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm tb-btn" title="审核收件箱" @click="router.push('/review')">
+      <button v-if="canOpen('/review')" type="button" class="vg-btn vg-btn--ghost vg-btn--sm tb-btn" title="审核收件箱" @click="router.push('/review')">
         <Inbox :size="15" />
         <span>审核收件箱</span>
         <span v-if="pending.length" class="tb-badge">{{ pending.length > 99 ? '99+' : pending.length }}</span>
       </button>
-      <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm tb-btn" title="任务中心" @click="router.push('/tasks')">
+      <button v-if="canOpen('/tasks')" type="button" class="vg-btn vg-btn--ghost vg-btn--sm tb-btn" title="任务中心" @click="router.push('/tasks')">
         <Loader2 v-if="running" :size="15" class="vg-spin" />
         <Activity v-else :size="15" />
         <span>任务</span>
         <span v-if="failed" class="tb-badge">{{ failed }}</span>
         <span v-else-if="running" class="tb-badge tb-badge--blue">{{ running }}</span>
       </button>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm tb-ai" data-testid="web-open-producer" title="AI 制片人（Ctrl J）" @click="router.push('/producer')">
+      <button v-if="isOwner()" type="button" class="vg-btn vg-btn--primary vg-btn--sm tb-ai" data-testid="web-open-producer" title="AI 制片人（Ctrl J）" @click="router.push('/producer')">
         <Wand2 :size="15" /> <span>AI 制片人</span>
       </button>
     </div>

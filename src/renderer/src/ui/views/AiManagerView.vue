@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { useRoute, useRouter } from 'vue-router'
 import { WifiOff, Bot, AlertCircle, Check, CheckCheck, ChevronRight, Layers, Loader2, Pause, Play, Sparkles, Target } from 'lucide-vue-next'
 import { ut } from '@/lib/uiText'
@@ -42,7 +44,7 @@ type Tab = 'overview' | 'growth' | 'approvals' | 'products' | 'creatives' | 'cre
 const KEYS: Tab[] = ['overview', 'growth', 'approvals', 'products', 'creatives', 'creators', 'outcomes', 'spend', 'log', 'goals', 'settings']
 /** 地址里的 tab 还是原来 11 个（别处的跳转照旧有效），界面上把后面四个两两并在一起 */
 const PAIRS: Array<{ key: Tab; tabs: Tab[] }> = [{ key: 'log', tabs: ['log', 'outcomes'] }, { key: 'goals', tabs: ['goals', 'settings'] }]
-const tab = computed<Tab>(() => KEYS.find((key) => key === route.query.tab) || 'overview')
+const tab = computed<Tab>(() => KEYS.find((key) => key === route.query.tab && (key !== 'settings' || isOwner())) || 'overview')
 const pair = computed(() => PAIRS.find((item) => item.tabs.includes(tab.value)))
 // 客户走云端扣点数：没有花费账本，不放这个页签
 const hasSpend = ref(false)
@@ -67,16 +69,16 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
     <KmPageHead :icon="Bot" :title="t('aiManager.title')" :desc="t('aiManager.desc', { hour: settings?.hour ?? 9 })">
       <template #title><span v-if="settings" class="km-tag" :class="{ success: settings.enabled }">{{ t(settings.enabled ? 'aiManager.statusOn' : 'aiManager.statusOff') }}</span></template>
       <template v-if="settings">
-        <span class="vg-muted aim__label">{{ t('aiManager.mode.label') }}</span>
-        <div class="vg-seg" role="group" :aria-label="t('aiManager.mode.label')">
+        <span v-if="isOwner()" class="vg-muted aim__label">{{ t('aiManager.mode.label') }}</span>
+        <div v-if="isOwner()" class="vg-seg" role="group" :aria-label="t('aiManager.mode.label')">
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': settings.mode === 'suggest' }" @click="save({ mode: 'suggest' })">{{ t('aiManager.mode.suggest') }}</button>
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': settings.mode === 'auto' }" data-testid="ai-manager-mode-auto" @click="save({ mode: 'auto' })">{{ t('aiManager.mode.auto') }}</button>
         </div>
-        <button type="button" class="vg-btn" data-testid="ai-manager-toggle" @click="save({ enabled: !settings.enabled })">
+        <button v-if="isOwner()" type="button" class="vg-btn" data-testid="ai-manager-toggle" @click="save({ enabled: !settings.enabled })">
           <template v-if="settings.enabled"><Pause :size="14" /> {{ t('aiManager.pause') }}</template>
           <template v-else><Play :size="14" /> {{ t('aiManager.enable') }}</template>
         </button>
-        <button type="button" class="vg-btn" :disabled="state?.running || busy === 'run'" data-testid="ai-manager-run-now" @click="run">
+        <button type="button" class="vg-btn" :disabled="state?.running || busy === 'run'" data-testid="ai-manager-run-now" v-need="'contentHub.aiManagerRun'" @click="run">
           <Loader2 v-if="state?.running || busy === 'run'" :size="14" class="vg-spin" /><Play v-else :size="14" />
           {{ state?.running ? t('aiManager.running') : t('aiManager.runNow') }}
         </button>
@@ -99,7 +101,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
           <Sparkles :size="15" />
           <span>{{ t('aiManager.tips.text', { tool: t(`aiManager.tool.${tip.tool}.label`), count: tip.approvals }) }}</span>
           <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="Boolean(busy)" @click="manager.dismissTip(tip.tool)">{{ t('aiManager.tips.dismiss') }}</button>
-          <button type="button" class="vg-btn vg-btn--xs" :disabled="Boolean(busy)" @click="save({ permissions: { ...settings.permissions, [tip.tool]: 'auto' } })">{{ t('aiManager.tips.accept') }}</button>
+          <button v-if="isOwner()" type="button" class="vg-btn vg-btn--xs" :disabled="Boolean(busy)" @click="save({ permissions: { ...settings.permissions, [tip.tool]: 'auto' } })">{{ t('aiManager.tips.accept') }}</button>
         </div>
 
         <div class="aim__row aim__row--top">
@@ -107,7 +109,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
             <div class="aim__waiting-hd">
               <h3><CheckCheck :size="18" /> {{ t('aiManager.card.waiting') }} <span v-if="pendingOnly.length" class="vg-count">{{ pendingOnly.length }}</span></h3>
               <small v-if="pendingOnly.length">{{ t('aiManager.stats.expire') }}</small>
-              <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!approvable.length || Boolean(busy)" data-testid="ai-manager-overview-all" @click="approveAll"><CheckCheck :size="14" /> {{ t('aiManager.approveAllCount', { count: approvable.length }) }}</button>
+              <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!approvable.length || Boolean(busy)" data-testid="ai-manager-overview-all" v-need="'contentHub.aiManagerApproveAll'" @click="approveAll"><CheckCheck :size="14" /> {{ t('aiManager.approveAllCount', { count: approvable.length }) }}</button>
               <div v-if="heldNotes.length" class="aim__held" data-testid="ai-manager-held-note"><p v-for="note in heldNotes" :key="note.key">{{ t(`aiManager.bulk.solo.${note.key}`, { count: note.count }) }}</p></div>
             </div>
             <template v-if="pendingOnly.length">
@@ -153,7 +155,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
       <ManagerSpend v-else-if="tab === 'spend'" />
       <section v-else-if="pair" class="aim__stack">
         <div class="vg-seg" role="group">
-          <button v-for="key in pair.tabs" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': tab === key }" :aria-pressed="tab === key" :data-testid="key === pair.key ? `ai-manager-sub-${key}` : `ai-manager-tab-${key}`" @click="setTab(key)">{{ t(`aiManager.tabs.${key}`) }}</button>
+          <button v-for="key in pair.tabs.filter((item) => item !== 'settings' || isOwner())" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': tab === key }" :aria-pressed="tab === key" :data-testid="key === pair.key ? `ai-manager-sub-${key}` : `ai-manager-tab-${key}`" @click="setTab(key)">{{ t(`aiManager.tabs.${key}`) }}</button>
         </div>
         <ManagerLog v-if="tab === 'log'" :manager="manager" />
         <template v-else-if="tab === 'outcomes'">
@@ -161,7 +163,7 @@ const dateTime = (at?: number) => (at ? new Date(at).toLocaleString([], { month:
           <ManagerOutcomes :manager="manager" />
         </template>
         <ManagerGoals v-else-if="tab === 'goals'" :manager="manager" />
-        <ManagerSettings v-else :manager="manager" />
+        <ManagerSettings v-else-if="isOwner()" :manager="manager" />
       </section>
     </template>
     <div v-else-if="!error" class="vg-muted aim__wait"><Loader2 :size="14" class="vg-spin" /> {{ t('aiManager.loading') }}</div>

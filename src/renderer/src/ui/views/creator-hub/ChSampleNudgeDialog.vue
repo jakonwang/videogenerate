@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 催视频：auto = 自动催设置（到货第几天催、话术）；send = 给选中的人发一条（用私信引擎，节奏和额度跟私信一样）。
 import { computed, reactive, ref, watch } from 'vue'
+import { vNeed } from '@/lib/teamNeed'
 import { AlarmClock, Info, MessageSquare, RefreshCw, Send, Store, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
@@ -124,7 +125,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
             </template>
             <template v-else>
               <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
-              <button class="vg-btn vg-btn--primary" :disabled="busy || Boolean(sendProblem)" data-testid="creator-hub-sample-nudge-send" @click="send"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ t('creatorHub.samples.ship.nudgeN', { n: people }) }}</button>
+              <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--primary" :disabled="busy || Boolean(sendProblem)" data-testid="creator-hub-sample-nudge-send" @click="send"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ t('creatorHub.samples.ship.nudgeN', { n: people }) }}</button>
             </template>
           </div>
         </div>

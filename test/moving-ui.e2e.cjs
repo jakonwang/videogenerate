@@ -216,6 +216,23 @@ async function main() {
     assert.equal((await calls('takeOver')).length, takes + 1, '登录好自动接着接手')
 
     await screen('standby-taken', { screen: 'standby', reason: 'taken', holderName: '家里新电脑', loggedIn: true }, '「家里新电脑」已经接手，这台停着')
+    // 登录的是成员：接不了手，说清楚；换成店主的账号登录就能接着办
+    await set({ results: { takeOver: { ok: false, error: '这个操作没有对成员开放，请找店主' } }, login: { ok: true, status: { licensed: true, loggedIn: true, reason: 'ok' }, activation: { ok: true } } })
+    await button('换回这台').click()
+    await small.getByText('没有对成员开放').waitFor()
+    await shoot('standby-member')
+    await small.getByTestId('moving-switch').click()
+    assert.equal(await account.inputValue(), '', '换账号不带出原来的账号')
+    await account.fill('owner@example.com')
+    await password.fill(PASSWORD)
+    await shoot('login-switch')
+    const before = (await calls('takeOver')).length
+    await button('登录').click()
+    await small.locator('.mv[data-screen="standby"]').waitFor()
+    assert.equal((await calls('login')).at(-1)[1], 'owner@example.com')
+    assert.equal(await small.getByText('没有对成员开放').count(), 0)
+    assert.equal((await calls('takeOver')).length, before, '换了账号不自动接手，自己点')
+    await set({ results: {} })
     await screen('taking', { screen: 'taking', holderName: '办公室旧电脑', waitedMs: 12_000, canForce: false }, '等「办公室旧电脑」停下…')
     assert.equal(await button('继续接手').count(), 0)
     await screen('taking-force', { screen: 'taking', holderName: '办公室旧电脑', waitedMs: 95_000, canForce: true }, '它没回应')

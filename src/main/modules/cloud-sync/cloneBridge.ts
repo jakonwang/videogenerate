@@ -8,6 +8,7 @@ import type { CloneWorkspaceDoc, SyncCloneWorkspace } from '../../../shared/clou
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import type { CloneProject, CloneProjectGroup, CloneProjectSummary } from '../clone/types'
+import { accessChanged, clearable, isForeign, openTenantState, ownerState, reconcileLinks, settle, type SyncWho, type TenantState } from './tenantState'
 
 /**
  * 复刻项目同步：电脑端和服务器上的复刻引擎是同一套代码，项目在两边双向同步。
@@ -37,15 +38,17 @@ type Session = {
   client: ReturnType<typeof import('../../../shared/cloud/client').createCloudClient>
   userId: string
   canWrite: boolean
+  access?: SyncWho['access']
+  since?: number
 }
 
 type Link = { cloudUpdatedAt: number; localUpdatedAt: number; pushedAt?: number }
-type BridgeState = {
-  userId: string
-  cursor: number
+type BridgeState = TenantState & {
   links: Record<string, Link>
   fileHashes: Record<string, { size: number; mtimeMs: number; fileId: string }>
   uploaded: Record<string, true>
+  /** 成员：被云端拒收的，留在本机 */
+  refused?: Record<string, number>
 }
 
 /** 本机上的复刻引擎（电脑端的 cloneRepo / cloneService）。测试可以替换 */
@@ -98,11 +101,10 @@ const roots = () => {
   return [...new Set([paths.dataDir, paths.userData].filter(Boolean).map((root) => root.replace(/[\\/]+$/, '')))]
 }
 
-async function loadState(userId: string): Promise<BridgeState> {
-  const saved = await readJsonFile<BridgeState | null>(statePath(), null)
-  const empty: BridgeState = { userId, cursor: 0, links: {}, fileHashes: {}, uploaded: {} }
-  if (!saved || saved.userId !== userId) return empty
-  return { ...empty, ...saved }
+async function loadState(session: Session): Promise<{ state: BridgeState; file: string }> {
+  const empty: BridgeState = { userId: session.userId, cursor: 0, links: {}, fileHashes: {}, uploaded: {} }
+  const { state, file } = await openTenantState(statePath(), session, empty)
+  return { state: { ...empty, ...state }, file }
 }
 
 let inflight: Promise<{ pushed: number; pulled: number }> | null = null
@@ -111,19 +113,44 @@ let inflight: Promise<{ pushed: number; pulled: number }> | null = null
 export async function syncCloneWorkspaces(session: Session, options: CloneBridgeOptions): Promise<{ pushed: number; pulled: number }> {
   while (inflight) await inflight.catch(() => undefined)
   inflight = (async () => {
-    const state = await loadState(session.userId)
+    const { state, file } = await loadState(session)
     try {
+      if (state.rejoin || (session.access && accessChanged(state, session.access))) state.cursor = 0
+      // 到期、没权限也要先核对，不然续费后会把少掉的当成删除传上去
+      await settle(state, 'clones', async () => {
+        const at = new Map((await options.store.listProjects(() => false)).map((item) => [item.id, Number(item.updatedAt || 0)]))
+        reconcileLinks(state, state.links, (id) => at.get(id))
+      })
       const pushed = session.canWrite ? await push(session, state, options) : 0
       const pulled = await pull(session, state, options)
+      state.rejoin = undefined
       return { pushed, pulled }
     } finally {
-      await writeJsonFile(statePath(), state)
+      await writeJsonFile(file, state)
     }
   })()
   try {
     return await inflight
   } finally {
     inflight = null
+  }
+}
+
+/** 成员已经不能看复刻：清掉同步来的项目。只删本机，不往云端传删除 */
+export async function clearHiddenClones(session: Session, store: CloneStore): Promise<void> {
+  if (!session.access) return
+  while (inflight) await inflight.catch(() => undefined)
+  const { state, file } = await loadState(session)
+  const pulled = state.pulled ?? {}
+  if (!Object.keys(pulled).length) return
+  const owner = await ownerState<BridgeState>(statePath(), session.userId)
+  const at = new Map((await store.listProjects(() => false)).map((item) => [item.id, Number(item.updatedAt || 0)]))
+  for (const id of Object.keys(pulled)) {
+    if (!clearable({ pulled: true, localUpdatedAt: at.get(id), link: state.links[id], refused: id in (state.refused ?? {}), owners: Boolean(owner?.links[id]) })) continue
+    delete state.links[id]
+    delete pulled[id]
+    await writeJsonFile(file, state)
+    await store.removeProject(id)
   }
 }
 
@@ -186,6 +213,7 @@ async function push(session: Session, state: BridgeState, options: CloneBridgeOp
     if (options.only && !options.only.includes(id)) return false
     const link = state.links[id]
     if (link && updatedAt <= link.localUpdatedAt) return false
+    if (isForeign(state, updatedAt)) return false
     if (!link && Date.now() - updatedAt > RECENT_MS) return false
     if (!options.only && link?.pushedAt && Date.now() - link.pushedAt < MIN_PUSH_INTERVAL_MS) return false
     return true
@@ -194,7 +222,6 @@ async function push(session: Session, state: BridgeState, options: CloneBridgeOp
   const groups = new Map((await options.store.listGroups()).map((group) => [group.id, group.name]))
   const changes: Array<SyncChange<SyncCloneWorkspace | null> & { localUpdatedAt: number }> = []
   const present = new Set(projects.map((project) => project.id))
-
   for (const { project } of projects) {
     if (!project) continue
     const link = state.links[project.id]
@@ -252,6 +279,15 @@ async function push(session: Session, state: BridgeState, options: CloneBridgeOp
       if (change.deleted) delete state.links[change.id]
       else state.links[change.id] = { cloudUpdatedAt: change.updatedAt, localUpdatedAt: entry.localUpdatedAt, pushedAt: Date.now() }
       applied += 1
+    }
+    for (const item of result.denied ?? []) {
+      const entry = batch.find((one) => one.id === item.id)
+      if (!entry) continue
+      if (entry.deleted) {
+        // 不让删：从云端取回来
+        delete state.links[item.id]
+        state.cursor = 0
+      } else (state.refused ??= {})[item.id] = entry.updatedAt, state.links[item.id] = { ...state.links[item.id], cloudUpdatedAt: state.links[item.id]?.cloudUpdatedAt ?? 0, localUpdatedAt: entry.localUpdatedAt }
     }
     // Conflicts (cloud newer) are handled by the pull that follows.
   }
@@ -340,12 +376,14 @@ async function applyChange(session: Session, state: BridgeState, options: CloneB
   }
   const saved = await options.store.importProject(project, local ? Number(local.updatedAt || 0) : undefined)
   if (!saved) return false
+  if (session.access && !local) (state.pulled ??= {})[change.id] = true
   state.links[change.id] = { cloudUpdatedAt: change.updatedAt, localUpdatedAt: Number(saved.updatedAt || project.updatedAt), pushedAt: link?.pushedAt }
   return true
 }
 
 async function pull(session: Session, state: BridgeState, options: CloneBridgeOptions): Promise<number> {
   let pulled = 0
+  let again = false
   for (;;) {
     const page = await session.client.sync.pull(state.cursor, [COLLECTION])
     for (const change of page.changes as Array<SyncChange<SyncCloneWorkspace>>) {
@@ -353,6 +391,8 @@ async function pull(session: Session, state: BridgeState, options: CloneBridgeOp
       if (link && change.updatedAt <= link.cloudUpdatedAt) continue // our own push or already applied
       try {
         if (await applyChange(session, state, options, change)) pulled += 1
+        // 刚清掉的项目几分钟内写不进来：成员下一轮再拉一次
+        else if (session.access && !change.deleted && !(await options.store.getProject(change.id))) again = true
       } catch (error) {
         console.warn('[cloud-sync] 复刻项目导入失败', change.id, (error as Error).message)
       }
@@ -360,6 +400,7 @@ async function pull(session: Session, state: BridgeState, options: CloneBridgeOp
     state.cursor = page.cursor
     if (!page.hasMore) break
   }
+  if (again) state.cursor = 0
   return pulled
 }
 

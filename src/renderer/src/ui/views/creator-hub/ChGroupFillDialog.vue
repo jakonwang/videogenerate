@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // 补满：往没满 50 人的组里加人（只往已有组里加，不建新组）。人从达人广场模板快速挑、达人库名单或我的达人里来。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
 import { AlertTriangle, BookmarkCheck, Globe, Info, ListPlus, RefreshCw, Store, UserMinus, Users, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
@@ -224,13 +226,13 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
           </div>
           <div class="co-pace"><Info :size="15" /><span>{{ t('creatorHub.outreach.groups.fillNote') }}</span></div>
           <div v-if="fill && !fill.groups.length" class="vg-notice vg-notice--warning"><Info :size="16" /><span>{{ t('creatorHub.outreach.errors.OUTREACH_GROUP_NONE') }}</span></div>
-          <div v-if="error" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ error }}</span><em><button v-if="needsVerify" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button></em></div>
+          <div v-if="error" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ error }}</span><em><button v-if="needsVerify && isOwner()" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button></em></div>
         </div>
         <div class="vg-dialog__foot">
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.outreach.invite.background') }}</span>
           <div class="vg-dialog__foot-actions">
             <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
-            <button class="vg-btn vg-btn--primary" :disabled="busy || picking || !fill?.ready" data-testid="creator-outreach-fill-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><ListPlus v-else :size="14" />{{ t('creatorHub.outreach.groups.fillStart', { n: formatCount(fill?.ready || 0) }) }}</button>
+            <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--primary" :disabled="busy || picking || !fill?.ready" data-testid="creator-outreach-fill-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><ListPlus v-else :size="14" />{{ t('creatorHub.outreach.groups.fillStart', { n: formatCount(fill?.ready || 0) }) }}</button>
           </div>
         </div>
       </div>

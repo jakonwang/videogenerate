@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner, has } from '@/lib/teamAccess'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BellRing, Check, Clapperboard, Clock3, FileText, GalleryVertical, Globe, ImagePlus, Images, LoaderCircle, Minus, MousePointerClick, Package, PauseCircle, Plus, Search, Send, ShieldCheck, Timer, TriangleAlert, Upload, X, Zap } from 'lucide-vue-next'
@@ -202,7 +204,7 @@ onMounted(async () => {
     window.api.products.list().catch(() => []),
     window.api.productLaunch.info().catch(() => null),
     window.api.cloud.pricing().catch(() => null),
-    window.api.cloud.credits().catch(() => null),
+    has('spendPoints') ? window.api.cloud.credits().catch(() => null) : null,
   ])
   products.value = Array.isArray(rows) ? rows : []
   if (info?.videoEngines?.length) {
@@ -393,7 +395,7 @@ async function loadTargets() {
           <small v-if="ownFirst" data-testid="launch-own-first">{{ k('ownFirst') }}</small>
         </div>
         <p class="ln__cost"><FileText :size="14" />{{ estimateText && drafts.length ? k(estimate.videoCalls ? 'costDetailLivePhoto' : 'costDetail', { calls: estimate.imageCalls, videos: estimate.videoCalls }) : k('costHint') }}</p>
-        <button type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" :disabled="!canStart" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Zap v-else :size="16" />{{ k('start') }}</button>
+        <button type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" v-need="mode === 'draft' && !Object.keys(chosenTargets).length ? 'spendPoints' : ['spendPoints', 'publishOut', 'editShopProducts']" :disabled="!canStart" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Zap v-else :size="16" />{{ k('start') }}</button>
         <small class="ln__foot">{{ blockedReason || k('startHint') }}</small>
       </section>
       <section class="vg-card ln__card">
@@ -413,7 +415,7 @@ async function loadTargets() {
         <div class="vg-dialog__body ln__risk"><ul><li v-for="n in 3" :key="n">{{ k(`risk${n}`) }}</li></ul></div>
         <footer class="vg-dialog__foot"><div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="riskOpen = false">{{ k('cancel') }}</button>
-          <button type="button" class="vg-btn vg-btn--primary" data-testid="launch-risk-ok" @click="acceptRisk">{{ k('riskOk') }}</button>
+          <button v-if="isOwner()" type="button" class="vg-btn vg-btn--primary" data-testid="launch-risk-ok" @click="acceptRisk">{{ k('riskOk') }}</button>
         </div></footer>
       </section>
     </div>

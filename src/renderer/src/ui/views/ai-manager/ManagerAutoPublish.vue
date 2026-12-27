@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { useRouter } from 'vue-router'
 import { Check, Music, Send } from 'lucide-vue-next'
 import { AUTO_PUBLISH_MAX, canRelease, DAILY_POST_MAX, needsHome, type AutoPublishMode, type AutoPublishPost, type AutoPublishSettings } from '../../../../../shared/autoPublish'
@@ -117,14 +119,14 @@ const musicText = (music: NonNullable<AutoPublishPost['music']>) => [music.title
 <template>
   <div class="vg-card aim-ap" data-testid="ai-manager-auto-publish">
     <h3><Send :size="16" /> {{ t('aiManager.autoPublish.title') }}</h3>
-    <div class="vg-seg vg-seg--sm aim-ap__modes" role="group" :aria-label="t('aiManager.autoPublish.mode')">
+    <div v-if="isOwner()" class="vg-seg vg-seg--sm aim-ap__modes" role="group" :aria-label="t('aiManager.autoPublish.mode')">
       <button v-for="mode in MODES" :key="mode" type="button" class="vg-seg__btn" :class="{ 'is-active': settings.mode === mode }" :aria-pressed="settings.mode === mode" :disabled="modeOff(mode)" :data-testid="`ai-manager-auto-publish-${mode}`" @click="settings.mode !== mode && patch({ mode })">{{ t(`aiManager.autoPublish.${mode}`) }}</button>
     </div>
     <p class="vg-muted">{{ t(`aiManager.autoPublish.${settings.mode}Desc`) }}</p>
     <p v-if="!rate.unlocked" class="vg-muted" data-testid="ai-manager-auto-publish-rate">{{ t(`aiManager.autoPublish.${settings.mode === 'checked' ? 'relocked' : 'locked'}`, { reviewed: rate.reviewed, approved: rate.approved }) }}</p>
     <p v-for="item in kindRates" :key="item.kind" class="vg-muted" :data-testid="`ai-manager-auto-publish-rate-${item.kind}`">{{ t('aiManager.autoPublish.kindRate', { kind: t(`aiManager.production.kinds.${item.kind}`), reviewed: item.reviewed, approved: item.approved }) }}</p>
 
-    <template v-if="settings.mode !== 'off'">
+    <template v-if="settings.mode !== 'off' && isOwner()">
       <div class="aim-ap__block">
         <b>{{ t('aiManager.autoPublish.accounts') }}</b>
         <div v-if="accounts.length" class="aim-ap__chips">
@@ -193,8 +195,8 @@ const musicText = (music: NonNullable<AutoPublishPost['music']>) => [music.title
             <option value="" disabled>{{ t('aiManager.autoPublish.homeChoose') }}</option>
             <option v-for="account in chosen" :key="account.uid" :value="account.uid">{{ account.name }}</option>
           </select>
-          <button v-if="!locked && canRelease(post)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="ai-manager-auto-publish-release" @click="release(post)">{{ t('aiManager.autoPublish.release') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="cancelPost(post.ref)">{{ t('aiManager.autoPublish.cancel') }}</button>
+          <button v-if="!locked && canRelease(post) && isOwner()" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="ai-manager-auto-publish-release" @click="release(post)">{{ t('aiManager.autoPublish.release') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" v-need="['approve', 'publishOut']" @click="cancelPost(post.ref)">{{ t('aiManager.autoPublish.cancel') }}</button>
         </div>
       </li>
     </ul>

@@ -1,5 +1,7 @@
 import type { CloudDb } from './db'
 import { badRequest, CloudError } from './security'
+import { currentTeamActor } from './teamContext'
+import { memberShare, takeMemberCall } from './memberQuota'
 import type { ManagedSoftwareSettings } from '../../../src/shared/cloud/managedSettings'
 import type { AiChatRequest, AiChatResponse, AiUsageResponse } from '../../../src/shared/cloud/ai'
 import { AI_MAX_IMAGES, AI_MAX_PROMPT_CHARS } from '../../../src/shared/cloud/ai'
@@ -17,6 +19,8 @@ type ReadFile = (userId: string, fileId: string) => { mime: string; body: Buffer
 
 /** 服务器复刻引擎的 AI 调用记在 ai_usage 里的用途名 */
 export const CLONE_ENGINE_PURPOSE = 'clone-engine'
+/** 每个成员每天最多用几次云端 AI；另外不超过店主次数的一半，一个人用不光 */
+export const MEMBER_AI_PER_DAY = 150
 
 export function createAiService(deps: {
   db: CloudDb
@@ -51,17 +55,23 @@ export function createAiService(deps: {
     if (limit > 0 && cloneEngineUsedToday(userId) >= limit) {
       throw new CloudError('RATE_LIMITED', `今天服务器复刻的 AI 生成次数已用完（每天 ${limit} 次），明天再来，或在电脑端继续`, 429)
     }
+    const memberId = currentTeamActor()?.memberId
+    if (memberId) takeMemberCall(db, memberId, day(now()), CLONE_ENGINE_PURPOSE, memberShare(limit), '服务器复刻生成次数')
     record(userId, CLONE_ENGINE_PURPOSE, true)
   }
 
   function assertQuota(userId: string) {
     const t = now()
     const windowStart = t - 60_000
-    const calls = (recent.get(userId) ?? []).filter((at) => at > windowStart)
+    const memberId = currentTeamActor()?.memberId
+    // 每分钟次数各算各的，成员连点不会挡住店主
+    const who = memberId ?? userId
+    const calls = (recent.get(who) ?? []).filter((at) => at > windowStart)
     if (calls.length >= deps.perMinute) throw new CloudError('RATE_LIMITED', '操作太频繁，请稍后再试', 429)
     if (usedToday(userId) >= deps.perDay) throw new CloudError('RATE_LIMITED', `今天的 AI 次数已用完（每天 ${deps.perDay} 次），明天再来`, 429)
+    if (memberId) takeMemberCall(db, memberId, day(t), 'ai', memberShare(deps.perDay, MEMBER_AI_PER_DAY), ' AI 次数')
     calls.push(t)
-    recent.set(userId, calls)
+    recent.set(who, calls)
   }
 
   function record(userId: string, purpose: string, ok: boolean) {

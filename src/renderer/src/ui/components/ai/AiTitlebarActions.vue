@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { Activity, Inbox, Loader2, Search, Wand2 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import AiPlanCard from './AiPlanCard.vue'
+import { canOpen, isOwner } from '@/lib/teamAccess'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -38,13 +39,14 @@ async function openRun(conversationId: string) {
       <kbd>Ctrl K</kbd>
     </button>
 
-    <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm ai-tb__btn" data-testid="ai-open-inbox" :title="t('ai.nav.inbox')" @click="router.push('/inbox')">
+    <button v-if="canOpen('/inbox')" type="button" class="vg-btn vg-btn--ghost vg-btn--sm ai-tb__btn" data-testid="ai-open-inbox" :title="t('ai.nav.inbox')" @click="router.push('/inbox')">
       <Inbox :size="15" />
       <span>{{ t('ai.nav.inbox') }}</span>
       <span v-if="pendingReviews" class="ai-tb__badge">{{ pendingReviews > 99 ? '99+' : pendingReviews }}</span>
     </button>
 
-    <div class="ai-tb__tray">
+    <!-- AI 制片人和它的任务只有店主能用 -->
+    <div v-if="isOwner()" class="ai-tb__tray">
       <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm ai-tb__btn" data-testid="ai-open-tray" :title="t('ai.tray.title')" @click="trayOpen = !trayOpen">
         <Loader2 v-if="activeTrayRuns.length" :size="15" class="vg-spin" />
         <Activity v-else :size="15" />
@@ -67,6 +69,7 @@ async function openRun(conversationId: string) {
     </div>
 
     <button
+      v-if="isOwner()"
       type="button"
       class="vg-btn vg-btn--soft vg-btn--sm ai-tb__ai"
       data-testid="ai-open-panel"

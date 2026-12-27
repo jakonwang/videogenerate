@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import ProductPickField from '../../ProductPickField.vue'
@@ -107,7 +108,7 @@ onMounted(() => {
         <option value="30">{{ ut('k_279e4c240d52') }}</option>
       </select>
       <input v-model="keyword" class="vg-input vg-input--sm" :placeholder="platform === 'tiktok' ? ut('k_ecca6e18b192') : ut('k_43022bd5bcdb')" data-testid="radar-search-keyword" @keydown.enter="search()" />
-      <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="Boolean(busy)" data-testid="radar-search-go" @click="search()">
+      <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="Boolean(busy)" data-testid="radar-search-go" v-need="['research', 'spendPoints']" @click="search()">
         <Loader2 v-if="busy === 'search'" :size="14" class="cr-spin" /><Search v-else :size="14" />{{ ut('k_f04090805c6e') }}
       </button>
     </div>
@@ -152,7 +153,7 @@ onMounted(() => {
       </article>
     </div>
     <div v-if="next" class="cr-more">
-      <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="cr-spin" />{{ ut('k_f3a0231d5034', [yuan(info.pageFen)]) }}</button>
+      <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" v-need="['research', 'spendPoints']" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="cr-spin" />{{ ut('k_f3a0231d5034', [yuan(info.pageFen)]) }}</button>
     </div>
   </template>
 </template>

@@ -6,6 +6,7 @@ import { Archive, ArrowLeft, Check, ChevronRight, CirclePause, Clock3, Copy, Dow
 import { openAssetLibraryPicker } from '@/lib/assetLibraryPicker'
 import ProductSelectDialog from '@/ui/components/ProductSelectDialog.vue'
 import { useRouter } from 'vue-router'
+import { vNeed } from '@/lib/teamNeed'
 
 type Product = { id: string; name: string; coverImagePath?: string; images: Array<{ filePath: string; fileName: string }> }
 type PromptVersion = { id: string; name: string; version: number; prompt: string; promptHash: string; active: boolean }
@@ -331,7 +332,7 @@ onUnmounted(() => { if (refreshTimer) window.clearInterval(refreshTimer) })
           <p v-if="promptLoadError" class="ps-msg ps-msg--error">{{ k('promptLoadFailed') }}</p>
           <p v-if="notice" class="ps-msg" role="status">{{ notice }}</p>
           <p v-if="error" class="ps-msg ps-msg--error" role="alert">{{ error }}</p>
-          <button type="button" class="vg-btn vg-btn--primary ps-run" :disabled="busy || !productImages.length || !sourceImages.length" @click="submit"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ busy ? k('processing') : k('start') }}</button>
+          <button v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--primary ps-run" :disabled="busy || !productImages.length || !sourceImages.length" @click="submit"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ busy ? k('processing') : k('start') }}</button>
           <p class="ps-hint">{{ k('modelNote') }}</p>
         </div>
       </aside>
@@ -358,7 +359,7 @@ onUnmounted(() => { if (refreshTimer) window.clearInterval(refreshTimer) })
           <div class="ps-batch__actions">
             <button v-if="['processing', 'queued'].includes(batch.status)" type="button" class="vg-icon-btn" :title="k('pause')" :aria-label="k('pause')" @click="batchAction('pauseBatch', batch.id)"><CirclePause :size="16" /></button>
             <button v-if="batch.status === 'paused'" type="button" class="vg-icon-btn" :title="k('resume')" :aria-label="k('resume')" @click="batchAction('resumeBatch', batch.id)"><Play :size="16" /></button>
-            <button v-if="['failed', 'partial_failed'].includes(batch.status)" type="button" class="vg-btn vg-btn--sm" @click="batchAction('retryFailed', batch.id)"><RotateCcw :size="13" />{{ k('retryFailed') }}</button>
+            <button v-if="['failed', 'partial_failed'].includes(batch.status)" v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--sm" @click="batchAction('retryFailed', batch.id)"><RotateCcw :size="13" />{{ k('retryFailed') }}</button>
             <button v-if="batch.items.some((item) => item.outputPath)" type="button" class="vg-icon-btn" :title="k('export')" :aria-label="k('export')" @click="exportBatch(batch)"><Download :size="16" /></button>
           </div>
         </header>

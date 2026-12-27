@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { ChevronDown, Download, Loader2, Package, RefreshCw, Tags } from 'lucide-vue-next'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { isWasted, SPEND_PERIODS, SPEND_USES, type SpendClip, type SpendClipState, type SpendLedger, type SpendPart, type SpendPeriod, type SpendSum } from '../../../../../shared/spendLedger'
@@ -79,9 +81,9 @@ const checkedText = computed(() => {
         <span class="spend__checked" data-testid="spend-checked">{{ checkedText }}</span>
         <span v-if="ledger.cap" class="spend__checked">{{ t('aiManager.ledger.cap', { used: ledger.cap.used.toLocaleString(), max: ledger.cap.max.toLocaleString() }) }}</span>
         <span class="spend__actions">
-          <button v-if="typeof api.aiManagerSpendCheck === 'function'" type="button" class="vg-btn" :disabled="Boolean(busy)" data-testid="spend-check" @click="check"><RefreshCw :size="16" :class="{ 'vg-spin': busy === 'check' }" />{{ t('aiManager.ledger.check') }}</button>
-          <button v-if="api.aiManagerSpendPrice" type="button" class="vg-btn" data-testid="spend-prices" @click="pricing = true"><Tags :size="16" />{{ t('aiManager.ledger.prices') }}<i v-if="unpricedModels" class="aim-count">{{ unpricedModels }}</i></button>
-          <button v-if="typeof api.aiManagerSpendExport === 'function'" type="button" class="vg-btn" :disabled="Boolean(busy)" data-testid="spend-export" @click="exportSheet"><Download :size="16" />{{ t('aiManager.ledger.export') }}</button>
+          <button v-if="typeof api.aiManagerSpendCheck === 'function' && isOwner()" type="button" class="vg-btn" :disabled="Boolean(busy)" data-testid="spend-check" @click="check"><RefreshCw :size="16" :class="{ 'vg-spin': busy === 'check' }" />{{ t('aiManager.ledger.check') }}</button>
+          <button v-if="api.aiManagerSpendPrice && isOwner()" type="button" class="vg-btn" data-testid="spend-prices" @click="pricing = true"><Tags :size="16" />{{ t('aiManager.ledger.prices') }}<i v-if="unpricedModels" class="aim-count">{{ unpricedModels }}</i></button>
+          <button v-if="typeof api.aiManagerSpendExport === 'function'" type="button" class="vg-btn" :disabled="Boolean(busy)" data-testid="spend-export" v-need="['approve', 'exportDelete']" @click="exportSheet"><Download :size="16" />{{ t('aiManager.ledger.export') }}</button>
         </span>
       </div>
       <div v-if="notice" class="vg-notice" role="status">{{ notice }}</div>

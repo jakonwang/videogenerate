@@ -45,6 +45,7 @@ import type {
 import { webPlatformRepo } from './repo'
 import { isWhisperCompatibleConfigured, transcribeWithWhisperCompatible } from './whisperCompatible'
 import { materializeManagedAsset } from '../managed-assets/service'
+import { pausable, resumeWhenBack } from '../../lib/teamGate'
 
 const CANVAS_WIDTH = 1080
 const CANVAS_HEIGHT = 1920
@@ -1182,14 +1183,22 @@ async function transcribeBatchSubtitleJobInternal(input: {
   userId: string
   job: BatchSubtitleJob
   sourceItemId?: string
-}) {
+  /** 只识别这几条（换人停下后接着做） */
+  only?: string[]
+}): Promise<{ job: BatchSubtitleJob; /** 换了人，还没识别的 */ left: string[] }> {
+  const flag = pausable()
   const config = await getBatchSubtitlePluginConfig(input.userId)
   if (!isWhisperCompatibleConfigured({ baseUrl: config.whisperBaseUrl })) {
     throw new Error('未配置 Whisper 兼容 ASR 地址')
   }
-  const targetIds = input.sourceItemId ? [input.sourceItemId] : input.job.sourceItems.map((item) => item.id)
+  const targetIds = input.only ?? (input.sourceItemId ? [input.sourceItemId] : input.job.sourceItems.map((item) => item.id))
+  let left: string[] = []
   const nextTracks = [...input.job.subtitleTracks]
-  for (const sourceItemId of targetIds) {
+  for (const [index, sourceItemId] of targetIds.entries()) {
+    if (index && flag.cancel) {
+      left = targetIds.slice(index)
+      break
+    }
     const sourceItem = input.job.sourceItems.find((item) => item.id === sourceItemId)
     if (!sourceItem) continue
     try {
@@ -1238,11 +1247,22 @@ async function transcribeBatchSubtitleJobInternal(input: {
       else nextTracks.push(failedTrack)
     }
   }
-  return await webPlatformRepo.upsertBatchSubtitleJob({
+  const job = await webPlatformRepo.upsertBatchSubtitleJob({
     ...input.job,
     subtitleSource: 'whisper_compatible',
     subtitleTracks: nextTracks,
     updatedAt: now(),
+  })
+  return { job, left }
+}
+
+const SWITCHED_TEXT = '电脑上换了账号，先停在这里，换回来自动接着做'
+/** 识别到一半换了人：店主回来把剩下的识别完，再接着 next */
+function resumeTranscribe(input: { userId: string; jobId: string }, left: string[], next?: () => Promise<unknown>) {
+  resumeWhenBack(async () => {
+    const again = await transcribeBatchSubtitleJobInternal({ userId: input.userId, job: await getBatchSubtitleJobOrThrow(input.userId, input.jobId), only: left })
+    if (again.left.length) resumeTranscribe(input, again.left, next)
+    else await next?.()
   })
 }
 
@@ -1492,14 +1512,17 @@ export async function transcribeBatchSubtitleJob(input: {
     subtitleSource: 'whisper_compatible',
     updatedAt: now(),
   })
-  return await transcribeBatchSubtitleJobInternal({
+  const { job, left } = await transcribeBatchSubtitleJobInternal({
     userId: input.userId,
     job: preparing,
     sourceItemId: input.sourceItemId,
   })
+  if (left.length) resumeTranscribe(input, left)
+  return job
 }
 
-export async function exportBatchSubtitleJobWithCapcut(input: { userId: string; jobId: string }) {
+export async function exportBatchSubtitleJobWithCapcut(input: { userId: string; jobId: string }, /** 换人停下前已经导出的 */ ready: BatchSubtitleOutputItem[] = []): Promise<BatchSubtitleJob> {
+  const flag = pausable()
   const currentRaw = await webPlatformRepo.getBatchSubtitleJob(input.userId, input.jobId)
   if (!currentRaw) throw new Error('Batch subtitle job does not exist.')
   const current = normalizeBatchSubtitleJob(currentRaw)
@@ -1528,6 +1551,15 @@ export async function exportBatchSubtitleJobWithCapcut(input: { userId: string; 
   let lastDraft = queued.capcutDraft
   for (let index = 0; index < queued.sourceItems.length; index += 1) {
     const sourceItem = queued.sourceItems[index]
+    const kept = ready.find((item) => item.sourceItemId === sourceItem.id && item.renderStatus === 'success')
+    if (kept) {
+      outputs.push(kept)
+      continue
+    }
+    if (index && flag.cancel) {
+      resumeWhenBack(() => exportBatchSubtitleJobWithCapcut(input, outputs))
+      return await webPlatformRepo.upsertBatchSubtitleJob({ ...queued, status: 'paused', progress: Math.round((index / Math.max(1, queued.sourceItems.length)) * 100), outputCount: outputs.filter((item) => item.renderStatus === 'success').length, outputs, error: SWITCHED_TEXT, capcutDraft: lastDraft })
+    }
     try {
       const result = await renderSingleOutputByCapcut({
         job: queued,
@@ -1575,7 +1607,8 @@ export async function exportBatchSubtitleJobWithCapcut(input: { userId: string; 
   })
 }
 
-export async function runBatchSubtitleJob(input: { userId: string; jobId: string }) {
+export async function runBatchSubtitleJob(input: { userId: string; jobId: string }): Promise<BatchSubtitleJob> {
+  const flag = pausable()
   let current = await getBatchSubtitleJobOrThrow(input.userId, input.jobId)
   const config = await getBatchSubtitlePluginConfig(input.userId)
   const shouldRunAsr =
@@ -1583,10 +1616,15 @@ export async function runBatchSubtitleJob(input: { userId: string; jobId: string
     current.subtitleSource === 'whisper_compatible' &&
     current.subtitleTracks.every((item) => !item.cues.length)
   if (shouldRunAsr) {
-    current = await transcribeBatchSubtitleJobInternal({
+    const { job, left } = await transcribeBatchSubtitleJobInternal({
       userId: input.userId,
       job: current,
     })
+    current = job
+    if (left.length) {
+      resumeTranscribe(input, left, () => resumeBatchSubtitleJob(input))
+      return await webPlatformRepo.upsertBatchSubtitleJob({ ...current, status: 'paused', error: SWITCHED_TEXT })
+    }
     if (!current.subtitleTracks.some((item) => item.cues.length)) {
       throw new Error('ASR did not return any usable subtitle cues.')
     }
@@ -1671,6 +1709,13 @@ export async function runBatchSubtitleJob(input: { userId: string; jobId: string
   let lastProgressPersistAt = now()
   let lastPauseCheckAt = lastProgressPersistAt
   for (let batchStart = 0; batchStart < runnableSourceItems.length; batchStart += batchSize) {
+    if (batchStart && flag.cancel) {
+      // 做好的都留着；下次只做没做的，所以从头数
+      const done = queued.sourceItems.map((item) => outputBySourceItemId.get(item.id) || failedOutputMap.get(item.id)).filter(Boolean) as BatchSubtitleOutputItem[]
+      const paused = await webPlatformRepo.upsertBatchSubtitleJob({ ...queued, status: 'paused', progress: Math.round((done.length / Math.max(1, queued.sourceItems.length)) * 100), outputCount: successCount, outputs: done, error: SWITCHED_TEXT, batchRuntime: { ...queued.batchRuntime!, nextSourceIndex: 0 } })
+      resumeWhenBack(() => resumeBatchSubtitleJob(input))
+      return paused
+    }
     const batchItems = runnableSourceItems.slice(batchStart, batchStart + batchSize)
     const batchResults = await Promise.all(
       batchItems.map(async (sourceItem) => {
@@ -1820,7 +1865,7 @@ export async function pauseBatchSubtitleJob(input: { userId: string; jobId: stri
   })
 }
 
-export async function resumeBatchSubtitleJob(input: { userId: string; jobId: string; retryFailedOnly?: boolean }) {
+export async function resumeBatchSubtitleJob(input: { userId: string; jobId: string; retryFailedOnly?: boolean }): Promise<BatchSubtitleJob> {
   const current = await getBatchSubtitleJobOrThrow(input.userId, input.jobId)
   const prepared = await webPlatformRepo.upsertBatchSubtitleJob({
     ...current,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { computed, ref } from 'vue'
 import { Copy, Download, Ellipsis, Eye, ListChecks, Loader2, Package, Pencil, Play, Plus, Search, Sparkles, Star, Trash2, X } from 'lucide-vue-next'
@@ -155,7 +156,7 @@ function resetFilters() {
           </div>
           <div class="spr-when"><span>{{ clockOf(run.createdAt) }}</span><small v-if="run.dataCost?.fen">{{ ut('k_1b25dfffbbbe', [(run.dataCost.fen / 100).toFixed(2)]) }}</small></div>
           <div v-if="!selecting" class="spr-acts" @click.stop>
-            <button v-if="runStage(run) === 'stopped'" class="prd-btn prd-btn--soft prd-btn--sm" :disabled="busyId === run.id" data-testid="sp-run-resume" @click="emit('resume', run)"><Play :size="13" />{{ ut('k_4a5ab860df7a') }}</button>
+            <button v-if="runStage(run) === 'stopped'" class="prd-btn prd-btn--soft prd-btn--sm" :disabled="busyId === run.id" data-testid="sp-run-resume" v-need="['research', 'spendPoints']" @click="emit('resume', run)"><Play :size="13" />{{ ut('k_4a5ab860df7a') }}</button>
             <button v-else-if="runStage(run) === 'todo'" class="prd-btn prd-btn--soft prd-btn--sm" @click="emit('open', run, false)"><Star :size="13" />{{ ut('k_db93d68eb6cc') }}</button>
             <button v-else-if="runStage(run) === 'picked'" class="prd-btn prd-btn--outline prd-btn--sm" data-testid="sp-run-picked" @click="emit('open', run, true)"><Eye :size="13" />{{ ut('k_f0758285dba1') }}</button>
             <button v-else class="prd-btn prd-btn--outline prd-btn--sm" @click="emit('open', run, false)"><Eye :size="13" />{{ ut('k_98f1e74d6d70') }}</button>
@@ -165,7 +166,7 @@ function resetFilters() {
                 <div class="spr-mask" @click="menuId = ''" />
                 <div v-float-menu class="prd-menu">
                   <button v-if="run.picked" @click="menu(() => emit('scheme', run))"><Package :size="14" />{{ ut('k_2110f77cab25') }}</button>
-                  <button :disabled="!run.scored" @click="menu(() => emit('export', run))"><Download :size="14" />{{ ut('k_8fbdc64d73c1') }}</button>
+                  <button :disabled="!run.scored" v-need="'exportDelete'" @click="menu(() => emit('export', run))"><Download :size="14" />{{ ut('k_8fbdc64d73c1') }}</button>
                   <button data-testid="sp-run-again" @click="menu(() => emit('again', run))"><Copy :size="14" />{{ ut('k_3da68e08245b') }}</button>
                   <button data-testid="sp-run-rename" @click="menu(() => emit('rename', run))"><Pencil :size="14" />{{ ut('k_4d91317639e1') }}</button>
                   <button class="danger" data-testid="sp-run-remove" @click="menu(() => emit('remove', [run]))"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>

@@ -31,6 +31,7 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-vue-next'
+import { vNeed } from '@/lib/teamNeed'
 
 type CloneProject = {
   id: string
@@ -1071,7 +1072,7 @@ watch([statusFilter, search], () => {
     <KmStatusFilter :model-value="statusFilter" :items="statusItems" @update:model-value="statusFilter = $event as LibraryStatusFilter">
       <template v-if="selectedIds.length">
         <b class="ml-selected">{{ t('modelLibrary.selectedCount', { count: selectedIds.length }) }}</b>
-        <button type="button" class="vg-btn vg-btn--danger vg-btn--sm" :disabled="dialogBusy" @click="deleteModelsBatch">
+        <button v-need="['create','exportDelete']" type="button" class="vg-btn vg-btn--danger vg-btn--sm" :disabled="dialogBusy" @click="deleteModelsBatch">
           <Trash2 :size="14" /> {{ dialogBusy ? t('modelLibrary.deleting') : t('modelLibrary.batchDelete', { count: selectedIds.length }) }}
         </button>
       </template>
@@ -1115,7 +1116,7 @@ watch([statusFilter, search], () => {
                 <button type="button" @click="openRenameDialog(item)">{{ t('modelLibrary.actions.rename') }}</button>
                 <button type="button" @click="copyText(item.name || modelTitle(item, index), t('modelLibrary.messages.nameCopied'))">{{ t('modelLibrary.actions.copyName') }}</button>
                 <button type="button" @click="revealModelImage(item)">{{ t('modelLibrary.actions.revealCover') }}</button>
-                <button type="button" class="danger" @click="openDeleteDialog(item)">{{ t('modelLibrary.actions.delete') }}</button>
+                <button v-need="['create','exportDelete']" type="button" class="danger" @click="openDeleteDialog(item)">{{ t('modelLibrary.actions.delete') }}</button>
               </KmMenu>
             </div>
           </article>
@@ -1165,7 +1166,7 @@ watch([statusFilter, search], () => {
             <button type="button" @click="assignModelToProject(selectedModel)">{{ t('modelLibrary.actions.assign') }}</button>
             <button type="button" @click="openModelImage(selectedModel)">{{ t('modelLibrary.actions.openCover') }}</button>
             <button type="button" @click="revealModelImage(selectedModel)">{{ t('modelLibrary.actions.revealCover') }}</button>
-            <button type="button" class="danger" @click="openDeleteDialog(selectedModel)">{{ t('modelLibrary.actions.delete') }}</button>
+            <button v-need="['create','exportDelete']" type="button" class="danger" @click="openDeleteDialog(selectedModel)">{{ t('modelLibrary.actions.delete') }}</button>
           </KmMenu>
         </div>
 
@@ -1354,7 +1355,7 @@ watch([statusFilter, search], () => {
               <span class="vg-muted ml-create__hint">{{ t('modelLibrary.createDialog.batchCount') }}: {{ batchGenerateCount }}</span>
               <div class="vg-dialog__foot-actions">
                 <button type="button" class="vg-btn" @click="closeCreatePanel">{{ t('common.cancel') }}</button>
-                <button class="vg-btn vg-btn--primary" data-testid="models-generate-submit" type="button" :disabled="busy || !hasModelReferenceInput" @click="generateModelsBatch">
+                <button class="vg-btn vg-btn--primary" v-need="['create','spendPoints']" data-testid="models-generate-submit" type="button" :disabled="busy || !hasModelReferenceInput" @click="generateModelsBatch">
                   <LoaderCircle v-if="busy" :size="15" class="vg-spin" /><Wand2 v-else :size="15" />
                   {{ busy ? t('modelLibrary.createDialog.generating') : t('modelLibrary.createDialog.generate') }}
                 </button>

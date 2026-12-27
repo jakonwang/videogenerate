@@ -8,6 +8,7 @@ import { useAiProducerStore } from '@/stores/aiProducer'
 import { AI_RECIPES } from '@/lib/aiRecipes'
 import { featureForPath, useCloudAuthStore } from '@/stores/cloudAuth'
 import { SECTION_GROUPS } from '@/ui/navigation/sectionTabs'
+import { canOpen, isOwner } from '@/lib/teamAccess'
 
 type Entry = {
   id: string
@@ -58,7 +59,7 @@ const mainPages = computed<Page[]>(() => [
 const pages = computed<Page[]>(() => {
   const known = new Set(mainPages.value.map((page) => page.to))
   const tabs = SECTION_GROUPS.flatMap((group) => group.tabs.filter((tab) => !known.has(tab.to)).map((tab) => ({ to: tab.to, label: t(tab.labelKey), section: t(group.labelKey) })))
-  return [...mainPages.value, ...tabs].filter((page) => cloudAuth.hasFeature(featureForPath(page.to)))
+  return [...mainPages.value, ...tabs].filter((page) => cloudAuth.hasFeature(featureForPath(page.to)) && canOpen(page.to))
 })
 
 const lineLabel = (line: string) => t(`ai.line.${line}`)
@@ -70,7 +71,7 @@ function matches(text: string, needle: string) {
 const entries = computed<Entry[]>(() => {
   const needle = query.value.trim().toLowerCase()
   const list: Entry[] = []
-  if (needle) {
+  if (needle && isOwner()) {
     list.push({
       id: 'ai-ask',
       group: 'ai',
@@ -79,7 +80,7 @@ const entries = computed<Entry[]>(() => {
       run: () => void ai.open({ prompt: query.value.trim(), send: true }),
     })
   }
-  for (const recipe of AI_RECIPES) {
+  for (const recipe of isOwner() ? AI_RECIPES : []) {
     const title = t(recipe.titleKey)
     if (!needle || matches(`${title} ${t(recipe.descKey)}`, needle)) {
       list.push({ id: `recipe-${recipe.id}`, group: 'recipe', title, subtitle: t(recipe.outputKey), run: () => void ai.open({ recipeId: recipe.id }) })
@@ -112,7 +113,7 @@ watch(commandOpen, async (open) => {
   await nextTick()
   input.value?.focus()
   try {
-    const [productRows, projectRows] = await Promise.all([window.api.products.list(), window.api.contentHub.recentProjects(40)])
+    const [productRows, projectRows] = await Promise.all([canOpen('/products') ? window.api.products.list() : [], canOpen('/clone') ? window.api.contentHub.recentProjects(40) : []])
     products.value = (productRows as any[]).map((item) => ({ id: item.id, name: item.name }))
     projects.value = projectRows as any[]
   } catch {
@@ -124,7 +125,7 @@ watch(query, (value) => {
   activeIndex.value = 0
   window.clearTimeout(assetTimer)
   const needle = value.trim()
-  if (needle.length < 2) {
+  if (needle.length < 2 || !canOpen('/asset-library')) {
     assets.value = []
     return
   }

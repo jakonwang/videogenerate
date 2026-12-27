@@ -99,7 +99,7 @@ export type SyncChange<T = unknown> = {
 }
 
 export type SyncPullResponse = { changes: SyncChange[]; cursor: number; hasMore: boolean }
-export type SyncPushResponse = { applied: SyncChange[]; conflicts: SyncChange[]; cursor: number }
+export type SyncPushResponse = { applied: SyncChange[]; conflicts: SyncChange[]; cursor: number; /** 成员没有权限写、已略过的记录（只有成员的电脑端会收到） */ denied?: Array<{ collection: string; id: string; reason: string }> }
 export type SyncUploadResponse = { fileId: string; size: number; mime: string }
 export type SyncUsageResponse = { records: number; fileBytes: number; quotaBytes: number; cursor: number }
 

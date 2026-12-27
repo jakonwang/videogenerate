@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import { askConfirm } from "@/lib/askUser";
+import { has, isOwner, may, teamAccess } from "@/lib/teamAccess";
+import { vNeed } from "@/lib/teamNeed";
+import { tt } from "@/lib/teamText";
+import TeamRequests from "../components/team/TeamRequests.vue";
+import { errorText as teamErrorText, teamClient } from "../components/team/teamClient";
 import ProductPickField from '@/ui/components/ProductPickField.vue'
 import SubtitleStudioDialog, { type SubtitleDialogSubmit } from '@/ui/components/subtitle/SubtitleStudioDialog.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from "vue";
@@ -3136,8 +3141,31 @@ async function precheckPublisher(ids?: string[]) {
     publisherBusy.value = false;
   }
 }
+/** 成员没有「对外发布」、但能操作发布页：提交给店主批，不直接发 */
+const publishByRequest = computed(() => !has("publishOut") && may("publish", "edit"));
+const teamRequests = ref<{ load: () => Promise<void> } | null>(null);
+async function requestPublish(ids: string[]) {
+  if (!ids.length || publisherBusy.value) return;
+  publisherBusy.value = true;
+  publisherSyncError.value = "";
+  try {
+    await teamClient.submitRequest({ ns: "tiktokPublisher", method: "submit", args: [ids] });
+    publisherRowSelection.value = [];
+    notice.value = tt("request.submitted");
+    void teamRequests.value?.load();
+  } catch (error) {
+    publisherSyncError.value = teamErrorText(error);
+  } finally {
+    publisherBusy.value = false;
+  }
+}
 async function submitPublisher() {
   if (publisherBusy.value) return;
+  // 任务编号在这台电脑上，店主的电脑认不出来
+  if (publishByRequest.value && navigator.userAgent.includes("Electron")) {
+    publisherSyncError.value = tt("request.webOnly");
+    return;
+  }
   const ids = publisherRowSelection.value.map(String);
   if (!ids.length) {
     publisherSyncError.value = ut('k_pub_pick_first');
@@ -3200,6 +3228,10 @@ async function submitPublisher() {
     publisherGuard.value = { rows, ids: readyIds, failed };
     return;
   }
+  if (publishByRequest.value) {
+    if (await askConfirm(tt("request.submitText", { count: readyIds.length }), { title: tt("request.submitTitle"), ok: tt("request.submit") })) await requestPublish(readyIds);
+    return;
+  }
   publisherSendIds = readyIds;
   publisherLateCount.value = items.filter((item) => item.late).length;
   publisherConfirmCount.value = readyIds.length;
@@ -3221,7 +3253,7 @@ async function answerPublisherGuard(choice: "keep" | "move" | "rest") {
         const saved = await window.api.tiktokPublisher.updateTask(row.id, { connectionUid: row.move.uid, connectionName: row.move.name });
         publisherTasks.value = publisherTasks.value.map((item) => (String(item.id) === row.id ? { ...item, ...saved } : item));
       }
-    } else if (choice === "keep") {
+    } else if (choice === "keep" && !publishByRequest.value) {
       // 记录没存上不影响发
       await window.api.tiktokPublisher.submitRelease(guard.failed ? ids : held.filter((row) => !row.blocked).map((row) => row.id)).catch((error: unknown) => console.warn("[publisher] release not saved", error));
     }
@@ -3231,7 +3263,7 @@ async function answerPublisherGuard(choice: "keep" | "move" | "rest") {
   } finally {
     publisherBusy.value = false;
   }
-  await sendPublisherTasks(ids);
+  await (publishByRequest.value ? requestPublish(ids) : sendPublisherTasks(ids));
 }
 async function sendPublisherTasks(ids: string[]) {
   const ready = publisherTasks.value.filter((item) => ids.includes(String(item.id)));
@@ -3431,16 +3463,16 @@ onBeforeUnmount(() => {
       <KmPageHead class="pub-head" :title="tr('ai.nav.publish')" :desc="ut('k_dd521df93380')" :icon="Send">
         <div class="vg-menu-wrap" @click.stop>
           <button class="vg-btn pub-conn" type="button" :class="{ 'is-ready': publisherConfigured || geelarkConfigured }" aria-haspopup="menu" :aria-expanded="publisherMenu === 'conn'" data-testid="publish-connections" @click="publisherMenu = publisherMenu === 'conn' ? '' : 'conn'">
-            <Settings v-if="publisherConfigured || geelarkConfigured" :size="15" /><i v-else />{{ publisherConfigured || geelarkConfigured ? ut('k_lay_publish_settings') : ut('k_pub_conn_missing') }}<ChevronDown :size="14" />
+            <Settings v-if="publisherConfigured || geelarkConfigured || !isOwner()" :size="15" /><i v-else />{{ publisherConfigured || geelarkConfigured || !isOwner() ? ut('k_lay_publish_settings') : ut('k_pub_conn_missing') }}<ChevronDown :size="14" />
           </button>
           <div v-if="publisherMenu === 'conn'" class="vg-menu pub-conn__menu" role="menu">
-            <button type="button" :class="{ 'is-ready': publisherConfigured }" @click="publisherMenu = ''; publisherCredentialOpen = !publisherCredentialOpen">
+            <button v-if="isOwner()" type="button" :class="{ 'is-ready': publisherConfigured }" @click="publisherMenu = ''; publisherCredentialOpen = !publisherCredentialOpen">
               <KeyRound :size="14" /><span>CreatOK API</span><em><i />{{ publisherConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
             </button>
-            <button type="button" :class="{ 'is-ready': geelarkConfigured }" data-testid="geelark-open" @click="publisherMenu = ''; geelarkOpen = true">
+            <button v-if="isOwner()" type="button" :class="{ 'is-ready': geelarkConfigured }" data-testid="geelark-open" @click="publisherMenu = ''; geelarkOpen = true">
               <Cloud :size="14" /><span>{{ ut('k_e1898bd4259e') }}</span><em><i />{{ geelarkConfigured ? ut('k_65fe35c45e4e') : ut('k_f2f3e9803ccb') }}</em>
             </button>
-            <button type="button" data-testid="publish-matrix-accounts-open" @click="publisherMenu = ''; openMatrixAccounts()"><Users :size="14" /><span>{{ ut('k_09e4d75fd0db') }}</span></button>
+            <button v-if="isOwner()" type="button" data-testid="publish-matrix-accounts-open" @click="publisherMenu = ''; openMatrixAccounts()"><Users :size="14" /><span>{{ ut('k_09e4d75fd0db') }}</span></button>
             <button type="button" data-testid="publish-music-open" @click="publisherMenu = ''; openPublisherMusicLibrary()"><Music2 :size="14" /><span>{{ ut('k_7f0ce475d821') }}</span><em v-if="publisherFavoriteMusic.length">{{ publisherFavoriteMusic.length }}</em></button>
           </div>
         </div>
@@ -3458,6 +3490,8 @@ onBeforeUnmount(() => {
         <Network :size="15" /><span>{{ matrixNotice }}</span>
         <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_6c14bd7f6f9e')" @click="matrixNotice = ''"><X :size="14" /></button>
       </div>
+      <p v-if="teamAccess?.shops" class="vg-muted" data-testid="team-publish-accounts">{{ tt('request.accounts') }}</p>
+      <TeamRequests v-if="publishByRequest" ref="teamRequests" mode="mine" class="vg-scope" />
       <div v-if="publisherSyncError" class="vg-notice vg-notice--danger pub-alert">
         <AlertTriangle :size="15" /><span>{{ publisherSyncErrorText }}</span>
         <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="ut('k_6c14bd7f6f9e')" @click="publisherSyncError = ''"><X :size="14" /></button>
@@ -3501,16 +3535,16 @@ onBeforeUnmount(() => {
             <span class="pub-selbar__sep" />
             <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="openPublisherBatchSelector('product', 'rows')"><Package :size="14" />{{ ut('k_53a953f5c3f1') }}</button>
             <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="preparePublisherScheduleSelection"><Clock3 :size="14" />{{ ut('k_c947233d943e') }}</button>
-            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" data-testid="publish-matrix-distribute-open" @click="openMatrixDistribute"><Network :size="14" />{{ ut('k_4bab0c9ccf34') }}</button>
-            <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" data-testid="publish-localize-open" @click="openLocalize"><Languages :size="14" />{{ ut('k_d03e619f791e') }}</button>
+            <button v-need="['publish','spendPoints']" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" data-testid="publish-matrix-distribute-open" @click="openMatrixDistribute"><Network :size="14" />{{ ut('k_4bab0c9ccf34') }}</button>
+            <button v-need="['publish','spendPoints']" type="button" class="vg-btn vg-btn--ghost vg-btn--sm" data-testid="publish-localize-open" @click="openLocalize"><Languages :size="14" />{{ ut('k_d03e619f791e') }}</button>
             <div class="vg-menu-wrap" @click.stop>
               <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" :aria-expanded="publisherMenu === 'more'" data-testid="publish-more" @click="publisherMenu = publisherMenu === 'more' ? '' : 'more'">
                 <LoaderCircle v-if="publisherMusicRandomizing" :size="14" class="vg-spin" />{{ ut('k_9b0c6c7858bf') }}<span v-if="localizeFailedIds.length + matrixFailedVariantIds.length" class="pub-selbar__failed">{{ localizeFailedIds.length + matrixFailedVariantIds.length }}</span><ChevronDown :size="14" />
               </button>
               <div v-if="publisherMenu === 'more'" class="vg-menu">
-                <button v-if="localizeFailedIds.length" type="button" @click="publisherMenu = ''; retryLocalize()"><RefreshCcw :size="14" />{{ ut('k_1d10579a6700') }}</button>
+                <button v-if="localizeFailedIds.length" v-need="['publish','spendPoints']" type="button" @click="publisherMenu = ''; retryLocalize()"><RefreshCcw :size="14" />{{ ut('k_1d10579a6700') }}</button>
                 <template v-if="matrixFailedVariantIds.length">
-                  <button type="button" @click="publisherMenu = ''; retryMatrixVariants()"><RefreshCcw :size="14" />{{ ut('k_aaa928f080b9') }}</button>
+                  <button v-need="['publish','spendPoints']" type="button" @click="publisherMenu = ''; retryMatrixVariants()"><RefreshCcw :size="14" />{{ ut('k_aaa928f080b9') }}</button>
                   <button type="button" @click="publisherMenu = ''; useMatrixOriginal()"><FolderOpen :size="14" />{{ ut('k_e93e5fc4c09b') }}</button>
                 </template>
                 <button type="button" :disabled="publisherMusicRandomizing" @click="publisherMenu = ''; applyRandomFavoriteMusic()"><Shuffle :size="14" />{{ ut('k_47f1e82b63b0') }}</button>
@@ -3518,8 +3552,8 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <span class="vg-toolbar__spacer" />
-            <button type="button" class="vg-btn vg-btn--soft vg-btn--sm pub-selbar__go" data-testid="publish-selected" :disabled="publisherBusy" @click="publishSelectedRows">
-              <LoaderCircle v-if="publisherBusy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ ut('k_29d669327a92') }}
+            <button v-need="'publish'" type="button" class="vg-btn vg-btn--soft vg-btn--sm pub-selbar__go" data-testid="publish-selected" :disabled="publisherBusy" @click="publishSelectedRows">
+              <LoaderCircle v-if="publisherBusy" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ publishByRequest ? tt('request.submit') : ut('k_29d669327a92') }}
             </button>
             <p v-if="publisherPrecheckState !== 'idle'" class="pub-precheck" :class="`is-${publisherPrecheckState}`">{{ publisherPrecheckMessage }}</p>
           </div>
@@ -4223,6 +4257,7 @@ onBeforeUnmount(() => {
           <button
             class="vg-btn vg-btn--primary vg-btn--lg"
             type="button"
+            v-need="['create','spendPoints']"
             data-testid="tiktok-create-reference"
             :disabled="creating || (styleReference ? !styleProductIds.length : !referenceImagePaths.length || !selectedProductId)"
             @click="createTasks"
@@ -4260,8 +4295,8 @@ onBeforeUnmount(() => {
         <button type="button" class="vg-link vg-link--muted" @click="selectedShotIds = []">{{ ut('k_f02e9439542f') }}</button>
         <span class="vg-toolbar__spacer" />
         <button class="vg-btn vg-btn--sm" type="button" @click="revertSelectedSubtitles"><Captions :size="13" />{{ tr("tiktokCreative.revertSubtitles") }}</button>
-        <button class="vg-btn vg-btn--sm" type="button" :disabled="!subtitleEligibleItems.length" @click="openSubtitleDialog"><Captions :size="13" />{{ tr("autoUi.k_4d25c03db6e0") }}{{ subtitleEligibleItems.length }})</button>
-        <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete"><Trash2 :size="13" />{{ tr("autoUi.k_4edb066d4627") }}{{ selectedShotIds.length }})</button>
+        <button v-need="['create','spendPoints']" class="vg-btn vg-btn--sm" type="button" :disabled="!subtitleEligibleItems.length" @click="openSubtitleDialog"><Captions :size="13" />{{ tr("autoUi.k_4d25c03db6e0") }}{{ subtitleEligibleItems.length }})</button>
+        <button v-need="['create','exportDelete']" class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete"><Trash2 :size="13" />{{ tr("autoUi.k_4edb066d4627") }}{{ selectedShotIds.length }})</button>
         <button class="vg-btn vg-btn--sm vg-btn--soft" type="button" @click="exportSelected"><Download :size="13" />{{ tr("autoUi.k_6bd41d31e000") }}{{ selectedShotIds.length }})</button>
       </div>
 
@@ -4304,9 +4339,9 @@ onBeforeUnmount(() => {
               <button type="button" @click="openDetail(task, shot)"><Info :size="14" />{{ tr("autoUi.k_faea8c1db9cc") }}</button>
               <button type="button" @click="openLogs(task, shot)"><Logs :size="14" />{{ tr("autoUi.k_b923b26d335a") }}</button>
               <button v-if="canCorrectRegion(shot)" type="button" @click="openRegionEditor(task, shot)"><ScanLine :size="14" />{{ tr("autoUi.k_323968104a8c") }}</button>
-              <button v-if="canRetryImageOnce(shot)" type="button" class="image-retry-decision" @click="retryShot(task, shot)"><RefreshCcw :size="14" />{{ tr("autoUi.k_031c7e12ddae") }}</button>
-              <button v-else-if="shot.status !== 'completed' && !canCorrectRegion(shot)" type="button" @click="retryShot(task, shot)"><RefreshCcw :size="14" />{{ tr("autoUi.k_e2d53a6d3a6a") }}</button>
-              <button type="button" class="danger" @click="removeShot(task, shot)"><Trash2 :size="14" />{{ tr("autoUi.k_3755f56f2f83") }}</button>
+              <button v-if="canRetryImageOnce(shot)" v-need="['create','spendPoints']" type="button" class="image-retry-decision" @click="retryShot(task, shot)"><RefreshCcw :size="14" />{{ tr("autoUi.k_031c7e12ddae") }}</button>
+              <button v-else-if="shot.status !== 'completed' && !canCorrectRegion(shot)" v-need="['create','spendPoints']" type="button" @click="retryShot(task, shot)"><RefreshCcw :size="14" />{{ tr("autoUi.k_e2d53a6d3a6a") }}</button>
+              <button v-need="['create','exportDelete']" type="button" class="danger" @click="removeShot(task, shot)"><Trash2 :size="14" />{{ tr("autoUi.k_3755f56f2f83") }}</button>
             </KmMenu>
           </template>
         </VideoTaskCard>
@@ -5116,6 +5151,7 @@ onBeforeUnmount(() => {
       :rows="publisherGuard?.rows || []"
       :total="publisherGuard?.ids.length || 0"
       :failed="publisherGuard?.failed"
+      :request="publishByRequest"
       @close="publisherGuard = null"
       @keep="answerPublisherGuard('keep')"
       @move="answerPublisherGuard('move')"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
 import type { StageItem } from './types'
+import { vNeed } from '@/lib/teamNeed'
 
 type VariantCard = {
   id: string
@@ -44,7 +45,7 @@ const emit = defineEmits<{
         </div>
         <div class="stage-actions">
           <button class="ghost-button small" type="button" :disabled="loading" @click="emit('refresh-project')">{{ ut('k_7cc7f07a2c03') }}</button>
-          <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-variants')">
+          <button v-need="['create','spendPoints']" class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-variants')">
             {{ loading ? ut('k_57c08c730a51') : variantCards.length ? ut('k_2e19057052a3') : ut('k_6793e8ac6643') }}
           </button>
         </div>

@@ -152,6 +152,9 @@ export const CREDIT_LEDGER_LABELS: Record<CreditLedgerKind, string> = {
   order_refund: '订单退款',
 }
 
+/** 店主的令牌替成员干活时带上成员 id（服务器引擎、店主电脑）；成员自己的令牌带了不算 */
+export const TEAM_MEMBER_HEADER = 'x-klipmill-member'
+
 export type CreditLedgerEntry = {
   id: number
   delta: number
@@ -160,6 +163,9 @@ export type CreditLedgerEntry = {
   ref: string
   note: string
   createdAt: number
+  /** 哪个成员花的；店主自己花的没有 */
+  memberId?: string
+  memberName?: string
 }
 
 export type CapabilityUsage = {

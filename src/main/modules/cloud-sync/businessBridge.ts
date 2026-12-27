@@ -8,6 +8,8 @@ import type { BusinessCreative, BusinessCreators, BusinessInsights, BusinessShop
  */
 
 export type BusinessSources = {
+  /** 每个店铺是什么时候加进这台电脑的：换过店主时用来分清是谁的 */
+  origins?: () => Promise<Array<{ id: string; createdAt: number }>>
   insights?: () => Promise<{
     rangeDays: number
     lines: Array<{ line: string; produced: number; approved: number; redo: number; published: number; approvalRate: number }>
@@ -110,6 +112,7 @@ let creatorsCache: { at: number; value: any } | null = null
 
 /** 默认数据源：按需加载电脑端各模块（只在需要时才加载） */
 export const DEFAULT_BUSINESS_SOURCES: BusinessSources = {
+  origins: async () => (await import('../tiktok-creator-hub/repo')).creatorHubRepo.listShops().map(({ id, createdAt }) => ({ id, createdAt })),
   insights: async () => (await import('../content-hub/service')).contentHubService.insights(7),
   creators: async () => {
     if (!creatorsCache || Date.now() - creatorsCache.at > CREATORS_REFRESH_MS) creatorsCache = { at: Date.now(), value: await (await import('../tiktok-creator-hub/service')).creatorHubService.getOverview() }

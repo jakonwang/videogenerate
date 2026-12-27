@@ -1,4 +1,5 @@
 import { desktopPages } from './layout'
+import { can, canOpen } from '@desktop-src/lib/teamAccess'
 import type { Component } from 'vue'
 import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Users, Wand2, Zap } from 'lucide-vue-next'
 
@@ -51,6 +52,9 @@ export const MODULES: MobileModule[] = [
   { key: 'shops', name: '店铺', description: '每个店铺每天的经营、利润和要处理的事', icon: Building2, group: 'sell', phase: 4, route: desktopPages ? '/shops' : '/business?tab=shops' },
   { key: 'sales', name: '销售与库存', description: '统一 SKU 的销量、库存预警和爆款', icon: Boxes, group: 'sell', phase: 4, route: desktopPages ? '/sales' : '/business?tab=shops' },
 ]
+
+/** 成员只列有权限的功能；店主全部 */
+export const openModules = () => MODULES.filter((item) => (!item.route || canOpen(item.route)) && (item.name !== '一键上新' || can('productLaunch.list')))
 
 export const PHASE_LABEL: Record<MobileModule['phase'], string> = {
   1: '第一阶段',

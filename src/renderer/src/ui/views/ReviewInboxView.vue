@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
 import { useRouter } from 'vue-router'
 import {
   CalendarDays,
@@ -20,6 +21,7 @@ import {
   Undo2,
 } from 'lucide-vue-next'
 import KmPageHead from '@/ui/components/km/KmPageHead.vue'
+import TeamRequests from '@/ui/components/team/TeamRequests.vue'
 import KmTabs from '@/ui/components/km/KmTabs.vue'
 import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import { askConfirm } from '@/lib/askUser'
@@ -359,6 +361,9 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
       <button :title="t('uiHint.refresh')" :aria-label="t('uiHint.refresh')" type="button" class="vg-btn km-icon-btn" :disabled="loading" @click="load()"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
     </KmPageHead>
 
+    <!-- 成员没有「对外发布」时提交上来的，没有就不显示 -->
+    <TeamRequests mode="decide" />
+
     <KmTabs :model-value="decision" :items="tabItems" :aria-label="t('ai.inbox.title')" @update:model-value="decision = $event as Decision">
       <button v-if="decision === 'approved' && items.length" type="button" class="vg-btn vg-btn--sm vg-btn--primary" @click="createPublishDrafts(items.filter((item) => item.line !== 'livephoto').map((item) => item.ref))">
         <SendHorizontal :size="14" /> {{ t('ai.inbox.publishAll') }}
@@ -400,9 +405,9 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
           <div v-if="decision === 'pending'" class="inbox__bulk">
             <label class="inbox__all"><input type="checkbox" data-testid="inbox-pick-all" :disabled="busy || !good.length" :checked="allPicked(good)" :indeterminate="somePicked(items) && !allPicked(good)" @change="toggleAll(items)" /> {{ picked.size ? t('ai.inbox.picked', { count: picked.size }) : t('ai.inbox.pickGood', { count: good.length }) }}</label>
             <div v-if="picked.size" class="inbox__bulk-actions">
-              <button type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !redoFor }" data-testid="inbox-bulk-approve" :disabled="busy" @click="decideMany('approved')"><Check :size="14" /> {{ progress ? `${progress.done} / ${progress.total}` : t('ai.inbox.approve') }}</button>
+              <button type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !redoFor }" data-testid="inbox-bulk-approve" :disabled="busy" v-need="['approve', 'publishOut']" @click="decideMany('approved')"><Check :size="14" /> {{ progress ? `${progress.done} / ${progress.total}` : t('ai.inbox.approve') }}</button>
               <button type="button" class="vg-btn vg-btn--sm" data-testid="inbox-bulk-redo" :disabled="busy" @click="redoFor = redoFor === 'many' ? '' : 'many'">{{ t('ai.inbox.redo') }}</button>
-              <button v-if="canDaily" type="button" class="vg-btn vg-btn--sm" data-testid="inbox-bulk-daily" :disabled="busy" :title="t('ai.inbox.dailyHint')" @click="decideMany('daily')">{{ t('ai.inbox.daily') }}</button>
+              <button v-if="canDaily" type="button" class="vg-btn vg-btn--sm" data-testid="inbox-bulk-daily" :disabled="busy" :title="t('ai.inbox.dailyHint')" v-need="['approve', 'publishOut']" @click="decideMany('daily')">{{ t('ai.inbox.daily') }}</button>
               <button type="button" class="vg-btn vg-btn--sm" data-testid="inbox-bulk-discard" :disabled="busy" @click="decideMany('discarded')">{{ t('ai.inbox.discard') }}</button>
             </div>
           </div>
@@ -476,9 +481,9 @@ const claudeMark = (claude: { ok: boolean; look?: boolean }) => (claude.look ? '
           </div>
 
           <div v-if="decision === 'pending'" class="inbox__decide">
-            <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !picked.size && !redoFor }" data-testid="inbox-approve" :disabled="busy" @click="decide('approved')"><Check :size="15" /> {{ t('ai.inbox.approve') }} <kbd>A</kbd></button>
+            <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !picked.size && !redoFor }" data-testid="inbox-approve" :disabled="busy" v-need="['approve', 'publishOut']" @click="decide('approved')"><Check :size="15" /> {{ t('ai.inbox.approve') }} <kbd>A</kbd></button>
             <button type="button" class="vg-btn" :disabled="busy" @click="redoFor = redoFor === 'one' ? '' : 'one'"><RotateCcw :size="15" /> {{ t('ai.inbox.redo') }} <kbd>R</kbd></button>
-            <button v-if="canDaily" type="button" class="vg-btn" data-testid="inbox-daily" :disabled="busy" :title="t('ai.inbox.dailyHint')" @click="decide('daily')"><CalendarDays :size="15" /> {{ t('ai.inbox.daily') }} <kbd>N</kbd></button>
+            <button v-if="canDaily" type="button" class="vg-btn" data-testid="inbox-daily" :disabled="busy" :title="t('ai.inbox.dailyHint')" v-need="['approve', 'publishOut']" @click="decide('daily')"><CalendarDays :size="15" /> {{ t('ai.inbox.daily') }} <kbd>N</kbd></button>
             <button type="button" class="vg-btn" :disabled="busy" @click="decide('discarded')"><Trash2 :size="15" /> {{ t('ai.inbox.discard') }} <kbd>D</kbd></button>
           </div>
 

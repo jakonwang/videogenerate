@@ -34,6 +34,7 @@ import { useCloudAuthStore } from '@/stores/cloudAuth'
 import { PARSE_PLATFORM_IDS, detectPlatform, extractFirstUrl, parsePlatformLabel, type ParsePlatform } from '../../../../shared/videoParserPlatforms'
 // Page layout lives with the page so the web version (which reuses this page) gets it too.
 import '@/design-system/video-parser-download.css'
+import { vNeed } from '@/lib/teamNeed'
 
 type ParserVideoItem = {
   id: string
@@ -476,7 +477,7 @@ onUnmounted(() => {
           <button class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="saveToLibrary(selectedItems)"><FolderInput :size="14" />{{ ut('k_943dc73f820a') }}</button>
           <button class="vg-btn vg-btn--sm" type="button" @click="copyLinks(selectedItems)"><Copy :size="14" />{{ ut('k_abb22bd95c4a') }}</button>
           <button v-if="selectedItems.some((item) => item.status === 'failed')" class="vg-btn vg-btn--sm" type="button" :disabled="busy" @click="retry(selectedItems)"><RefreshCcw :size="14" />{{ ut('k_8af761b2b4bf') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="busy" @click="remove(selectedItems)"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
+          <button v-need="['create','exportDelete']" class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="busy" @click="remove(selectedItems)"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
           <button class="vg-btn vg-btn--sm vg-btn--ghost" type="button" @click="clearSelection">{{ ut('k_4d0b4688c787') }}</button>
         </template>
         <template v-else>
@@ -516,7 +517,7 @@ onUnmounted(() => {
                 <KmMenu sm up>
                   <button type="button" :disabled="!hasVideo(item)" @click="openFile(item)"><component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />{{ isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986') }}</button>
                   <button type="button" @click="copyLinks([item])"><Copy :size="14" />{{ ut('k_abb22bd95c4a') }}</button>
-                  <button type="button" class="danger" @click="remove([item])"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
+                  <button v-need="['create','exportDelete']" type="button" class="danger" @click="remove([item])"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
                 </KmMenu>
               </span>
             </div>
@@ -563,7 +564,7 @@ onUnmounted(() => {
                     <button type="button" :disabled="!hasVideo(item)" @click="openPreview(item)"><Play :size="14" />{{ ut('k_de61aa8e1cbc') }}</button>
                     <button type="button" :disabled="!hasVideo(item)" @click="openFile(item)"><component :is="isCloudFile(item) ? Download : FolderOpen" :size="14" />{{ isCloudFile(item) ? ut('k_a37b3f7cdce9') : ut('k_5ebf32972986') }}</button>
                     <button type="button" @click="copyLinks([item])"><Copy :size="14" />{{ ut('k_abb22bd95c4a') }}</button>
-                    <button type="button" class="danger" @click="remove([item])"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
+                    <button v-need="['create','exportDelete']" type="button" class="danger" @click="remove([item])"><Trash2 :size="14" />{{ ut('k_3755f56f2f83') }}</button>
                   </KmMenu>
                 </span>
               </td>

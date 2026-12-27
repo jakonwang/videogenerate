@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, Boxes, Building2, ChevronRight, Cookie, ExternalLink, Info, Loader2, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-vue-next'
@@ -119,7 +120,7 @@ onMounted(load)
   <section class="shops-page" data-testid="shops-accounts">
     <div class="shops-acc-head">
       <h2 class="vg-card__title">{{ ut('k_lay_shops_shop_logins') }}</h2>
-      <button type="button" class="vg-btn vg-btn--primary" data-testid="shops-add" @click="cookieDialog = { open: true, shop: null }"><Plus :size="14" />{{ t('shops.add') }}</button>
+      <button v-if="isOwner()" type="button" class="vg-btn vg-btn--primary" data-testid="shops-add" @click="cookieDialog = { open: true, shop: null }"><Plus :size="14" />{{ t('shops.add') }}</button>
     </div>
 
     <div v-if="expiredCount" class="vg-notice vg-notice--warning"><AlertTriangle :size="16" /><span>{{ t('shops.expiredNotice', { n: expiredCount }) }}</span></div>
@@ -162,10 +163,10 @@ onMounted(load)
         </div>
 
         <footer class="shops-card__actions">
-          <button type="button" class="vg-btn vg-btn--sm" :data-testid="`shop-cookie-${shop.id}`" @click="cookieDialog = { open: true, shop }"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="busyId === shop.id" @click="verify(shop)"><Loader2 v-if="busyId === shop.id" :size="13" class="vg-spin" /><ShieldCheck v-else :size="13" />{{ t('shops.verify') }}</button>
+          <button v-if="isOwner()" type="button" class="vg-btn vg-btn--sm" :data-testid="`shop-cookie-${shop.id}`" @click="cookieDialog = { open: true, shop }"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
+          <button v-if="isOwner()" type="button" class="vg-btn vg-btn--sm" :disabled="busyId === shop.id" @click="verify(shop)"><Loader2 v-if="busyId === shop.id" :size="13" class="vg-spin" /><ShieldCheck v-else :size="13" />{{ t('shops.verify') }}</button>
           <span class="vg-toolbar__spacer"></span>
-          <KmMenu sm up>
+          <KmMenu v-if="isOwner()" sm up>
             <button type="button" @click="openSeller(shop)"><ExternalLink :size="14" />{{ t('shops.openSeller') }}</button>
             <button type="button" @click="openAffiliate(shop)"><ExternalLink :size="14" />{{ t('shops.openAffiliate') }}</button>
             <button type="button" @click="action = { kind: 'rename', shop }"><Pencil :size="14" />{{ t('shops.rename') }}</button>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronDown, ChevronRight, CircleDollarSign, Copy, ExternalLink, Eye, Filter, Image as ImageIcon, LoaderCircle, MousePointerClick, PackageSearch, PieChart, Search, ShoppingCart } from 'lucide-vue-next'
 import { PC_VERDICTS, type PcOverview, type PcProduct, type PcRates, type PcTotals, type PcVerdict } from '../../../../../shared/productCards'
@@ -390,7 +391,7 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
                           <div v-if="item.firstSeen"><dt>{{ t('shops.pc.fact.firstSeen') }}</dt><dd>{{ item.firstSeen }}</dd></div>
                         </dl>
                         <RouterLink v-if="hasStore" class="vg-btn vg-btn--sm" :to="{ path: '/launch', query: { q: item.productId } }" @click.stop>{{ t('listing.goods.openHere') }}</RouterLink>
-                        <button type="button" class="vg-btn vg-btn--sm" @click.stop="api.openSellerCenter(item.shopKey, '/compass/single-product-card')"><ExternalLink :size="13" />{{ t('shops.pc.openSeller') }}</button>
+                        <button v-if="isOwner()" type="button" class="vg-btn vg-btn--sm" @click.stop="api.openSellerCenter(item.shopKey, '/compass/single-product-card')"><ExternalLink :size="13" />{{ t('shops.pc.openSeller') }}</button>
                       </div>
                       <div class="pc-detail__chart">
                         <h3 class="pc-sub">{{ t('shops.pc.dailyTitle') }}</h3>

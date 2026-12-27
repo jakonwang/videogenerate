@@ -27,6 +27,7 @@ import {
 } from './dailyProduction'
 import { lessonsForKind, referenceSource } from './productionSources'
 import { referenceVets, vetReferences } from './referenceVet'
+import { automationAllowed } from '../../lib/teamGate'
 
 /**
  * 软件挑过的还要人点一下才用。
@@ -650,6 +651,7 @@ const names = (rows: ProductionRow[]) => `${rows.slice(0, 3).map((row) => `「${
 export const stockDaily = {
   /** 往前推一步：先挑画好的，再补缺的。返回有几组变化 */
   async tick(readContext: () => Promise<ProductionContext>): Promise<number> {
+    if (!automationAllowed()) return 0
     const free = (at: number) => !at || Date.now() - at >= STUCK_MS
     let changed = 0
     if (free(picking)) {
@@ -661,7 +663,7 @@ export const stockDaily = {
         }
         halted = false
         await saveDrawn((await readContext()).now)
-        changed += await pickRound(readContext, () => halted || picking !== mine)
+        changed += await pickRound(readContext, () => halted || picking !== mine || !automationAllowed())
       } finally {
         if (picking === mine) picking = 0
       }
@@ -671,7 +673,7 @@ export const stockDaily = {
       return changed
     }
     const mine = ticking = Date.now()
-    const gone = () => halted || ticking !== mine
+    const gone = () => halted || ticking !== mine || !automationAllowed()
     try {
       do {
         again = false

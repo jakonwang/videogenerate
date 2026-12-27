@@ -21,20 +21,24 @@ import {
   type UsageHoldSource,
 } from '../../../src/shared/cloud/billing'
 import type { CloudEntitlement } from '../../../src/shared/cloud/types'
+import { TEAM_PRESET_ROLES, canSwitch, normalizePermissions, type TeamAccess } from '../../../src/shared/cloud/team'
 import { transaction, type CloudDb } from './db'
 import type { CloudRepo, UserRow } from './repo'
 import { CloudError, badRequest, forbidden, notFound } from './security'
+import { currentTeamActor } from './teamContext'
 
 /**
  * 点数计费（云端是唯一账本）：
  * - 每次视频 / 图片生成前 hold：按套餐规则决定免费、包含还是扣点；扣点时立即从余额扣除并记流水。
  * - 生成成功 settle(ok)：确认；失败 settle(fail)：退回点数（每天有退还次数上限，防止刷退款）。
+ * - 成员花的点数从店主扣，记到成员头上（member_id）；member_points 是按模型点数价折算的，店主不限量、免费时也算进成员的每日上限。
  * - 客户端崩溃没有回报的冻结，超过 HOLD_AUTO_COMMIT_MS 自动确认（不退）。
  */
 
 export const BILLING_DEFAULTS_KEY = 'software.billing'
 const HOLD_AUTO_COMMIT_MS = 12 * 60 * 60 * 1000
 const DAY = 24 * 60 * 60 * 1000
+const BEIJING = 8 * 60 * 60 * 1000
 
 type Row = Record<string, any>
 
@@ -91,6 +95,7 @@ function mapLedger(row: Row): CreditLedgerEntry {
     ref: String(row.ref ?? ''),
     note: String(row.note ?? ''),
     createdAt: Number(row.created_at),
+    ...(row.member_id ? { memberId: String(row.member_id), memberName: String(row.member_name ?? '') } : {}),
   }
 }
 
@@ -105,6 +110,88 @@ export function createBillingService(deps: {
   currentModel?: (capability: BillingCapability) => { platform: string; model: string } | null
 }) {
   const { db, repo, now } = deps
+
+  /* ---------------------------------------------------------------- 成员 */
+
+  /** 后台任务、代办请求恢复成员身份用：每次重新查，改了权限马上算数。不是这个店主的成员 = null */
+  function memberAccess(ownerId: string, memberId: string): (TeamAccess & { active: boolean }) | null {
+    const row = db
+      .prepare(
+        `SELECT m.*, u.status AS user_status, r.name AS role_name, r.permissions FROM team_members m
+         JOIN users u ON u.id = m.user_id LEFT JOIN team_roles r ON r.owner_id = m.owner_id AND r.id = m.role_id
+         WHERE m.user_id = ? AND m.owner_id = ?`,
+      )
+      .get(memberId, ownerId) as Row | undefined
+    if (!row) return null
+    const preset = TEAM_PRESET_ROLES.find((role) => role.id === row.role_id)
+    return {
+      ...normalizePermissions(row.permissions ? parseJson(row.permissions, null) : preset),
+      manageMembers: Boolean(preset?.manageMembers),
+      memberId: String(row.user_id),
+      name: String(row.name),
+      ownerId: String(row.owner_id),
+      roleId: String(row.role_id),
+      roleName: String(row.role_name ?? preset?.name ?? ''),
+      shops: row.shops ? parseJson(row.shops, []) : null,
+      dailyPoints: row.daily_points === null ? null : Number(row.daily_points),
+      active: row.user_status === 'active',
+    }
+  }
+
+  /** 店主的令牌带着 x-klipmill-member 来：是他店里的成员才认，否则算店主并记日志 */
+  function actorFromHeader(ownerId: string, header: unknown): TeamAccess | null {
+    const memberId = clean(Array.isArray(header) ? header[0] : header, 80)
+    if (!memberId) return null
+    const access = memberAccess(ownerId, memberId)
+    if (!access) console.warn('[team] 带来的成员不在这个店里，点数算店主', ownerId, memberId)
+    return access
+  }
+
+  /** 要扣点的事开始前：现在操作的人能不能花点数。店主直接过 */
+  function assertCanSpend(ownerId: string, actor = currentTeamActor()) {
+    if (!actor) return
+    if (actor.ownerId !== ownerId) throw forbidden('成员不属于这个店铺账号')
+    if ((actor as { active?: boolean }).active === false) throw forbidden('这个成员已停用，不能再花点数')
+    if (!canSwitch(actor, 'spendPoints')) throw forbidden('需要店主开通「花点数」')
+  }
+
+  /** 不走冻结的扣点（电商数据）也要算进成员当天用量 */
+  const otherUsage = new Map<string, (ownerId: string, memberId: string, since: number) => number>()
+  /** 正在等结果、还没记账的 */
+  const pendingPoints = new Map<string, number>()
+
+  /** 成员今天（北京时间）花了多少点；失败退回的不算 */
+  function pointsToday(ownerId: string, memberId: string): number {
+    const since = Math.floor((now() + BEIJING) / DAY) * DAY - BEIJING
+    const row = db.prepare("SELECT COALESCE(SUM(member_points), 0) AS n FROM usage_holds WHERE member_id = ? AND user_id = ? AND created_at >= ? AND status != 'released'").get(memberId, ownerId, since) as Row
+    return [...otherUsage.values()].reduce((sum, read) => sum + read(ownerId, memberId, since), Number(row.n))
+  }
+
+  function assertDailyPoints(actor: TeamAccess, points: number) {
+    const limit = actor.dailyPoints
+    if (limit === null || points <= 0) return
+    const used = pointsToday(actor.ownerId, actor.memberId) + (pendingPoints.get(actor.memberId) ?? 0)
+    if (used + points <= limit) return
+    const cap = limit.toLocaleString('en-US')
+    const message = used >= limit ? `今天的点数上限 ${cap} 已用完` : `今天的点数上限 ${cap} 只剩 ${(limit - used).toLocaleString('en-US')}，这次要 ${points.toLocaleString('en-US')}`
+    // 不用 429：出图代码会当成平台繁忙一直重试
+    throw new CloudError('FORBIDDEN', message, 403, { reason: 'member_daily_points', limit, used })
+  }
+
+  /** 先占住、成功后才记账的扣点用；返回的函数在记完账或失败后调用 */
+  function reserveMemberPoints(ownerId: string, points: number): () => void {
+    const actor = currentTeamActor()
+    if (!actor || points <= 0) return () => undefined
+    assertCanSpend(ownerId, actor)
+    assertDailyPoints(actor, points)
+    const add = (n: number) => {
+      const next = (pendingPoints.get(actor.memberId) ?? 0) + n
+      if (next > 0) pendingPoints.set(actor.memberId, next)
+      else pendingPoints.delete(actor.memberId)
+    }
+    add(points)
+    return () => add(-points)
+  }
 
   /* ---------------------------------------------------------------- 默认价格 */
 
@@ -210,7 +297,7 @@ export function createBillingService(deps: {
 
   function ledger(userId: string, page = 1, pageSize = 20) {
     const total = Number((db.prepare('SELECT COUNT(*) AS n FROM credit_ledger WHERE user_id = ?').get(userId) as Row).n)
-    const rows = db.prepare('SELECT * FROM credit_ledger WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?').all(userId, pageSize, (page - 1) * pageSize) as Row[]
+    const rows = db.prepare('SELECT l.*, m.user_id AS member_id, m.name AS member_name FROM credit_ledger l LEFT JOIN team_members m ON m.user_id = l.actor_user_id AND m.owner_id = l.user_id WHERE l.user_id = ? ORDER BY l.id DESC LIMIT ? OFFSET ?').all(userId, pageSize, (page - 1) * pageSize) as Row[]
     return { items: rows.map(mapLedger), total, page, pageSize }
   }
 
@@ -285,28 +372,37 @@ export function createBillingService(deps: {
           throw new CloudError('RATE_LIMITED', `${label} 24 小时内最多 ${cap} 次，今天的额度已用完，请稍后再试`, 429, { limit: cap })
         }
       }
+      const actor = currentTeamActor()
+      const memberPoints = actor ? price * units : 0
+      if (actor) {
+        assertCanSpend(user.id, actor)
+        assertDailyPoints(actor, memberPoints)
+      }
       const id = `h_${randomUUID().replace(/-/g, '')}`
       if (points > 0) {
         const current = balance(user.id)
         if (current < points) {
           throw new CloudError('INSUFFICIENT_CREDITS', `点数不足：这次${label}需要 ${points} 点，当前剩余 ${current} 点。请购买套餐或兑换点数卡`, 402, { needed: points, balance: current })
         }
-        applyCreditsInTx({ userId: user.id, delta: -points, kind: 'charge', ref: id, note: `${label} ${entry?.label || model || ''}`.trim() })
+        applyCreditsInTx({ userId: user.id, delta: -points, kind: 'charge', ref: id, note: `${label} ${entry?.label || model || ''}`.trim(), actorUserId: actor?.memberId })
       }
       const t = now()
       db.prepare(
-        'INSERT INTO usage_holds (id, user_id, capability, platform, model, client, feature, source, points, status, month, created_at, cost_fen, units, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      ).run(id, user.id, capability, platform, model, client, feature, source, points, 'held', month, t, unitCost * units, units, options.origin ?? 'server')
+        'INSERT INTO usage_holds (id, user_id, capability, platform, model, client, feature, source, points, status, month, created_at, cost_fen, units, origin, member_id, member_points) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      ).run(id, user.id, capability, platform, model, client, feature, source, points, 'held', month, t, unitCost * units, units, options.origin ?? 'server', actor?.memberId ?? null, memberPoints)
       return mapHold(db.prepare('SELECT * FROM usage_holds WHERE id = ?').get(id) as Row)
     })
   }
 
-  /** ok=true 确认；ok=false 失败退回（受每日退还次数限制）。重复调用安全。userId 为 null 表示云端内部调用 */
+  /** ok=true 确认；ok=false 失败退回（受每日退还次数限制，店主和每个成员各算各的）。重复调用安全。userId 为 null 表示云端内部调用 */
   /** alwaysRefund：云端自己判定要退的（批量换景质检没过），不受、也不占每日退还次数 */
   function settle(userId: string | null, holdId: string, ok: boolean, reason = '', options: { alwaysRefund?: boolean } = {}): UsageHold {
     return transaction(db, () => {
       const row = db.prepare('SELECT * FROM usage_holds WHERE id = ?').get(String(holdId || '')) as Row | undefined
       if (!row || (userId !== null && row.user_id !== userId)) throw notFound('计费记录不存在')
+      // 成员只能结算自己的，不能替别人报「失败」
+      const actor = userId === null ? null : currentTeamActor()
+      if (actor && row.member_id !== actor.memberId) throw notFound('计费记录不存在')
       // 云端代理 / 云端任务的冻结只能由云端按真实结果结算，否则客户端能报「失败」给自己退点
       if (userId !== null && row.origin !== 'client') throw forbidden('这条记录由云端自动结算')
       if (row.status !== 'held') return mapHold(row)
@@ -320,12 +416,12 @@ export function createBillingService(deps: {
         if (points > 0 && !options.alwaysRefund) {
           const limit = readDefaults().refundPerDay
           const used = Number(
-            (db.prepare("SELECT COUNT(*) AS n FROM usage_holds WHERE user_id = ? AND status = 'released' AND points > 0 AND feature != 'scene-swap' AND settled_at >= ?").get(row.user_id, t - DAY) as Row).n,
+            (db.prepare("SELECT COUNT(*) AS n FROM usage_holds WHERE user_id = ? AND member_id IS ? AND status = 'released' AND points > 0 AND feature != 'scene-swap' AND settled_at >= ?").get(row.user_id, row.member_id, t - DAY) as Row).n,
           )
           refundable = used < limit
         }
         if (refundable) {
-          if (points > 0) applyCreditsInTx({ userId: String(row.user_id), delta: points, kind: 'refund', ref: String(row.id), note: why || '生成失败退回' })
+          if (points > 0) applyCreditsInTx({ userId: String(row.user_id), delta: points, kind: 'refund', ref: String(row.id), note: why || '生成失败退回', actorUserId: row.member_id })
           db.prepare("UPDATE usage_holds SET status = 'released', settled_at = ?, reason = ? WHERE id = ?").run(t, why, row.id)
         } else {
           db.prepare("UPDATE usage_holds SET status = 'committed', settled_at = ?, reason = ? WHERE id = ?").run(t, `今天失败退还次数已达上限，未退点${why ? `：${why}` : ''}`, row.id)
@@ -420,6 +516,12 @@ export function createBillingService(deps: {
   }
 
   return {
+    memberAccess,
+    actorFromHeader,
+    assertCanSpend,
+    pointsToday,
+    reserveMemberPoints,
+    addMemberUsage: (name: string, read: (ownerId: string, memberId: string, since: number) => number) => void otherUsage.set(name, read),
     isUnlimited,
     readDefaults,
     saveDefaults,

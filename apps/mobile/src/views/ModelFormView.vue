@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { needSwitchText } from '@desktop-src/lib/teamText'
+import { has } from '@desktop-src/lib/teamAccess'
+import { vNeed } from '@desktop-src/lib/teamNeed'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { LoaderCircle, Sparkles, Trash2 } from 'lucide-vue-next'
@@ -36,7 +39,8 @@ onMounted(async () => {
   if (!record?.data || record.deleted) {
     missing.value = true
   } else {
-    Object.assign(form, { tags: [], ...record.data, images: record.data.images || [] })
+    Object.assign(form, { tags: [], ...record.data, images: [...(record.data.images || [])] })
+    savedImages = form.images.map((image) => image.fileId)
     tagsText.value = (record.data.tags || []).join(' ')
   }
   loaded.value = true
@@ -79,7 +83,10 @@ function buildData(): SyncModel {
   }
 }
 
+/** 打开时的照片：没有「导出和删除」的成员不能去掉（云端也会拦） */
+let savedImages: string[] = []
 async function save() {
+  if (!has('exportDelete') && savedImages.some((id) => !form.images.some((image) => image.fileId === id))) return void toast(needSwitchText('exportDelete'))
   if (!canSave.value) {
     toast('请填写模特名称')
     return
@@ -108,7 +115,7 @@ async function remove() {
   <template v-if="inWebShell">
     <PageHeader :title="isNew ? '创建模特' : form.name || '模特'" back="/library?tab=models" description="上传或 AI 生成统一的人物形象，复刻时保持人物一致。" :icon="UserRound">
       <template #actions>
-        <button v-if="!isNew && !missing" type="button" class="vg-btn vg-btn--danger" @click="remove"><Trash2 :size="14" /> 删除模特</button>
+        <button v-if="!isNew && !missing" type="button" class="vg-btn vg-btn--danger" v-need="'exportDelete'" @click="remove"><Trash2 :size="14" /> 删除模特</button>
         <button v-if="!missing" type="button" class="vg-btn vg-btn--primary" :disabled="!canSave" @click="save">{{ isNew ? '创建模特' : '保存' }}</button>
       </template>
     </PageHeader>
@@ -146,7 +153,7 @@ async function remove() {
   <template v-else>
   <PageHeader :title="isNew ? '新建模特' : '编辑模特'" back="/library?tab=models">
     <template v-if="!isNew && !missing" #actions>
-      <button type="button" class="m-icon-btn" aria-label="删除模特" @click="remove"><Trash2 :size="20" /></button>
+      <button type="button" class="m-icon-btn" aria-label="删除模特" v-need="'exportDelete'" @click="remove"><Trash2 :size="20" /></button>
     </template>
   </PageHeader>
 

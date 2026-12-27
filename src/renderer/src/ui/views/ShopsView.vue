@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { can } from '@/lib/teamAccess'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -28,9 +29,9 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const route = useRoute()
 /** 直播账号的登录在电脑上，网页版没有 */
-const hasLive = Boolean(window.api.liveAccounts)
+const hasLive = Boolean(window.api.liveAccounts) && can('liveAccounts.overview')
 /** 商品分析：按款号看下一步，或按商品链接看商品卡 */
-const hasStyles = Boolean(window.api.productCodes?.board)
+const hasStyles = Boolean(window.api.productCodes?.board) && can('productCodes.board')
 const productView = ref<'styles' | 'links'>(hasStyles ? 'styles' : 'links')
 type ShopsTab = 'business' | 'products' | 'live' | 'accounts'
 function tabOf(value: unknown): ShopsTab {
@@ -301,7 +302,7 @@ onBeforeUnmount(() => clearInterval(clock))
           </button>
         </section>
 
-        <RealProfitPanel :stamp="profitStamp" />
+        <RealProfitPanel v-if="can('sellerInventory.getRealProfit')" :stamp="profitStamp" />
       </template>
       <section v-else-if="!errorText" class="shops-view__loading">
         <UiSkeleton variant="kpis" :count="4" style="--skel-cols: 4" />

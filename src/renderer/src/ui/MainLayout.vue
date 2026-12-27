@@ -35,6 +35,9 @@ import { useAiProducerStore } from "@/stores/aiProducer";
 import { useDesignInspectorStore } from "@/stores/designInspector";
 import { useWebSessionStore } from "@/stores/webSession";
 import { featureForPath, useCloudAuthStore } from "@/stores/cloudAuth";
+import { accessKey, canOpen, isOwner, pageDenied, teamAccess } from "@/lib/teamAccess";
+import { roleText } from "@/lib/teamText";
+import TeamDenied from "./components/team/TeamDenied.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -52,9 +55,16 @@ const topUserName = computed(() => cloudAuth.status?.displayName || cloudAuth.st
 const topUserPlan = computed(() => {
   const status = cloudAuth.status;
   if (!status?.loggedIn) return status?.mode === "enforced" ? t("cloud.reason.not_logged_in") : t("shell.localMode");
+  if (teamAccess.value) return roleText(teamAccess.value.roleId, teamAccess.value.roleName);
   if (status.unlimited) return t("cloud.membership.unlimited");
   return status.planName || t("cloud.membership.none");
 });
+
+/** 成员没权限的页面：不打开，说明要店主开通什么 */
+const denied = computed(() => pageDenied(route.fullPath));
+/** 成员的权限变了，正开着的页面重新来过；店主一直是空的 */
+const pageKey = computed(() => accessKey(teamAccess.value));
+const accountTarget = computed(() => (isOwner() ? "/billing" : "/settings?section=me"));
 
 const isToolRoute = computed(() =>
   route.path === '/plugins' ||
@@ -66,7 +76,7 @@ const isToolRoute = computed(() =>
 
 /** 合并入口：回到上次用的标签；那个标签被后台关了就去第一个能用的 */
 function sectionTarget(key: SectionGroup["key"]) {
-  const allowed = (to: string) => cloudAuth.hasFeature(featureForPath(to));
+  const allowed = (to: string) => cloudAuth.hasFeature(featureForPath(to)) && canOpen(to);
   const last = lastSectionTab(key);
   return allowed(last.to) ? last.to : sectionGroup(key).tabs.find((tab) => allowed(tab.to))?.to ?? last.to;
 }
@@ -92,6 +102,7 @@ const allNavItems = computed(() => [
 const aiManagerPending = ref(0);
 let stopAiManagerWatch: (() => void) | undefined;
 async function refreshAiManagerPending() {
+  if (!canOpen("/ai-manager")) return;
   try {
     aiManagerPending.value = await window.api.contentHub.aiManagerPendingCount();
   } catch {
@@ -139,11 +150,12 @@ const allSections = computed(() => [
   },
 ]);
 
-/** 后台关闭的模块不出现在导航里 */
-const navItems = computed(() => allNavItems.value.filter((item) => cloudAuth.hasFeature(featureForPath(item.to))));
+/** 后台关闭的模块、成员没权限的功能不出现在导航里 */
+const shown = (to: string) => cloudAuth.hasFeature(featureForPath(to.split("?")[0])) && canOpen(to);
+const navItems = computed(() => allNavItems.value.filter((item) => shown(item.to)));
 const sidebarSections = computed(() =>
   allSections.value
-    .map((section) => ({ ...section, items: section.items.filter((item) => cloudAuth.hasFeature(featureForPath(item.to.split("?")[0]))) }))
+    .map((section) => ({ ...section, items: section.items.filter((item) => shown(item.to)) }))
     .filter((section) => section.items.length),
 );
 
@@ -153,7 +165,7 @@ function onGlobalKeydown(event: KeyboardEvent) {
   if (key === "k") {
     event.preventDefault()
     aiProducer.commandOpen = !aiProducer.commandOpen
-  } else if (key === "j") {
+  } else if (key === "j" && isOwner()) {
     event.preventDefault()
     if (aiProducer.panelOpen) aiProducer.close()
     else void aiProducer.open()
@@ -176,7 +188,8 @@ onMounted(() => {
   appSidebarCollapsed.value =
     localStorage.getItem(APP_SIDEBAR_STORAGE_KEY) === "true";
   window.addEventListener("keydown", onGlobalKeydown);
-  void aiProducer.init();
+  // AI 制片人只有店主能用
+  if (isOwner()) void aiProducer.init();
   void refreshAiManagerPending();
   stopAiManagerWatch = window.api.contentHub?.onChanged?.((event: { kind?: string }) => {
     if (event?.kind === "aiManager") void refreshAiManagerPending();
@@ -193,7 +206,7 @@ onBeforeUnmount(() => {
   <div class="ui-app app-shell" :class="{ 'is-sidebar-collapsed': appSidebarCollapsed }">
     <AssetLibraryPickerHost />
     <TitleBar />
-    <AiProducerPanel />
+    <AiProducerPanel v-if="isOwner()" />
     <AiCommandBar />
     <AiNotices />
     <div class="app-shell__body">
@@ -224,9 +237,9 @@ onBeforeUnmount(() => {
             data-testid="app-account-entry"
             role="button"
             tabindex="0"
-            :title="appSidebarCollapsed ? `${topUserName} · ${topUserPlan}` : t('cloud.membership.title')"
-            @click="go('/billing')"
-            @keydown.enter="go('/billing')"
+            :title="appSidebarCollapsed ? `${topUserName} · ${topUserPlan}` : t(isOwner() ? 'cloud.membership.title' : 'team.me.title')"
+            @click="router.push(accountTarget)"
+            @keydown.enter="router.push(accountTarget)"
           >
             <span class="vg-avatar shell-foot__avatar">{{ topUserName.slice(0, 1).toUpperCase() }}</span>
             <span class="shell-foot__user-copy">
@@ -257,7 +270,8 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <!-- 合并入口（AI 出片 / 批量混剪 / 素材库）的页面标签 -->
-        <RouterView />
+        <TeamDenied v-if="denied" :denied="denied" />
+        <RouterView v-else :key="pageKey" />
       </DsMainLayout>
     </div>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
 import { useRouter } from 'vue-router'
 import { Check, Copy, Download, ExternalLink, Loader2, Package, PackagePlus, PackageSearch, Search, Sparkles, TriangleAlert } from 'lucide-vue-next'
 import { recallPage, rememberPage } from '@/lib/pageCache'
@@ -164,7 +165,7 @@ async function exportSheet() {
           <label>{{ s('target') }}<input id="supply-target" v-model.number="form.safety" class="vg-input vg-input--sm" type="number" min="0" max="90" :disabled="busy === 'days'" /></label>
         </form>
         <div class="aim-card__right supply__acts">
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="!view.rows.length || busy === 'export'" data-testid="supply-export" @click="exportSheet"><Download :size="14" /> {{ s('export') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :disabled="!view.rows.length || busy === 'export'" data-testid="supply-export" v-need="'exportDelete'" @click="exportSheet"><Download :size="14" /> {{ s('export') }}</button>
           <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!buy.length" data-testid="supply-copy" @click="copyOrder"><Check v-if="copied === 'copied'" :size="14" /><Copy v-else :size="14" /> {{ t(copied ? `aiGrowth.restock.${copied}` : 'aiGrowth.restock.copy') }}</button>
         </div>
       </div>
@@ -221,7 +222,7 @@ async function exportSheet() {
       <div class="aim-card" data-testid="supply-picks">
         <div class="aim-card__hd">
           <h3><Sparkles :size="18" /> {{ s('fresh.title') }} <i v-if="view.picks.length" class="aim-count">{{ view.picks.length }}</i></h3>
-          <button type="button" class="vg-btn vg-btn--sm aim-card__right" :disabled="!(view.picks.length || view.gaps.length) || busy === 'export'" data-testid="supply-export" @click="exportSheet"><Download :size="14" /> {{ s('export') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm aim-card__right" :disabled="!(view.picks.length || view.gaps.length) || busy === 'export'" data-testid="supply-export" v-need="'exportDelete'" @click="exportSheet"><Download :size="14" /> {{ s('export') }}</button>
         </div>
         <div class="aim-card__bd">
           <ul v-if="view.picks.length || view.ideas.length" class="supply__list">

@@ -4,6 +4,7 @@ import { spendItems, type SpendItem } from '../../../shared/spendLedger'
 import { bare, parsePlatformLogs, reconcile, type PlatformLog } from '../../../shared/spendRecords'
 import { readSpendReals, readSpendRows, saveSpendReals } from './spendLog'
 import { spendPrices } from './spendPrices'
+import { automationAllowed } from '../../lib/teamGate'
 
 /** 同一套系统的两家；GRS.AI 只有查余额的接口，没有扣费记录 */
 const PLATFORMS = ['xibapi', 'gaorui'] as const
@@ -95,6 +96,7 @@ export function checkSpend(input: { now?: number; sources?: RecordSource[]; minG
 /** 开着软件时每半小时对一次，每天更新一次价目 */
 export function startSpendChecks() {
   const tick = () => {
+    if (!automationAllowed()) return
     void spendPrices.refresh().catch(() => undefined)
     void checkSpend({ minGapMs: 25 * 60_000 }).catch(() => undefined)
   }

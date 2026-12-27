@@ -106,6 +106,8 @@ import type { LedgerRow } from '../../../shared/creatorLedger'
 import { isDeadOrder, keptRatio } from '../../../shared/creatorMoney'
 import { planDisplayCurrency, regionCurrency } from '../../../shared/displayCurrency'
 import { readUnitCosts } from '../money/unitCosts'
+import { automationAllowed, mayStartJob, onAutomationBack } from '../../lib/teamGate'
+import { rememberJobMember } from '../../lib/teamMember'
 
 const MAX_SHOPS = 3
 const MAX_FAILS = 3
@@ -206,7 +208,7 @@ function leftToday(shopId: string, kind: OutreachKind, settings: OutreachSetting
 }
 
 function kick() {
-  const shopIds = [...new Set(outreachRepo.activeTasks().filter((task) => task.status === 'running').map((task) => task.shopId))]
+  const shopIds = [...new Set(outreachRepo.activeTasks().filter((task) => task.status === 'running' && mayStart(task)).map((task) => task.shopId))]
   for (const shopId of shopIds) {
     if (busyShops.has(shopId) || busyShops.size >= MAX_SHOPS) continue
     busyShops.add(shopId)
@@ -229,11 +231,15 @@ function messageSkip(shopId: string, item: OutreachItem, now: number): OutreachI
   return waiting ? 'talked' : undefined
 }
 
+const jobKey = (task: OutreachTask) => `outreach:${task.id}`
+/** 换人登录后只发这个人自己建的；店主的留着，回来接着发 */
+const mayStart = (task: OutreachTask) => mayStartJob({ createdAt: task.createdAt, key: jobKey(task) }, ['contactCreators'])
+
 async function runShop(shopId: string) {
   let fails = 0
   for (;;) {
     const settings = outreachRepo.getSettings()
-    const running = outreachRepo.activeTasks().filter((task) => task.shopId === shopId && task.status === 'running')
+    const running = outreachRepo.activeTasks().filter((task) => task.shopId === shopId && task.status === 'running' && mayStart(task))
     // 没有要发的了就收尾（不然今天额度用完时，它会一直挂着「发送中」）
     for (const task of running) if (!outreachRepo.nextItems(task.id, 1).length) save(task, { status: 'done', note: undefined, finishedAt: deps.now() })
     const tasks = running.filter((task) => outreachRepo.nextItems(task.id, 1).length)
@@ -627,12 +633,13 @@ async function followTask(shop: CreatorHubShop, task: OutreachTask, now: number)
 }
 
 async function checkFollows() {
-  if (followBusy) return
+  if (followBusy || !automationAllowed()) return
   followBusy = true
   try {
     const now = deps.now()
     const verifying = new Set(outreachRepo.activeTasks().filter((task) => task.status === 'verify').map((task) => task.shopId))
     for (const task of outreachRepo.listTasks(undefined, 300)) {
+      if (!automationAllowed()) break
       if (task.kind !== 'invite' || !task.follow || verifying.has(task.shopId)) continue
       // 发完 60 天后不再跟进
       if (now - task.createdAt > 60 * DAY) continue
@@ -920,13 +927,14 @@ function sampleNudgeStart(shop: CreatorHubShop, rows: SampleShipRow[], nudge: Sa
 }
 
 async function checkSamples() {
-  if (sampleBusy) return
+  if (sampleBusy || !automationAllowed()) return
   sampleBusy = true
   try {
     for (const shop of deps.shops()) {
+      if (!automationAllowed()) break
       try {
         await autoReviewShop(shop)
-        autoNudgeShop(shop)
+        if (automationAllowed()) autoNudgeShop(shop)
       } catch (error) {
         const message = String((error as Error)?.message || error)
         console.warn('[outreach] sample check failed', { shopId: shop.id, message: message.slice(0, 160) })
@@ -1024,6 +1032,7 @@ export const creatorOutreachService = {
     const requeued = outreachRepo.requeueRunning()
     if (requeued) console.log('[outreach] resumed after restart', { requeued })
     kick()
+    onAutomationBack(() => { if (started) kick() })
     // 自动跟进：每 10 分钟看一次有没有到点该跟进的
     followTimer = setInterval(() => { void checkFollows() }, 10 * 60_000)
     followTimer.unref?.()
@@ -1144,6 +1153,7 @@ export const creatorOutreachService = {
   },
   resume(id: string) {
     const task = requireTask(id)
+    rememberJobMember(jobKey(task))
     if (task.status === 'paused' || task.status === 'verify') save(task, { status: 'running', note: undefined })
     kick()
     return row(requireTask(id))
@@ -1162,6 +1172,7 @@ export const creatorOutreachService = {
     const failed = outreachRepo.itemsWith(id, ['failed', 'stopped']).filter((item) => !item.error?.includes(DM_UNSURE) && !item.error?.includes(INVITE_UNSURE))
     if (!failed.length) throw new Error('OUTREACH_RETRY_NONE')
     outreachRepo.saveItems(failed.map((item) => ({ ...item, status: 'queued' as const, error: undefined })))
+    rememberJobMember(jobKey(task))
     save(task, { status: 'running', note: undefined, finishedAt: undefined })
     kick()
     return row(requireTask(id))

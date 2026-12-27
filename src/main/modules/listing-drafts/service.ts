@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { createJsonStore } from '../content-hub/stores'
 import {
   LISTING_MAX_IMAGES,
@@ -41,6 +42,7 @@ import {
   type ListingSku,
   type ListingStage,
 } from '../../../shared/listingDraft'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 type Db = { schemaVersion: 1; drafts: ListingDraft[]; /** 点了删除的：草稿 id → 时间，云同步用 */ deleted?: Record<string, number>; options?: Partial<ListingOptions>; publishGapMinutes?: [number, number] }
 const store = createJsonStore<Db>('listing-drafts.json', () => ({ schemaVersion: 1, drafts: [] }), (db) => ({
@@ -356,7 +358,7 @@ async function pickWork() {
   const db = await store.read()
   for (const draft of [...db.drafts].sort((a, b) => a.createdAt - b.createdAt)) {
     const stage = nextListingStage(draft)
-    if (stage && draft.stages[stage].status === 'pending') return { draft: structuredClone(draft), stage }
+    if (stage && draft.stages[stage].status === 'pending' && mayStartJob({ createdAt: draft.createdAt, key: `listing:${draft.id}` })) return { draft: structuredClone(draft), stage }
   }
   return null
 }
@@ -364,7 +366,7 @@ async function pickWork() {
 function kick() {
   looping ??= (async () => {
     try {
-      for (let next = await pickWork(); next; next = await pickWork()) await runStage(next.draft, next.stage)
+      for (let next = await pickWork(); next; next = await pickWork()) await withJobMember(`listing:${next.draft.id}`, () => runStage(next!.draft, next!.stage))
     } catch (error) {
       console.error('[listing-drafts] loop failed', error)
     } finally {
@@ -379,10 +381,13 @@ function kick() {
 let publishing: Promise<void> | null = null
 let lastPublishAt = 0
 
+/** 换人登录后只发这个人自己点的；店主的留着，回来接着发 */
+const mayPublish = (entry: ListingPublish) => mayStartJob({ createdAt: entry.at }, ['editShopProducts'])
+
 async function pickPublish() {
   const db = await store.read()
   for (const draft of [...db.drafts].sort((a, b) => a.updatedAt - b.updatedAt)) {
-    const entry = draft.publishes.find((item) => item.status === 'queued')
+    const entry = draft.publishes.find((item) => item.status === 'queued' && mayPublish(item))
     if (entry) return { draft: structuredClone(draft), shopKey: entry.shopKey, gap: db.publishGapMinutes || [3, 8] }
   }
   return null
@@ -422,7 +427,11 @@ function kickPublish() {
         const [min, max] = next.gap
         const gapMs = (min + (max - min) * deps.random()) * 60_000
         const wait = lastPublishAt ? lastPublishAt + gapMs - deps.now() : 0
-        if (wait > 0) await deps.sleep(wait)
+        if (wait > 0) {
+          await deps.sleep(wait)
+          // 等的这几分钟可能换人登录了：重新挑
+          if (!next.draft.publishes.some((item) => item.shopKey === next!.shopKey && mayPublish(item))) continue
+        }
         await runPublish(next.draft, next.shopKey)
       }
     } catch (error) {
@@ -470,7 +479,8 @@ export const listingDraftsService = {
     return { options: normalizeListingOptions(db.options), publishGapMinutes: db.publishGapMinutes || [3, 8] }
   },
 
-  async create(input: { links: string; options?: Partial<ListingOptions> }) {
+  /** keepDefaults：只看部分店铺的成员用，不改全部店共用的默认设置 */
+  async create(input: { links: string; options?: Partial<ListingOptions>; keepDefaults?: boolean }) {
     const parsed = parse1688Links(input?.links)
     if (!parsed.ok.length) throw new Error(parsed.bad.length ? `这些不是 1688 商品链接：${parsed.bad.slice(0, 3).join('、')}` : '先粘贴 1688 商品链接')
     if (parsed.ok.length > LISTING_MAX_LINKS) throw new Error(`一次最多 ${LISTING_MAX_LINKS} 个商品`)
@@ -512,8 +522,9 @@ export const listingDraftsService = {
     }))
     await store.mutate((db) => {
       db.drafts.unshift(...drafts)
-      db.options = options
+      if (!input.keepDefaults) db.options = options
     })
+    for (const draft of drafts) rememberJobMember(`listing:${draft.id}`)
     void kick()
     return { drafts: drafts.map(withStatus), skipped: [...parsed.bad, ...unresolved] }
   },
@@ -701,12 +712,12 @@ export const listingDraftsService = {
   },
 
   /** 按新的定价公式重算所有 SKU 售价 */
-  async reprice(input: { id: string; pricing: Partial<ListingOptions['pricing']> }) {
+  async reprice(input: { id: string; pricing: Partial<ListingOptions['pricing']>; keepDefaults?: boolean }) {
     await patchDraft(input.id, (draft) => {
       draft.options = normalizeListingOptions({ ...draft.options, pricing: { ...draft.options.pricing, ...input.pricing } })
       draft.skus = draft.skus.map((sku) => ({ ...sku, price: listingPrice(sku.costCny, draft.options.pricing) }))
     })
-    await store.mutate((db) => {
+    if (!input.keepDefaults) await store.mutate((db) => {
       db.options = normalizeListingOptions({ ...normalizeListingOptions(db.options), pricing: { ...normalizeListingOptions(db.options).pricing, ...input.pricing } })
     })
     return await this.get(input.id)
@@ -724,6 +735,7 @@ export const listingDraftsService = {
         draft.stages[stage] = { status: 'pending', updatedAt: deps.now() }
       }
     })
+    rememberJobMember(`listing:${input.id}`)
     void kick()
     return await this.get(input.id)
   },
@@ -827,6 +839,12 @@ export const listingDraftsService = {
     const db = await store.read()
     return structuredClone({ drafts: db.drafts, deleted: db.deleted || {} })
   },
+  /** 只从这台电脑拿掉，不算删除 */
+  async syncForget(id: string) {
+    await store.mutate((db) => {
+      db.drafts = db.drafts.filter((draft) => draft.id !== id || !listingSettled(draft))
+    })
+  },
   /** 别的电脑的草稿写进来，时间照旧；本机这份正在做或正在发时不动，返回 false */
   async syncApply(draft: ListingDraft) {
     return await store.mutate((db) => {
@@ -858,6 +876,7 @@ export const listingDraftsService = {
     })
     void kick()
     void kickPublish()
+    onAutomationBack(() => { void kick(); void kickPublish() })
   },
 
   /** 测试用 */

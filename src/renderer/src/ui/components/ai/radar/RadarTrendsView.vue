@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { Loader2, RefreshCw } from 'lucide-vue-next'
@@ -60,7 +61,7 @@ onMounted(() => {
           <option value="7">{{ ut('k_f297b996dedc') }}</option>
           <option value="30">{{ ut('k_00a0a58be6ba') }}</option>
         </select>
-        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.tiktok.busy" :title="ut('k_38108eaa1d32')" @click="load('tiktok')"><RefreshCw :size="12" /></button>
+        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.tiktok.busy" :title="ut('k_38108eaa1d32')" v-need="['research', 'spendPoints']" @click="load('tiktok')"><RefreshCw :size="12" /></button>
       </div>
       <p v-if="boxes.tiktok.error" class="cr-err">{{ boxes.tiktok.error }}</p>
       <div v-if="boxes.tiktok.busy && !boxes.tiktok.loaded" class="cr-empty"><Loader2 :size="22" class="cr-spin" />{{ ut('k_fcabadb2a772') }}</div>
@@ -84,7 +85,7 @@ onMounted(() => {
     <div class="vg-card cr-box">
       <div class="cr-topics__hd">
         <h3><i class="cr-pf cr-pf--douyin">{{ ut('k_6f0b3224aca8') }}</i> {{ ut('k_5fc9855af520') }}</h3>
-        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.douyin.busy" :title="ut('k_38108eaa1d32')" @click="load('douyin')"><RefreshCw :size="12" /></button>
+        <button type="button" class="vg-btn vg-btn--xs vg-btn--ghost" :disabled="boxes.douyin.busy" :title="ut('k_38108eaa1d32')" v-need="['research', 'spendPoints']" @click="load('douyin')"><RefreshCw :size="12" /></button>
       </div>
       <p v-if="boxes.douyin.error" class="cr-err">{{ boxes.douyin.error }}</p>
       <div v-if="boxes.douyin.busy && !boxes.douyin.loaded" class="cr-empty"><Loader2 :size="22" class="cr-spin" />{{ ut('k_fcabadb2a772') }}</div>

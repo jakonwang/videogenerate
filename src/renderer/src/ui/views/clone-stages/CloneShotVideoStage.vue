@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
+import { vNeed } from '@/lib/teamNeed'
 
 defineProps<{
   loading: boolean
@@ -31,7 +32,7 @@ const emit = defineEmits<{
         </div>
         <div class="card-actions">
           <button class="ghost-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('refresh-remote')">{{ ut('k_afeb896ef088') }}</button>
-          <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-shot-videos')">
+          <button v-need="['create','spendPoints']" class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-shot-videos')">
             {{ loading ? ut('k_57c08c730a51') : ut('k_dc9d1f231e98') }}
           </button>
         </div>

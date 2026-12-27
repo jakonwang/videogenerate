@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Notification } from 'electron'
 import { gmvMaxWorkerClient } from './workerClient'
+import { automationAllowed } from '../../lib/teamGate'
 
 /**
  * Desktop alerts for GMV MAX. Started the first time the GMV MAX page loads; every 15 minutes it asks the worker for
@@ -56,7 +57,7 @@ function show(title: string, body: string) {
 }
 
 async function check() {
-  if (!Notification.isSupported()) return
+  if (!Notification.isSupported() || !automationAllowed()) return
   try {
     const alerts = await gmvMaxWorkerClient.call<Alert[]>('takeNewAlerts')
     if (!alerts.length) return

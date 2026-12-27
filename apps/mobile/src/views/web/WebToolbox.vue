@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { ArrowRight, BarChart3, Boxes, Captions, Download, Droplets, Film, PackageSearch, Replace, Rocket, Scissors, Search, Shirt, Stamp, Wrench } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import { desktopPages } from '@/lib/layout'
+import { canOpen } from '@desktop-src/lib/teamAccess'
 
 const router = useRouter()
 const query = ref('')
@@ -46,7 +47,8 @@ const GROUPS = [
 
 const groups = computed(() => {
   const word = query.value.trim().toLowerCase()
-  const base = desktopPages ? GROUPS.filter((group) => group.title !== '店铺运营') : GROUPS
+  const base = (desktopPages ? GROUPS.filter((group) => group.title !== '店铺运营') : GROUPS)
+    .map((group) => ({ ...group, tools: group.tools.filter((tool) => canOpen(tool.to)) })).filter((group) => group.tools.length)
   if (!word) return base
   return base.map((group) => ({ ...group, tools: group.tools.filter((tool) => `${tool.name}${tool.desc}`.toLowerCase().includes(word)) })).filter((group) => group.tools.length)
 })

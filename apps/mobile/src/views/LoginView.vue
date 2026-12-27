@@ -8,7 +8,7 @@ import { isWideScreen } from '@/lib/layout'
 import WebTitleBar from '@/components/web/WebTitleBar.vue'
 import { errorMessage, registerAccount, session, setBaseUrl, signIn } from '@/lib/session'
 import { isWeb } from '@/lib/platform'
-import { clearLocalData, getMeta, setMeta } from '@/lib/localDb'
+import { clearLocalData, dropOtherDbs, getMeta, setMeta } from '@/lib/localDb'
 import { clearFileCache } from '@/lib/files'
 import { requestSync } from '@/lib/sync'
 
@@ -46,6 +46,7 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
+    const last = await getMeta<string>('owner').catch(() => undefined)
     if (tab.value === 'register') await registerAccount(form.account.trim(), form.password, form.displayName.trim())
     else await signIn(form.account.trim(), form.password)
     // Different account than last time on this phone: drop the previous account's local copy.
@@ -55,8 +56,14 @@ async function submit() {
       await clearFileCache()
     }
     await setMeta('owner', session.user?.id)
-    void requestSync()
-    router.replace(String(route.query.next || '/'))
+    if (last !== session.user?.id) {
+      await dropOtherDbs()
+      if (last) await clearFileCache()
+    }
+    await router.replace(String(route.query.next || '/'))
+    // 换了人：整页重来，页面里记着的上一个人的内容不留
+    if (last && last !== session.user?.id) window.location.reload()
+    else void requestSync()
   } catch (e) {
     error.value = errorMessage(e)
   } finally {

@@ -9,6 +9,8 @@ import { transaction } from '../db'
 import type { BillingService } from '../billing'
 import { badRequest, CloudError } from '../security'
 import type { SyncService } from '../sync'
+import { currentTeamActor, withTeamActor } from '../teamContext'
+import { memberCalls, memberShare, takeMemberCall } from '../memberQuota'
 import { SYNC_COLLECTIONS, type SyncAsset, type SyncImageMaterial, type SyncModel } from '../../../../src/shared/cloud/sync'
 import {
   MODEL_BODIES,
@@ -62,7 +64,7 @@ import { blendPrompt, inspectPrompt, parseInspection, platePrompt, redrawPrompt,
 type BatchRow = { id: string; user_id: string; status: SceneSwapBatchStatus | 'deleted'; data: string; created_at: number; updated_at: number }
 type BatchData = { title: string; task?: SceneSwapTask; mode: SceneSwapMode; size: SceneSwapSize; matchLight: boolean; modelId?: string; modelName?: string; modelFileId?: string; shots?: TryonShot[]; productName?: string; productFileIds?: string[]; images?: SceneSwapImage[]; notice?: string; origin?: 'materials'; materialCategory?: string }
 type ItemRow = { id: string; batch_id: string; user_id: string; ord: number; status: SceneSwapItemStatus; trial: number; hold_id: string | null; output_file_id: string | null; attempts: number; data: string; updated_at: number }
-type ItemData = { materialId?: string; sceneText?: string; variant?: number; sourceFileId: string; sourceName: string; group: string; sceneId: string; sceneName: string; sceneFileId: string; modelFileId?: string; products?: Array<{ fileId: string; view: ProductView }>; shot?: TryonShot; masterId?: string; checks?: SceneSwapCheck[]; error?: string; reasons?: string[] }
+type ItemData = { materialId?: string; sceneText?: string; variant?: number; sourceFileId: string; sourceName: string; group: string; sceneId: string; sceneName: string; sceneFileId: string; modelFileId?: string; products?: Array<{ fileId: string; view: ProductView }>; shot?: TryonShot; masterId?: string; checks?: SceneSwapCheck[]; error?: string; reasons?: string[]; /** 哪个成员让跑的，扣点时记他；店主没有 */ memberId?: string }
 type SceneRow = { id: string; owner_id: string; is_system: number; name: string; category: string; file_id: string; meta: string; created_at: number }
 
 export type RenderImage = (input: { userId: string; prompt: string; refs: Array<{ fileId: string; path: string }>; width: number; height: number; workDir: string }) => Promise<string>
@@ -110,7 +112,7 @@ export function createSceneSwapService(deps: {
   now: () => number
   dataDir: string
   sync: SyncService
-  billing: Pick<BillingService, 'hold' | 'settle'>
+  billing: Pick<BillingService, 'hold' | 'settle' | 'assertCanSpend' | 'memberAccess'>
   imageModel: () => { platform: string; model: string }
   /** 没配置图片平台时抛错 */
   assertConfigured: () => void
@@ -208,13 +210,24 @@ export function createSceneSwapService(deps: {
 
   function trialsLeft(userId: string) {
     const used = db.prepare('SELECT COALESCE(SUM(calls), 0) AS n FROM ai_usage WHERE user_id = ? AND day = ? AND purpose = ?').get(userId, dayKey(), 'scene-swap-trial') as { n: number }
-    return Math.max(0, deps.trialsPerDay - Number(used.n))
+    const left = Math.max(0, deps.trialsPerDay - Number(used.n))
+    const member = currentTeamActor()?.memberId
+    return member && left ? Math.max(0, Math.min(left, memberShare(deps.trialsPerDay) - memberCalls(db, member, dayKey(), TRIAL))) : left
+  }
+  const TRIAL = 'scene-swap-trial'
+  /** 成员的免费试图不够这次用：试图照做，但超出的按张扣点，要告诉他 */
+  const trialNotice = (images: number) => {
+    const member = currentTeamActor()?.memberId
+    const share = memberShare(deps.trialsPerDay)
+    return member && deps.trialsPerDay > 0 && memberCalls(db, member, dayKey(), TRIAL) + Math.min(images, SCENE_SWAP_TRIAL_IMAGES) > share ? `免费试图每人每天 ${share} 张，你今天的已用完，超出的试图按张扣点` : undefined
   }
   const dayKey = () => new Date(now()).toISOString().slice(0, 10)
 
   /** 占用免费试图名额；名额不够返回 false（这张按正常扣点） */
   function takeTrial(userId: string) {
     if (trialsLeft(userId) <= 0) return false
+    const member = currentTeamActor()?.memberId
+    if (member) takeMemberCall(db, member, dayKey(), TRIAL, memberShare(deps.trialsPerDay), '免费试图')
     db.prepare('INSERT INTO ai_usage (user_id, day, purpose, calls, failures) VALUES (?, ?, ?, 1, 0) ON CONFLICT (user_id, day, purpose) DO UPDATE SET calls = calls + 1').run(userId, dayKey(), 'scene-swap-trial')
     return true
   }
@@ -286,7 +299,16 @@ export function createSceneSwapService(deps: {
 
   /* ---------------------------------------------------------------- 批次 */
 
+  /** 现在点的人：放进队列时记到每张图上 */
+  const memberNow = () => ({ memberId: currentTeamActor()?.memberId })
+  /** 还没扣点的换成现在点的人（整批跑、暂停后继续：谁点的算谁的） */
+  function takeOver(batchId: string, statuses: SceneSwapItemStatus[]) {
+    const now = memberNow()
+    for (const item of itemsOf(batchId)) if (!item.hold_id && statuses.includes(item.status) && parse<ItemData>(item.data).memberId !== now.memberId) setItem(item.id, {}, now)
+  }
+
   function create(userId: string, body: SceneSwapCreateInput): SceneSwapBatch {
+    deps.billing.assertCanSpend(userId)
     const task: SceneSwapTask = SCENE_SWAP_TASKS.find((item) => item === body?.task) ?? 'scene'
     const images = (Array.isArray(body?.images) ? body.images : []).map((image) => ({ fileId: String(image?.fileId || ''), name: String(image?.name || '图片').slice(0, 120), group: String(image?.group || '').trim().slice(0, 40), view: PRODUCT_VIEWS.find((view) => view === image?.view) ?? productViewOf(String(image?.name || '')), materialId: String(image?.materialId || '').slice(0, 80) || undefined }))
     if (!images.length) throw badRequest('请先上传图片')
@@ -318,7 +340,7 @@ export function createSceneSwapService(deps: {
     const groups = [...new Set(withGroup.map((image) => image.group))]
     const title = String(body.title || '').trim().slice(0, 60) || [groups.slice(0, 2).join('、'), model?.name, productName, scenes.map((scene) => scene.name).slice(0, 2).join('、')].filter(Boolean).join(' · ')
     const fromMaterials = task === 'scene' && body.origin === 'materials'
-    const head: BatchData = { title, task, mode, size, matchLight: body.matchLight !== false, ...(fromMaterials ? { origin: 'materials' as const, materialCategory: String(body.materialCategory || 'general').slice(0, 40) } : {}), ...(model ? { modelId: model.id, modelName: model.name, modelFileId: model.fileId } : {}), ...(productName ? { productName, productFileIds } : {}) }
+    const head: BatchData = { title, notice: trialNotice(images.length), task, mode, size, matchLight: body.matchLight !== false, ...(fromMaterials ? { origin: 'materials' as const, materialCategory: String(body.materialCategory || 'general').slice(0, 40) } : {}), ...(model ? { modelId: model.id, modelName: model.name, modelFileId: model.fileId } : {}), ...(productName ? { productName, productFileIds } : {}) }
     if (task === 'tryon') return createTryon(userId, head, withGroup, groups, scenes[0], body.shots)
     // 换模特可以不换场景，换商品没有场景
     const places: Array<{ id: string; name: string; fileId: string; text?: string; variant?: number }> = random
@@ -338,7 +360,7 @@ export function createSceneSwapService(deps: {
       for (const [sceneIndex, scene] of places.entries()) {
         for (const [imageIndex, image] of withGroup.entries()) {
           const isTrial = sceneIndex === 0 && trialImages.has(imageIndex)
-          const data: ItemData = { ...(random ? { sceneText: (scene as { text?: string }).text, variant: (scene as { variant?: number }).variant } : {}), sourceFileId: image.fileId, sourceName: image.name, ...(fromMaterials && image.materialId ? { materialId: image.materialId } : {}), group: image.group, sceneId: scene.id, sceneName: scene.name, sceneFileId: scene.fileId, modelFileId: model?.fileId, ...(productFileIds.length ? { products: productFileIds.map((fileId) => ({ fileId, view: 'front' as const })) } : {}) }
+          const data: ItemData = { ...memberNow(), ...(random ? { sceneText: (scene as { text?: string }).text, variant: (scene as { variant?: number }).variant } : {}), sourceFileId: image.fileId, sourceName: image.name, ...(fromMaterials && image.materialId ? { materialId: image.materialId } : {}), group: image.group, sceneId: scene.id, sceneName: scene.name, sceneFileId: scene.fileId, modelFileId: model?.fileId, ...(productFileIds.length ? { products: productFileIds.map((fileId) => ({ fileId, view: 'front' as const })) } : {}) }
           db.prepare('INSERT INTO scene_swap_items (id, batch_id, user_id, ord, status, trial, attempts, data, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)').run(`ssi_${randomUUID()}`, id, userId, (ord += 1), isTrial ? 'queued' : 'waiting', isTrial && takeTrial(userId) ? 1 : 0, JSON.stringify(data), t)
         }
       }
@@ -370,6 +392,7 @@ export function createSceneSwapService(deps: {
           const itemId = `ssi_${randomUUID()}`
           const isTrial = !masterId && index < SCENE_SWAP_TRIAL_IMAGES
           const data: ItemData = {
+            ...memberNow(),
             sourceFileId: (style.products.find((product) => (shot === 'back') === (product.view === 'back')) ?? style.products[0]!).fileId,
             sourceName: style.group,
             group: style.group,
@@ -396,6 +419,8 @@ export function createSceneSwapService(deps: {
   /** 满意，跑整批 / 暂停后继续 */
   function run(userId: string, id: string) {
     batchRow(userId, id)
+    deps.billing.assertCanSpend(userId)
+    takeOver(id, ['waiting'])
     db.prepare("UPDATE scene_swap_items SET status = 'queued', updated_at = ? WHERE batch_id = ? AND status = 'waiting'").run(now(), id)
     setBatch(id, 'running', { notice: undefined })
     refreshBatch(id)
@@ -413,7 +438,9 @@ export function createSceneSwapService(deps: {
   }
 
   function resume(userId: string, id: string) {
-    batchRow(userId, id)
+    const row = batchRow(userId, id)
+    deps.billing.assertCanSpend(userId)
+    if (row.status === 'paused') takeOver(id, ['queued'])
     setBatch(id, itemsOf(id).some((item) => item.status === 'waiting') ? 'trial' : 'running', { notice: undefined })
     refreshBatch(id)
     pump()
@@ -423,11 +450,13 @@ export function createSceneSwapService(deps: {
   /** 换 2 张再试 */
   function retrial(userId: string, id: string) {
     const row = batchRow(userId, id)
+    deps.billing.assertCanSpend(userId)
     if (row.status !== 'trial_ready') throw badRequest('试图完成后才能换图再试')
     const waiting = itemsOf(id).filter((item) => item.status === 'waiting' && !parse<ItemData>(item.data).masterId).slice(0, SCENE_SWAP_TRIAL_IMAGES)
     if (!waiting.length) throw badRequest('没有别的图可以试了')
-    for (const item of waiting) setItem(item.id, { status: 'queued', trial: takeTrial(userId) ? 1 : 0 })
-    setBatch(id, 'trial', { notice: undefined })
+    const notice = trialNotice(waiting.length)
+    for (const item of waiting) setItem(item.id, { status: 'queued', trial: takeTrial(userId) ? 1 : 0 }, memberNow())
+    setBatch(id, 'trial', { notice })
     pump()
     return get(userId, id)
   }
@@ -441,13 +470,14 @@ export function createSceneSwapService(deps: {
 
   function redo(userId: string, batchId: string, itemId: string, body: { reasons?: unknown }) {
     const row = itemRow(userId, batchId, itemId)
+    deps.billing.assertCanSpend(userId)
     if (!['passed', 'review', 'failed', 'rejected'].includes(row.status)) throw badRequest('这张正在处理，请稍等')
     if (row.attempts >= MAX_ATTEMPTS) throw badRequest('这张已经重做多次，换张原图或场景试试')
     const picked = Array.isArray(body?.reasons) ? body.reasons : []
     const reasons = redoReasonsOf(parse<BatchData>(batchRow(userId, batchId).data).task ?? 'scene').filter((reason) => picked.includes(reason))
     // 质检没过的重做沿用冻结的点数；已经通过的重做要再扣一次；试图免费只算一次
     const reusable = row.status === 'review' && row.hold_id
-    setItem(itemId, { status: 'queued', hold_id: reusable ? row.hold_id : null, trial: row.status === 'review' || row.status === 'failed' ? row.trial : 0 }, { reasons: [...reasons], error: undefined })
+    setItem(itemId, { status: 'queued', hold_id: reusable ? row.hold_id : null, trial: row.status === 'review' || row.status === 'failed' ? row.trial : 0 }, { ...memberNow(), reasons: [...reasons], error: undefined })
     if (['done', 'trial_ready'].includes(batchRow(userId, batchId).status)) setBatch(batchId, itemsOf(batchId).some((item) => item.status === 'waiting') ? 'trial' : 'running')
     pump()
     return get(userId, batchId)
@@ -694,7 +724,10 @@ export function createSceneSwapService(deps: {
       if (!row.trial && !hold) {
         try {
           if (deps.quota.remaining(row.user_id) <= 0) throw new CloudError('RATE_LIMITED', '今天的 AI 次数已用完，明天可以继续', 429)
-          hold = deps.billing.hold(row.user_id, { capability: 'image', ...deps.imageModel(), client: 'server', feature: 'scene-swap' }).id
+          const memberId = parse<ItemData>(row.data).memberId
+          const member = memberId ? deps.billing.memberAccess(row.user_id, memberId) : null
+          if (memberId && !member) console.warn('[scene-swap] 成员已经不在这个店里，点数算店主', row.id, memberId)
+          hold = withTeamActor(member, () => deps.billing.hold(row.user_id, { capability: 'image', ...deps.imageModel(), client: 'server', feature: 'scene-swap' })).id
           setItem(row.id, { hold_id: hold })
         } catch (error) {
           // 点数不足 / 套餐不含：整批暂停，这张放回队列，充值后继续
@@ -761,7 +794,8 @@ export function createSceneSwapService(deps: {
       if (!row) return
       running += 1
       setItem(row.id, { status: 'running' })
-      void execute(row)
+      // 不能带着「正好在点的那个人」的身份跑；要扣点时按这张图记的人
+      void withTeamActor(null, () => execute(row))
         .catch((error) => console.error('[scene-swap] 队列异常', error))
         .finally(() => {
           running -= 1

@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { CloudFeature } from '../../../shared/cloud/types'
+import { clearPageCache } from '@/lib/pageCache'
+import { accessKey, accessOf, teamAccess } from '@/lib/teamAccess'
 
 export type CloudLicenseStatus = Awaited<ReturnType<typeof window.api.cloud.getStatus>>
 
@@ -26,13 +28,22 @@ export const useCloudAuthStore = defineStore('cloudAuth', () => {
   let unsubscribe: (() => void) | null = null
   let loading: Promise<CloudLicenseStatus> | null = null
 
+  /** 换了人、成员的权限变了：页面记着的旧内容清掉，别让他看到不该看的 */
+  let identity: string | null = null
+  function apply(next: CloudLicenseStatus) {
+    const access = accessOf(next.team)
+    const now = `${next.dataUserId ?? ''}|${accessKey(access)}`
+    if (identity !== null && identity !== now) clearPageCache()
+    identity = now
+    teamAccess.value = access
+    status.value = next
+  }
+
   async function ensureLoaded(): Promise<CloudLicenseStatus> {
     if (status.value) return status.value
     loading ??= window.api.cloud.getStatus().then((value) => {
-      status.value = value
-      unsubscribe ??= window.api.cloud.onStatusChanged((next) => {
-        status.value = next
-      })
+      apply(value)
+      unsubscribe ??= window.api.cloud.onStatusChanged(apply)
       return value
     }).catch((error) => {
       // 失败不要缓存，否则之后每次切换页面都拿到同一个失败结果
@@ -43,13 +54,12 @@ export const useCloudAuthStore = defineStore('cloudAuth', () => {
   }
 
   async function refresh() {
-    status.value = await window.api.cloud.refresh()
-    return status.value
+    const next = await window.api.cloud.refresh()
+    apply(next)
+    return next
   }
 
-  function setStatus(next: CloudLicenseStatus) {
-    status.value = next
-  }
+  const setStatus = apply
 
   function hasFeature(feature: CloudFeature | null): boolean {
     const s = status.value

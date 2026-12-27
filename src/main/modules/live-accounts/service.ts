@@ -18,6 +18,7 @@ import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { parseCookieEditorJson } from '../tiktok-creator-hub/cookies'
 import type { LiveSessionLike } from './browser'
+import { automationAllowed } from '../../lib/teamGate'
 
 type State = { accounts: LiveAccount[]; rooms: LiveRoom[] }
 
@@ -260,6 +261,7 @@ export const liveAccountsService = {
     if (timer) return
     const tick = async () => {
       for (const account of await this.list()) {
+        if (!automationAllowed()) return
         if (account.loginState !== 'valid' || (account.lastSyncAt && deps.now() - account.lastSyncAt < AUTO_SYNC_MS)) continue
         await this.syncAccount(account.id).catch((error) => console.warn('[live-accounts] auto sync failed', error instanceof Error ? error.message : error))
       }

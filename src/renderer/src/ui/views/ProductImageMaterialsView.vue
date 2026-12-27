@@ -48,6 +48,7 @@ import SceneSwapRecords from '../components/product-materials/SceneSwapRecords.v
 import { useSceneSwapJobs, type SwapSource } from '../components/product-materials/sceneSwapJobs'
 // The page brings its own stylesheet so the web version (which reuses this page) gets it too.
 import '@/design-system/product-materials.css'
+import { vNeed } from '@/lib/teamNeed'
 
 type Category = string
 type UsageStatus = 'unused' | 'used'
@@ -1211,7 +1212,7 @@ onUnmounted(() => {
                   <span class="km-tag" :class="stateClass(item.status)">{{ sourceStatusLabel(item.status) }}</span>
                 </div>
               </div>
-              <button v-if="latestBatch.status === 'failed' || latestBatch.status === 'partial_failed'" class="vg-btn vg-btn--sm vg-btn--block pm-retry" type="button" :disabled="actionBusyId === latestBatch.id" @click="retryBatch(latestBatch.id)">
+              <button v-if="latestBatch.status === 'failed' || latestBatch.status === 'partial_failed'" v-need="['create','spendPoints']" class="vg-btn vg-btn--sm vg-btn--block pm-retry" type="button" :disabled="actionBusyId === latestBatch.id" @click="retryBatch(latestBatch.id)">
                 <RotateCcw :size="13" />{{ copy.retryFailed }}
               </button>
             </template>
@@ -1230,7 +1231,7 @@ onUnmounted(() => {
       </div>
 
       <ToolActionBar :ok="batchOk" :lack="batchCount ? [] : [ut('k_lay_tools_video')]" :note="ut('k_lay_tools_pm_note')">
-        <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="product-image-materials-queue" type="button" :disabled="!batchReady" @click="submitBatch">
+        <button class="vg-btn vg-btn--primary vg-btn--lg" v-need="['create','spendPoints']" data-testid="product-image-materials-queue" type="button" :disabled="!batchReady" @click="submitBatch">
           <LoaderCircle v-if="submitting" :size="16" class="vg-spin" /><ListPlus v-else :size="16" />{{ copy.queueBatch }}{{ batchCount ? `（${batchCount}）` : '' }}
         </button>
       </ToolActionBar>
@@ -1329,7 +1330,7 @@ onUnmounted(() => {
       </div>
 
       <ToolActionBar v-if="!swapOpenId && swapForm" :ok="swapForm.ok" :lack="swapForm.lack" :note="swapForm.note">
-        <button class="vg-btn vg-btn--primary vg-btn--lg" data-testid="product-image-materials-generate" type="button" :disabled="!swapForm.canStart" @click="swapForm.start()">
+        <button class="vg-btn vg-btn--primary vg-btn--lg" v-need="['create','spendPoints']" data-testid="product-image-materials-generate" type="button" :disabled="!swapForm.canStart" @click="swapForm.start()">
           <LoaderCircle v-if="swapBusy" :size="16" class="vg-spin" /><Wand2 v-else :size="16" />{{ swapForm.label }}
         </button>
       </ToolActionBar>
@@ -1359,7 +1360,7 @@ onUnmounted(() => {
             <span class="vg-muted">{{ ut('k_lay_tools_pm_picked', [selectedMaterialIds.length]) }}</span>
             <button v-if="selectedMaterialIds.length" class="vg-link vg-link--muted" type="button" @click="clearSelectedMaterials">{{ libraryBatchCopy.clearSelection }}</button>
             <span class="vg-toolbar__spacer" />
-            <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'delete-materials'" @click="deleteSelectedMaterials"><Trash2 :size="13" />{{ batchDeleteCopy.action }}</button>
+            <button v-need="['create','exportDelete']" class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'delete-materials'" @click="deleteSelectedMaterials"><Trash2 :size="13" />{{ batchDeleteCopy.action }}</button>
             <button class="vg-btn vg-btn--sm" type="button" :disabled="!selectedMaterialIds.length || actionBusyId === 'export-materials'" @click="exportSelectedMaterials"><Download :size="13" />{{ libraryBatchCopy.exportSelected }}</button>
             <button class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': selectedMaterialIds.length }" type="button" data-testid="library-go-swap" :disabled="!selectedMaterialIds.length" @click="goSwapFromLibrary"><Wand2 :size="13" />{{ swapUi.goSwap }}</button>
           </div>
@@ -1381,7 +1382,7 @@ onUnmounted(() => {
                 <button class="pm-tool" type="button" :title="copy.more" :aria-label="copy.more" :aria-expanded="moreMenuId === item.id" @click.stop="moreMenuId = moreMenuId === item.id ? '' : item.id"><MoreHorizontal :size="14" /></button>
                 <div v-if="moreMenuId === item.id" class="vg-menu" @click.stop @mouseleave="moreMenuId = ''">
                   <button type="button" @click="moreMenuId = ''; openPublicUrl(item.qiniuUrl)"><Link2 :size="14" />{{ copy.openUrl }}</button>
-                  <button type="button" class="danger" :disabled="actionBusyId === item.id" @click="moreMenuId = ''; deleteMaterial(item.id)"><Trash2 :size="14" />{{ copy.deleteMaterial }}</button>
+                  <button v-need="['create','exportDelete']" type="button" class="danger" :disabled="actionBusyId === item.id" @click="moreMenuId = ''; deleteMaterial(item.id)"><Trash2 :size="14" />{{ copy.deleteMaterial }}</button>
                 </div>
               </span>
             </template>

@@ -52,6 +52,7 @@ import {
   type BatchSubtitleTitleStrategy,
   type CloneProjectSummary,
 } from '@/lib/webApiClient'
+import { vNeed } from '@/lib/teamNeed'
 
 const { t: tr } = useI18n()
 const router = useRouter()
@@ -1267,7 +1268,7 @@ onBeforeUnmount(() => {
 
     <ToolActionBar :ok="doneText" :lack="lackText" :note="ut('k_lay_tools_sub_keep')">
       <span v-if="missingTitleCount && hasDraftTitles && draft.sourceItems.length" class="km-lack">{{ tr('bsx.summaryMissing', { n: missingTitleCount }) }}</span>
-      <button type="button" class="vg-btn vg-btn--primary vg-btn--lg" data-testid="subtitle-start" :disabled="runningJob || !draft.sourceItems.length || !hasDraftTitles" @click="renderBatch">
+      <button type="button" class="vg-btn vg-btn--primary vg-btn--lg" v-need="['create','spendPoints']" data-testid="subtitle-start" :disabled="runningJob || !draft.sourceItems.length || !hasDraftTitles" @click="renderBatch">
         <LoaderCircle v-if="runningJob" :size="16" class="vg-spin" /><Play v-else :size="16" />
         {{ runningJob ? tr('autoUi.k_12fefde201ec') : tr('bsx.start', { n: draft.sourceItems.length }) }}
       </button>

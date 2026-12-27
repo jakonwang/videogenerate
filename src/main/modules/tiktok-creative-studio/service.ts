@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import PQueue from 'p-queue'
 import { getAppPaths } from '../../lib/paths'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { onTiktokCreativeTaskChanged, tiktokCreativeStudioRepo, tiktokCreativeTaskVersion } from './repo'
 import { tiktokCreativeAccounts } from './accounts'
 import { TiktokOfficialClient } from './officialClient'
@@ -25,6 +26,7 @@ import { probeMedia } from '../ffmpeg/probe'
 import type { TiktokCreativeAccount, TiktokCreativeShotTask, TiktokCreativeTask, TiktokCreativeTaskLog } from './types'
 import { createTiktokZoomedLastFrame } from './imageAspect'
 import { buildStyleReferenceMotionPrompt, styleReferenceService } from '../style-reference/service'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 // Keep paid image retries bounded. The limit counts automatic retries after
 // the initial image generation attempt.
@@ -271,8 +273,16 @@ function shotKey(taskId: string, shotId: string) {
   return `${taskId}:${shotId}`
 }
 
+const heldShots = new Map<string, () => void>()
+onAutomationBack(() => {
+  const waiting = [...heldShots.values()]
+  heldShots.clear()
+  for (const again of waiting) again()
+})
+
 function scheduleShot(taskId: string, shotId: string, delayMs = 0) {
   const key = shotKey(taskId, shotId)
+  rememberJobMember(`tiktok-creative:${key}`)
   const normalizedDelayMs = Math.max(0, Number(delayMs) || 0)
   const dueAt = now() + normalizedDelayMs
   const existing = scheduledShots.get(key)
@@ -290,7 +300,9 @@ function scheduleShot(taskId: string, shotId: string, delayMs = 0) {
     void shotProcessingQueue.add(
       async () => {
         try {
-          await processReferenceShot(taskId, shotId)
+          // 换人登录后不做别人的，换回来再排
+          if (!mayStartJob({ key: `tiktok-creative:${key}` })) return void heldShots.set(key, () => scheduleShot(taskId, shotId))
+          await withJobMember(`tiktok-creative:${key}`, () => processReferenceShot(taskId, shotId))
         } finally {
           queuedShots.delete(key)
         }

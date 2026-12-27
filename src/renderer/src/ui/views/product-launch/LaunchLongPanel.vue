@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ExternalLink, FileText, Images, ListChecks, LoaderCircle, Ruler, Sparkles, WandSparkles } from 'lucide-vue-next'
@@ -55,7 +56,7 @@ function swapStyle() {
         <div class="llp__part"><Ruler :size="14" /><span><b>{{ k('longSpecs') }}</b>{{ detail?.specs.length ? detail.specs.map((spec) => `${spec.label} ${spec.value}`).join(' · ') : k('longSpecsNone') }}</span></div>
         <div class="llp__actions">
           <button type="button" class="vg-btn vg-btn--sm" :disabled="busy || !detail" @click="edit"><FileText :size="14" />{{ k('longEdit') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" @click="swapStyle"><LoaderCircle v-if="busy" :size="14" class="vg-spin" /><WandSparkles v-else :size="14" />{{ k('longStyle') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" v-need="'productLaunch.rerenderLong'" @click="swapStyle"><LoaderCircle v-if="busy" :size="14" class="vg-spin" /><WandSparkles v-else :size="14" />{{ k('longStyle') }}</button>
           <a v-if="long" class="vg-btn vg-btn--sm" :href="localMediaUrl(long.path)" target="_blank" rel="noreferrer"><ExternalLink :size="14" />{{ k('longOpen') }}</a>
           <small>{{ k('longSlices', { count: long?.slices.length || 0 }) }}</small>
         </div>

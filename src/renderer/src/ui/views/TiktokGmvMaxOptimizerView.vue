@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { askConfirm, askText } from "@/lib/askUser";
 import { ut } from "@/lib/uiText";
+import { vNeed } from "@/lib/teamNeed";
+import { isOwner, can } from "@/lib/teamAccess";
 import {
   computed,
   nextTick,
@@ -676,7 +678,7 @@ const workspaceModules = computed<GmvNavModule[]>(() => {
       pages: [page("campaigns", "campaigns"), page("diagnosis", "diagnosis"), page("growth", "products")],
     },
     single("creatives", t("gmvV2.nav.modules.creatives"), Film),
-    single("profit", t("gmvV2.nav.modules.profit"), CircleDollarSign),
+    ...(can("tiktokGmvMax.getProductCostPage") ? [single("profit", t("gmvV2.nav.modules.profit"), CircleDollarSign)] : []),
     {
       id: "automation",
       label: t("gmvV2.nav.modules.automation"),
@@ -684,7 +686,7 @@ const workspaceModules = computed<GmvNavModule[]>(() => {
       pages: [
         page("actions", "pending", commandCenter.value.actionSummary.mustFix),
         page("rules", "strategies"),
-        page("sop", "growth"),
+        ...(can("tiktokGmvMax.getCoachWorkspace") ? [page("sop", "growth")] : []),
         page("audit", "audit"),
       ],
     },
@@ -3247,7 +3249,7 @@ async function prefetchTabData() {
     ["creatives:list", () => loadListEntryPage(1)],
     ["growth:products", () => loadProductPage(1)],
     ["growth:outcomes", () => loadOutcomePage(1)],
-    ["profit", () => loadProductCostPage(1)],
+    ...(can("tiktokGmvMax.getProductCostPage") ? [["profit", () => loadProductCostPage(1)] as [string, () => Promise<unknown>]] : []),
     ["actions", () => loadActionPage(1)],
     ["audit", () => loadAuditPage(1)],
   ];
@@ -3259,7 +3261,7 @@ async function prefetchTabData() {
 }
 
 async function loadSopWorkspace() {
-  if (sopLoading.value || sopRefreshing.value) return;
+  if (sopLoading.value || sopRefreshing.value || !can("tiktokGmvMax.getCoachWorkspace")) return;
   const requestId = ++sopWorkspaceRequestId;
   const last = recallPage<[SopWorkspace, CommandCenter]>("gmv:sop");
   if (last && !sopWorkspace.value.instances.length) [sopWorkspace.value, commandCenter.value] = last;
@@ -5545,6 +5547,7 @@ provide(GMV_WORKSPACE_KEY, {
                 : 'gmv-button--secondary',
             ]"
             data-testid="gmv-emergency-stop"
+            v-need="'tiktokGmvMax.setEmergencyStop'"
             :disabled="!!busyAction"
             @click="setEmergencyStop(!dashboard.scheduler.emergencyStopped)"
           >
@@ -5581,7 +5584,7 @@ provide(GMV_WORKSPACE_KEY, {
             <Activity class="gmv-icon" />{{ t("gmvMax.actions.sync") }}
           </button>
           <button
-            v-else-if="dashboardReady"
+            v-else-if="dashboardReady && isOwner()"
             class="gmv-button gmv-button--primary"
             :disabled="!!busyAction"
             @click="connect"
@@ -5599,6 +5602,7 @@ provide(GMV_WORKSPACE_KEY, {
           <button
             type="button"
             class="gmv-button gmv-button--primary"
+            v-if="isOwner()"
             data-testid="gmv-reauthorize"
             :disabled="!!busyAction"
             @click="reauthorize"
@@ -5612,6 +5616,7 @@ provide(GMV_WORKSPACE_KEY, {
           <button
             type="button"
             class="gmv-button gmv-button--primary"
+            v-if="isOwner()"
             :disabled="!!busyAction"
             @click="reauthorizeForStores"
           >

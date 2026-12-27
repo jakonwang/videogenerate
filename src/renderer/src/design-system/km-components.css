@@ -102,6 +102,8 @@ body {
   .km-metric__cmp { display: flex; align-items: center; gap: 6px; color: var(--km-muted); font-size: 13px; }
 
   /* 横幅：页签下方，用于授权过期、同步延迟等持续性提示 */
+  /* 成员没权限的按钮（v-need）：置灰，点了说明缺哪个开关 */
+  .is-need.is-need { opacity: .45; cursor: not-allowed; }
   .km-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-body); font-size: 13px; }
   .km-banner.warning { background: var(--km-warning-bg); }
   .km-banner.danger { background: var(--km-danger-bg); }

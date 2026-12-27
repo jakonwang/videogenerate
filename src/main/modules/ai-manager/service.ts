@@ -88,6 +88,7 @@ import { creatorAuto, mergeCreatorCaps } from '../../../shared/aiManagerCaps'
 import { needsForAlerts, needsForDigest, selfRun } from './selfRun'
 import { afterSalesLinks, readTopFixes } from './topFixes'
 import type { WaitingShop } from '../../../shared/afterSales'
+import { automationAllowed } from '../../lib/teamGate'
 
 const DAY = 86_400_000
 const PROPOSAL_TTL = 2 * DAY
@@ -1509,7 +1510,8 @@ export const aiManager = {
         let candidate = picked
         if (candidate.tool === 'reminder') { propose(candidate, 'reminder'); continue }
         const tool = aiManagerTool(candidate.tool)
-        if (settings.mode === 'suggest') { propose(candidate, 'suggest_mode'); continue }
+        // 成员点的「现在看一遍」、或看到一半换成员登录了：只提建议，不自己动手
+        if (settings.mode === 'suggest' || !automationAllowed()) { propose(candidate, 'suggest_mode'); continue }
         const needsYou = tool.area === 'creators' ? !creatorAuto(settings, tool.key, creatorKindOf(candidate.key)) : settings.permissions[tool.key] === 'approve'
         if (needsYou || candidate.forceApprove || orders?.advice[topicOf(candidate)]?.verdict === 'hold') { propose(candidate, 'needs_approval'); continue }
         const pause = pauses[tool.key]
@@ -1820,7 +1822,7 @@ export const aiManager = {
         if (item.forceApprove || permissions[tool] === 'off' || !item.key.includes(':auto:') || !free(tool) || used[tool] + size > settings.limits[tool]) continue
         // 做的过程中你关掉了：马上停
         const live = (await store.read()).settings
-        if (!live.enabled || live.mode !== 'auto' || !live.areas.creators) break
+        if (!automationAllowed() || !live.enabled || live.mode !== 'auto' || !live.areas.creators) break
         if (!creatorAuto(live, tool, creatorKindOf(item.key))) continue
         const action = await execute({ ...item, tool, by: 'auto', target: undefined })
         if (action.status === 'failed') brakes = await pressBrakes(now)

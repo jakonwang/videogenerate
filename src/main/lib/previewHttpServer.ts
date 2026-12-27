@@ -2,6 +2,7 @@ import http from 'node:http'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { taskQueue } from '../modules/tasks/queue'
+import { lanEntryOpen } from './teamGate'
 
 let server: http.Server | null = null
 let boundPort: number | null = null
@@ -108,6 +109,7 @@ export async function ensurePreviewHttpServer(): Promise<number> {
 
   for (let p = PORT_START; p < PORT_START + PORT_TRIES; p++) {
     const s = http.createServer((req, res) => {
+      if (!lanEntryOpen('create')) return void res.writeHead(403, corsHeaders()).end()
       void handle(req, res).catch(() => {
         if (!res.headersSent) res.writeHead(500, corsHeaders()).end()
         else res.destroy()

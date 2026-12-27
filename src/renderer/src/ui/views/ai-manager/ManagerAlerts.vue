@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isOwner } from '@/lib/teamAccess'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, ChevronDown, OctagonPause } from 'lucide-vue-next'
 import type { AiManagerAlert } from '../../../../../shared/aiManager'
@@ -24,7 +25,7 @@ const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-digi
   <div v-for="brake in state?.brakes || []" :key="brake.key" class="km-banner warning" :data-testid="`ai-manager-brake-${brake.key}`">
     <OctagonPause :size="16" />
     <span class="aim-alerts__brake">{{ brake.reason }}</span>
-    <button v-if="brake.canResume" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="resumeTool(`brake:${brake.key}`)">{{ t('aiManager.digest.resume') }}</button>
+    <button v-if="brake.canResume && isOwner()" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="resumeTool(`brake:${brake.key}`)">{{ t('aiManager.digest.resume') }}</button>
   </div>
   <section v-if="alerts.length" class="aim-alerts" data-testid="ai-manager-alerts">
     <header v-if="alerts.length > 1">

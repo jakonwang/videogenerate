@@ -2,6 +2,8 @@
 // 收件箱（第四期）：左边所有达人会话（AI 分好类），中间对话（越南语下面带中文），右边达人资料和待办。
 // 这页开着时每分钟从平台拉一次新消息；回复用中文写，发之前翻成达人的语言给你看一眼再发。
 import PageQueue from '../../components/PageQueue.vue'
+import { isOwner } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Archive, ArchiveRestore, Bot, Check, ExternalLink, Inbox, Languages, Loader2, RefreshCw, Search, Send, Settings2, ShieldAlert, Sparkles, Tag, Wand2, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -376,7 +378,7 @@ onBeforeUnmount(() => {
       <span v-if="page?.platformUnreply" class="vg-muted ci-plat">{{ t('creatorHub.inbox.platformUnreply', { n: formatCount(page.platformUnreply) }) }}</span>
       <span style="flex: 1" />
       <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="syncing" data-testid="creator-inbox-refresh" @click="refresh()"><RefreshCw :size="13" :class="{ 'ci-spin': syncing }" />{{ t('creatorHub.inbox.refresh') }}</button>
-      <button class="ci-auto" :class="{ 'is-on': auto?.enabled }" data-testid="creator-inbox-auto" @click="openAuto"><span class="ci-dot" /><Bot :size="14" />{{ auto?.enabled ? t('creatorHub.inbox.auto.on', { n: auto.usedToday }) : t('creatorHub.inbox.auto.off') }}<Settings2 :size="13" /></button>
+      <button v-if="isOwner()" class="ci-auto" :class="{ 'is-on': auto?.enabled }" data-testid="creator-inbox-auto" @click="openAuto"><span class="ci-dot" /><Bot :size="14" />{{ auto?.enabled ? t('creatorHub.inbox.auto.on', { n: auto.usedToday }) : t('creatorHub.inbox.auto.off') }}<Settings2 :size="13" /></button>
     </div>
 
     <div class="co-inbox ci-grid">
@@ -431,7 +433,7 @@ onBeforeUnmount(() => {
                 </span>
               </span>
               <button class="vg-btn vg-btn--sm vg-btn--ghost" :title="current.archived ? t('creatorHub.inbox.unarchive') : t('creatorHub.inbox.archive')" @click="toggleArchive"><ArchiveRestore v-if="current.archived" :size="14" /><Archive v-else :size="14" /></button>
-              <button class="vg-btn vg-btn--sm vg-btn--soft" @click="openBackend"><ExternalLink :size="13" />{{ t('creatorHub.inbox.openBackend') }}</button>
+              <button v-if="isOwner()" class="vg-btn vg-btn--sm vg-btn--soft" @click="openBackend"><ExternalLink :size="13" />{{ t('creatorHub.inbox.openBackend') }}</button>
             </span>
           </div>
           <div v-if="current.category === 'offsite' && !current.lastFromMe" class="ci-warn"><ShieldAlert :size="14" />{{ t('creatorHub.inbox.offsiteWarn') }}</div>
@@ -467,9 +469,9 @@ onBeforeUnmount(() => {
                 <span class="ci-lang"><PageQueue name="inbox-send"><Languages :size="13" />{{ t('creatorHub.inbox.zhTo', { lang: langName(preview?.lang || current.locale || 'vi') }) }}</PageQueue></span>
                 <template v-if="confirmSend && preview">
                   <button class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="sending" @click="confirmSend = false">{{ t('creatorHub.inbox.edit') }}</button>
-                  <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="sending" data-testid="creator-inbox-send" @click="send"><Loader2 v-if="sending" :size="13" class="ci-spin" /><Send v-else :size="13" />{{ t('creatorHub.inbox.confirmSend') }}</button>
+                  <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="sending" data-testid="creator-inbox-send" @click="send"><Loader2 v-if="sending" :size="13" class="ci-spin" /><Send v-else :size="13" />{{ t('creatorHub.inbox.confirmSend') }}</button>
                 </template>
-                <button v-else class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!draft.trim() || translating" data-testid="creator-inbox-prepare" @click="prepare"><Loader2 v-if="translating" :size="13" class="ci-spin" /><Send v-else :size="13" />{{ t('creatorHub.inbox.send') }}</button>
+                <button v-else v-need="['creators','spendPoints','contactCreators']" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!draft.trim() || translating" data-testid="creator-inbox-prepare" @click="prepare"><Loader2 v-if="translating" :size="13" class="ci-spin" /><Send v-else :size="13" />{{ t('creatorHub.inbox.send') }}</button>
               </span>
             </div>
           </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { can } from '@/lib/teamAccess'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useI18n } from 'vue-i18n'
@@ -6,6 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ChevronRight, Package, Plus } from 'lucide-vue-next'
 import { ut } from '@/lib/uiText'
 import KmPageHead from '../components/km/KmPageHead.vue'
+import TeamDenied from '../components/team/TeamDenied.vue'
 import KmTabs, { type KmTab } from '../components/km/KmTabs.vue'
 import LaunchNew from './product-launch/LaunchNew.vue'
 import LaunchRecords from './product-launch/LaunchRecords.vue'
@@ -38,7 +40,10 @@ const route = useRoute()
 const router = useRouter()
 
 const hasListing = typeof window !== 'undefined' && Boolean((window as any).api?.listingDrafts)
-const jobId = computed(() => String(route.query.job || ''))
+/** 限定店铺的成员：批量做图、一键上新（新建、进度、发布计划、上新记录）、款式看板还不能用（问规则表） */
+const canBrand = can('brandTemplates.state')
+const canLaunch = can('productLaunch.list')
+const jobId = computed(() => (canLaunch ? String(route.query.job || '') : ''))
 const hasStore = typeof window !== 'undefined' && Boolean((window as any).api?.storeProducts)
 const PANES = ['store', 'analysis', 'new', 'classic', 'brand', 'plan', 'edit', 'publish', 'records', 'jobs'] as const
 const pane = computed(() => {
@@ -46,6 +51,8 @@ const pane = computed(() => {
   const known = (PANES as readonly string[]).includes(value) ? value : hasStore ? 'store' : 'new'
   if (!hasStore && (known === 'store' || known === 'analysis' || known === 'records')) return 'classic'
   if (!hasListing && (known === 'new' || known === 'brand' || known === 'plan' || known === 'edit' || known === 'publish')) return 'classic'
+  if ((known === 'brand' && !canBrand) || (known === 'plan' && !canLaunch) || (known === 'classic' && !canLaunch)) return hasStore ? 'store' : 'new'
+  if (known === 'jobs' && !canLaunch) return hasStore ? 'records' : 'new'
   return known
 })
 const draftId = computed(() => String(route.query.draft || ''))
@@ -65,7 +72,8 @@ const desc = computed(() => {
 const tabs = computed<KmTab[]>(() => [
   ...(hasStore ? [{ key: 'store', label: l('goods.paneStore'), testid: 'launch-store' }, { key: 'analysis', label: l('goods.paneAnalysis'), testid: 'launch-analysis' }] : []),
   { key: 'launch', label: k('paneLaunch'), count: unpublished.value.length || undefined, testid: 'launch-flow' },
-  ...(hasListing ? [{ key: 'brand', label: l('paneBrand'), testid: 'launch-brand' }, { key: 'plan', label: k('panePlan'), testid: 'launch-plan-tab' }] : []),
+  ...(hasListing && canBrand ? [{ key: 'brand', label: l('paneBrand'), testid: 'launch-brand' }] : []),
+  ...(hasListing && canLaunch ? [{ key: 'plan', label: k('panePlan'), testid: 'launch-plan-tab' }] : []),
   { key: 'records', label: k('paneJobs'), testid: 'launch-records' },
 ])
 function openTab(key: string) {
@@ -76,7 +84,7 @@ function openTab(key: string) {
 const brandDone = computed(() => route.query.view === 'done')
 const brandCount = ref(0)
 /** 商品分析：按款号看下一步，或按商品链接看商品卡 */
-const hasBoard = typeof window !== 'undefined' && Boolean((window as any).api?.productCodes?.board)
+const hasBoard = typeof window !== 'undefined' && Boolean((window as any).api?.productCodes?.board) && can('productCodes.board')
 const analysis = ref<'styles' | 'links'>(hasBoard ? 'styles' : 'links')
 const STEPS = [{ pane: 'new', label: 'stepAdd' }, { pane: 'edit', label: 'paneEdit' }, { pane: 'publish', label: 'panePublish' }]
 const drafts = ref<ListingDraftView[]>([])
@@ -109,7 +117,8 @@ watch(() => route.query, loadDrafts)
 </script>
 
 <template>
-  <div class="vg-page vg-scope launch" :class="{ 'is-fixed': !jobId && pane === 'store' }" data-testid="product-launch">
+  <TeamDenied v-if="!canLaunch && !hasStore" :denied="{ kind: 'shops' }" />
+  <div v-else class="vg-page vg-scope launch" :class="{ 'is-fixed': !jobId && pane === 'store' }" data-testid="product-launch">
     <LaunchProgress v-if="jobId" :key="jobId" :job-id="jobId" @back="go({ pane: 'jobs' })" @again="go({ pane: 'classic' })" @listing="go({ pane: 'edit', draft: $event })" @plan="go({ pane: 'plan' })" />
 
     <template v-else>
@@ -126,7 +135,7 @@ watch(() => route.query, loadDrafts)
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': analysis === 'styles' }" :aria-pressed="analysis === 'styles'" data-testid="product-view-styles" @click="analysis = 'styles'">{{ t('shops.sb.byStyle') }}</button>
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': analysis === 'links' }" :aria-pressed="analysis === 'links'" data-testid="product-view-links" @click="analysis = 'links'">{{ t('shops.sb.byLink') }}</button>
         </div>
-        <div v-else-if="section === 'records' && hasStore" class="vg-seg vg-seg--sm" role="group" :aria-label="k('paneJobs')">
+        <div v-else-if="section === 'records' && hasStore && canLaunch" class="vg-seg vg-seg--sm" role="group" :aria-label="k('paneJobs')">
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': pane === 'records' }" :aria-pressed="pane === 'records'" data-testid="records-edits" @click="go({ pane: 'records' })">{{ l('goods.rec.title') }}</button>
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': pane === 'jobs' }" :aria-pressed="pane === 'jobs'" data-testid="records-launch" @click="go({ pane: 'jobs' })">{{ k('paneLaunch') }}</button>
         </div>

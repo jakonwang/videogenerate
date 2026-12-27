@@ -58,6 +58,17 @@ declare module '@desktop-src/locales/ai-manager/zh-CN.json' {
   export default words
 }
 
+declare module '@desktop-src/lib/teamText' {
+  export const tt: (key: string, params?: Record<string, unknown>) => string
+  export const needSwitchText: (name: import('@shared/cloud/team').TeamSwitch) => string
+}
+declare module '@desktop-src/lib/teamNeed' {
+  import type { ObjectDirective } from 'vue'
+  export const vNeed: ObjectDirective<HTMLElement, string | string[] | false | null | undefined>
+}
+declare module '@desktop-src/ui/components/team/teamLeave' {
+  export const confirmTeamLeave: () => Promise<boolean>
+}
 declare module '@desktop-src/lib/pageCache' {
   export function clearPageCache(): void
 }

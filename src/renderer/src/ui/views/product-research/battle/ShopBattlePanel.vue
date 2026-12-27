@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowLeft, Ellipsis, Eye, FileText, Loader2, Play, Plus, RefreshCw, Search, Store, Swords, Trash2, X } from 'lucide-vue-next'
@@ -407,7 +408,7 @@ onBeforeUnmount(stopPolling)
             </div>
             <div class="spr-when"><span>{{ clockOf(item.createdAt) }}</span><small v-if="item.direction?.chosen">{{ ut('k_acb2e5a6bb38') }}</small></div>
             <div class="spr-acts" @click.stop>
-              <button v-if="stageOf(item) === 'stopped'" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-run-continue" @click="continueRun(item)"><Play :size="13" />{{ ut('k_7b6885cb36ec') }}</button>
+              <button v-if="stageOf(item) === 'stopped'" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-run-continue" v-need="['research', 'spendPoints']" @click="continueRun(item)"><Play :size="13" />{{ ut('k_7b6885cb36ec') }}</button>
               <button v-else class="prd-btn prd-btn--outline prd-btn--sm" @click="openRun(item)"><Eye :size="13" />{{ stageOf(item) === 'done' ? ut('k_51598a802153') : ut('k_98f1e74d6d70') }}</button>
               <div class="prd-menu-wrap">
                 <button class="prd-icon-btn" :title="ut('k_9b0c6c7858bf')" :aria-label="ut('k_9b0c6c7858bf')" @click="menuId = menuId === item.id ? '' : item.id"><Ellipsis :size="16" /></button>
@@ -471,7 +472,7 @@ onBeforeUnmount(stopPolling)
         </div>
         <footer class="sp-card__foot">
           <span class="sp-muted">{{ ut('k_2c785f02f1bb') }}</span>
-          <button class="prd-btn prd-btn--primary" style="margin-left: auto" :disabled="starting || !picked.length" data-testid="sb-start" @click="start">
+          <button class="prd-btn prd-btn--primary" style="margin-left: auto" :disabled="starting || !picked.length" data-testid="sb-start" v-need="['research', 'spendPoints']" @click="start">
             <Loader2 v-if="starting" :size="14" class="prd-spin" /><Swords v-else :size="14" />{{ ut('k_93cb7f709a2c', [picked.length ? ut('k_af0080313180', [picked.length]) : '']) }}
           </button>
         </footer>
@@ -489,7 +490,7 @@ onBeforeUnmount(stopPolling)
           </button>
           <button v-else-if="isRunActive(run)" class="prd-btn" :disabled="busy" data-testid="sb-cancel" @click="cancel">{{ ut('k_4d0b4688c787') }}</button>
           <!-- 有的店没分析成功时，整次分析算「完成」了也要能接着跑：读到的数据和写好的章节都留着，只补没做完的 -->
-          <button v-else-if="run.status !== 'done' || run.shops.some((shop) => shop.status !== 'done')" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-resume" @click="resume"><RefreshCw :size="14" />{{ ut('k_1fc1afc5c55e') }}</button>
+          <button v-else-if="run.status !== 'done' || run.shops.some((shop) => shop.status !== 'done')" class="prd-btn prd-btn--primary" :disabled="busy" data-testid="sb-resume" v-need="['research', 'spendPoints']" @click="resume"><RefreshCw :size="14" />{{ ut('k_1fc1afc5c55e') }}</button>
         </div>
       </div>
 
@@ -521,7 +522,7 @@ onBeforeUnmount(stopPolling)
                 </td>
                 <td class="sbc-ops">
                   <button v-if="shop.report" class="prd-btn prd-btn--soft prd-btn--sm" data-testid="sb-open-report" @click="openReport(shop)"><FileText :size="13" />{{ ut('k_1f4232b36075') }}</button>
-                  <button v-if="!isRunActive(run) && (shop.status === 'failed' || shop.report)" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" @click="retryShop(shop)">{{ ut('k_d9fa036373e2') }}</button>
+                  <button v-if="!isRunActive(run) && (shop.status === 'failed' || shop.report)" class="prd-btn prd-btn--ghost prd-btn--sm" :disabled="busy" v-need="['research', 'spendPoints']" @click="retryShop(shop)">{{ ut('k_d9fa036373e2') }}</button>
                 </td>
               </tr>
             </tbody>

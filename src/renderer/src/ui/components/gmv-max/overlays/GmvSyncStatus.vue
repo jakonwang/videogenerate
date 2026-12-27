@@ -1,11 +1,13 @@
 <script lang="ts">
 // Sync progress / failure panel. State and handlers come from the page via provide/inject (see workspaceContext).
 import { defineComponent } from "vue";
+import { isOwner } from "@/lib/teamAccess";
 import { Check, X, Activity, ChevronRight, RotateCcw, Clock3, ShieldAlert, Link2, LockKeyhole } from "lucide-vue-next";
 import { useGmvWorkspace } from "../pages/workspaceContext";
 
 export default defineComponent({
   name: "GmvSyncStatus",
+  methods: { isOwner },
   components: { Check, X, Activity, ChevronRight, RotateCcw, Clock3, ShieldAlert, Link2, LockKeyhole },
   setup() {
     return useGmvWorkspace();
@@ -137,7 +139,7 @@ export default defineComponent({
         <div v-if="syncNeedsRecovery" class="gmv-sync-dialog__error">
           <ShieldAlert /><span>{{ syncProgress.error ? readableError(syncProgress.error) : errorText }}</span>
           <button
-            v-if="AUTH_EXPIRED_PATTERN.test(String(syncProgress.error || ''))"
+            v-if="AUTH_EXPIRED_PATTERN.test(String(syncProgress.error || '')) && isOwner()"
             type="button"
             class="gmv-button gmv-button--primary"
             data-testid="gmv-sync-reauthorize"

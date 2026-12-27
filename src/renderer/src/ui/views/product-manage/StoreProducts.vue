@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -477,8 +479,8 @@ onBeforeUnmount(() => {
           <button type="button" aria-haspopup="menu" :aria-expanded="moreMenu" :title="k('more')" :aria-label="k('more')" data-testid="goods-more" @click="moreMenu = !moreMenu"><LoaderCircle v-if="sheeting" :size="16" class="vg-spin" /><Ellipsis v-else :size="16" /></button>
           <div v-if="moreMenu" class="gd__menu" role="menu">
             <h6>{{ k('sheet.menu') }}</h6>
-            <button type="button" role="menuitem" :disabled="!exportCount || sheeting" data-testid="goods-export" @click="exportSheet"><FileDown :size="15" /><span>{{ k(picked.size ? 'sheet.exportPicked' : 'sheet.exportAll', { count: countText(exportCount, locale) }) }}</span></button>
-            <button type="button" role="menuitem" :disabled="sheeting" data-testid="goods-import" @click="importSheet"><FileUp :size="15" /><span>{{ k('sheet.import') }}</span></button>
+            <button type="button" role="menuitem" :disabled="!exportCount || sheeting" v-need="'exportDelete'" data-testid="goods-export" @click="exportSheet"><FileDown :size="15" /><span>{{ k(picked.size ? 'sheet.exportPicked' : 'sheet.exportAll', { count: countText(exportCount, locale) }) }}</span></button>
+            <button type="button" role="menuitem" :disabled="sheeting" v-need="['products','editShopProducts']" data-testid="goods-import" @click="importSheet"><FileUp :size="15" /><span>{{ k('sheet.import') }}</span></button>
             <button type="button" role="menuitem" class="gd__manage" data-testid="goods-removed" @click="openRemoved"><Trash2 :size="15" /><span>{{ k('removed.title') }}</span></button>
           </div>
         </div>
@@ -496,7 +498,7 @@ onBeforeUnmount(() => {
               <span class="km-filter"><button v-for="item in todoItems" :key="item.key" type="button" class="km-filter__item" :class="[item.tone, { 'is-on': filter === item.key }]" :title="k(`filterHint.${item.key}`)" :aria-pressed="filter === item.key" :data-testid="`goods-filter-${item.key}`" @click="toggleFilter(item.key)">{{ k(`filter.${item.key}`) }} <b>{{ countText(counts?.[item.key] ?? 0, locale) }}</b><X v-if="filter === item.key" :size="13" /></button></span>
             </template>
             <span class="gd__gap" />
-            <button v-if="filter === 'info' && total && !picked.size" type="button" class="vg-btn vg-btn--sm" data-testid="goods-fill-all" @click="fillAll"><ClipboardCheck :size="14" />{{ k('fill.entry', { count: countText(counts?.info ?? 0, locale) }) }}</button>
+            <button v-if="filter === 'info' && total && !picked.size" type="button" class="vg-btn vg-btn--sm" v-need="['products','editShopProducts']" data-testid="goods-fill-all" @click="fillAll"><ClipboardCheck :size="14" />{{ k('fill.entry', { count: countText(counts?.info ?? 0, locale) }) }}</button>
             <button v-else-if="pendingCount" type="button" class="vg-btn vg-btn--sm" :title="k('identity.hint')" data-testid="goods-identity" @click="openIdentity"><GitCompareArrows :size="14" />{{ k('identity.entry') }}<b class="vg-count">{{ countText(pendingCount, locale) }}</b></button>
           </div>
 
@@ -535,8 +537,8 @@ onBeforeUnmount(() => {
                   <span class="gd__num gd__c-sold">{{ row.item.sold === null ? '—' : k('soldShort', { count: countText(row.item.sold, locale) }) }}</span>
                   <span class="gd__c-status gd__state"><em class="km-tag" :class="STATUS_TAGS[row.item.status]">{{ k(`status.${row.item.status}`) }}</em><small v-if="stateNote(row.item)">{{ stateNote(row.item) }}</small></span>
                   <span class="gd__acts">
-                    <button v-if="SHOP_PLATFORMS[row.item.platform]?.capabilities.editImages && row.item.status === 'live'" type="button" :title="k('swap')" :aria-label="k('swap')" @click.stop="emit('swap', [row.item.id])"><ImagePlus :size="15" /></button>
-                    <button type="button" :title="k('openSeller')" :aria-label="k('openSeller')" @click.stop="openEditor(row.item.id)"><ExternalLink :size="15" /></button>
+                    <button v-if="SHOP_PLATFORMS[row.item.platform]?.capabilities.editImages && row.item.status === 'live'" type="button" :title="k('swap')" :aria-label="k('swap')" v-need="['products','editShopProducts']" @click.stop="emit('swap', [row.item.id])"><ImagePlus :size="15" /></button>
+                    <button v-if="isOwner()" type="button" :title="k('openSeller')" :aria-label="k('openSeller')" @click.stop="openEditor(row.item.id)"><ExternalLink :size="15" /></button>
                   </span>
                 </template>
               </div>

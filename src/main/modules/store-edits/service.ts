@@ -73,6 +73,8 @@ import { storeProductsRepo } from '../store-products/repo'
 import { changeDetail, changeShelf, changeSkus, changeTitle, copyProduct, hasDetail, isLogin, noAnswer, removeProduct, stopsShop, type ChangeRun } from './changes'
 import { storeEditsRepo as repo } from './repo'
 import { readStoreSheet, writeStoreSheet } from './sheet'
+import { automationAllowed, mayStartJob, onAutomationBack } from '../../lib/teamGate'
+import { rememberJobMember } from '../../lib/teamMember'
 
 type Deps = {
   now: () => number
@@ -243,9 +245,13 @@ async function changeOne(row: StoreEdit, context: PlatformContext) {
 
 const busyShops = new Map<string, Promise<void>>()
 
+const jobKey = (row: StoreEdit) => `store-edit:${row.id}`
+/** 换人登录后只改这个人自己提交的；店主的留着，回来接着改 */
+const mayStart = (row: StoreEdit) => mayStartJob({ createdAt: row.createdAt, key: jobKey(row) }, ['editShopProducts'])
+
 async function runShop(shopKey: string) {
   for (;;) {
-    const waiting = repo.byStatus(['queued', 'running']).filter((row) => row.shopKey === shopKey)
+    const waiting = repo.byStatus(['queued', 'running']).filter((row) => row.shopKey === shopKey && mayStart(row))
     if (!waiting.length) return
     let stopped = ''
     try {
@@ -258,6 +264,7 @@ async function runShop(shopKey: string) {
           // 排队期间可能点了「停下」
           const row = repo.get(id)
           if (row?.status !== 'queued' && row?.status !== 'running') continue
+          if (!mayStart(row)) continue
           if (!first) await deps.sleep(PAUSE[editKindOf(row)] * (1 + Math.random()))
           first = false
           if (repo.get(id)?.status === 'stopped') continue
@@ -265,7 +272,7 @@ async function runShop(shopKey: string) {
             // 上一个商品已经改完、核对完：网页太大或别的事在等，就在这里关掉重开
             await (session as { between?: () => Promise<void> }).between?.()
             // 等的时候可能点了「停下」
-            if (repo.get(id)?.status === 'stopped') continue
+            if (repo.get(id)?.status === 'stopped' || !mayStart(row)) continue
             const running = update(repo.get(id) || row, { status: 'running' })
             await withShopLock(shopKey, () => changeOne(running, contextOf(shop, session)))
             misses = 0
@@ -296,14 +303,14 @@ async function runShop(shopKey: string) {
 }
 
 function kick() {
-  for (const shopKey of new Set(repo.byStatus(['queued', 'running']).map((row) => row.shopKey))) {
+  for (const shopKey of new Set(repo.byStatus(['queued', 'running']).filter(mayStart).map((row) => row.shopKey))) {
     if (busyShops.has(shopKey)) { promotePage(`seller:${shopKey}`); continue }
     const work = runShop(shopKey)
       .catch((error) => console.error('[store-edits] 队列出错', error))
       .finally(() => {
         busyShops.delete(shopKey)
         // 收尾的一瞬间又加了新的
-        if (repo.byStatus(['queued']).some((row) => row.shopKey === shopKey)) kick()
+        if (repo.byStatus(['queued']).some((row) => row.shopKey === shopKey && mayStart(row))) kick()
       })
     busyShops.set(shopKey, work)
   }
@@ -736,7 +743,10 @@ export const storeEditsService = {
   /** 没改成的、停下来的重新排队 */
   retry(batchId: string) {
     const rows = repo.batch(String(batchId)).filter((row) => row.status === 'failed' || row.status === 'stopped')
-    for (const row of rows) update(row, { status: 'queued' })
+    for (const row of rows) {
+      rememberJobMember(jobKey(row))
+      update(row, { status: 'queued' })
+    }
     kick()
     return { count: rows.length }
   },
@@ -833,6 +843,7 @@ export const storeEditsService = {
   /** 软件重新打开：没做完的接着做 */
   resume() {
     kick()
+    onAutomationBack(kick)
     scheduleAutoCheck()
   },
   async idle() {
@@ -940,7 +951,7 @@ function scheduleAutoCheck(delay = 3 * 60_000) {
   if (autoTimer || process.env.VG_E2E === '1') return
   autoTimer = setTimeout(async () => {
     autoTimer = null
-    try { if (repo.byStatus(['review']).length) await storeEditsService.check() } catch (error) { console.warn('[store-edits] auto check failed', error) }
+    try { if (automationAllowed() && repo.byStatus(['review']).length) await storeEditsService.check() } catch (error) { console.warn('[store-edits] auto check failed', error) }
     scheduleAutoCheck(30 * 60_000)
   }, delay)
   autoTimer.unref?.()

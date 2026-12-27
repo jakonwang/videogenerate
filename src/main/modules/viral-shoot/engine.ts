@@ -19,7 +19,7 @@ import {
   minPieceShare, shotFrameSec, VIRAL_PRESENTER_ASK, VIRAL_PRESENTER_PROMPT, keepsComposition, parsePresenter, IMAGE_BUDGET_OUT, PENDANT_ON_PROMPT, parsePendantOn, VIRAL_ROW_ELSEWHERE, VIRAL_SCENE_FAULT_LINE, viralSceneTaste, viralFixPrompt, METAL_SURFACE_PROMPT, metalBoxPrompt, parseMetalSurface, loopCover, viralMetalPrompt, type MetalSurface, viralStrapPrompt, viralBackdropPrompt, viralBackdropFault, VIRAL_CARD_SYSTEM, VIRAL_PRODUCT_PHOTO_NOTE, viralPlacePrompt, viralPlaceVerdict, viralCaptionCopyLines, calmShot, normalizeViralCard, viralCaptionCheckPrompt, viralCaptionForeign, viralCaptionLanguageLock, viralCaptionRewritePrompt, viralCaptionVerdict, viralCardPrompt, viralClaimPrompt, viralDoubtPrompt, viralDoubtVerdict, viralHolderLine, viralCountPrompt, viralCountVerdict, viralRefitPrompt, viralEachBoxPrompt, isUnsureDesign, sureDesign, parseEachBox, viralCountedActions, viralDescribePrompt, viralExpectedPieces, viralDesignCheckPrompt, viralDesignVerdict, viralFinalCheckPrompt, viralHandSizePrompt, viralImageCheckPrompt, viralImagePrompt, viralMeasuredMm, viralMeasurePrompt, viralSceneVerdict, viralShotPrompt, viralShrinkPrompt, viralSizeText, viralSizeTolerance, viralTargetBoxPrompt, viralWholeCheckPrompt, viralWholeVerdict, isWornAction, viralHandCrop, viralHandMm, viralHandTarget, viralVideoPrompt,
   type ViralProductKit, type ViralShot, type ViralShotAction, type ViralShotCard,
 } from '../../../shared/viralShoot'
-import { LOOK_FRAMES, isHoopDesign, isOpenRing, isRingDesign, HOOP_RING_PROMPT, HELD_PROMPT, parseHeld, POST_OUT_PROMPT, parsePostOut, HOOP_TURN_CONFIRM_PROMPT, HOOP_TURN_PROMPT, HOOP_TURN_TILES, hoopRingFaults, hoopTurnFault, parseHoopRing, parseHoopTurn, parseHoopTurnConfirm, isCaptionGarbled, isCaptionSwitch, missingStoneCounts, withoutDoubles, sameExtra, matchInventories, parseViralFacts, parseViralInventory, parseViralLook, parseBuild, parseStandouts, parseViralShapes, viralBuildSettlePrompt, viralShapesFine, viralShapeFaults, settleDisputes, settleViralFacts, viralShapePrompt, viralDesignFromFacts, viralDisputePrompt, viralUnseen, viralFactLines, viralFactsPrompt, extraDiff, viralLookDiffs, viralLookPrompt, viralLookVerdict, viralPairPrompt, viralPairFaults, viralBox, viralShare, type ViralDiff, type ViralDispute, type ViralDoubt, type ViralFact, type ViralLook, type ViralPlaced } from '../../../shared/viralFacts'
+import { LOOK_FRAMES, isHoopDesign, isOpenRing, isRingDesign, HOOP_RING_PROMPT, HELD_PROMPT, parseHeld, POST_OUT_PROMPT, parsePostOut, HOOP_TURN_CONFIRM_PROMPT, HOOP_TURN_PROMPT, HOOP_TURN_TILES, hoopRingFaults, hoopTurnFault, pieceTurnPrompt, parsePieceTurn, pieceTurnFault, pieceTurnConfirmPrompt, parsePieceTurnConfirm, parseHoopRing, parseHoopTurn, parseHoopTurnConfirm, isCaptionGarbled, isCaptionSwitch, missingStoneCounts, withoutDoubles, sameExtra, matchInventories, parseViralFacts, parseViralInventory, parseViralLook, parseBuild, parseStandouts, parseViralShapes, viralBuildSettlePrompt, viralShapesFine, viralShapeFaults, settleDisputes, settleViralFacts, viralShapePrompt, viralDesignFromFacts, viralDisputePrompt, viralUnseen, viralFactLines, viralFactsPrompt, extraDiff, viralLookDiffs, viralLookPrompt, viralLookVerdict, viralPairPrompt, viralPairFaults, viralBox, viralShare, type ViralDiff, type ViralDispute, type ViralDoubt, type ViralFact, type ViralLook, type ViralPlaced } from '../../../shared/viralFacts'
 import { pickViralImageModel } from '../../../shared/viralImageModels'
 import { fitKindWords, viralKindSpec, viralPieceSpec } from '../../../shared/viralKindSpec'
 import { VIRAL_KIND_RULES, type ViralKind } from '../../../shared/viralKinds'
@@ -753,7 +753,7 @@ const describePrompt = (kind: ViralKind) => viralDescribePrompt(kind) || DESCRIB
 const productKey = (kind: ViralKind, ...photos: string[]) => visionKey('product', kind, photos, viralTargetBoxPrompt(kind), WEARER_ASK, viralFactsPrompt(kind), viralLookPrompt([], kind), describePrompt(kind), ...(kind === 'necklace' ? [`crop ${NECKLACE_CROP}`] : []), ...(kind === 'earring' ? [] : [`rev ${KIT_REV}`]))
 
 /** 耳环以外认商品的版本。改了认法就加一：任务里存着的旧清单也会重新认一次 */
-export const KIT_REV = 5
+export const KIT_REV = 6
 /** 任务里存的清单是旧版本认的 */
 export const kitOutdated = (kit: ProductKit, kind: ViralKind) => kind !== 'earring' && kit.rev !== KIT_REV
 
@@ -1318,7 +1318,7 @@ async function checkBackdrop(small: string, kit: ProductKit, approved: string | 
   return seen && (seen.some(({ fault }) => !fault) ? '' : seen[0]!.fault)
 }
 
-export type ImageVerdict = { ok: boolean; reason: string; bottom?: number; box?: [number, number, number, number]; share?: number; /** 合格，但背景和原片几乎逐件一样：重画一次时照这句改 */ alike?: string; /** 看图平台没回答：图不一定有问题，先再问，别急着重画 */ noAnswer?: true; /** 人和地方都对，款式只差一两处：在这张上改就行 */ edit?: true; /** 挂绳：查出几处毛病，好挑毛病少的那张接着改 */ faults?: number }
+export type ImageVerdict = { ok: boolean; reason: string; /** 合格，只是光线不像原片 */ lightOff?: true; bottom?: number; box?: [number, number, number, number]; share?: number; /** 合格，但背景和原片几乎逐件一样：重画一次时照这句改 */ alike?: string; /** 看图平台没回答：图不一定有问题，先再问，别急着重画 */ noAnswer?: true; /** 人和地方都对，款式只差一两处：在这张上改就行 */ edit?: true; /** 挂绳：查出几处毛病，好挑毛病少的那张接着改 */ faults?: number }
 
 async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: string; masterPath?: string; /** 拍法卡里写的人，第一张看不见指甲时照这个比 */ person?: string; /** 拍法卡里的：男生戴的。不给就从这条任务里查 */ presenter?: 'man'; kind?: ViralKind; /** masterPath 是这条片子里已经合格的图（不是作废的）：首饰要和它是同一件 */ approved?: boolean; /** 图要改了，后面的不用再问 */ stop?: () => boolean }): Promise<ImageVerdict> {
   const kind = input.kind ?? 'earring'
@@ -1448,7 +1448,7 @@ async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: 
   if (!design.verdict) return unknown(design.silent)
   if (!look || !shapes || !settled || ring === null || post === null || held === null || order === null) return unknown(true)
   if (whole && !whole.verdict) return unknown(whole.silent)
-  return { ok: true, reason: design.verdict.ok ? design.verdict.reason : 'ok', ...spot, share: look.share, ...(place.alike ? { alike: place.alike } : {}) }
+  return { ok: true, reason: design.verdict.ok ? design.verdict.reason : 'ok', ...spot, share: look.share, ...(place.alike ? { alike: place.alike } : {}), ...(place.lightOff ? { lightOff: true as const } : {}) }
 }
 
 /** 能选时长的 Omni 最稳；没开就退到 10 秒版，再不行换 MiniMax */
@@ -1583,7 +1583,7 @@ async function checkVideo(input: { jobId: string; productId: string; videoPath: 
     once('count', () => countPieces(input, piece, untilSec, race)),
     once('parts', () => checkParts(input, untilSec, track, race)),
     once('melts', () => meltsOf(input, needSec + 0.35, track, race)),
-    once('ring', () => checkRingTurns(input, untilSec, track, race)),
+    once('ring', () => checkTurns(input, untilSec, track, race)),
   ] as const
   for (const ask of asks) void ask.then((value) => {
     if (value && ((value as DesignVerdict).same === false || (value as { bad?: unknown }).bad)) race.dead = true
@@ -1695,38 +1695,67 @@ function glitchesOf(videoPath: string, untilSec: number, chain: boolean) {
  * 商品有没有中途化掉、散成乱线、换了样子。先本机挑，挑不出不花钱；挑出来的跟着商品放大、合成一张图问一次，说坏了再请另一家看一遍。
  * 哪个品类都查（A-36 耳环化成乱线，以前只查项链）。返回 null = 没人答，不能当合格
  */
-/** 带扣的耳圈：跟着它放大成 12 格，专门看圈有没有冒出针、多一层、散开 */
-async function checkRingTurns(input: Parameters<typeof checkVideo>[0], untilSec: number, tracking: Promise<Track | null>, race: Race): Promise<Found | null> {
-  if (!input.box || !isRingDesign(input.kit.design, input.kind)) return {}
+/** 跟着首饰放大成 12 格，拼成两张图；不带编号的单格另外给 */
+async function turnTiles(input: Parameters<typeof checkVideo>[0], untilSec: number, track: Track | null, workDir: string, side: number, room: number) {
+  const secs = evenly(HOOP_TURN_TILES, 0.1, untilSec)
+  const plain = await Promise.all(secs.map(async (sec, i) => {
+    const whole = await grab(input.videoPath, sec, join(workDir, `${i}.jpg`), 1080)
+    return closeAround(whole, (track && placeAt(track, Math.round(sec * track.fps))?.box) || input.box!, side, room)
+  }))
+  const tiles = await Promise.all(plain.map((tile, i) => sharp(tile).composite([{ input: Buffer.from(`<svg width="${side}" height="${side}"><rect width="64" height="44" fill="#000"/><text x="8" y="34" font-size="32" fill="#fff" font-family="Arial">${i + 1}</text></svg>`) }]).jpeg({ quality: 92 }).toBuffer()))
+  const sheets = await Promise.all([0, 6].map(async (from) => {
+    const path = join(workDir, `sheet${from}.jpg`)
+    await sharp({ create: { width: side * 3, height: side * 2, channels: 3, background: '#ffffff' } })
+      .composite(tiles.slice(from, from + 6).map((tile, i) => ({ input: tile, left: (i % 3) * side, top: Math.floor(i / 3) * side }))).jpeg({ quality: 90 }).toFile(path)
+    return path
+  }))
+  const near = (list: number[]) => Promise.all(list.map(async (n, i) => {
+    const path = join(workDir, `near${i}.jpg`)
+    await sharp(plain[n - 1]!).resize(900, 900).jpeg({ quality: 92 }).toFile(path)
+    return path
+  }))
+  return { secs, sheets, near }
+}
+/** 首饰那一块的方图 */
+async function closeAround(image: string, box: readonly number[], side: number, room: number) {
+  const { width = 0, height = 0 } = await sharp(image).metadata()
+  const [l, t, r, b] = box as [number, number, number, number]
+  const size = Math.round(Math.min(width, height, Math.max(((r - l) / 1000) * width, ((b - t) / 1000) * height, width * 0.12) * room))
+  const at = (center: number, full: number) => Math.round(Math.min(full - size, Math.max(0, center - size / 2)))
+  return sharp(await readFile(image)).extract({ left: at(((l + r) / 2000) * width, width), top: at(((t + b) / 2000) * height, height), width: size, height: size }).resize(side, side).jpeg({ quality: 92 }).toBuffer()
+}
+
+/** 带扣的耳圈看圈有没有冒出针、多一层、散开；项链、手链、脚链看是不是换了一件 */
+async function checkTurns(input: Parameters<typeof checkVideo>[0], untilSec: number, tracking: Promise<Track | null>, race: Race): Promise<Found | null> {
+  const kind = input.kind ?? 'earring'
+  const ring = isRingDesign(input.kit.design, input.kind)
+  const piece = kind === 'necklace' || isLooped(kind)
+  if (!input.box || (!ring && !piece)) return {}
   const track = await tracking.catch(() => null)
   if (race.dead) return null
   const workDir = `${input.videoPath}.ring`
   await mkdir(workDir, { recursive: true })
   try {
-    const secs = evenly(HOOP_TURN_TILES, 0.1, untilSec)
-    const side = 560
-    const tiles = await Promise.all(secs.map(async (sec, i) => {
-      const whole = await grab(input.videoPath, sec, join(workDir, `${i}.jpg`), 1080)
-      const { width = 0, height = 0 } = await sharp(whole).metadata()
-      const [l, t, r, b] = (track && placeAt(track, Math.round(sec * track.fps))?.box) || input.box!
-      const size = Math.round(Math.min(width, height, Math.max(((r - l) / 1000) * width, ((b - t) / 1000) * height, width * 0.12) * 1.5))
-      const at = (center: number, full: number) => Math.round(Math.min(full - size, Math.max(0, center - size / 2)))
-      const label = Buffer.from(`<svg width="${side}" height="${side}"><rect width="64" height="44" fill="#000"/><text x="8" y="34" font-size="32" fill="#fff" font-family="Arial">${i + 1}</text></svg>`)
-      return sharp(whole).extract({ left: at(((l + r) / 2000) * width, width), top: at(((t + b) / 2000) * height, height), width: size, height: size }).resize(side, side).composite([{ input: label }]).jpeg({ quality: 92 }).toBuffer()
-    }))
-    const sheets = await Promise.all([0, 6].map(async (from) => {
-      const path = join(workDir, `sheet${from}.jpg`)
-      await sharp({ create: { width: side * 3, height: side * 2, channels: 3, background: '#ffffff' } })
-        .composite(tiles.slice(from, from + 6).map((tile, i) => ({ input: tile, left: (i % 3) * side, top: Math.floor(i / 3) * side }))).jpeg({ quality: 90 }).toFile(path)
-      return path
-    }))
-    const seen = await twoSay('You are a strict quality inspector for jewelry videos. Reply with JSON only.', [{ text: HOOP_TURN_PROMPT }, { imagePath: input.kit.images[1] ?? input.kit.images[0]! }, ...sheets.map((imagePath) => ({ imagePath }))], parseHoopTurn, (faults) => faults.size < 2, () => race.dead)
+    const real = input.kit.images[1] ?? input.kit.images[0]!
+    const { secs, sheets, near } = await turnTiles(input, untilSec, track, workDir, 560, piece ? 1.35 : 1.5)
+    const views = (paths: string[]) => paths.map((imagePath) => ({ imagePath }))
+    const halted = () => race.dead
+    if (piece) {
+      const still = join(workDir, 'still.jpg')
+      await writeFile(still, await closeAround(input.imagePath, input.box, 900, 1.35))
+      const seen = await twoSay('You are a strict quality inspector for jewelry videos. Reply with JSON only.', [{ text: pieceTurnPrompt(kind) }, ...views([real, still, ...sheets])], parsePieceTurn, (bad) => bad.size < 2, halted)
+      if (!seen) return null
+      const fault = pieceTurnFault(seen)
+      if (!fault) return {}
+      const sure = await twoSay('You are a fair quality inspector for jewelry videos. Reply with JSON only.', [{ text: pieceTurnConfirmPrompt(kind) }, ...views([real, still, ...(await near(fault.show))])], parsePieceTurnConfirm, (one) => !one.bad, halted)
+      if (!sure) return null
+      return sure.every((one) => one.bad) ? { bad: { reason: `${viralKindSpec(kind).label}和首帧图不是同一件${sure[0]!.reason ? `：${sure[0]!.reason}` : ''}`, goodUntilSec: fault.tile < 2 ? 0 : secs[fault.tile - 2]! } } : {}
+    }
+    const seen = await twoSay('You are a strict quality inspector for jewelry videos. Reply with JSON only.', [{ text: HOOP_TURN_PROMPT }, ...views([real, ...sheets])], parseHoopTurn, (faults) => faults.size < 2, halted)
     if (!seen) return null
     const fault = hoopTurnFault(seen)
     if (!fault) return {}
-    const near = await Promise.all([1, ...fault.show].map((n, i) => sharp(tiles[n - 1]!).composite([{ input: Buffer.from('<svg width="64" height="44"><rect width="64" height="44" fill="#000"/></svg>'), left: 0, top: 0 }]).jpeg({ quality: 92 }).toBuffer()
-      .then((tile) => sharp(tile).resize(900, 900).jpeg({ quality: 92 }).toFile(join(workDir, `near${i}.jpg`))).then(() => join(workDir, `near${i}.jpg`))))
-    const sure = await twoSay('You are a fair quality inspector for jewelry videos. Reply with JSON only.', [{ text: HOOP_TURN_CONFIRM_PROMPT }, { imagePath: input.kit.images[1] ?? input.kit.images[0]! }, ...near.map((imagePath) => ({ imagePath }))], parseHoopTurnConfirm, (one) => !one.bad, () => race.dead)
+    const sure = await twoSay('You are a fair quality inspector for jewelry videos. Reply with JSON only.', [{ text: HOOP_TURN_CONFIRM_PROMPT }, ...views([real, ...(await near([1, ...fault.show]))])], parseHoopTurnConfirm, (one) => !one.bad, halted)
     if (!sure) return null
     return sure.every((one) => one.bad) ? { bad: { reason: fault.reason, goodUntilSec: Math.max(0, secs[Math.max(0, fault.tile - 2)]!) } } : {}
   } finally {

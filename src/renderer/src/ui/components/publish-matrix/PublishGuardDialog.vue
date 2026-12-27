@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { ArrowRight, ImageOff, Info, ShieldAlert, X } from 'lucide-vue-next'
 import { ut } from '@/lib/uiText'
+import { tt } from '@/lib/teamText'
 import { publishGuardBlockText, publishGuardReasonText, publishGuardText as gt } from '@/lib/publishErrorText'
 import type { PublishCheckItem } from '../../../../../shared/publishCheck'
 
@@ -14,6 +15,8 @@ const props = defineProps<{
   total: number
   /** 整个检查出错了：只提示一次，不拦 */
   failed?: boolean
+  /** 成员提交给店主批：不是直接发，按钮和说明换一下 */
+  request?: boolean
 }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'keep'): void; (e: 'move'): void; (e: 'rest'): void }>()
 
@@ -50,7 +53,7 @@ const linesOf = (row: PublishGuardRow) => (row.blocked
       </header>
 
       <div class="vg-dialog__body">
-        <p v-if="failed" class="vg-notice vg-notice--warning"><Info :size="16" />{{ gt('error', { n: total }) }}</p>
+        <p v-if="failed" class="vg-notice vg-notice--warning"><Info :size="16" />{{ request ? tt('request.checkFailed') : gt('error', { n: total }) }}</p>
         <template v-else>
           <section v-for="group in groups" :key="group.key" class="pgd__group">
             <h3>{{ group.title }}<span class="vg-count">{{ group.rows.length }}</span></h3>
@@ -81,7 +84,7 @@ const linesOf = (row: PublishGuardRow) => (row.blocked
       <footer class="vg-dialog__foot">
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ failed || ask.length || clean ? ut('k_4d0b4688c787') : ut('k_6c14bd7f6f9e') }}</button>
-          <button v-if="failed || ask.length" type="button" class="vg-btn" data-testid="guard-keep" @click="emit('keep')">{{ gt('keep') }}</button>
+          <button v-if="failed || ask.length" type="button" class="vg-btn" data-testid="guard-keep" @click="emit('keep')">{{ request ? tt('request.submit') : gt('keep') }}</button>
           <button v-if="movable.length" type="button" class="vg-btn vg-btn--primary" data-testid="guard-move" @click="emit('move')">{{ moveLabel }}</button>
           <button v-else-if="!failed && clean" type="button" class="vg-btn vg-btn--primary" data-testid="guard-rest" @click="emit('rest')">{{ gt('rest', { n: clean }) }}</button>
         </div>

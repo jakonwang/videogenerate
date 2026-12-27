@@ -58,6 +58,7 @@ export default function AdminUserDetailPage() {
   const [newPassword, setNewPassword] = useState('')
   const [creditDelta, setCreditDelta] = useState('')
   const [creditNote, setCreditNote] = useState('')
+  const [teamSeats, setTeamSeats] = useState<string | null>(null)
 
   const adjustCredits = async () => {
     const delta = Math.trunc(Number(creditDelta))
@@ -245,6 +246,21 @@ export default function AdminUserDetailPage() {
 
             <AdminPanel icon={ShieldCheck} title="权限与安全">
               <div className="grid gap-4">
+                <AdminField label="成员名额" hint="这个店主最多能加几个成员，留空用默认名额">
+                  <div className="flex gap-2">
+                    <Input type="number" min={0} max={1000} step={1} placeholder="默认名额" value={teamSeats ?? user.teamSeats?.toString() ?? ''} onChange={(e) => setTeamSeats(e.target.value)} />
+                    <Button
+                      variant="secondary"
+                      disabled={busy || teamSeats === null || !/^(?:\d{0,3}|1000)$/.test(teamSeats.trim())}
+                      onClick={() => {
+                        const value = (teamSeats ?? '').trim()
+                        void patch({ teamSeats: value ? Number(value) : null }, value ? `成员名额已改为 ${Number(value)}` : '已改用默认名额').then(() => setTeamSeats(null))
+                      }}
+                    >
+                      保存
+                    </Button>
+                  </div>
+                </AdminField>
                 <AdminField label="角色" hint="超级管理员自动不受限；仅超级管理员可修改">
                   <select className={selectClass} value={user.role} disabled={busy} onChange={(e) => void patch({ role: e.target.value as CloudUserRole }, `角色已改为 ${roleLabel(e.target.value)}`)}>
                     <option value="user">用户</option>

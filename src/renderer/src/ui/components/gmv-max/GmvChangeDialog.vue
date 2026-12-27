@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowRight, CheckCircle2, Loader2, RotateCcw, XCircle } from 'lucide-vue-next'
 import type { GmvChangeResult, GmvChangeRow } from './gmvChangeTypes'
+import { vNeed } from '@/lib/teamNeed'
 
 /**
  * Confirms budget / target ROI / on-off changes before they are written to TikTok, then shows what happened.
@@ -65,6 +66,7 @@ const changeText = (value?: number | null) =>
               type="button"
               class="gcd__undo"
               data-testid="gmv-change-undo"
+              v-need="['ads', 'editAds']"
               @click="emit('undo', resultFor(row.campaignId)!.undoId!)"
             >
               <RotateCcw />{{ t('gmvV2.edit.undo') }}
@@ -82,7 +84,7 @@ const changeText = (value?: number | null) =>
           </template>
           <template v-else>
             <button type="button" class="gcd__secondary" :disabled="phase === 'running'" @click="emit('close')">{{ t('gmvV2.edit.cancel') }}</button>
-            <button type="button" class="gcd__primary" data-testid="gmv-change-confirm" :disabled="phase === 'running' || !!blockedReason" @click="emit('confirm')">
+            <button type="button" class="gcd__primary" data-testid="gmv-change-confirm" v-need="['ads', 'editAds']" :disabled="phase === 'running' || !!blockedReason" @click="emit('confirm')">
               <Loader2 v-if="phase === 'running'" class="is-spin" />{{ t('gmvV2.edit.confirm', { count: rows.length }) }}
             </button>
           </template>

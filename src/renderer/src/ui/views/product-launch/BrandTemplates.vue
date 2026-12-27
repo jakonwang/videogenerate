@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -357,10 +358,10 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
         <span v-if="working" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('working', { count: working }) }}</span>
         <span v-if="swapping" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('live.swapping', { count: swapping }) }}</span>
         <span class="brt__bar-actions">
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" @click="removeOnes(chosen.map((item) => item.id))"><Trash2 :size="14" />{{ k('delete') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" v-need="'exportDelete'" @click="removeOnes(chosen.map((item) => item.id))"><Trash2 :size="14" />{{ k('delete') }}</button>
           <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" @click="exportOnes(chosen.map((item) => item.id))"><Images :size="14" />{{ k('export') }}</button>
           <button v-if="reviewing" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || Boolean(swapping)" data-testid="brand-live-check" @click="checkLive"><LoaderCircle v-if="busy === 'check'" :size="14" class="vg-spin" /><RefreshCw v-else :size="14" />{{ k('live.check', { count: reviewing }) }}</button>
-          <button v-if="livesChosen.length" type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !draftsChosen.length }" :disabled="Boolean(busy)" data-testid="brand-live-open" @click="liveOpen = true"><Store :size="14" />{{ k('live.swap', { count: livesChosen.length }) }}</button>
+          <button v-if="livesChosen.length" type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !draftsChosen.length }" :disabled="Boolean(busy)" v-need="['products','editShopProducts']" data-testid="brand-live-open" @click="liveOpen = true"><Store :size="14" />{{ k('live.swap', { count: livesChosen.length }) }}</button>
           <button v-if="draftsChosen.length || !livesChosen.length" type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="!draftsChosen.length || Boolean(busy)" :title="draftsChosen.length ? '' : k('applyNone')" data-testid="brand-apply" @click="applyOnes(draftsChosen.map((item) => item.id))"><LoaderCircle v-if="busy === 'apply'" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ k('apply', { count: draftsChosen.length }) }}</button>
         </span>
       </div>

@@ -4,6 +4,7 @@
 // Segments come from the ad data itself (see listCreativeMetricAggregatePage), so they work before costs are entered.
 // Funnel, experiment pool, creator view, allow/deny lists and the full suggestion history sit under "advanced".
 import { computed, defineComponent, onBeforeUnmount, ref, watch } from "vue";
+import { vNeed } from "@/lib/teamNeed";
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -59,6 +60,7 @@ type CreativeRow = {
 
 export default defineComponent({
   name: "GmvCreativesPage",
+  directives: { need: vNeed },
   components: {
     GmvKpiStrip,
     GmvCreativePushDialog,
@@ -651,8 +653,8 @@ export default defineComponent({
         </div>
         <div class="gmv-cx-suggestion__actions">
           <button class="gmv-button gmv-button--secondary" @click="openAction(item.id)">{{ t("gmvMaxCreativesSimple.actions.detail") }}</button>
-          <button class="gmv-button gmv-button--secondary" :disabled="!!busyAction" @click="reject(item.id)">{{ t("gmvMaxCreativesSimple.actions.ignore") }}</button>
-          <button class="gmv-button gmv-button--secondary" :disabled="!!busyAction" @click="approve(item.id)">
+          <button class="gmv-button gmv-button--secondary" :disabled="!!busyAction" v-need="['ads', 'editAds']" @click="reject(item.id)">{{ t("gmvMaxCreativesSimple.actions.ignore") }}</button>
+          <button class="gmv-button gmv-button--secondary" :disabled="!!busyAction" v-need="['ads', 'editAds']" @click="approve(item.id)">
             <Check class="gmv-icon" />{{ t("gmvMaxCreativesSimple.actions.accept") }}
           </button>
         </div>
@@ -1227,6 +1229,7 @@ export default defineComponent({
                       class="gmv-icon-button"
                       :title="item.status === 'failed' ? t('gmvMaxRecovery.acknowledge') : t('gmvMax.actions.reject')"
                       :disabled="!!busyAction"
+                      v-need="['ads', 'editAds']"
                       @click="reject(item.id)"
                     >
                       <X class="gmv-icon" /></button
@@ -1235,6 +1238,7 @@ export default defineComponent({
                       class="gmv-icon-button"
                       :title="t('gmvMax.actions.approve')"
                       :disabled="!!busyAction"
+                      v-need="['ads', 'editAds']"
                       @click="approve(item.id)"
                     >
                       <Check class="gmv-icon" /></button
@@ -1243,6 +1247,7 @@ export default defineComponent({
                       class="gmv-icon-button"
                       :title="t('gmvMaxAdvanced.actions.restore')"
                       :disabled="!!busyAction"
+                      v-need="['ads', 'editAds']"
                       @click="rollback(item.id)"
                     >
                       <RotateCcw class="gmv-icon" />

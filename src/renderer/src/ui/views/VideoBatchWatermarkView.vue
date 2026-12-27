@@ -8,6 +8,7 @@ import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { ut } from '@/lib/uiText'
 import KmPageHead from '../components/km/KmPageHead.vue'
 import ToolActionBar from '../components/tools/ToolActionBar.vue'
+import { vNeed } from '@/lib/teamNeed'
 
 type Position = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center'
 type Settings = { kind: 'text' | 'image'; text: string; imagePath: string; color: string; position: Position; opacity: number; scale: number; margin: number }
@@ -246,7 +247,7 @@ onBeforeUnmount(() => unsubscribe?.())
               <span class="vg-toolbar__spacer"></span>
               <button v-if="batch.items.some((item) => item.status === 'failed')" type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('ai.watermark.retry')" @click="retry(batch)"><RotateCcw :size="14" /></button>
               <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('ai.watermark.openDir')" @click="openDir(batch.outputDir)"><FolderOpen :size="14" /></button>
-              <button type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('ai.watermark.removeBatch')" @click="remove(batch)"><Trash2 :size="14" /></button>
+              <button v-need="['create','exportDelete']" type="button" class="vg-icon-btn vg-icon-btn--sm" :title="t('ai.watermark.removeBatch')" @click="remove(batch)"><Trash2 :size="14" /></button>
             </div>
             <div v-for="item in batch.items" :key="item.id" class="wm__item">
               <CheckCircle2 v-if="item.status === 'done'" :size="14" class="wm__ok" />

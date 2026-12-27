@@ -11,6 +11,7 @@ import KmPageHead from '../components/km/KmPageHead.vue'
 import KmPager from '../components/km/KmPager.vue'
 import KmStatusFilter from '../components/km/KmStatusFilter.vue'
 import type { MixLibraryItem } from '../../../../shared/mixInsights'
+import { vNeed } from '@/lib/teamNeed'
 
 type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 type StateFilter = 'all' | MixLibraryItem['publishState']
@@ -235,8 +236,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <b>{{ ut('k_898bc9581d84', [selected.length]) }}</b>
       <button class="vg-btn vg-btn--ghost vg-btn--sm" type="button" @click="selected = []">{{ ut('k_f02e9439542f') }}</button>
       <span class="mlib__gap" />
-      <button class="vg-btn vg-btn--sm" type="button" :disabled="!!busy" @click="askRemove(selectedItems)"><Trash2 :size="15" />{{ ut('k_2f752c005ec5') }}</button>
-      <button class="vg-btn vg-btn--primary vg-btn--sm" type="button" data-testid="mix-library-publish" :disabled="!!busy" @click="publish(selected)">
+      <button v-need="['create','exportDelete']" class="vg-btn vg-btn--sm" type="button" :disabled="!!busy" @click="askRemove(selectedItems)"><Trash2 :size="15" />{{ ut('k_2f752c005ec5') }}</button>
+      <button class="vg-btn vg-btn--primary vg-btn--sm" type="button" data-testid="mix-library-publish" :disabled="!!busy" v-need="'mixStudio.sendToPublish'" @click="publish(selected)">
         <Loader v-if="busy === 'publish'" :size="15" class="vg-spin" /><Send v-else :size="15" />{{ ut('k_1ede15fb3034') }} ({{ selected.length }})
       </button>
     </div>
@@ -262,7 +263,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <div class="mcard__foot">
             <span class="km-tag" :class="stateTone(e.publishState)">{{ stateLabel(e.publishState) }}</span>
             <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_5ebf32972986')" :aria-label="ut('k_5ebf32972986')" @click="showInFolder(e.outPath)"><FolderOpen :size="14" /></button>
-            <button class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_2f752c005ec5')" :aria-label="ut('k_2f752c005ec5')" @click="askRemove([e])"><Trash2 :size="14" /></button>
+            <button v-need="['create','exportDelete']" class="vg-icon-btn vg-icon-btn--sm" type="button" :title="ut('k_2f752c005ec5')" :aria-label="ut('k_2f752c005ec5')" @click="askRemove([e])"><Trash2 :size="14" /></button>
           </div>
         </div>
       </article>
@@ -331,11 +332,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
         </div>
         <footer class="vg-dialog__foot">
-          <button class="vg-btn" type="button" @click="askRemove([viewing])"><Trash2 :size="15" />{{ ut('k_2f752c005ec5') }}</button>
+          <button v-need="['create','exportDelete']" class="vg-btn" type="button" @click="askRemove([viewing])"><Trash2 :size="15" />{{ ut('k_2f752c005ec5') }}</button>
           <button class="vg-btn" type="button" @click="showInFolder(viewing.outPath)"><FolderOpen :size="15" />{{ ut('k_5ebf32972986') }}</button>
           <span class="mlib__gap" />
           <button v-if="!viewing.legacy" class="vg-btn" type="button" @click="remake(viewing)"><Repeat :size="15" />{{ ut('k_44472a6d69a3') }}</button>
-          <button class="vg-btn vg-btn--primary" type="button" :disabled="!!busy" @click="publish([viewing.id])"><Send :size="15" />{{ viewing.publishState === 'none' ? ut('k_1ede15fb3034') : ut('k_af43082953e7') }}</button>
+          <button class="vg-btn vg-btn--primary" type="button" :disabled="!!busy" v-need="'mixStudio.sendToPublish'" @click="publish([viewing.id])"><Send :size="15" />{{ viewing.publishState === 'none' ? ut('k_1ede15fb3034') : ut('k_af43082953e7') }}</button>
         </footer>
       </section>
     </div>

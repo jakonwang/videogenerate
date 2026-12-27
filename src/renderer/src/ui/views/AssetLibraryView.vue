@@ -16,6 +16,7 @@ import AssetLightbox from '../components/asset-library/AssetLightbox.vue'
 import AssetInspector from '../components/asset-library/AssetInspector.vue'
 import AssetFolderPicker from '../components/asset-library/AssetFolderPicker.vue'
 import { descendantFolderIds, folderPathOf, formatBytes, formatDateTime, formatShortDate } from '../components/asset-library/assetFormat'
+import { vNeed } from '@/lib/teamNeed'
 
 type Scope = 'folder' | 'all' | 'recent'
 type SortKey = 'createdAt' | 'name' | 'size' | 'type'
@@ -901,7 +902,7 @@ onUnmounted(() => {
         <div class="lib-side__foot">
           <button type="button" class="lib-side__item" @click="openTrash"><Trash2 :size="16" /><span>{{ ut('k_64ea8751fba9') }}</span><em v-if="trashCount">{{ trashCount }}</em></button>
           <button type="button" class="lib-side__item" :disabled="safetyBusy" @click="runAudit(false)"><ShieldCheck :size="16" /><span>{{ ut('k_705c3cbac14d') }}</span></button>
-          <button type="button" class="lib-side__item" :disabled="safetyBusy" @click="exportBackup"><Download :size="16" /><span>{{ ut('k_d11b66842a9c') }}</span></button>
+          <button v-need="['create','exportDelete']" type="button" class="lib-side__item" :disabled="safetyBusy" @click="exportBackup"><Download :size="16" /><span>{{ ut('k_d11b66842a9c') }}</span></button>
           <div class="lib-side__storage" :title="ut('k_fb2e410342ba', [formatBytes(library.size), library.images, library.videos])">
             <HardDrive :size="14" />
             <span>{{ formatBytes(library.size) }} · {{ ut('k_lay_mix_backed_up', [backupRate]) }}</span>
@@ -1154,7 +1155,7 @@ onUnmounted(() => {
             <button type="button" title="Ctrl+D" @click="duplicateAssets(selectedAssetIds)"><CopyPlus :size="14" /><span class="lbl">{{ ut('k_71d6eea4296a') }}</span></button>
             <button type="button" title="Ctrl+C" @click="copySelection('copy')"><Copy :size="14" /><span class="lbl">{{ ut('k_4edd1d00875d') }}</span></button>
             <button type="button" title="Ctrl+X" @click="copySelection('cut')"><Scissors :size="14" /><span class="lbl">{{ ut('k_29b653b40e8c') }}</span></button>
-            <button type="button" class="danger" title="Delete" @click="trashAssets(selectedAssetIds)"><Trash2 :size="14" /><span class="lbl">{{ ut('k_3755f56f2f83') }}</span></button>
+            <button v-need="['create','exportDelete']" type="button" class="danger" title="Delete" @click="trashAssets(selectedAssetIds)"><Trash2 :size="14" /><span class="lbl">{{ ut('k_3755f56f2f83') }}</span></button>
             <button type="button" class="asset-selection-bar__close" :title="ut('k_617db2ea6f33')" @click="clearSelection"><X :size="15" /></button>
           </div>
           <div v-else-if="clipboard" class="asset-selection-bar asset-selection-bar--clipboard">
@@ -1216,7 +1217,7 @@ onUnmounted(() => {
         <button type="button" @click="menu(() => copySelection('copy'))"><Copy :size="14" />{{ ut('k_4edd1d00875d') }}<kbd>Ctrl+C</kbd></button>
         <button type="button" @click="menu(() => copySelection('cut'))"><Scissors :size="14" />{{ ut('k_29b653b40e8c') }}<kbd>Ctrl+X</kbd></button>
         <div class="asset-context-menu__divider" />
-        <button type="button" class="danger" @click="menu(() => trashAssets(selectedAssetIds))"><Trash2 :size="14" />{{ ut('k_298cbe31d354') }}<kbd>Del</kbd></button>
+        <button v-need="['create','exportDelete']" type="button" class="danger" @click="menu(() => trashAssets(selectedAssetIds))"><Trash2 :size="14" />{{ ut('k_298cbe31d354') }}<kbd>Del</kbd></button>
       </template>
       <template v-else-if="contextMenu.kind === 'folder' && contextMenu.folder">
         <button type="button" @click="menu(() => openFolder(contextMenu!.folder!.id))"><FolderOpen :size="14" />{{ ut('k_65fc81e16119') }}</button>
@@ -1224,7 +1225,7 @@ onUnmounted(() => {
         <button type="button" @click="menu(() => renameFolder(contextMenu!.folder!))"><Pencil :size="14" />{{ ut('k_1cd80fd7a8b3') }}</button>
         <button type="button" @click="menu(() => moveFolderDialog(contextMenu!.folder!))"><FolderInput :size="14" />{{ ut('k_60f0d6d5b68f') }}</button>
         <div class="asset-context-menu__divider" />
-        <button type="button" class="danger" @click="menu(() => trashFolder(contextMenu!.folder!))"><Trash2 :size="14" />{{ ut('k_0bc1638f0cda') }}</button>
+        <button v-need="['create','exportDelete']" type="button" class="danger" @click="menu(() => trashFolder(contextMenu!.folder!))"><Trash2 :size="14" />{{ ut('k_0bc1638f0cda') }}</button>
       </template>
       <template v-else>
         <button type="button" @click="menu(upload)"><Upload :size="14" />{{ ut('k_287d6fd3a9f5') }}</button>
@@ -1337,19 +1338,19 @@ onUnmounted(() => {
               <span class="asset-trash-list__icon is-folder"><Folder :size="17" /></span>
               <div><strong>{{ folder.name }}</strong><small>{{ ut('k_f4b0fb3971ee', [trashAge(folder.deletedAt)]) }}</small></div>
               <button type="button" class="vg-btn vg-btn--sm" @click="restoreTrashItem('folder', folder.id)"><ArchiveRestore :size="14" />{{ ut('k_79748ca1c6e5') }}</button>
-              <button type="button" class="vg-icon-btn vg-icon-btn--danger" :title="ut('k_8c0b37b68409')" @click="purgeTrashItem('folder', folder.id)"><Trash2 :size="15" /></button>
+              <button v-need="['create','exportDelete']" type="button" class="vg-icon-btn vg-icon-btn--danger" :title="ut('k_8c0b37b68409')" @click="purgeTrashItem('folder', folder.id)"><Trash2 :size="15" /></button>
             </article>
             <article v-for="asset in trash.assets" :key="asset.id">
               <span class="asset-trash-list__icon"><Video v-if="asset.type === 'video'" :size="17" /><ImageIcon v-else :size="17" /></span>
               <div><strong>{{ asset.name }}</strong><small>{{ formatBytes(asset.size) }} · {{ trashAge(asset.deletedAt) }}</small></div>
               <button type="button" class="vg-btn vg-btn--sm" @click="restoreTrashItem('asset', asset.id)"><ArchiveRestore :size="14" />{{ ut('k_79748ca1c6e5') }}</button>
-              <button type="button" class="vg-icon-btn vg-icon-btn--danger" :title="ut('k_8c0b37b68409')" @click="purgeTrashItem('asset', asset.id)"><Trash2 :size="15" /></button>
+              <button v-need="['create','exportDelete']" type="button" class="vg-icon-btn vg-icon-btn--danger" :title="ut('k_8c0b37b68409')" @click="purgeTrashItem('asset', asset.id)"><Trash2 :size="15" /></button>
             </article>
           </div>
         </div>
         <footer v-if="trash.assets.length || trash.folders.length" class="vg-dialog__foot">
           <span class="vg-muted">{{ ut('k_df4420695bfe', [trash.assets.length + trash.folders.length, formatBytes(trash.assets.reduce((sum, item) => sum + item.size, 0))]) }}</span>
-          <div class="vg-dialog__foot-actions"><button type="button" class="vg-btn vg-btn--danger" @click="purgeTrashItem()">{{ ut('k_4833ca01fc06') }}</button></div>
+          <div class="vg-dialog__foot-actions"><button v-need="['create','exportDelete']" type="button" class="vg-btn vg-btn--danger" @click="purgeTrashItem()">{{ ut('k_4833ca01fc06') }}</button></div>
         </footer>
       </section>
     </div>

@@ -160,6 +160,33 @@ async function distributeTests() {
     // submitted videos cannot be distributed again
     await creatokPublisherRepo.upsert({ ...(await creatokPublisherRepo.get('s1'))!, state: 'published' })
     await assert.rejects(publishMatrixService.distribute({ taskIds: ['s1'], accounts: [{ uid: 'b' }] }), /已提交/)
+
+    // 重启后接着跑：点数算到当初分发的人头上，不算到碰巧打开列表的人；重试算点重试的人
+    const { currentMember, withMember } = await import('../src/main/lib/teamMember')
+    let payers: string[] = []
+    const watch = () => async ({ prompt }: { prompt: string }) => { payers.push(`${/店主的|甲的/.exec(prompt)![0]}:${currentMember()}`); return '{"variants":[{"title":"T","description":"D"}]}' }
+    setPublishMatrixTestDependencies({ now: () => now, ai: watch(), renderVideo: async ({ source }) => source })
+    const redo = async (title: string, status: 'pending' | 'failed') => {
+      const task = (await creatokPublisherRepo.list()).find((t) => t.matrixSourceId === title && t.id !== title)!
+      return creatokPublisherRepo.upsert({ ...task, videoTitle: title, variant: { ...task.variant!, status } })
+    }
+    for (const [title, member] of [['甲的', 'm-a'], ['店主的', null]] as const) {
+      await creatokPublisherRepo.upsert({ id: title, sourceVideoPath: video, operationId: title, idempotencyKey: title, state: 'draft', videoTitle: title, createdAt: now, updatedAt: now })
+      await withMember(member, () => publishMatrixService.distribute({ taskIds: [title], accounts: [{ uid: 'a' }, { uid: 'b' }] }))
+    }
+    await publishMatrixService.idle()
+    assert.deepEqual(payers, ['甲的:m-a', '店主的:null'])
+    payers = []
+    for (const title of ['甲的', '店主的']) await redo(title, 'pending')
+    const pending = await creatokPublisherRepo.list()
+    withMember('m-reader', () => publishMatrixService.resumePending(pending))
+    await publishMatrixService.idle()
+    assert.deepEqual(payers.sort(), ['店主的:null', '甲的:m-a'].sort())
+    payers = []
+    const again = await redo('甲的', 'failed')
+    await withMember('m-b', () => publishMatrixService.retryVariants([again.id]))
+    await publishMatrixService.idle()
+    assert.deepEqual(payers, ['甲的:m-b'])
   } finally {
     await rm(root, { recursive: true, force: true }).catch(() => undefined)
   }

@@ -1,4 +1,5 @@
 import { gmvMaxService } from './service'
+import { automationAllowed } from '../../lib/teamGate'
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000
 const THIRTY_MINUTES_MS = 30 * 60 * 1000
@@ -8,13 +9,14 @@ let running = false
 let lastFullSyncAt = 0
 
 async function runCycle() {
-  if (running) return
+  if (running || !automationAllowed()) return
   running = true
   gmvMaxService.updateSchedulerState({ running: true, lastError: undefined })
   try {
     if (!gmvMaxService.hasConnectedConnection()) return
     const errors: string[] = []
     const runStage = async (label: string, task: () => Promise<unknown>) => {
+      if (!automationAllowed()) return false
       try {
         await task()
         return true

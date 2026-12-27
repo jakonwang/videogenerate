@@ -186,6 +186,7 @@ export function createMuseService({ accounts, checkExit, checkSession, login, ge
         styleReferenceId: String(input.styleReferenceId),
         image,
       })
+      images.remember(created.map((job) => job.id))
       images.start()
       return created
     }
@@ -204,6 +205,7 @@ export function createMuseService({ accounts, checkExit, checkSession, login, ge
       image: input.swapProduct ? image : undefined,
       zoomPercent: input.mode === 'first_last' ? ([10, 20, 30, 40, 50].includes(Number(input.zoomPercent)) ? Number(input.zoomPercent) : 20) : undefined,
     })
+    images.remember(created.map((job) => job.id))
     images.start()
     return created
   }
@@ -268,6 +270,7 @@ export function createMuseService({ accounts, checkExit, checkSession, login, ge
     collectJob: (id: string) => jobs.collect(id),
     retryJob: async (id: string) => {
       await jobs.retry(id)
+      images.remember([id])
       images.start()
     },
     dismissJob: (id: string) => jobs.dismiss(id),

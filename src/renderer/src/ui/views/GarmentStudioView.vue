@@ -17,6 +17,7 @@ import ModelGallery from './garment-studio/ModelGallery.vue'
 import SceneGallery from './garment-studio/SceneGallery.vue'
 import SwapImage from './garment-studio/SwapImage.vue'
 import TaskCards from './garment-studio/TaskCards.vue'
+import { vNeed } from '@/lib/teamNeed'
 
 /** AI 修图（生成模特图 / 换模特 / 换场景 / 换商品）：传图 → 选模特、场景 → 免费试图 → 跑整批。批次在云端，网页和电脑是同一个页面 */
 type Source = { key: string; path: string; name: string; group: string; view: ProductView; fileId?: string; error?: string }
@@ -446,7 +447,7 @@ watch(pane, (name) => { if (LIBRARY_PANES[name]) void router.replace(LIBRARY_PAN
       </div>
       <ToolActionBar :ok="doneText" :lack="lackText">
         <template #note><b v-if="total">{{ sumText }}</b><small :class="{ 'is-warn': blocked || (task === 'tryon' && total > SCENE_SWAP_MAX_IMAGES) }">{{ noteText }}</small></template>
-        <button type="button" class="vg-btn vg-btn--primary vg-btn--lg" :disabled="!canStart" data-testid="scene-start" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Play v-else :size="16" />{{ k(info && !info.trialsLeft ? 'startPaidTrial' : 'startTrial', { count: trialCount || 2 }) }}</button>
+        <button type="button" class="vg-btn vg-btn--primary vg-btn--lg" :disabled="!canStart" v-need="['create','spendPoints']" data-testid="scene-start" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Play v-else :size="16" />{{ k(info && !info.trialsLeft ? 'startPaidTrial' : 'startTrial', { count: trialCount || 2 }) }}</button>
       </ToolActionBar>
       </template>
     </template>

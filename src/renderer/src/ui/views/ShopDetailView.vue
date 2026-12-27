@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { isOwner, can } from '@/lib/teamAccess'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, CheckCircle2, ExternalLink, ImageIcon, LoaderCircle, RefreshCcw } from 'lucide-vue-next'
@@ -173,7 +174,7 @@ onBeforeUnmount(() => clearInterval(clock))
   <main class="vg-scope vg-page shop-detail" data-testid="shop-detail">
     <KmPageHead :title="report?.shop.name || '…'" :icon="Building2" back @back="router.push('/shops')">
       <template #desc>{{ report?.shop.region }} · <span :class="{ 'shop-detail__stale': freshness.stale }" data-testid="shop-detail-fresh">{{ freshness.text }}</span></template>
-      <button type="button" class="vg-btn" @click="api.openSellerCenter(shopKey)"><ExternalLink :size="14" />{{ t('shops.openSeller') }}</button>
+      <button v-if="isOwner()" type="button" class="vg-btn" @click="api.openSellerCenter(shopKey)"><ExternalLink :size="14" />{{ t('shops.openSeller') }}</button>
       <button type="button" class="vg-btn vg-btn--primary" :disabled="syncing" data-testid="shop-sync" @click="sync"><RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ t('sellerInv.sync') }}</button>
     </KmPageHead>
 
@@ -237,7 +238,7 @@ onBeforeUnmount(() => clearInterval(clock))
         <ShopHealthCard :health="report.health" @open="(path) => api.openSellerCenter(shopKey, path)" />
       </div>
 
-      <ShopProfitCard :shop-key="shopKey" :days="days" :region="region" :stamp="profitStamp" />
+      <ShopProfitCard v-if="can('sellerInventory.getRealProfit')" :shop-key="shopKey" :days="days" :region="region" :stamp="profitStamp" />
       </template>
 
       <div v-else-if="tab === 'traffic'" class="shop-detail__two">

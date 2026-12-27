@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { cloneRepo } from '../clone/repo'
 import { generateChatCompletion } from '../clone/unifiedChat'
 import { productsRepo } from '../products/repo'
@@ -51,6 +52,7 @@ import {
 } from '../../../shared/productLaunch'
 import { renderLongImage, type LongStyle } from './longImage'
 import { advanceLaunchPublish, launchNeedsPublish, launchPublishPlan, planLaunchPublish, readPublishSettings, resumeLaunchAccount, savePublishSettings, type LaunchPublishSettings } from './publish'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
 type LaunchDb = { schemaVersion: 1; jobs: LaunchJob[] }
 const store = createJsonStore<LaunchDb>('product-launch.json', () => ({ schemaVersion: 1, jobs: [] }), (db) => ({
@@ -426,6 +428,12 @@ function applyPick(job: LaunchJob, item: LaunchItem, pick?: { video?: string[]; 
 }
 
 let looping: Promise<void> | null = null
+/** 谁让做的：点数记到他头上（循环是大家共用的） */
+const launchKey = (itemId: string) => `launch:${itemId}`
+
+/** 换人登录后只做这个人自己点的；店主的留着，回来接着做 */
+const mayStart = (job: LaunchJob, item: LaunchItem) => mayStartJob({ createdAt: job.createdAt, key: launchKey(item.id) })
+const mayPublish = (job: LaunchJob, item: LaunchItem) => mayStart(job, item) && mayStartJob({ createdAt: job.createdAt, key: launchKey(item.id) }, ['publishOut', 'editShopProducts'])
 
 async function pickWork() {
   const db = await store.read()
@@ -433,6 +441,7 @@ async function pickWork() {
   for (const job of [...db.jobs].sort((a, b) => a.createdAt - b.createdAt)) {
     if (job.paused) continue
     for (const item of job.items) {
+      if (!mayStart(job, item)) continue
       const stage = nextStage(item)
       if (!stage) continue
       const state = item.stages[stage]
@@ -484,6 +493,7 @@ async function runPublishRound() {
         }
         for (const item of job.items) {
           if (item.stages.publish?.status !== 'running') continue
+          if (!mayPublish(job, item)) { waiting = true; continue }
           const work = structuredClone(item)
           const finished = await advanceLaunchPublish(structuredClone(job), work)
           const publish = work.publish!
@@ -506,7 +516,7 @@ async function runPublishRound() {
 function kick() {
   looping ??= (async () => {
     try {
-      for (let next = await pickWork(); next; next = await pickWork()) await runStage(next.job, next.item, next.stage)
+      for (let next = await pickWork(); next; next = await pickWork()) await withJobMember(launchKey(next.item.id), () => runStage(next!.job, next!.item, next!.stage))
     } catch (error) {
       console.error('[product-launch] loop failed', error)
     } finally {
@@ -628,6 +638,7 @@ export const productLaunchService = {
     await store.mutate((db) => {
       db.jobs.unshift(job)
     })
+    for (const item of items) rememberJobMember(launchKey(item.id))
     // 这次选的发到哪记下来，下次新建带出来
     if (Object.keys(targets).length) {
       const saved = await readPublishSettings()
@@ -733,6 +744,7 @@ export const productLaunchService = {
       }
       resetFromStage(item, input.stage, deps.now())
     })
+    rememberJobMember(launchKey(input.itemId))
     void kick()
     return await this.get(input.jobId)
   },
@@ -786,6 +798,7 @@ export const productLaunchService = {
     if (publish) schedulePublish(30_000)
     if (waiting) scheduleWait()
     void kick()
+    onAutomationBack(() => { void kick() })
   },
 
   /** 测试用：等当前这一轮跑完 */

@@ -1,11 +1,15 @@
 <script lang="ts">
 // Side drawer for policies, campaign workspace, recommendations, stores, rules and product costs. State and handlers come from the page via provide/inject (see workspaceContext).
 import { defineComponent } from "vue";
+import { vNeed } from "@/lib/teamNeed";
+import { isOwner } from "@/lib/teamAccess";
 import { X, Film, CircleDollarSign, Pencil, SlidersHorizontal, ChevronRight, Save, ShieldAlert, Plus, Trash2, RotateCcw, Store, Clock3 } from "lucide-vue-next";
 import { useGmvWorkspace } from "../pages/workspaceContext";
 
 export default defineComponent({
   name: "GmvWorkspaceDrawer",
+  directives: { need: vNeed },
+  methods: { isOwner },
   components: { X, Film, CircleDollarSign, Pencil, SlidersHorizontal, ChevronRight, Save, ShieldAlert, Plus, Trash2, RotateCcw, Store, Clock3 },
   setup() {
     return useGmvWorkspace();
@@ -812,6 +816,7 @@ export default defineComponent({
           >
             {{ t("gmvMax.actions.reject") }}</button
           ><button
+            v-if="isOwner()"
             class="gmv-button gmv-button--primary"
             @click="savePolicy(selectedPolicyCampaign.id)"
           >
@@ -1369,7 +1374,7 @@ export default defineComponent({
                 ? t("gmvMaxRecommendationUi.unchanged")
                 : `${formatCny(selectedAction.currentBudget, campaignStoreId(selectedAction.campaignId))} > ${formatCny(selectedAction.proposedBudget, campaignStoreId(selectedAction.campaignId))}`
             }}</strong></span
-          ><span
+          ><span v-if="selectedAction.proposedRoasBid !== ''"
             ><small>{{ t("gmvMax.fields.targetRoi") }}</small
             ><strong>{{
               metricNumber(selectedAction.currentRoasBid) ===
@@ -1451,6 +1456,7 @@ export default defineComponent({
           <button
             v-if="['pending', 'failed'].includes(selectedAction.status)"
             class="gmv-button gmv-button--secondary"
+            v-need="['ads', 'editAds']"
             @click="
               reject(selectedAction.id);
               closeDrawer();
@@ -1464,6 +1470,7 @@ export default defineComponent({
           ><button
             v-if="selectedAction.status === 'pending'"
             class="gmv-button gmv-button--primary"
+            v-need="['ads', 'editAds']"
             @click="
               approve(selectedAction.id);
               closeDrawer();
@@ -1476,6 +1483,7 @@ export default defineComponent({
               selectedAction.retryAllowed
             "
             class="gmv-button gmv-button--primary"
+            v-need="['ads', 'editAds']"
             @click="
               approve(selectedAction.id);
               closeDrawer();
@@ -1490,6 +1498,7 @@ export default defineComponent({
               selectedAction.reversible
             "
             class="gmv-button gmv-button--secondary"
+            v-need="['ads', 'editAds']"
             @click="
               rollback(selectedAction.id);
               closeDrawer();

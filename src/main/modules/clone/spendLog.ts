@@ -61,12 +61,26 @@ function write(name: string, lines: object[] | (() => Promise<object[]>)) {
   return task
 }
 
+/** 每个任务这次打开软件以来，看图、对话花了多少积分；单条片子的上限靠它 */
+const chatByJob = new Map<string, number>()
+export const chatCreditsOf = (job: string) => chatByJob.get(job) ?? 0
+function countChat(job: string | undefined, row: Record<string, unknown>) {
+  if (!job || row.own === true || row.kind === 'image' || row.kind === 'video') return
+  const credits = typeof row.credits === 'number' ? row.credits : typeof row.yuan === 'number' ? row.yuan * CREDITS_PER_YUAN : 0
+  if (credits > 0) chatByJob.set(job, chatCreditsOf(job) + credits)
+}
+
 /** 往这个月的账本里加一行；只记模型、用量和当时的单价金额，记不上不影响干活。账本一直留着，不清 */
 export function appendSpend(line: Record<string, unknown>) {
   const { job, product, feature } = owner.getStore() ?? {}
   const at = Date.now()
+  // 有积分的马上算；别的平台要等估出价钱
+  const known = typeof line.credits === 'number'
+  if (known) countChat(job, line)
+  const money = moneyOf(line).catch(() => ({}))
+  if (!known) void money.then((found) => countChat(job, { ...line, ...found }))
   void write(fileOf(at), async () => [{
-    at: new Date(at).toISOString(), ...line, ...(await moneyOf(line).catch(() => ({}))),
+    at: new Date(at).toISOString(), ...line, ...(await money),
     ...(job ? { job } : {}), ...(product ? { product } : {}), ...(feature ? { feature } : {}),
   }]).catch((error) => console.warn('[spend] 有一笔花费没记进账本', String(error?.code || error?.name || '')))
 }

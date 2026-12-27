@@ -26,6 +26,8 @@
     "expired": "Lisensi offline kedaluwarsa. Sambungkan ke internet untuk memperbarui.",
     "invalid_token": "Lisensi tidak valid. Silakan masuk lagi.",
     "clock_rollback": "Jam sistem tampaknya salah. Perbaiki waktu lalu perbarui secara online.",
+    "identity_unconfirmed": "Identitas belum terkonfirmasi, sambungkan internet lalu coba lagi",
+    "offline_too_long": "Terlalu lama offline, sambungkan internet untuk melanjutkan",
     "account_disabled": "Akun ini telah dinonaktifkan. Silakan hubungi dukungan."
   },
   "membership": {

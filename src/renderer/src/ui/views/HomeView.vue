@@ -39,6 +39,7 @@ import { recallPage, rememberPage, usePageLoader } from '@/lib/pageCache'
 import UiSkeleton from '../components/UiSkeleton.vue'
 import { useContentHubChanges } from '@/composables/useContentHubChanges'
 import { formatKpi, kpiDeltaText, kpiDeltaTone } from '@/lib/overviewFormat'
+import { canOpen, isOwner, may } from '@/lib/teamAccess'
 import { CONTENT_HUB_AREAS, type ContentHubArea } from '../../../../shared/contentHubChange'
 import type { AdsTotals, OverviewKpi, OverviewReport, OverviewSignal, OverviewTrend } from '../../../../shared/overviewReport'
 
@@ -49,6 +50,14 @@ type Project = { ref: string; line: string; title: string; productName?: string;
 const { t, locale } = useI18n()
 const router = useRouter()
 const ai = useAiProducerStore()
+
+/** 成员只请求和显示有权限的块；店主全都有。经营数据还可能因为只看部分店、看不到利润读不了，读不到就不显示 */
+const seeCreate = may('create')
+const seeBusiness = may('business')
+const denied = ref(new Set<'brief' | 'overview'>())
+const showBrief = computed(() => seeBusiness && !denied.value.has('brief'))
+const showOverview = computed(() => seeBusiness && !denied.value.has('overview'))
+const hide = (block: 'brief' | 'overview') => () => { if (!isOwner() && !(block === 'brief' ? brief.value : overview.value)) denied.value = new Set([...denied.value, block]) }
 
 const brief = ref<Brief | null>(null)
 const projects = ref<Project[]>([])
@@ -83,6 +92,7 @@ const HERO_TAGS = [
   { key: 'mix', to: '/production/mix' },
   { key: 'publish', to: '/publish' },
 ] as const
+const heroTags = computed(() => HERO_TAGS.filter((tag) => canOpen(tag.to)))
 /** The amount without its currency; the label names the currency. */
 function kpiAmount(kpi: OverviewKpi) {
   return formatKpi({ ...kpi, currency: undefined }, locale.value)
@@ -211,7 +221,7 @@ const tools = computed(() => [
   { key: 'assets', to: '/asset-library', icon: Layers, label: t('ai.nav.assets') },
   { key: 'publish', to: '/publish', icon: Send, label: t('ai.nav.publish') },
   { key: 'all', to: '/plugins', icon: LayoutGrid, label: t('ai.tools.title') },
-])
+].filter((tool) => canOpen(tool.to)))
 
 // 两张卡各放四行，其余的原地展开
 const BRIEF_ROWS = 4
@@ -263,9 +273,9 @@ async function load(dirty: ReadonlySet<ContentHubArea> = new Set(CONTENT_HUB_ARE
   // 过了零点，简报还是昨天的：顺手换成今天的
   const briefStale = !brief.value || new Date(brief.value.createdAt).toDateString() !== new Date().toDateString()
   await Promise.allSettled([
-    dirty.has('brief') || briefStale ? loadBrief() : undefined,
-    dirty.has('content') ? loadRecent() : undefined,
-    dirty.has('overview') ? loadOverview() : undefined,
+    seeBusiness && (dirty.has('brief') || briefStale) ? loadBrief() : undefined,
+    seeCreate && dirty.has('content') ? loadRecent() : undefined,
+    seeBusiness && dirty.has('overview') ? loadOverview() : undefined,
   ])
 }
 
@@ -278,7 +288,7 @@ function loadBrief() {
     brief.value = (briefs as { daily: Brief | null }).daily
     briefReady.value = true
   })
-    .catch(() => undefined)
+    .catch(hide('brief'))
     .finally(() => { briefReady.value = true })
 }
 function loadRecent() {
@@ -297,7 +307,7 @@ function loadOverview() {
       if (trendRange.value === 30) await loadTrend30()
       else trend30.value = null
     })
-    .catch(() => undefined)
+    .catch(hide('overview'))
     .finally(() => { overviewReady.value = true })
 }
 
@@ -322,10 +332,10 @@ useContentHubChanges(['content', 'overview', 'brief'], load)
         <h1><em>AI</em> {{ t('ai.home.platformTitle') }}</h1>
         <p>{{ t('ai.home.platformSub') }}</p>
         <div class="home-hero__actions">
-          <button type="button" class="home-hero__primary" data-testid="home-quick-generate" @click="ai.open({ fresh: true })">
+          <button v-if="isOwner()" type="button" class="home-hero__primary" data-testid="home-quick-generate" @click="ai.open({ fresh: true })">
             <Wand2 :size="18" /> {{ t('ai.home.quickGenerate') }} <ChevronRight :size="16" />
           </button>
-          <button type="button" class="home-hero__secondary" data-testid="home-new-task" @click="router.push('/clone')">
+          <button v-if="canOpen('/clone')" type="button" class="home-hero__secondary" data-testid="home-new-task" @click="router.push('/clone')">
             <FolderPlus :size="16" /> {{ t('ai.home.newTask') }} <ChevronRight :size="15" />
           </button>
         </div>
@@ -348,15 +358,15 @@ useContentHubChanges(['content', 'overview', 'brief'], load)
         <div class="home-hero__card home-hero__card--product"><img :src="heroImage" alt="" /></div>
       </div>
       <nav class="home-hero__tags">
-        <button v-for="tag in HERO_TAGS" :key="tag.key" type="button" class="home-hero__tag" @click="router.push(tag.to)">
+        <button v-for="tag in heroTags" :key="tag.key" type="button" class="home-hero__tag" @click="router.push(tag.to)">
           <CheckCircle2 :size="16" /> {{ t(`ai.home.heroTags.${tag.key}`) }}
         </button>
       </nav>
     </section>
 
     <!-- KPI strip -->
-    <UiSkeleton v-if="!overviewReady" variant="kpis" :count="5" />
-    <section v-else-if="kpiTiles.length" class="home-kpis" :style="{ '--kpi-count': kpiTiles.length }" data-testid="home-pulse">
+    <UiSkeleton v-if="showOverview && !overviewReady" variant="kpis" :count="5" />
+    <section v-else-if="showOverview && kpiTiles.length" class="home-kpis" :style="{ '--kpi-count': kpiTiles.length }" data-testid="home-pulse">
       <button v-for="tile in kpiTiles" :key="tile.key" type="button" class="home-kpi" :class="[`home-kpi--${tile.tone}`, { 'is-off': !tile.kpi.available }]" @click="router.push(tile.kpi.route)">
         <span class="home-kpi__copy">
           <span class="home-kpi__label"><component :is="tile.icon" :size="20" class="home-kpi__icon" :stroke-width="1.8" /><span>{{ t(`ai.insights.overview.kpi.${tile.key}`) }}<template v-if="tile.kpi.currency"> ({{ tile.kpi.currency }})</template></span></span>
@@ -374,13 +384,13 @@ useContentHubChanges(['content', 'overview', 'brief'], load)
     </section>
 
     <!-- 快捷工具：一行 -->
-    <nav class="home-tools" :aria-label="t('ai.home.quickTools')">
+    <nav v-if="tools.length" class="home-tools" :aria-label="t('ai.home.quickTools')">
       <button v-for="tool in tools" :key="tool.key" type="button" class="vg-btn vg-btn--sm" :title="tool.label" @click="router.push(tool.to)"><component :is="tool.icon" :size="16" /><span>{{ tool.label }}</span></button>
     </nav>
 
     <!-- 今日简报 · 最近任务 -->
-    <section class="home-row home-row--work">
-      <div class="home-panel home-brief" :class="{ 'is-open': briefOpen }" data-testid="home-brief">
+    <section v-if="showBrief || seeCreate" class="home-row home-row--work" :class="{ 'is-single': !showBrief || !seeCreate }">
+      <div v-if="showBrief" class="home-panel home-brief" :class="{ 'is-open': briefOpen }" data-testid="home-brief">
         <header class="home-panel__head">
           <span class="home-panel__title"><Sparkles :size="16" /> {{ t('ai.home.brief') }}</span>
           <small v-if="briefTime" class="home-panel__sub">{{ t('ai.home.briefUpdated', { time: briefTime }) }}</small>
@@ -393,13 +403,13 @@ useContentHubChanges(['content', 'overview', 'brief'], load)
           <li v-for="item in shownBriefItems" :key="item.kind + item.title" class="home-item">
             <span class="home-brief__dot" :class="`home-brief__dot--${item.level}`"></span>
             <span class="home-item__copy" :title="readable(item.detail)"><strong>{{ readable(item.title) }}</strong><small v-if="item.detail">{{ readable(item.detail) }}</small></span>
-            <button v-if="item.aiPrompt || item.route" type="button" class="vg-btn vg-btn--xs" @click="briefAction(item)">{{ item.aiPrompt ? t('ai.home.handToAi') : ut('k_lay_core_handle') }}</button>
+            <button v-if="item.aiPrompt ? isOwner() : item.route && canOpen(item.route)" type="button" class="vg-btn vg-btn--xs" @click="briefAction(item)">{{ item.aiPrompt ? t('ai.home.handToAi') : ut('k_lay_core_handle') }}</button>
           </li>
           <li v-if="!briefItems.length" class="home-none">{{ t('ai.home.briefEmpty') }}</li>
         </ul>
       </div>
 
-      <div class="home-panel home-continue" :class="{ 'is-open': projectsOpen }">
+      <div v-if="seeCreate" class="home-panel home-continue" :class="{ 'is-open': projectsOpen }">
         <header class="home-panel__head">
           <span class="home-panel__title"><Inbox :size="16" /> {{ t('ai.home.recentTasks') }}</span>
           <button v-if="hasMoreProjects || projectsOpen" type="button" class="home-more" data-testid="home-projects-all" :aria-expanded="projectsOpen" @click="toggleProjects">{{ projectsOpen ? t('ai.home.briefCollapse') : ut('k_lay_core_expand') }} <ChevronDown :size="14" :class="{ 'home-flip': projectsOpen }" /></button>
@@ -423,7 +433,7 @@ useContentHubChanges(['content', 'overview', 'brief'], load)
     </section>
 
     <!-- 走势 · 转化 · 风险 -->
-    <section class="home-row home-row--data">
+    <section v-if="showOverview" class="home-row home-row--data">
       <div class="home-panel home-trend">
         <header class="home-panel__head">
           <span class="home-panel__title"><TrendingUp :size="16" /> {{ t('ai.home.trend.title') }}</span>
@@ -595,6 +605,7 @@ useContentHubChanges(['content', 'overview', 'brief'], load)
 .home-row { display: grid; gap: 12px; align-items: stretch; }
 .home-row--work { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 .home-row--work:has(.is-open) { align-items: start; }
+.home-row--work.is-single { grid-template-columns: minmax(0, 1fr); }
 .home-row--data { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
 .home-panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); }
 .home-panel__head { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; padding: 0 16px; }

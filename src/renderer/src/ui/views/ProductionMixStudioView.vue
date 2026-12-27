@@ -41,6 +41,7 @@ import {
   type MixMode,
   type MixPreviewResult,
 } from '../../../../shared/mixFormula'
+import { vNeed } from '@/lib/teamNeed'
 
 type Product = { id: string; name: string; coverImagePath?: string; imageUrl?: string }
 
@@ -517,7 +518,7 @@ onMounted(async () => {
             <span class="vg-card__title">2 {{ ut('k_lay_mix_formula') }} <small>{{ form.formulaIds.length ? ut('k_lay_mix_formula_n', [form.formulaIds.length]) : t('production.mix.formula.hint') }}</small></span>
             <div class="vg-row mix__ref">
               <input v-model="referenceName" class="vg-input vg-input--sm mix__refname" :placeholder="t('production.mix.formula.namePlaceholder')" :aria-label="t('production.mix.formula.namePlaceholder')" />
-              <button class="vg-btn vg-btn--sm" type="button" :disabled="busy !== ''" @click="extractFromReference">
+              <button v-need="['create','spendPoints']" class="vg-btn vg-btn--sm" type="button" :disabled="busy !== ''" @click="extractFromReference">
                 <Loader v-if="busy === 'reference'" :size="14" class="vg-spin" /><FileVideo v-else :size="14" />
                 {{ busy === 'reference' ? t('production.mix.formula.extracting') : t('production.mix.formula.fromReference') }}
               </button>
@@ -674,6 +675,7 @@ onMounted(async () => {
           v-if="batchProducts.length > 1"
           class="vg-btn"
           type="button"
+          v-need="['create','spendPoints']"
           data-testid="mix-batch-render"
           :disabled="busy !== ''"
           :title="ut('k_f5d0610ec1ee')"
@@ -682,11 +684,11 @@ onMounted(async () => {
           <Loader v-if="busy === 'batch'" :size="16" class="vg-spin" /><Rocket v-else :size="16" />
           {{ ut('k_2d1fddc69c4f', [batchProducts.length, form.count]) }}
         </button>
-        <button class="vg-btn" :class="{ 'vg-btn--primary': !drafts.length }" type="button" :disabled="busy !== '' || !poolReady" @click="generate">
+        <button v-need="['create','spendPoints']" class="vg-btn" :class="{ 'vg-btn--primary': !drafts.length }" type="button" :disabled="busy !== '' || !poolReady" @click="generate">
           <Loader v-if="busy === 'preview'" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />
           {{ busy === 'preview' ? t('production.mix.generating') : drafts.length ? ut('k_lay_mix_regen') : t('production.mix.generate') }}
         </button>
-        <button v-if="drafts.length" class="vg-btn vg-btn--primary" type="button" :disabled="busy !== ''" @click="renderAll">
+        <button v-if="drafts.length" v-need="['create','spendPoints']" class="vg-btn vg-btn--primary" type="button" :disabled="busy !== ''" @click="renderAll">
           <Loader v-if="busy === 'enqueue'" :size="16" class="vg-spin" /><Rocket v-else :size="16" />
           {{ t('production.mix.renderAll', { count: drafts.length }) }}
         </button>

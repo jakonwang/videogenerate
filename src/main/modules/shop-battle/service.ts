@@ -69,6 +69,7 @@ import {
   openFastmoss,
   searchFastmossShops,
 } from './fastmoss'
+import { pausable, resumeWhenBack } from '../../lib/teamGate'
 
 const root = () => join(getAppPaths().dataDir, 'shop-battle')
 const runsFile = () => join(root(), 'runs.json')
@@ -452,7 +453,7 @@ class ShopBattleService {
   }
 
   private async process(run: BattleRun) {
-    const flag = { cancel: false }
+    const flag = pausable()
     this.active.set(run.id, flag)
     try {
       const target = await sourcingVisionTarget()
@@ -590,6 +591,11 @@ class ShopBattleService {
       if (!flag.cancel) await this.touch(run, { status: 'failed', stageText: friendlyError(error) }).catch(() => undefined)
     } finally {
       if (this.active.get(run.id) === flag) this.active.delete(run.id)
+      // 换了人：停在这里，店主回来自动接着分析
+      if (flag.paused && this.runs.includes(run)) {
+        await this.touch(run, { status: 'cancelled', stageText: '电脑上换了账号，先停在这里，换回来自动接着分析' }).catch(() => undefined)
+        resumeWhenBack(() => (this.runs.includes(run) ? this.resume(run.id) : undefined))
+      }
     }
   }
 }

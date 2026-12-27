@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { vNeed } from '@/lib/teamNeed'
 import { AlarmClock, ArrowRight, CalendarClock, CalendarDays, Check, Gauge, Gift, Info, MessageSquare, Package, Plus, RefreshCw, Search, Send, Sparkles, Timer, Trash2, UserCheck, UserMinus, Users, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
@@ -563,7 +564,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
             <button v-if="steps.indexOf(step) > 0" class="vg-btn vg-btn--outline" :disabled="busy" @click="back">{{ t('creatorHub.outreach.invite.back') }}</button>
             <button v-else class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
             <button v-if="step !== 'confirm' && isInvite" class="vg-btn vg-btn--primary" :disabled="!canNext" data-testid="creator-outreach-next" @click="next">{{ t('creatorHub.outreach.invite.next') }}</button>
-            <button v-else class="vg-btn vg-btn--primary" :disabled="busy || !plan?.ready || Boolean(problem) || !canStart" data-testid="creator-outreach-start" @click="start">
+            <button v-else v-need="['creators','contactCreators']" class="vg-btn vg-btn--primary" :disabled="busy || !plan?.ready || Boolean(problem) || !canStart" data-testid="creator-outreach-start" @click="start">
               <RefreshCw v-if="busy" :size="14" class="vg-spin" /><CalendarClock v-else-if="prefs.scheduled" :size="14" /><Send v-else :size="14" />{{ busy ? t('creatorHub.outreach.invite.starting') : prefs.scheduled ? t('creatorHub.outreach.window.start', { from: prefs.from, count: plan?.ready || 0 }) : isInvite ? t('creatorHub.outreach.invite.start', { count: plan?.ready || 0 }) : t('creatorHub.outreach.message.start', { count: plan?.ready || 0 }) }}
             </button>
           </div>

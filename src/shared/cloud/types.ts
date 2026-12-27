@@ -72,6 +72,8 @@ export type CloudUser = {
   lastLoginAt: number | null
   /** 首次部署自动创建的管理员：改密码前不能使用后台 */
   mustChangePassword?: boolean
+  /** 单独给这个店主的成员名额；没有 = 用默认名额 */
+  teamSeats?: number | null
 }
 
 export type CloudEntitlement = {
@@ -211,6 +213,8 @@ export type EntitlementTokenPayload = {
   iat: number
   /** 令牌失效时间（毫秒） */
   exp: number
+  /** 只有成员的令牌有：店主 id。电脑端断网时靠它认出这是成员，不会当成店主 */
+  own?: string
 }
 
 /* ------------------------------------------------------------------ 请求 / 响应 */
@@ -223,6 +227,8 @@ export type CloudLoginRequest = {
   deviceName?: string
   platform?: string
   appVersion?: string
+  /** 这一版电脑端会检查成员权限；成员的电脑端没带它，云端不让用 */
+  teamGuard?: 1
 }
 
 export type CloudLoginResponse = {
@@ -235,6 +241,8 @@ export type CloudMeResponse = {
   user: CloudUser
   entitlement: CloudEntitlement
   devices: CloudDevice[]
+  /** 旧云端没有；有 access 说明登录的是成员 */
+  team?: import('./team').TeamMe
 }
 
 export type CloudDeviceActivateRequest = {
@@ -242,6 +250,8 @@ export type CloudDeviceActivateRequest = {
   deviceName?: string
   platform?: string
   appVersion?: string
+  /** 这一版电脑端会检查成员权限；成员的电脑端没带它，云端不让用 */
+  teamGuard?: 1
 }
 
 export type CloudDeviceActivateResponse = {
@@ -288,4 +298,6 @@ export type CloudAdminUserPatch = {
   /** 在当前到期时间基础上增加天数（与 planExpiresAt 二选一） */
   extendDays?: number
   password?: string
+  /** 成员名额；null = 用默认名额 */
+  teamSeats?: number | null
 }

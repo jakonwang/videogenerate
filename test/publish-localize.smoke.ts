@@ -132,6 +132,30 @@ async function pipelineTests() {
     await publishLocalizeService.retry([failing.id])
     await publishLocalizeService.idle()
     assert.equal((await creatokPublisherRepo.get(failing.id))!.localize!.status, 'ready')
+
+    // 重启后接着跑：点数算到当初出外语版的人头上，不算到碰巧打开列表的人
+    const { currentMember, withMember } = await import('../src/main/lib/teamMember')
+    const payers: Record<string, Array<string | null | undefined>> = {}
+    setLocalizeTestDependencies({
+      transcribe: async () => [],
+      chat: async ({ prompt }) => { const who = /店主的|甲的|乙的/.exec(prompt)![0]; (payers[who] ||= []).push(currentMember()); return '{"lines":[],"title":"T"}' },
+    })
+    const made: Record<string, string> = {}
+    for (const [title, member] of [['甲的', 'm-a'], ['乙的', 'm-b'], ['店主的', null]] as const) {
+      await creatokPublisherRepo.upsert({ id: title, sourceVideoPath: silent, operationId: title, idempotencyKey: title, state: 'draft', videoTitle: title, createdAt: 0, updatedAt: 0 })
+      made[title] = (await withMember(member, () => publishLocalizeService.create({ taskIds: [title], languages: ['vi'] }))).tasks[0]!.id
+    }
+    await publishLocalizeService.idle()
+    assert.deepEqual(payers, { 甲的: ['m-a'], 乙的: ['m-b'], 店主的: [null] })
+    for (const [title, id] of Object.entries(made)) {
+      const task = (await creatokPublisherRepo.get(id))!
+      delete payers[title]
+      await creatokPublisherRepo.upsert({ ...task, videoTitle: title, localize: { ...task.localize!, status: 'pending' } })
+    }
+    const pending = await creatokPublisherRepo.list()
+    withMember('m-reader', () => publishLocalizeService.resumePending(pending))
+    await publishLocalizeService.idle()
+    assert.deepEqual(payers, { 甲的: ['m-a'], 乙的: ['m-b'], 店主的: [null] })
   } finally {
     await rm(root, { recursive: true, force: true }).catch(() => undefined)
   }

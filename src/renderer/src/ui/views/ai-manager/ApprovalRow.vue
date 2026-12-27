@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
 import { useRouter } from 'vue-router'
 import { AlertTriangle, ArrowRight, Check, Loader2, RotateCcw, WandSparkles } from 'lucide-vue-next'
 import type { AiManagerApproveOptions, AiManagerProposal } from '../../../../../shared/aiManager'
@@ -84,12 +85,12 @@ const metrics = computed(() => (props.item.evidence?.metrics || []).slice(0, 2))
       <span v-else-if="item.status === 'running'" class="vg-muted aim-row__state"><Loader2 :size="12" class="vg-spin" /> {{ t('aiManager.prop.doing') }}</span>
       <div v-else class="aim-row__btns">
         <template v-if="isReminder">
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('approve')">{{ t('aiManager.prop.gotIt') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" v-need="'contentHub.aiManagerApprove'" @click="emit('approve')">{{ t('aiManager.prop.gotIt') }}</button>
           <button v-if="item.route" type="button" class="vg-btn vg-btn--sm" @click="router.push(proposalRoute(item)!)">{{ t('aiManager.prop.goHandle') }}</button>
         </template>
         <template v-else>
           <button type="button" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="locked" @click="emit('skip')">{{ t('aiManager.prop.skip') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm vg-btn--soft" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" @click="approveNow">
+          <button type="button" class="vg-btn vg-btn--sm vg-btn--soft" :disabled="locked" :data-testid="`ai-manager-approve-${item.tool}`" v-need="'contentHub.aiManagerApprove'" @click="approveNow">
             <Loader2 v-if="isRunning" :size="13" class="vg-spin" /><RotateCcw v-else-if="item.status === 'failed'" :size="13" /><Check v-else :size="13" />
             {{ item.status === 'failed' ? t('aiManager.prop.retry') : t('aiManager.prop.approve') }}
           </button>

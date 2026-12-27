@@ -14,6 +14,7 @@ import { MODULES, type MobileModule } from '@/lib/modules'
 import { provideWebShell } from '@/lib/layout'
 import { session } from '@/lib/session'
 import { isWeb } from '@/lib/platform'
+import { canOpen, isOwner, teamAccess } from '@desktop-src/lib/teamAccess'
 
 const route = useRoute()
 const router = useRouter()
@@ -102,14 +103,17 @@ const sections = computed(() =>
         // Web 选品 = the desktop's 选品方案 (schemes + SOP); the phone capture page stays in the App.
         const to = isWeb && item.key === 'research' ? '/product-research' : item.route
         return { to, label: NAV_LABELS[item.key] || item.name, icon: item.icon, active: isActive(to) }
-      }),
+      })
+      .filter((item) => canOpen(item.to)),
   }))
     .filter((section) => section.items.length)
-    .concat([{ title: '', items: [{ to: '/toolbox', label: '更多工具', icon: Wrench, active: TOOL_ROUTES.some((to) => (to.includes('?') ? isActive(to) : route.path.startsWith(to))) }] }]),
+    .concat(!canOpen('/toolbox') ? [] : [{ title: '', items: [{ to: '/toolbox', label: '更多工具', icon: Wrench, active: TOOL_ROUTES.some((to) => (to.includes('?') ? isActive(to) : route.path.startsWith(to))) }] }]),
 )
 
+const accountTarget = computed(() => (isOwner() ? '/membership' : '/me?section=account'))
 const userName = computed(() => session.user?.displayName || session.user?.account || '我的账号')
 const planText = computed(() => {
+  if (teamAccess.value) return teamAccess.value.roleName
   const e = session.entitlement
   if (!e?.active) return '未开通会员'
   if (e.unlimited) return '不受限账号'
@@ -134,7 +138,7 @@ onBeforeUnmount(() => document.body.classList.remove('is-web-shell'))
             <span class="shell-foot__tile"><Settings class="shell-foot__icon" /></span>
             <span class="shell-foot__label">设置</span>
           </button>
-          <div class="shell-foot__user" :class="{ 'is-active': route.path.startsWith('/membership') }" role="button" tabindex="0" :title="collapsed ? `${userName} · ${planText}` : '账号与会员'" @click="router.push('/membership')" @keydown.enter="router.push('/membership')">
+          <div class="shell-foot__user" :class="{ 'is-active': route.path.startsWith('/membership') }" role="button" tabindex="0" :title="collapsed ? `${userName} · ${planText}` : isOwner() ? '账号与会员' : '我的账号'" @click="router.push(accountTarget)" @keydown.enter="router.push(accountTarget)">
             <span class="vg-avatar shell-foot__avatar">{{ userName.slice(0, 1).toUpperCase() }}</span>
             <span class="shell-foot__user-copy">
               <strong>{{ userName }}</strong>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 导出达人：勾选的人或全部筛选结果，字段自己勾，Excel / CSV。
 import { computed, ref, watch } from 'vue'
+import { vNeed } from '@/lib/teamNeed'
 import { Download, Info, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
@@ -145,7 +146,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.find.export.contactNote') }}</span>
           <div class="vg-dialog__foot-actions">
             <button class="vg-btn" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
-            <button class="vg-btn vg-btn--primary" :disabled="busy || !target.length || !fields.size" data-testid="creator-hub-export-run" @click="run"><Download :size="14" />{{ t('creatorHub.find.export.run', { count: formatCount(target.length) }) }}</button>
+            <button v-need="'exportDelete'" class="vg-btn vg-btn--primary" :disabled="busy || !target.length || !fields.size" data-testid="creator-hub-export-run" @click="run"><Download :size="14" />{{ t('creatorHub.find.export.run', { count: formatCount(target.length) }) }}</button>
           </div>
         </div>
       </div>

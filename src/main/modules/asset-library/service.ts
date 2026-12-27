@@ -6,6 +6,7 @@ import http from 'node:http'
 import sharp from 'sharp'
 import { getAppPaths } from '../../lib/paths'
 import type { AssetFolder, AssetLibraryIndex, LibraryAsset } from '../../../shared/assetLibrary'
+import { lanEntryOpen } from '../../lib/teamGate'
 export type { AssetFolder, LibraryAsset } from '../../../shared/assetLibrary'
 import type { AssetImageEditInput } from '../../../shared/assetLibrary'
 import type { ModelCredentials } from '../clone/types'
@@ -500,6 +501,7 @@ class AssetLibraryService {
   private async ensureReceiver() {
     if (this.server && this.port) return
     const server = http.createServer((req, res) => {
+      if (!lanEntryOpen('create', 'edit')) return void res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }).end('电脑上换了账号，请在电脑上重新打开二维码')
       void this.handleMobileRequest(req, res).catch((error) => {
         if (res.headersSent) { res.destroy(); return }
         res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })

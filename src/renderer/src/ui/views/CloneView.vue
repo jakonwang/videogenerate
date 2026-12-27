@@ -25,6 +25,7 @@ import { hasStoredWebToken, webApiClient } from '@/lib/webApiClient'
 import { ut } from '@/lib/uiText'
 import { AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Eye, FileText, Film, FolderOpen, Hand, Image as ImageIcon, Info, Lightbulb, Link2, LoaderCircle, Lock, LockOpen, Maximize2, Package, Play, RefreshCw, RotateCw, Save, ScrollText, Search, Send, SlidersHorizontal, Sparkles, Trash2, Upload, UserRound, X } from 'lucide-vue-next'
 import { CloneProject, ModelItem, ProductLibraryItem, RuntimeLogItem, PromptManagerKind, PROMPT_KINDS_BY_STEP, normalizeCloneProductType, StageItem, ComposeAspectRatio, ComposeQuality, ComposeStyle, VideoRenderAspectRatio, VideoRenderResolution, ShotImagePromptPreview, ShotVideoPromptPreview, IdentityGridPromptPreview, safeArray, BlueprintShot, StoryboardFrame, safeText, ShotVideoOutput, resolveShotRemoteVideoUrl, hasReadyShotOutputVideo, StoryBeat, formatDuration, shortPath, previewImage, ShotVideoRowView, ShotVideoRowTone, resolveShotOutputVideoPath, mediaUrl, shotVideoPayloadText, detectBlock, promptJsonUrls, promptParamRowsFromJson, shotVideoLocalFramePaths, PromptPreviewStat, resolveShotVideoReferencePaths, fileNameFromPath, mimeTypeFromPath, applyRuntimePipelineStatus, LAST_MODEL_STORAGE_KEY, AUTO_REMOTE_SYNC_INTERVAL_MS, splitScriptLine, modelPreview, canForceDownloadShot } from './CloneView.helpers'
+import { vNeed } from '@/lib/teamNeed'
 
 const { t: tr } = useI18n()
 const route = useRoute()
@@ -3660,7 +3661,7 @@ onUnmounted(() => {
             <span class="cw-bar__note" :title="tr('autoUi.k_3e20340c353f')">{{ tr('autoUi.k_3e20340c353f') }}</span>
             <div class="km-actionbar__right">
               <button v-if="referenceSourcePath" class="vg-btn" type="button" :disabled="loading" @click="pickReferenceVideo"><Upload :size="15" />{{ tr('autoUi.k_afe2bfaa6eee') }}</button>
-              <button class="vg-btn" :class="{ 'vg-btn--primary': !stageDone }" type="button" :disabled="loading" @click="referenceSourcePath ? createBlueprint() : pickReferenceVideo()"><Sparkles :size="15" />{{ analyzePrimaryButtonLabel }}</button>
+              <button v-need="referenceSourcePath ? ['create','spendPoints'] : false" class="vg-btn" :class="{ 'vg-btn--primary': !stageDone }" type="button" :disabled="loading" @click="referenceSourcePath ? createBlueprint() : pickReferenceVideo()"><Sparkles :size="15" />{{ analyzePrimaryButtonLabel }}</button>
               <button v-if="stageDone" class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click="selectStage('variant')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_6766ae37d5ac')]) }}<ArrowRight :size="15" /></button>
             </div>
           </footer>
@@ -3723,9 +3724,9 @@ onUnmounted(() => {
           <footer class="km-actionbar cw-bar">
             <span class="cw-bar__note" :title="tr('autoUi.k_e48255e2ceca')">{{ tr('autoUi.k_e48255e2ceca') }}</span>
             <div class="km-actionbar__right">
-              <button class="vg-btn" type="button" :disabled="loading || !current?.id || !effectiveProductRefs.length || !hasBoundModel" @click="autoRunToStoryboardVideos"><Play :size="15" />{{ autoFlowRunning ? tr('autoUi.k_fb63b65d5637') : current?.runMode === 'auto' ? tr('autoUi.k_263d2e2109a4') : tr('autoUi.k_df815f635a0d') }}</button>
+              <button v-need="['create','spendPoints']" class="vg-btn" type="button" :disabled="loading || !current?.id || !effectiveProductRefs.length || !hasBoundModel" @click="autoRunToStoryboardVideos"><Play :size="15" />{{ autoFlowRunning ? tr('autoUi.k_fb63b65d5637') : current?.runMode === 'auto' ? tr('autoUi.k_263d2e2109a4') : tr('autoUi.k_df815f635a0d') }}</button>
               <label class="cw-count"><span>{{ tr('autoUi.k_b9ae89319036') }}</span><input v-model.number="variantCount" type="number" min="1" max="6" /></label>
-              <button class="vg-btn" :class="{ 'vg-btn--primary': !stageDone }" type="button" :disabled="loading || !current?.id" @click="generateScriptVariants"><Sparkles :size="15" />{{ tr('autoUi.k_ed70ccdd3b92') }}</button>
+              <button v-need="['create','spendPoints']" class="vg-btn" :class="{ 'vg-btn--primary': !stageDone }" type="button" :disabled="loading || !current?.id" @click="generateScriptVariants"><Sparkles :size="15" />{{ tr('autoUi.k_ed70ccdd3b92') }}</button>
               <button v-if="stageDone" class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click="selectStage('identity-grid')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_54f65b6b0c67')]) }}<ArrowRight :size="15" /></button>
             </div>
           </footer>
@@ -3767,7 +3768,7 @@ onUnmounted(() => {
             <div class="km-actionbar__right">
               <button class="vg-btn" type="button" :disabled="identityGridPromptPreviewLoading || !current?.id" @click="loadIdentityGridPromptPreview(true, true)"><FileText :size="15" />{{ identityGridPromptPreviewLoading ? tr('autoUi.k_ce56f617e402') : tr('autoUi.k_896a398739bb') }}</button>
               <button class="vg-btn km-icon-btn" type="button" :title="tr('autoUi.k_57459c07244a')" :aria-label="tr('autoUi.k_57459c07244a')" :disabled="!(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt)" @click="copyPromptText(identityGridPromptPreview?.prompt || current?.projectIdentityGridPromptPreview?.prompt || '', tr('autoUi.k_abc7750ecb1f'))"><Copy :size="15" /></button>
-              <button class="vg-btn" :class="{ 'vg-btn--primary': !hasProjectIdentityGrid }" type="button" :disabled="loading || !current?.id || !hasBoundModel || !effectiveProductRefs.length" @click="generateProjectIdentityGrid"><Sparkles :size="15" />{{ hasProjectIdentityGrid ? tr('autoUi.k_e33a423416a9') : tr('autoUi.k_7d1e8e131273') }}</button>
+              <button v-need="['create','spendPoints']" class="vg-btn" :class="{ 'vg-btn--primary': !hasProjectIdentityGrid }" type="button" :disabled="loading || !current?.id || !hasBoundModel || !effectiveProductRefs.length" @click="generateProjectIdentityGrid"><Sparkles :size="15" />{{ hasProjectIdentityGrid ? tr('autoUi.k_e33a423416a9') : tr('autoUi.k_7d1e8e131273') }}</button>
               <button class="vg-btn" :class="{ 'vg-btn--primary': hasProjectIdentityGrid }" type="button" :disabled="!hasProjectIdentityGrid" @click="selectStage('grid')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_3a87e98554a1')]) }}<ArrowRight :size="15" /></button>
             </div>
           </footer>
@@ -3880,7 +3881,7 @@ onUnmounted(() => {
             <span class="cw-bar__note" :title="tr('autoUi.k_37f4224e223f')">{{ tr('autoUi.k_37f4224e223f') }}</span>
             <div class="km-actionbar__right">
               <button class="vg-btn" type="button" :disabled="loading || !current?.id" @click="refreshCurrentProject"><Save :size="15" />{{ tr('autoUi.k_61bc0b0ca8b1') }}</button>
-              <button class="vg-btn vg-btn--primary" type="button" :disabled="loading || !canGenerateStoryboardFrames" @click="storyboardFrames.length ? enterVideoStageAndAutoSubmit('manual_next_step') : generateStoryboardGrids()">{{ storyboardFrames.length ? tr('autoUi.k_ea0ef2ae7245') : tr('autoUi.k_266542f0ab19') }}<ArrowRight :size="15" /></button>
+              <button v-need="['create','spendPoints']" class="vg-btn vg-btn--primary" type="button" :disabled="loading || !canGenerateStoryboardFrames" @click="storyboardFrames.length ? enterVideoStageAndAutoSubmit('manual_next_step') : generateStoryboardGrids()">{{ storyboardFrames.length ? tr('autoUi.k_ea0ef2ae7245') : tr('autoUi.k_266542f0ab19') }}<ArrowRight :size="15" /></button>
             </div>
           </footer>
         </article>
@@ -4039,7 +4040,7 @@ onUnmounted(() => {
             </template>
             <div class="km-actionbar__right">
               <button v-if="!allShotsReady" class="vg-btn" type="button" :disabled="loading" @click="selectStage('compose')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_47badcfc4cad')]) }}<ArrowRight :size="15" /></button>
-              <button class="vg-btn" :class="{ 'vg-btn--primary': !allShotsReady }" type="button" :disabled="loading || !current?.id" @click="generateShotVideos"><LoaderCircle v-if="loading" :size="15" class="vg-spin" /><Clapperboard v-else :size="15" />{{ tr('cloneView.videoStage.primaryAction') }}</button>
+              <button v-need="['create','spendPoints']" class="vg-btn" :class="{ 'vg-btn--primary': !allShotsReady }" type="button" :disabled="loading || !current?.id" @click="generateShotVideos"><LoaderCircle v-if="loading" :size="15" class="vg-spin" /><Clapperboard v-else :size="15" />{{ tr('cloneView.videoStage.primaryAction') }}</button>
               <button v-if="allShotsReady" class="vg-btn vg-btn--primary" type="button" :disabled="loading" @click="selectStage('compose')">{{ ut('k_lay_video_next_step', [tr('autoUi.k_47badcfc4cad')]) }}<ArrowRight :size="15" /></button>
             </div>
           </footer>
@@ -4164,7 +4165,7 @@ onUnmounted(() => {
             <span class="cw-bar__note">{{ finalOutputPath ? tr('autoUi.k_26876a1765af') : tr('autoUi.k_942a589f6e38') }}</span>
             <div class="km-actionbar__right">
               <button class="vg-btn" type="button" :disabled="loading || !current?.id" @click="openTiktokCreativeStudio"><Send :size="15" />{{ tr('autoUi.k_f0effeae0cf7') }}</button>
-              <button class="vg-btn" :class="{ 'vg-btn--primary': !canExportFinal }" type="button" :disabled="loading" @click="composeFinalVideo"><RefreshCw :size="15" />{{ finalButtonLabel }}</button>
+              <button v-need="['create','spendPoints']" class="vg-btn" :class="{ 'vg-btn--primary': !canExportFinal }" type="button" :disabled="loading" @click="composeFinalVideo"><RefreshCw :size="15" />{{ finalButtonLabel }}</button>
               <button v-if="canExportFinal" class="vg-btn vg-btn--primary" type="button" @click="revealFinalOutput"><Download :size="15" />{{ composeExportActionLabel }}</button>
             </div>
           </footer>

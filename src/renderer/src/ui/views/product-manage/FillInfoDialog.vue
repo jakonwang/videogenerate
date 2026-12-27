@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -129,8 +130,8 @@ async function go(count: number) {
         <button type="button" class="fid__confirm" role="checkbox" :aria-checked="confirmed" :disabled="!complete || !ready.length" data-testid="fill-confirm" @click="confirmed = !confirmed"><i :class="{ 'is-on': confirmed }"><Check :size="13" /></i><span><b>{{ k('fill.confirm') }}</b><small>{{ k('fill.time', { count: minutes }) }}</small></span></button>
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ k('cancel') }}</button>
-          <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !ready.length || busy" data-testid="fill-all" @click="go(ready.length)">{{ ready.length > 1 ? k('fill.all', { count: countText(ready.length, locale) }) : k('fill.one') }}</button>
-          <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || busy" data-testid="fill-first" @click="go(1)">{{ k('fill.first') }}</button>
+          <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !ready.length || busy" v-need="['products','editShopProducts']" data-testid="fill-all" @click="go(ready.length)">{{ ready.length > 1 ? k('fill.all', { count: countText(ready.length, locale) }) : k('fill.one') }}</button>
+          <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || busy" v-need="['products','editShopProducts']" data-testid="fill-first" @click="go(1)">{{ k('fill.first') }}</button>
         </div>
       </footer>
     </section>

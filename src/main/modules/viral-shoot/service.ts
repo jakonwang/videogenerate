@@ -10,14 +10,14 @@ import { viralJobKind, viralKindSpec } from '../../../shared/viralKindSpec'
 import { shootKindOf } from '../../../shared/viralKinds'
 import { MAN_PERSON, fitWearer } from '../../../shared/viralWearer'
 import {
-  isRingInHand, withoutRingInHand, FIRST_IMAGE_FAILED, PHOTO_UNCLEAR, isFirstImageFailure, IMAGE_BUDGET_OUT, NEAR_COPY, viralMaxImages, viralImageTries, MAX_TOO_BIG, MAX_TAKES_PER_SHOT, STEADY_FROM_TAKE, TAKES_PER_SHOT, calmShot, cleanLessons, isWornAction, pickViralTake, viralActionFallback, viralCalmAction, viralCaptionForeign, viralCaptionOverclaims, viralCountedActions, viralCutRange, viralFilms, viralSafeCaption,
+  isRingInHand, withoutRingInHand, FIRST_IMAGE_FAILED, PHOTO_UNCLEAR, isFirstImageFailure, IMAGE_BUDGET_OUT, LOOK_BUDGET_OUT, LOOK_CREDITS_MAX, NEAR_COPY, viralMaxImages, viralImageTries, MAX_TOO_BIG, MAX_TAKES_PER_SHOT, STEADY_FROM_TAKE, TAKES_PER_SHOT, calmShot, cleanLessons, isWornAction, pickViralTake, viralActionFallback, viralCalmAction, viralCaptionForeign, viralCaptionOverclaims, viralCountedActions, viralCutRange, viralFilms, viralSafeCaption,
   type ViralCaptionCheck, type ViralFilm, type ViralShootJob, type ViralSetupImage, type ViralShot, type ViralTake,
 } from '../../../shared/viralShoot'
 import { getAppPaths } from '../../lib/paths'
-import { withSpendOwner } from '../clone/spendLog'
+import { chatCreditsOf, withSpendOwner } from '../clone/spendLog'
 import { sourceOfReference } from '../content-hub/referenceAuthor'
 import { productsRepo } from '../products/repo'
-import { FILM_MIN_SEC, STOCK_MAX_SHOTS, stockCaptionOff, stockCard, stockCombo, stockPoseGroup, stockShots, withoutRepeats, type StockRefill } from '../../../shared/viralImageStock'
+import { FILM_MIN_SEC, STOCK_MAX_SHOTS, stockFault, stockCaptionOff, stockCard, stockCombo, stockPoseGroup, stockShots, withoutRepeats, type StockFault, type StockRefill } from '../../../shared/viralImageStock'
 import type { ViralKind } from '../../../shared/viralKinds'
 import type { Product } from '../products/types'
 import { forgetTakes, neededFiles, removeMiddleFiles, takeFileName } from './cleanup'
@@ -28,6 +28,8 @@ import { viralJobStore } from './jobStore'
 import { Lane } from './lane'
 import { memoryLow } from '../ffmpeg/pool'
 import { DRAWS_AT_ONCE, stockDrawn } from './drawSignal'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
+import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 
 let engine: ViralEngine = viralEngine
 let listProducts: () => Promise<Product[]> = () => productsRepo.list()
@@ -105,10 +107,23 @@ async function find(id: string) {
   return job
 }
 
+/** 这一轮看图花了多少：开工时记下起点，跟着任务一起存，关了软件再开接着算 */
+const lookBase = new Map<string, number>()
+const looksOf = (id: string) => Math.round((lookBase.get(id) ?? 0) + chatCreditsOf(`viral:${id}`))
+/** 因为看图花到上限，没再画、没再拍的 */
+const lookedOut = new Set<string>()
+/** 花到上限了：手上付过钱的照样查完，不再开新的 */
+function noMoreLooks(id: string) {
+  if (!lookBase.has(id) || looksOf(id) < LOOK_CREDITS_MAX) return false
+  lookedOut.add(id)
+  return true
+}
+
 async function update(id: string, change: (job: ViralShootJob) => void) {
   const job = (await viralJobStore.read()).get(id)
   if (!job) throw new Stopped()
   change(job)
+  if (lookBase.has(id)) job.looked = looksOf(id)
   job.updatedAt = now()
   snapshots.delete(id)
   const copy = structuredClone(job)
@@ -171,8 +186,13 @@ async function rest(id: string, seconds: number, enough = () => false) {
 /** produce 里 rest 是「其余的画面」，等一等用这个名字 */
 const pause = rest
 
+/** 换人登录后只做这个人自己点的；店主的先停在这一步，回来接着做 */
+const jobKey = (id: string) => `viral:${id}`
+const mayRun = (id: string) => mayStartJob({ key: jobKey(id) })
+const held = new Set<string>()
+
 function check(id: string) {
-  if (active.get(id)?.stop !== false || shotScope.getStore()?.dropped) throw new Stopped()
+  if (active.get(id)?.stop !== false || shotScope.getStore()?.dropped || !mayRun(id)) throw new Stopped()
 }
 
 /** 有一个出错也等其余的停稳再报错，免得任务已经结束了还在后面继续花点数 */
@@ -227,10 +247,27 @@ async function kitWhenUp(id: string, look: () => Promise<ProductKit>) {
 const budgets = new Map<string, { left: number }>()
 const setBudget = (job: ViralShootJob, setups: number) => budgets.set(job.id, { left: Math.max(0, viralMaxImages(setups, viralJobKind(job)) - Math.max(0, job.usage.images - (job.paidFrom ?? 0))) })
 
+const FIX_PHOTO = '到商品库给这款换一张更清楚的正面大图当封面，再回来点「再做一次」；还不行就换一条爆款'
+const FIX_REFERENCE = '不用换商品图：点「再做一次」重画，还不行就换一条爆款'
+const FIRST_IMAGE_WHY: Record<StockFault, [string, string]> = {
+  big: ['首饰画得太大', '到商品库给这款填上真实尺寸，再回来点「再做一次」；还不行就换一条爆款'],
+  design: ['和真实商品对不上', FIX_PHOTO],
+  blur: ['首饰太小看不清', FIX_REFERENCE],
+  place: ['背景和原片差太多，不是商品图的问题', FIX_REFERENCE],
+  mess: ['露脸、有字或有别的首饰，不是商品图的问题', FIX_REFERENCE],
+  loose: ['首饰悬空没夹住，不是商品图的问题', FIX_REFERENCE],
+}
+/** 第一张没过，照最后一次没过的原因说；几次里有一次是款式不对，就按款式说 */
+function firstImageWhy(images: ViralShootJob['images'], key: string) {
+  const faults = [images[key], images[twinOf(key)]].flatMap((image) => [image?.reason, image?.earlier]).filter((reason): reason is string => Boolean(reason)).map(stockFault)
+  return FIRST_IMAGE_WHY[faults.includes('design') ? 'design' : faults[0] ?? 'design']
+}
+
 /** 用上的画面里有没有和原片很像的；没有了就把标记去掉 */
 function markNear(item: ViralShootJob) {
   if (Object.values(item.images).some((image) => image.path && image.near)) item.nearCopy ??= { why: NEAR_COPY, at: Date.now() }
   else delete item.nearCopy
+  item.lightOff = Object.values(item.images).some((image) => image.path && image.lightOff) || undefined
 }
 
 /** 同一个画面两张一起画时，第二张记在这里；有结论就并回去，不留着 */
@@ -398,7 +435,7 @@ async function drawSetup(id: string, shot: ViralShot, kit: ProductKit, masterPat
     const pay = {
       // 另一张已经合格、用户点了停止、总数到顶：不再花钱
       take: () => {
-        if (tooLate() || race.won || active.get(id)?.stop !== false || shotScope.getStore()?.dropped || (budget && budget.left <= 0)) return false
+        if (tooLate() || race.won || !mayRun(id) || active.get(id)?.stop !== false || shotScope.getStore()?.dropped || (budget && budget.left <= 0) || noMoreLooks(id)) return false
         if (budget) budget.left -= 1
         taken += 1
         bought.set(id, (bought.get(id) ?? 0) + 1)
@@ -458,7 +495,7 @@ async function drawSetup(id: string, shot: ViralShot, kit: ProductKit, masterPat
           continue
         }
         if (await useAlike(before)) return mine
-        throw new Error(IMAGE_BUDGET_OUT)
+        throw new Error(lookedOut.has(id) ? LOOK_BUDGET_OUT : IMAGE_BUDGET_OUT)
       }
       const error = lastError as { maybePaid?: boolean; taskId?: string; images?: number; model?: string; base?: string; offline?: boolean }
       const maybePaid = error.maybePaid ?? (Boolean(error.images) || IMAGE_MAYBE_PAID.test(message(lastError)))
@@ -530,7 +567,7 @@ async function drawSetup(id: string, shot: ViralShot, kit: ProductKit, masterPat
     if (!alike || !existsSync(alike.path) || race.won) return false
     await update(id, (item) => {
       race.won = mine = alike.path
-      item.images[key] = { tries: state.tries, path: alike.path, near: true, ...(state.swapped ? { swapped: true } : {}) }
+      item.images[key] = { tries: state.tries, path: alike.path, near: true, ...(alike.lightOff ? { lightOff: true as const } : {}), ...(state.swapped ? { swapped: true } : {}) }
       if (alike.bottom) (item.bottoms ??= {})[key] = alike.bottom
       if (alike.box) (item.boxes ??= {})[key] = alike.box
       markNear(item)
@@ -550,7 +587,7 @@ async function drawSetup(id: string, shot: ViralShot, kit: ProductKit, masterPat
       const drawnAll = Math.min(maxTries, (item.images[key]?.tries ?? 0) + (item.images[twinOf(key)]?.tries ?? 0)) || state.tries
       // 样样合格，只是和原片几乎逐件一样：还有次数就再画一张、只换物件，只画一次
       if (verdict.ok && verdict.alike && !state.alike && slot === key && !item.images[twinOf(key)] && state.tries < maxTries) {
-        item.images[key] = { ...state, pendingPath: undefined, asked: undefined, reason: verdict.alike, earlier: undefined, fixFrom: imagePath, ...(state.faults === undefined ? {} : { faults: undefined }), alike: { path: imagePath, ...(verdict.bottom ? { bottom: verdict.bottom } : {}), ...(verdict.box ? { box: verdict.box } : {}) } }
+        item.images[key] = { ...state, pendingPath: undefined, asked: undefined, reason: verdict.alike, earlier: undefined, fixFrom: imagePath, ...(state.faults === undefined ? {} : { faults: undefined }), alike: { path: imagePath, ...(verdict.lightOff ? { lightOff: true as const } : {}), ...(verdict.bottom ? { bottom: verdict.bottom } : {}), ...(verdict.box ? { box: verdict.box } : {}) } }
         if (verdict.share && !kit.share) {
           kit.share = verdict.share
           if (item.kit) item.kit.share = verdict.share
@@ -563,7 +600,7 @@ async function drawSetup(id: string, shot: ViralShot, kit: ProductKit, masterPat
         race.won = mine = imagePath
         delete item.images[twinOf(key)]
       }
-      item.images[verdict.ok ? key : slot] = verdict.ok ? { tries: drawnAll, path: imagePath, ...(verdict.alike ? { near: true } : {}), ...(state.swapped ? { swapped: true } : {}) } : {
+      item.images[verdict.ok ? key : slot] = verdict.ok ? { tries: drawnAll, path: imagePath, ...(verdict.alike ? { near: true } : {}), ...(verdict.lightOff ? { lightOff: true as const } : {}), ...(state.swapped ? { swapped: true } : {}) } : {
         tries: tooBig >= MAX_TOO_BIG ? maxTries : state.tries,
         reason: held ? state.reason : verdict.reason,
         ...(held ? (verdict.reason !== state.reason ? { earlier: verdict.reason } : {}) : state.reason && state.reason !== verdict.reason && !big ? { earlier: state.reason } : {}),
@@ -789,6 +826,7 @@ async function makeTakes(id: string, shot: ViralShot, kit: ProductKit, imagePath
       await keepFront(id, shot, longest, kit, imagePath, productId, Math.max(MIN_SHOT_SEC, (shot.endSec - shot.startSec) * (viralFilms((await find(id)).card!.shots).length > 1 ? 0.5 : MIN_KEPT)))
       if (pickViralTake(await takesNow())) return
     }
+    if (!runningTakes(takes).length && noMoreLooks(id)) return
     if (due) return 'calm'
     if (!runningTakes(takes).length && !frameInUse(await find(id), shot, imagePath)) return 'stale'
     const judging: Promise<void>[] = []
@@ -1006,7 +1044,7 @@ async function drawForStock(id: string, kit: ProductKit, master: ViralShot, rest
   const job = await find(id)
   const drawn = [master, ...rest].map((shot) => ({ shot, image: job.images[String(shot.setup)] }))
   const { shots } = job.card!
-  const images = drawn.flatMap(({ shot, image }) => (image?.path ? [{ shot, shots: shots.filter((item) => item.setup === shot.setup), ...(shots[0]?.setup === shot.setup ? { opening: true as const } : {}), path: image.path, box: job.boxes?.[String(shot.setup)], bottom: job.bottoms?.[String(shot.setup)], ...(image.near ? { near: true as const } : {}) }] : []))
+  const images = drawn.flatMap(({ shot, image }) => (image?.path ? [{ shot, shots: shots.filter((item) => item.setup === shot.setup), ...(shots[0]?.setup === shot.setup ? { opening: true as const } : {}), path: image.path, box: job.boxes?.[String(shot.setup)], bottom: job.bottoms?.[String(shot.setup)], ...(image.near ? { near: true as const } : {}), ...(image.lightOff ? { lightOff: true as const } : {}) }] : []))
   // 判过不合格的才算：还在平台上的、没检查完的、平台出错没画成的都不怪图
   const failures = (job.fails ?? []).flatMap(({ setup, reason }) => [master, ...rest].filter((shot) => shot.setup === setup).map((shot) => ({ shot, reason: reason || '第一关没过' })))
   const batch = { productId: job.productId, productName: job.productName, kind: viralJobKind(job), card: job.card!, failures, referencePath: job.referencePath, referenceId: job.sourceRef, source: job.source, ...job.labels, now: now() }
@@ -1115,10 +1153,11 @@ async function produce(id: string) {
   if (!masterPath && !paid && job.stock) throw new Error('图库里的这张图拍出来不对，或图片文件不见了。这条不再重画，请另开一条，会换一张图')
   if (!masterPath && !paid) {
     const tooBig = ((await find(id)).images[String(master.setup)]?.tooBig ?? 0) >= MAX_TOO_BIG
-    // 太大和款式没关系；别的毛病可能是当初把商品看错了，下次重新看
-    if (!tooBig) await engine.forgetKit?.(kit)
+    const [cause, fix] = firstImageWhy((await find(id)).images, String(master.setup))
+    // 太大、背景这些和款式没关系；款式不对、看不清，可能是当初把商品看错了，下次重新看
+    if (!tooBig && fix === FIX_PHOTO) await engine.forgetKit?.(kit)
     const saved = job.usage.videos ? '所以没再接着拍视频' : '所以没拍视频，没花拍视频的钱'
-    throw new Error(tooBig ? `${FIRST_IMAGE_FAILED}不合格：首饰改小过还是太大，${saved}。到商品库给这款填上真实尺寸，再回来点「再做一次」；还不行就换一条爆款` : `${FIRST_IMAGE_FAILED}试了 ${viralImageTries(viralJobKind(job))} 次都不合格，和真实商品对不上，${saved}。到商品库给这款换一张更清楚的正面大图当封面，再回来点「再做一次」；还不行就换一条爆款`)
+    throw new Error(tooBig ? `${FIRST_IMAGE_FAILED}不合格：首饰改小过还是太大，${saved}。到商品库给这款填上真实尺寸，再回来点「再做一次」；还不行就换一条爆款` : `${FIRST_IMAGE_FAILED}试了 ${viralImageTries(viralJobKind(job))} 次都不合格，${cause}，${saved}。${fix}`)
   }
   await captions
   if (masterPath) images.set(master.setup, masterPath)
@@ -1357,6 +1396,7 @@ async function produce(id: string) {
     if (totalSec < MIN_SHOT_SEC) {
       // 已经剪出过一条、只是挑出了毛病，重做又没做成：留着那条给人看，不能整条作废（A-105 白花 4 条视频）
       if (round > 0 && current.finalPath && existsSync(current.finalPath)) break
+      if (lookedOut.has(id)) throw new Error(LOOK_BUDGET_OUT)
       await engine.forgetKit?.(kit)
       const reason = Object.values(current.takes).flat().reverse().find((take) => take.reason)?.reason
       throw new Error(`没有一条视频合格${reason ? `：${reason}` : ''}`)
@@ -1548,7 +1588,7 @@ function pump() {
   for (;;) {
     const draws = [...active.keys()].filter((id) => drawJobs.has(id)).length
     const fits = (id: string) => (drawJobs.has(id) ? draws < DRAWS_AT_ONCE : active.size - draws < parallel)
-    const waiting = queue.filter((item) => !active.has(item) && fits(item))
+    const waiting = queue.filter((item) => !active.has(item) && fits(item) && mayRun(item))
     if (!waiting.length) return
     // 内存快满了：已经开的先做完，隔半分钟再看；一条都没开时照样开
     if (active.size && memoryLow()) {
@@ -1563,26 +1603,36 @@ function pump() {
     void (async () => {
       let stocked = false
       try {
-        const { card, productId, stock, finish } = await find(id)
+        const { card, productId, stock, finish, looked } = await find(id)
+        lookBase.set(id, (looked ?? 0) - chatCreditsOf(`viral:${id}`))
+        lookedOut.delete(id)
         stocked = Boolean(stock)
         if (finish) finishing.add(id)
         // 账本里记清楚是哪条片、哪个商品花的
-        await withSpendOwner({ job: `viral:${id}`, product: productId }, () => (card ? produce(id) : readCard(id)))
+        await withJobMember(jobKey(id), () => withSpendOwner({ job: `viral:${id}`, product: productId }, () => (card ? produce(id) : readCard(id))))
       } catch (error) {
         // 已经不是这一轮在跑了，就别去改状态
         if (active.get(id) !== run) return
+        // 换人登录停下的：状态不动，换回来接着做
+        if (!run.stop && !mayRun(id)) {
+          held.add(id)
+          return
+        }
         const stopped = error instanceof Stopped || run.stop
         if (!stopped) console.warn('[viral-shoot]', id, message(error))
         await update(id, (item) => {
           item.status = stopped ? 'stopped' : 'failed'
-          item.error = stopped ? undefined : message(error)
+          const why = message(error)
+          item.error = stopped ? undefined : lookedOut.has(id) && !why.includes(LOOK_BUDGET_OUT) ? `${why}。${LOOK_BUDGET_OUT}` : why
         }).catch(() => undefined)
       } finally {
-        if (stocked && active.get(id) === run) await settleStock(id)
+        if (stocked && active.get(id) === run && !held.has(id)) await settleStock(id)
         if (active.get(id) === run) {
           active.delete(id)
           bought.delete(id)
-          if (!queue.includes(id)) {
+          lookBase.delete(id)
+          lookedOut.delete(id)
+          if (!queue.includes(id) && !held.has(id)) {
             finishing.delete(id)
             if (drawJobs.delete(id)) stockDrawn()
           }
@@ -1593,7 +1643,15 @@ function pump() {
   }
 }
 
-function enqueue(id: string, rank: 0 | 1 | 2, draw = false) {
+onAutomationBack(() => {
+  for (const id of held) if (!queue.includes(id)) queue.push(id)
+  held.clear()
+  pump()
+})
+
+function enqueue(id: string, rank: 0 | 1 | 2, draw = false, again = false) {
+  // 重开软件接着做的，还算原来那个人的
+  if (!again) rememberJobMember(jobKey(id))
   ranks.set(id, rank)
   if (draw) drawJobs.add(id)
   if (!queue.includes(id)) queue.push(id)
@@ -1605,7 +1663,7 @@ let resumed: Promise<void> | undefined
 function resume() {
   resumed ??= viralJobStore.read().then(async (jobs) => {
     await imageStock.reconcile(jobs).catch((error) => console.warn('[viral-shoot] 图库没对成账', message(error)))
-    for (const job of jobs.values()) if (job.status === 'analyzing' || job.status === 'running') enqueue(job.id, !job.autoStart ? 0 : job.card ? 1 : 2, job.imagesOnly)
+    for (const job of jobs.values()) if (job.status === 'analyzing' || job.status === 'running') enqueue(job.id, !job.autoStart ? 0 : job.card ? 1 : 2, job.imagesOnly, true)
     scheduleUpkeep()
   })
   return resumed
@@ -1617,6 +1675,7 @@ function halt(id: string) {
   if (running) running.stop = true
   const waiting = queue.indexOf(id)
   if (waiting >= 0) queue.splice(waiting, 1)
+  held.delete(id)
   for (const lane of Object.values(lanes)) lane.drop(id, new Stopped())
 }
 
@@ -1740,7 +1799,7 @@ async function createFromStock(input: ViralCreateInput, stock: NonNullable<Viral
       const key = String(index + 1)
       const path = join(jobDir(id), `image_${key}_stock${extname(image.path!) || '.png'}`)
       await copyFile(image.path!, path)
-      job.images[key] = { path, tries: 1, ...(image.near ? { near: true } : {}) }
+      job.images[key] = { path, tries: 1, ...(image.near ? { near: true } : {}), ...(image.lightOff ? { lightOff: true } : {}) }
       if (image.box) (job.boxes ??= {})[key] = image.box
       if (image.bottom) (job.bottoms ??= {})[key] = image.bottom
     }
@@ -1869,7 +1928,7 @@ export const viralShootService = {
   },
 
   /** 接着做：做好的留着，没做成的重新给几次机会。auto 是软件自己接着做的，不插到你点的前面 */
-  async retry(id: string, input: { auto?: true } = {}) {
+  async retry(id: string, input: { auto?: true; /** 不是你点的（Claude 值班）：看图花到上限停下的，要等你决定 */ notYou?: true } = {}) {
     // 列表刚显示做完、停下，这一轮可能还差几毫秒收尾
     for (let i = 0; i < 40 && active.has(id); i += 1) await sleep(50)
     if (active.has(id)) throw new Error('这条还没停稳，过几秒再点')
@@ -1878,6 +1937,7 @@ export const viralShootService = {
       // 因为参考不合适停下的：先给人看拍法，点了「开始做」才花点数
       return await update(id, (item) => void Object.assign(item, { status: 'ready', error: undefined }))
     }
+    if (input.notYou && before.error?.includes(LOOK_BUDGET_OUT)) throw new Error('这条看图花到上限停下了，要你自己点「再做一次」')
     if (before.stock && before.light) throw new Error('这条放太久，明细已经清掉了，请重新开一条')
     // 重做会盖掉原来的成片：先把没发的排期撤下、审核退回待审。正在发的不让重做
     if (before.finalPath) {
@@ -1895,6 +1955,8 @@ export const viralShootService = {
       item.cleanedAt = undefined
       item.finish = undefined
       item.paidFrom = item.usage.images
+      // 软件自己接着做的，看图的钱接着算，不会绕过上限
+      if (!input.auto) item.looked = undefined
       if (item.imagesOnly) Object.assign(item, { round: (item.round ?? 0) + 1, fails: undefined })
       // 拍完回头查出首帧图就是错的、还没来得及重画就停了：下面会把坏视频的记录去掉，先把图作废，不然又照这张错图花钱拍
       for (const shot of item.card?.shots ?? []) {
@@ -2056,6 +2118,8 @@ export function resetViralShootForTest() {
   active.clear()
   drawJobs.clear()
   finishing.clear()
+  lookBase.clear()
+  lookedOut.clear()
   bought.clear()
   queue.length = 0
   resumed = undefined

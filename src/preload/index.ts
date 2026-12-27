@@ -42,6 +42,7 @@ import type { BattleRun, BattleShopCandidate, FastmossStatus } from '../shared/s
 import type { BattleDirectionDraft } from '../shared/shopBattleDirection'
 import type { ProductResearchFirewall, ProductResearchPairing, ProductResearchSnapshot, ProductResearchTask, ProductResearchScheme, ProductResearchSchemeState } from '../shared/productResearch'
 import type { CloudLicenseStatus } from '../main/lib/cloudLicense'
+import type { TeamLogPage, TeamLogQuery, TeamMember, TeamMemberInput, TeamMemberPatch, TeamOverview, TeamPermissions, TeamRequest, TeamRole } from '../shared/cloud/team'
 import type { CloudSyncStatus } from '../main/modules/cloud-sync/service'
 import type { CloudDevice, CloudMeResponse, CloudOrder, CloudPage, CloudPayChannel, CloudPlansResponse } from '../shared/cloud/types'
 import type { CloudRedeemResult } from '../shared/cloud/client'
@@ -2017,6 +2018,21 @@ const api = {
     credits: (page?: number) => ipcRenderer.invoke('cloud:credits', page) as Promise<CloudIpcResult<CreditsResponse>>,
     pricing: () => ipcRenderer.invoke('cloud:pricing') as Promise<CloudIpcResult<PricingResponse>>,
     getConfig: () => ipcRenderer.invoke('cloud:getConfig') as Promise<CloudIpcResult<{ values: Record<string, unknown>; version: string }>>,
+    changePassword: (oldPassword: string, newPassword: string) =>
+      ipcRenderer.invoke('cloud:changePassword', oldPassword, newPassword) as Promise<CloudIpcResult<{ status: CloudLicenseStatus }>>,
+    /** 成员与权限（shared/cloud/team.ts）；能不能做由云端判断 */
+    team: {
+      overview: () => ipcRenderer.invoke('cloud:team:overview') as Promise<CloudIpcResult<TeamOverview>>,
+      addMember: (input: TeamMemberInput) => ipcRenderer.invoke('cloud:team:addMember', input) as Promise<CloudIpcResult<{ member: TeamMember }>>,
+      patchMember: (id: string, patch: TeamMemberPatch) => ipcRenderer.invoke('cloud:team:patchMember', id, patch) as Promise<CloudIpcResult<{ member: TeamMember }>>,
+      addRole: (input: { name: string } & Omit<TeamPermissions, 'manageMembers'>) => ipcRenderer.invoke('cloud:team:addRole', input) as Promise<CloudIpcResult<{ role: TeamRole }>>,
+      saveRole: (id: string, input: { name?: string } & Omit<TeamPermissions, 'manageMembers'>) => ipcRenderer.invoke('cloud:team:saveRole', id, input) as Promise<CloudIpcResult<{ role: TeamRole }>>,
+      removeRole: (id: string) => ipcRenderer.invoke('cloud:team:removeRole', id) as Promise<CloudIpcResult<object>>,
+      logs: (query?: TeamLogQuery) => ipcRenderer.invoke('cloud:team:logs', query) as Promise<CloudIpcResult<TeamLogPage>>,
+      requests: (status?: string) => ipcRenderer.invoke('cloud:team:requests', status) as Promise<CloudIpcResult<{ requests: TeamRequest[] }>>,
+      submitRequest: (input: { ns: string; method: string; args: unknown[] }) => ipcRenderer.invoke('cloud:team:submitRequest', input) as Promise<CloudIpcResult<{ request: TeamRequest }>>,
+      decideRequest: (id: string, approve: boolean, reason?: string) => ipcRenderer.invoke('cloud:team:decideRequest', id, approve, reason) as Promise<CloudIpcResult<{ request: TeamRequest }>>,
+    },
     onStatusChanged: (handler: (status: CloudLicenseStatus) => void) => {
       const listener = (_event: unknown, status: CloudLicenseStatus) => handler(status)
       ipcRenderer.on('cloud:statusChanged', listener)

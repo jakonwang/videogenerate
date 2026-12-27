@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Cookie, ExternalLink, Loader2, Pencil, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-vue-next'
+import { isOwner } from '@/lib/teamAccess'
 import { useI18n } from 'vue-i18n'
 import KmMenu from '@/ui/components/km/KmMenu.vue'
 import type { CreatorHubShop, CreatorHubSyncProgress } from '../../../../../shared/creatorHub'
@@ -27,7 +28,7 @@ function loginTone(state: CreatorHubShop['loginState']) {
     <div class="vg-card__head">
       <span class="vg-card__title">{{ t('creatorHub.shops.title') }}<small>{{ t('creatorHub.shops.count', { count: shops.length }) }}</small></span>
       <div class="vg-card__actions">
-        <button class="vg-btn vg-btn--sm" data-testid="creator-hub-add-shop" @click="emit('add')"><Plus :size="14" />{{ t('creatorHub.shops.add') }}</button>
+        <button v-if="isOwner()" class="vg-btn vg-btn--sm" data-testid="creator-hub-add-shop" @click="emit('add')"><Plus :size="14" />{{ t('creatorHub.shops.add') }}</button>
       </div>
     </div>
     <div v-if="!shops.length" class="vg-empty">
@@ -81,7 +82,7 @@ function loginTone(state: CreatorHubShop['loginState']) {
                 <button class="vg-btn vg-btn--sm" :disabled="Boolean(busy[shop.id]) || progress[shop.id]?.status === 'running'" data-testid="creator-hub-sync" @click="emit('sync', shop)">
                   <Loader2 v-if="busy[shop.id] || progress[shop.id]?.status === 'running'" :size="12" class="vg-spin" /><RefreshCw v-else :size="12" />{{ t('creatorHub.shops.sync') }}
                 </button>
-                <KmMenu sm testid="creator-hub-shop-more">
+                <KmMenu v-if="isOwner()" sm testid="creator-hub-shop-more">
                   <button type="button" :disabled="Boolean(busy[shop.id])" @click="emit('verify', shop)"><ShieldCheck :size="14" />{{ t('creatorHub.shops.verify') }}</button>
                   <button type="button" @click="emit('open', shop)"><ExternalLink :size="14" />{{ t('creatorHub.shops.openBackend') }}</button>
                   <button type="button" @click="emit('updateCookie', shop)"><Cookie :size="14" />{{ t('creatorHub.shops.updateCookie') }}</button>

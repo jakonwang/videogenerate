@@ -60,7 +60,7 @@ export type ViralTake = { taskId?: string; modelId: string; status: 'running' | 
   /** 什么时候交的 */
   at?: number
 }
-export type ViralSetupImage = { path?: string; /** 画好了还没检查完的那张：停下、重启后接着检查，不重画 */ pendingPath?: string; /** pendingPath 是刚画好的整张，放大重画金属、量大小还没做完：接着做，不重画 */ rough?: true; /** 正在交、可能已付：次数和张数已经先算上，关了软件也不会漏 */ sending?: number; /** 作废后重画时照着谁画（多半就是作废的那张）：只学是哪个人、哪个地方，不拿来出视频 */ voided?: string; /** 平台收下了、还没拿到图：先按任务号回查，不重新买。base = 这是在改小，改之前那张 */ asked?: { taskId: string; model?: string; base?: string; /** 刚收下就记的，还没等到头：点「再做一次」不当成「查过还没有」 */ live?: true; /** 什么时候交的 */ at?: number; /** 用户点了「再做一次」：只再查一回，没有就重画 */ last?: true }; tries: number; reason?: string; /** 再上一次为什么打回：改这个毛病时别把那个又画回来 */ earlier?: string; /** 只差一两处的那张：下一次在它上面改，不整张重画。改过的不再接着改（挂绳可以接着改） */ fixFrom?: string; /** 挂绳：fixFrom 那张有几处毛病，毛病少的才换上来接着改 */ faults?: number; /** 已经换过一次更好画的画面：不再换，只多画一张 */ swapped?: true; /** 点「再做一次」之前，照这张拍变款的有几条 */ badTakes?: number; /** 别的都合格，只是背景和原片几乎逐件一样的那张：再画一张，没更好就用它 */ alike?: { path: string; bottom?: number; box?: [number, number, number, number] }; /** 用上的这张和原片很像 */ near?: true; /** 改小过还是太大的有几张 */ tooBig?: number }
+export type ViralSetupImage = { path?: string; /** 光线、色调和原片不像，只提醒 */ lightOff?: true; /** 画好了还没检查完的那张：停下、重启后接着检查，不重画 */ pendingPath?: string; /** pendingPath 是刚画好的整张，放大重画金属、量大小还没做完：接着做，不重画 */ rough?: true; /** 正在交、可能已付：次数和张数已经先算上，关了软件也不会漏 */ sending?: number; /** 作废后重画时照着谁画（多半就是作废的那张）：只学是哪个人、哪个地方，不拿来出视频 */ voided?: string; /** 平台收下了、还没拿到图：先按任务号回查，不重新买。base = 这是在改小，改之前那张 */ asked?: { taskId: string; model?: string; base?: string; /** 刚收下就记的，还没等到头：点「再做一次」不当成「查过还没有」 */ live?: true; /** 什么时候交的 */ at?: number; /** 用户点了「再做一次」：只再查一回，没有就重画 */ last?: true }; tries: number; reason?: string; /** 再上一次为什么打回：改这个毛病时别把那个又画回来 */ earlier?: string; /** 只差一两处的那张：下一次在它上面改，不整张重画。改过的不再接着改（挂绳可以接着改） */ fixFrom?: string; /** 挂绳：fixFrom 那张有几处毛病，毛病少的才换上来接着改 */ faults?: number; /** 已经换过一次更好画的画面：不再换，只多画一张 */ swapped?: true; /** 点「再做一次」之前，照这张拍变款的有几条 */ badTakes?: number; /** 别的都合格，只是背景和原片几乎逐件一样的那张：再画一张，没更好就用它 */ alike?: { path: string; lightOff?: true; bottom?: number; box?: [number, number, number, number] }; /** 用上的这张和原片很像 */ near?: true; /** 改小过还是太大的有几张 */ tooBig?: number }
 export type ViralShootStatus = 'analyzing' | 'ready' | 'running' | 'done' | 'review' | 'failed' | 'stopped'
 /** 成片做好以后走到哪了：等审核、已通过、已打回、已排发布、已发布 */
 export type ViralClipOutcome = 'pending' | 'approved' | 'rejected' | 'scheduled' | 'published'
@@ -104,6 +104,8 @@ export type ViralShootJob = {
   photoSmall?: true
   /** 商品库、店铺标题、名称备注都没写明多大：照样拍，只提醒填 */
   sizeMissing?: true
+  /** 用上的画面光线、色调和原片不像：照样拍、照样发，只提醒 */
+  lightOff?: true
   kit?: ViralProductKit
   images: Record<string, ViralSetupImage>
   /** 每张画面里商品最低到哪（画面高度的比例），字幕避开它 */
@@ -133,6 +135,8 @@ export type ViralShootJob = {
   thin?: string[]
   /** 这一轮从第几张开始算：每点一次「再做一次」，出图总数的上限重新算 */
   paidFrom?: number
+  /** 这一轮看图、对话花了多少积分：你点「再做一次」重新算 */
+  looked?: number
   /** 用户要重新看一遍：这一轮不用以前存的看图结果 */
   fresh?: true
   /** 「请看一眼」的用户看过、留下了：只影响列表放在哪一块，不等于审核通过 */
@@ -199,6 +203,9 @@ export function viralFilms(shots: ViralShot[]): ViralFilm[] {
 /** 耳环每张画好后再放大重画一次金属，多算一张 */
 const paintsPerTry = (kind?: ViralKind) => (!kind || kind === 'earring' ? 2 : 1)
 export const viralMaxImages = (setups: number, kind?: ViralKind) => (setups * viralImageTries(kind) + Math.max(0, setups - 1)) * paintsPerTry(kind)
+/** 一条片子一轮看图、对话最多花多少积分（1 元 = 20000）。平常一条两三千；12-27 有 9 条超过，最高近 3 万，多半还是没做成 */
+export const LOOK_CREDITS_MAX = 10_000
+export const LOOK_BUDGET_OUT = '这条片子看图检查花到了 1 万积分，先停下来等你决定。点「再做一次」会再给 1 万积分接着做'
 export const IMAGE_BUDGET_OUT = '这条片子的出图次数已经用到上限，没有再花钱。点「再做一次」可以接着画'
 
 /** 全部一次成功要出多少；重出另算 */
@@ -761,20 +768,22 @@ export function viralPlacePrompt(hasReference: boolean, kind: ViralKind = 'earri
   ].filter(Boolean).join('\n'))
 }
 /** alike = 地方对，但几乎逐件一样：不算不合格，重画一次只换物件 */
-export type ViralPlaceVerdict = { ok: boolean; reason: string; alike?: string }
+export type ViralPlaceVerdict = { ok: boolean; reason: string; alike?: string; /** 只有光线、色调不像原片：放行，提醒一句 */ lightOff?: true }
 /** 没按格式回答、漏答返回 null。compared = 给了原片那一帧；drift = 要不要拦跑偏（后面的镜头跟着第一张的房间，不再拦） */
 export function viralPlaceVerdict(raw: any, { compared = false, drift = true } = {}): ViralPlaceVerdict | null {
   if (!Array.isArray(raw?.banned) || (compared && ['place', 'light', 'clutter', 'copy'].some((point) => typeof raw[point] !== 'boolean'))) return null
   const list = (value: unknown) => (Array.isArray(value) ? value : []).map((item) => str(item, 60)).filter((item) => item && !/^(none|no|nothing|n\/a)\b/i.test(item)).slice(0, 5)
   const [same, banned] = [list(raw.same), list(raw.banned)]
   // 东西多了不算错：拍法说明里本来就写了要放什么，照着放反而被打回（C-24 连着三次，12-25）
-  const off = compared && drift ? [raw.place ? '' : 'the kind of place', raw.light ? '' : 'the light and colour tone', raw.clutter ? '' : 'how many things lie around'].filter(Boolean) : []
+  // 只有光线不像不打回：地方对、商品对，光平一点照样能用（D-22 三张首图都因为这个作废，12-27）
+  const lightOnly = compared && drift && raw.place && raw.clutter && !raw.light
+  const off = compared && drift && !lightOnly ? [raw.place ? '' : 'the kind of place', raw.light ? '' : 'the light and colour tone', raw.clutter ? '' : 'how many things lie around'].filter(Boolean) : []
   const reason = [
     off.length ? `${DRIFTED_PLACE}: wrong is ${off.join(', ')}${str(raw.off, 120) ? ` (${str(raw.off, 120)})` : ''}; go back to the same kind of place, light and colour tone${raw.clutter ? '' : ' and amount of things'} as the reference` : '',
     banned.length ? `remove from the picture: ${banned.join(', ')}` : '',
   ].filter(Boolean).join('; ')
   const alike = !reason && compared && raw.copy ? `${COPIED_PLACE}${same.length ? ` (${same.join(', ')})` : ''}: keep the kind of place, the light, the colour tone and where things stand, and give each of these single things another model, colour or pattern` : ''
-  return { ok: !reason, reason, ...(alike ? { alike } : {}) }
+  return { ok: !reason, reason, ...(alike ? { alike } : {}), ...(!reason && lightOnly ? { lightOff: true as const } : {}) }
 }
 
 /** imagePaths 的顺序：[原片这一帧（可没有）]、[已定好的人和房间（可没有）]、商品图、放大图 */

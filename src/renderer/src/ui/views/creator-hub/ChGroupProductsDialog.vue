@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 改商品：给选中的组加商品 / 去掉商品 / 改佣金。每个组读一遍再改，改完再读一遍核对。
 import { computed, ref, watch } from 'vue'
+import { vNeed } from '@/lib/teamNeed'
 import { Check, Info, Package, Percent, Plus, RefreshCw, Search, Store, Trash2, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
@@ -192,7 +193,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
           <span class="co-tip"><Info :size="13" />{{ t('creatorHub.outreach.groups.checkAfter') }}</span>
           <div class="vg-dialog__foot-actions">
             <button class="vg-btn vg-btn--outline" :disabled="busy" @click="requestClose">{{ t('creatorHub.actions.cancel') }}</button>
-            <button class="vg-btn vg-btn--primary" :disabled="busy || !changeCount || invalid" data-testid="creator-outreach-products-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Package v-else :size="14" />{{ t('creatorHub.outreach.groups.productsStart', { n: formatCount(changeCount), groups: picked.length }) }}</button>
+            <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--primary" :disabled="busy || !changeCount || invalid" data-testid="creator-outreach-products-start" @click="start"><RefreshCw v-if="busy" :size="14" class="vg-spin" /><Package v-else :size="14" />{{ t('creatorHub.outreach.groups.productsStart', { n: formatCount(changeCount), groups: picked.length }) }}</button>
           </div>
         </div>
       </div>

@@ -35,6 +35,7 @@ import ProductSelectDialog from '../components/ProductSelectDialog.vue'
 import MuseAccountDialog from '../components/muse/MuseAccountDialog.vue'
 import { museError, museJobState, museQuotaPaused } from '../components/muse/museLabels'
 import type { MuseAccount, MuseJob, MuseQueue } from '../../../../main/modules/muse-creative-studio/types'
+import { vNeed } from '@/lib/teamNeed'
 
 type Filter = 'all' | 'active' | 'image_review' | 'needs_review' | 'completed' | 'not_subtitled' | 'not_exported' | 'failed'
 type Ask = { title: string; text: string; label: string; danger?: boolean; work: () => Promise<unknown> }
@@ -605,7 +606,7 @@ onMounted(() => {
         <span :class="withQuota.length ? 'km-ok' : 'km-lack'"><component :is="withQuota.length ? CheckCircle2 : CircleAlert" />{{ m('可用账号') }} {{ withQuota.length }}</span>
         <div class="km-actionbar__right">
           <span v-if="createCount" class="vg-num">{{ ut('k_lay_video_will', [createCount]) }}</span>
-          <button class="vg-btn vg-btn--primary" type="button" :disabled="!canCreate" data-testid="muse-start" @click="askCreate"><LoaderCircle v-if="working" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ ut('k_lay_video_create', [createCount]) }}</button>
+          <button class="vg-btn vg-btn--primary" type="button" :disabled="!canCreate" v-need="['create','spendPoints']" data-testid="muse-start" @click="askCreate"><LoaderCircle v-if="working" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ ut('k_lay_video_create', [createCount]) }}</button>
         </div>
       </footer>
     </section>
@@ -628,10 +629,10 @@ onMounted(() => {
         <span class="mu-selbar__gap" />
         <button v-if="selectedApprovable.length" class="vg-btn vg-btn--sm" type="button" :disabled="working" @click="approve(selectedApprovable)"><Check :size="13" />{{ m('通过换图 (') }}{{ selectedApprovable.length }})</button>
         <button v-if="selectedSubtitled.length" class="vg-btn vg-btn--sm" type="button" :disabled="working" @click="revertSubtitles(selectedSubtitled)"><Captions :size="13" />{{ m('撤销字幕 (') }}{{ selectedSubtitled.length }})</button>
-        <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" data-testid="muse-batch-subtitle" @click="openSubtitles(selectedDone)"><Captions :size="13" />{{ m('批量添加字幕 (') }}{{ selectedDone.length }})</button>
+        <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" v-need="['create','spendPoints']" data-testid="muse-batch-subtitle" @click="openSubtitles(selectedDone)"><Captions :size="13" />{{ m('批量添加字幕 (') }}{{ selectedDone.length }})</button>
         <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" data-testid="muse-publish" @click="publish(selectedDone)"><SendHorizontal :size="13" />{{ m('去发布 (') }}{{ selectedDone.length }})</button>
         <button class="vg-btn vg-btn--sm" type="button" :disabled="working || !selectedDone.length" @click="exportVideos(selectedDone)"><Download :size="13" />{{ m('导出 (') }}{{ selectedDone.length }})</button>
-        <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="working || !selectedRemovable.length" @click="askRemove(selectedRemovable)"><Trash2 :size="13" />{{ m('批量删除 (') }}{{ selectedRemovable.length }})</button>
+        <button v-need="['create','exportDelete']" class="vg-btn vg-btn--sm vg-btn--danger" type="button" :disabled="working || !selectedRemovable.length" @click="askRemove(selectedRemovable)"><Trash2 :size="13" />{{ m('批量删除 (') }}{{ selectedRemovable.length }})</button>
       </div>
 
       <div v-if="!paged.length" class="vg-card vg-empty mu-empty">
@@ -677,7 +678,7 @@ onMounted(() => {
               <button v-if="job.result" type="button" role="menuitem" :disabled="working" @click="openSubtitles([job])"><Captions :size="14" />{{ m('字幕') }}</button>
               <button type="button" role="menuitem" @click="detailId = job.id"><Logs :size="14" />{{ m('详情与日志') }}</button>
               <button v-if="job.result" type="button" role="menuitem" @click="reveal(job)"><FolderOpen :size="14" />{{ m('打开位置') }}</button>
-              <button v-if="!['running', 'queued', 'swapping'].includes(job.status)" type="button" role="menuitem" class="danger" @click="askRemove([job])"><Trash2 :size="14" />{{ m('删除') }}</button>
+              <button v-if="!['running', 'queued', 'swapping'].includes(job.status)" v-need="['create','exportDelete']" type="button" role="menuitem" class="danger" @click="askRemove([job])"><Trash2 :size="14" />{{ m('删除') }}</button>
             </KmMenu>
           </template>
         </VideoTaskCard>

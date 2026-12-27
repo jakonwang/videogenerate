@@ -14,6 +14,8 @@ import { assetLibraryService } from '../asset-library/service'
 import { PRODUCT_REPLACEMENT_PROMPT } from '../../../shared/productReplacementPrompt'
 import { productSizeRule, sizeKindOf } from '../../../shared/productSize'
 import type { ProductReplacementBatch, ProductReplacementItem, ProductReplacementPromptVersion } from './types'
+import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
+import { rememberJobMember } from '../../lib/teamMember'
 
 const DEFAULT_PROMPT = PRODUCT_REPLACEMENT_PROMPT
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif'])
@@ -79,13 +81,18 @@ function sizeRuleOf(info: Awaited<ReturnType<typeof sizeInfoFor>>, mm?: number) 
   return rule ? `\n${rule} Use this size even if the original product in Image 1 was larger or smaller.` : ''
 }
 
+/** 换人登录后只做这个人自己点的；店主的留着，回来接着做 */
+const jobKey = (id: string) => `replace:${id}`
+const mayStart = (batch: { id: string; createdAt: number }) => mayStartJob({ createdAt: batch.createdAt, key: jobKey(batch.id) })
+onAutomationBack(() => processQueue())
+
 async function processQueue() {
   if (workerRunning) return
   workerRunning = true
   try {
     while (true) {
       const batches = await readBatches()
-      const batch = batches.find((item) => item.status !== 'paused' && item.status !== 'cancelled' && item.items.some((entry) => entry.status === 'queued'))
+      const batch = batches.find((item) => mayStart(item) && item.status !== 'paused' && item.status !== 'cancelled' && item.items.some((entry) => entry.status === 'queued'))
       if (!batch) break
       const item = batch.items.find((entry) => entry.status === 'queued')!
       const key = `${batch.id}:${item.id}`
@@ -135,7 +142,7 @@ async function processQueue() {
     }
   } finally {
     workerRunning = false
-    const remaining = (await readBatches()).some((item) => item.status !== 'paused' && item.status !== 'cancelled' && item.items.some((entry) => entry.status === 'queued'))
+    const remaining = (await readBatches()).some((item) => mayStart(item) && item.status !== 'paused' && item.status !== 'cancelled' && item.items.some((entry) => entry.status === 'queued'))
     if (remaining) queueMicrotask(() => { void processQueue() })
   }
 }
@@ -256,6 +263,7 @@ export const productReplacementService = {
   async resumeBatch(id: string) {
     const batch = (await readBatches()).find((item) => item.id === id)
     if (!batch) throw new Error('Batch not found.')
+    rememberJobMember(jobKey(id))
     if (batch.status === 'paused') {
       batch.status = 'queued'
     }
@@ -274,6 +282,7 @@ export const productReplacementService = {
   async retryFailed(id: string) {
     const batch = (await readBatches()).find((item) => item.id === id)
     if (!batch) throw new Error('Batch not found.')
+    rememberJobMember(jobKey(id))
     for (const item of batch.items) if (item.status === 'failed') { item.status = 'queued'; item.error = undefined }
     batch.status = 'queued'
     await saveBatch(batch)

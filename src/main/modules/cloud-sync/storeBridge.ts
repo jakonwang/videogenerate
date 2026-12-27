@@ -7,6 +7,7 @@ import { listingSettled, type ListingDraft } from '../../../shared/listingDraft'
 import { editKindOf, type StoreEdit } from '../../../shared/storeEdits'
 import type { LiveBackup } from '../brand-templates/service'
 import type { BrandLink } from './brandBridge'
+import { clearable } from './tenantState'
 
 /**
  * 商品管理的数据换电脑不丢：品牌资料、自建模板、换图前的备份、上架草稿、补资料的操作记录、手工认的款号和「是不是同款」的判断。
@@ -21,6 +22,8 @@ export type StoreSyncState = {
   prints: Record<string, { print: string; updatedAt: number }>
   /** 已经收到、还没写进本机的（图没下完、店铺还没加、草稿正在发布） */
   inbox: Record<string, SyncChange>
+  /** 成员：同步时才来到这台电脑上的。权限收回时只清这些 */
+  pulled?: Record<string, true>
 }
 export const emptyStoreSync = (): StoreSyncState => ({ cursor: 0, links: {}, prints: {}, inbox: {} })
 
@@ -31,6 +34,10 @@ export type StoreSyncIo = {
   download: (ref: SyncFileRef) => Promise<string>
   productToCloud: (id: string) => string | undefined
   productFromCloud: (id: string) => string | undefined
+  /** 登录别的店主时改的：不上传 */
+  foreign?: (at: number) => boolean
+  /** 成员在用 */
+  member?: boolean
 }
 
 const COLLECTIONS = [SYNC_COLLECTIONS.brandTemplates, SYNC_COLLECTIONS.listingDrafts, SYNC_COLLECTIONS.storeIdentity, SYNC_COLLECTIONS.storeEdits]
@@ -156,6 +163,8 @@ async function localDocs(io: StoreSyncIo, shops: ShopIds) {
     ...Object.entries(brand.deleted).map(([id, at]) => [`${B}/${safe(`template_${id}`)}`, at] as const),
     ...Object.entries(listing.deleted).map(([id, at]) => [`${SYNC_COLLECTIONS.listingDrafts}/${safe(id)}`, at] as const),
   ])
+  // 登录别的店主时删的不算：从云端取回来
+  for (const [key, at] of deleted) if (io.foreign?.(at)) deleted.delete(key)
   return { docs: new Map(docs.map((doc) => [keyOf(doc), doc])), deleted }
 }
 
@@ -307,6 +316,7 @@ export async function syncStore(io: StoreSyncIo, state: StoreSyncState): Promise
         continue
       }
       if (mine?.busy || (await applyDoc(change, io, shops)) === 'later') continue
+      if (io.member && !mine) (state.pulled ??= {})[key] = true
       state.links[key] = { cloudUpdatedAt: change.updatedAt, localUpdatedAt: -1 }
       delete state.inbox[key]
       pulled += 1
@@ -322,7 +332,7 @@ export async function syncStore(io: StoreSyncIo, state: StoreSyncState): Promise
   const queue: Array<{ change: SyncChange; done: () => void }> = []
   for (const [key, doc] of docs) {
     const link = state.links[key]
-    if (state.inbox[key] || doc.busy || (link && doc.updatedAt <= link.localUpdatedAt)) continue
+    if (state.inbox[key] || doc.busy || io.foreign?.(doc.updatedAt) || (link && doc.updatedAt <= link.localUpdatedAt)) continue
     try {
       const updatedAt = Math.max(doc.updatedAt, (link?.cloudUpdatedAt ?? 0) + 1)
       const change: SyncChange = { collection: doc.collection, id: doc.id, updatedAt, deleted: false, data: await doc.data() }
@@ -333,12 +343,14 @@ export async function syncStore(io: StoreSyncIo, state: StoreSyncState): Promise
   }
   for (const [key, at] of deleted) {
     const link = state.links[key]
-    if (!link || docs.has(key) || state.inbox[key]) continue
+    if (!link || docs.has(key) || state.inbox[key] || io.foreign?.(at)) continue
     const [collection, id] = key.split('/')
     queue.push({ change: { collection, id, updatedAt: Math.max(at, link.cloudUpdatedAt + 1), deleted: true, data: null }, done: () => { delete state.links[key] } })
   }
   for (const [id, pack] of await localPacks(shops)) {
     if (state.inbox[`${IDENTITY}/${id}`]) continue
+    if (io.foreign) for (const [key, entry] of Object.entries(pack.items)) if (io.foreign(entry[1])) delete pack.items[key]
+    if (!Object.keys(pack.items).length) continue
     const print = printOf(pack.items)
     const last = state.prints[id]
     if (last?.print === print) continue
@@ -355,4 +367,26 @@ export async function syncStore(io: StoreSyncIo, state: StoreSyncState): Promise
     for (const item of part) if (!refused.has(keyOf(item.change))) item.done()
   }
   return pulled
+}
+
+/** 成员已经不能看的草稿、模板：清掉同步来的副本。不算「点了删除」，云端和别的电脑不受影响 */
+export async function clearHiddenStore(state: StoreSyncState, visible: (collection: string) => boolean, owner: StoreSyncState | undefined, refused: Set<string>, save: () => Promise<unknown>) {
+  const pulled = state.pulled ?? {}
+  const keys = Object.keys(pulled).filter((key) => !visible(key.split('/')[0]!))
+  for (const key of Object.keys(state.inbox)) if (!visible(key.split('/')[0]!)) delete state.inbox[key]
+  if (!keys.length) return
+  const { brandTemplatesService } = await import('../brand-templates/service')
+  const { listingDraftsService } = await import('../listing-drafts/service')
+  const drafts = new Map((await listingDraftsService.syncExport()).drafts.map((item) => [`${SYNC_COLLECTIONS.listingDrafts}/${safe(item.id)}`, { id: item.id, at: item.updatedAt }]))
+  const templates = new Map((await brandTemplatesService.syncExport()).templates.map((item) => [`${SYNC_COLLECTIONS.brandTemplates}/${safe(`template_${item.id}`)}`, { id: item.id, at: item.createdAt }]))
+  for (const key of keys) {
+    const draft = drafts.get(key)
+    const template = templates.get(key)
+    if (!clearable({ pulled: true, localUpdatedAt: (draft ?? template)?.at, link: state.links[key], refused: refused.has(key), owners: Boolean(owner?.links[key]) })) continue
+    delete state.links[key]
+    delete pulled[key]
+    await save()
+    if (draft) await listingDraftsService.syncForget(draft.id)
+    else if (template) await brandTemplatesService.syncForget(template.id)
+  }
 }

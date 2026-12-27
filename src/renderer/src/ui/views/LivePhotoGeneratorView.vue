@@ -62,6 +62,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import { LivePhotoVideoModelOption, VIDEO_MODEL_STORAGE_KEY, readSavedVideoChoice, videoZoomOptions, Product, ProductImageMaterialOption, readPlacementMode, PLACEMENT_MODE_STORAGE_KEY, readSwapProduct, SWAP_PRODUCT_STORAGE_KEY, LivePhotoPromptVersion, SubtitlePresetId, SubtitleCaptionStyle, defaultSubtitleCaptionStyle, LivePhotoSettings, fileNameOf, livePhotoDisplayVideoPath, itemHasAppliedSubtitle, previewSrc, livePhotoThumbnailPath, itemHasSubtitle, canCorrectReplacementRegion, canRetryImageOnce, canContinueWithVideo, showPath, openPath, sanitizeVisibleText, LIBRARY_REFRESH_DEDUP_WINDOW_MS, loadWithTimeout, dedupePaths, splitExistingReferencePaths, clampRegionValue, LIBRARY_REFRESH_INTERVAL_MS, LIBRARY_IDLE_REFRESH_INTERVAL_MS, livePhotoProductBlockedReason, replacementRegionCorners, formatTime, isPoseRedrawnProductType } from './LivePhotoGeneratorView.helpers'
+import { vNeed } from '@/lib/teamNeed'
 
 const router = useRouter()
 const route = useRoute()
@@ -2132,7 +2133,7 @@ useVisiblePolling(refreshLibraryItemsWithWarmup, {
             <span v-else class="lp-bar__product" :class="selectedProduct && selectedProductReadyForLivePhoto ? 'km-ok' : 'km-lack'"><component :is="selectedProduct && selectedProductReadyForLivePhoto ? CheckCircle2 : CircleAlert" /><span class="vg-ellipsis">{{ selectedProduct ? selectedProduct.name : ut('k_lay_video_product_lack') }}</span></span>
             <div class="km-actionbar__right">
               <span v-if="planTaskCount" class="vg-num">{{ ut('k_lay_video_will', [planTaskCount]) }}<template v-if="planImageCount"> · <span data-testid="live-photo-plan">{{ planText }}</span></template></span>
-              <button class="vg-btn vg-btn--primary" data-testid="live-photo-create-reference" type="button" :disabled="!canCreateReference" @click="createReferenceItem">
+              <button v-need="['create','spendPoints']" class="vg-btn vg-btn--primary" data-testid="live-photo-create-reference" type="button" :disabled="!canCreateReference" @click="createReferenceItem">
                 <LoaderCircle v-if="creatingReference" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ creatingReference ? t('livePhoto.actions.creating') : styleReference ? ut('k_c21e5e25db9a', [styleProductIds.length]) : ut('k_lay_video_create', [newTaskCount]) }}
               </button>
             </div>
@@ -2158,7 +2159,7 @@ useVisiblePolling(refreshLibraryItemsWithWarmup, {
 
         <div v-if="libraryStats.held" class="vg-card lp-held">
           <span>{{ ut('k_next_batch_hint') }}</span>
-          <button class="vg-btn vg-btn--sm" data-testid="live-photo-next-batch" type="button" :disabled="nextBatchBusy" @click="startNextBatch">
+          <button v-need="['create','spendPoints']" class="vg-btn vg-btn--sm" data-testid="live-photo-next-batch" type="button" :disabled="nextBatchBusy" @click="startNextBatch">
             <LoaderCircle v-if="nextBatchBusy" :size="13" class="vg-spin" /><Play v-else :size="13" />{{ ut('k_next_batch', [Math.min(LIVE_PHOTO_BATCH_SIZE, libraryStats.held), libraryStats.held]) }}
           </button>
         </div>
@@ -2168,12 +2169,12 @@ useVisiblePolling(refreshLibraryItemsWithWarmup, {
           <button class="vg-link" type="button" @click="selectedLibraryIds = []">{{ t('livePhoto.workspace.clear') }}</button>
           <span class="lp-selbar__gap" />
           <button v-if="subtitleRevertEligibleSelectedCount" class="vg-btn vg-btn--sm" type="button" @click="revertSelectedSubtitles">{{ t('livePhoto.workspace.revertSubtitles') }}</button>
-          <button v-if="subtitleEligibleSelectedCount" class="vg-btn vg-btn--sm" type="button" @click="openBatchSubtitleDialog"><Captions :size="13" />{{ t('livePhoto.workspace.batchSubtitles') }} ({{ subtitleEligibleSelectedCount }})</button>
+          <button v-if="subtitleEligibleSelectedCount" v-need="['create','spendPoints']" class="vg-btn vg-btn--sm" type="button" @click="openBatchSubtitleDialog"><Captions :size="13" />{{ t('livePhoto.workspace.batchSubtitles') }} ({{ subtitleEligibleSelectedCount }})</button>
           <button v-if="mixableSelectedItems.length" class="vg-btn vg-btn--sm" data-testid="live-photo-send-to-mix" type="button" :disabled="mixMovingBusy" :title="ut('k_ec7210bb20bc')" @click="sendSelectedToMix">
             <LoaderCircle v-if="mixMovingBusy" :size="13" class="vg-spin" /><Scissors v-else :size="13" />{{ ut('k_3a75a646d904', [mixableSelectedItems.length]) }}
           </button>
           <button class="vg-btn vg-btn--sm" data-testid="live-photo-export-selected" type="button" :disabled="exporting" @click="exportSelected"><Package :size="13" />{{ exporting ? t('livePhoto.actions.exporting') : `${uiText.exportSelectedPrefix} (${selectedLibraryIds.length})` }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete"><Trash2 :size="13" />{{ t('livePhoto.workspace.batchDelete') }} ({{ selectedLibraryIds.length }})</button>
+          <button v-need="['create','exportDelete']" class="vg-btn vg-btn--sm vg-btn--danger" type="button" @click="openBatchDelete"><Trash2 :size="13" />{{ t('livePhoto.workspace.batchDelete') }} ({{ selectedLibraryIds.length }})</button>
         </div>
 
         <div v-if="!filteredLibraryItems.length" class="vg-card vg-empty lp-empty" data-testid="live-photo-empty">

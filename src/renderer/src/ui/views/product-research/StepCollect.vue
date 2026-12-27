@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isOwner } from '@/lib/teamAccess'
 import { ut } from '@/lib/uiText'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
@@ -304,7 +305,7 @@ const canNext = computed(() => results.value.length > 0)
             <div class="sc-copy-field"><span>{{ endpoint || ut('k_bc0aa3466008') }}</span><button class="prd-icon-btn" :title="ut('k_3211e688d3b2')" :disabled="!endpoint" @click="copyText(endpoint, ut('k_966381bdd660'))"><Copy :size="13" /></button></div>
           </div>
           <div class="sc-phone__actions">
-            <button class="prd-btn prd-btn--outline" @click="pairingOpen = true"><Smartphone :size="15" />{{ ut('k_047db3a3efdf') }}</button>
+            <button v-if="isOwner()" class="prd-btn prd-btn--outline" @click="pairingOpen = true"><Smartphone :size="15" />{{ ut('k_047db3a3efdf') }}</button>
             <button class="prd-btn prd-btn--outline" :title="ut('k_7cc7f07a2c03')" :aria-label="ut('k_7cc7f07a2c03')" @click="ws.refreshSnapshot(false)"><RefreshCw :size="14" /></button>
           </div>
         </div>
@@ -324,7 +325,7 @@ const canNext = computed(() => results.value.length > 0)
                     <button class="prd-icon-btn" :title="ut('k_9b0c6c7858bf')" @click="deviceMenu = deviceMenu === device.id ? '' : device.id"><ChevronDown :size="14" /></button>
                     <div v-if="deviceMenu === device.id" v-float-menu class="prd-menu" @click="deviceMenu = ''">
                       <button @click="copyText(device.id, ut('k_def2461a9c00'))"><Copy :size="13" />{{ ut('k_5b3ca227ad9e') }}</button>
-                      <button @click="pairingOpen = true"><RefreshCw :size="13" />{{ ut('k_3a266bbb4f30') }}</button>
+                      <button v-if="isOwner()" @click="pairingOpen = true"><RefreshCw :size="13" />{{ ut('k_3a266bbb4f30') }}</button>
                     </div>
                   </div>
                 </td>
@@ -489,7 +490,7 @@ const canNext = computed(() => results.value.length > 0)
       </div>
     </footer>
 
-    <PrPairingDialog :open="pairingOpen" @close="pairingOpen = false" @paired="(name) => { ws.notify(`${name} 已连接`, 'success'); ws.refreshSnapshot() }" />
+    <PrPairingDialog v-if="isOwner()" :open="pairingOpen" @close="pairingOpen = false" @paired="(name) => { ws.notify(`${name} 已连接`, 'success'); ws.refreshSnapshot() }" />
     <PrConfirmDialog :open="confirmDeleteKw" :title="ut('k_d90041c1c7c2')" :message="ut('k_b5d1845a242e', [selectedKw.length])" :confirm-text="ut('k_3755f56f2f83')" @close="confirmDeleteKw = false" @confirm="deleteSelectedKw" />
     <PrConfirmDialog :open="confirmDeleteResults" :title="ut('k_ddfb3ee9a497')" :message="ut('k_54c4d0d68745', [selectedResults.length])" :confirm-text="ut('k_3755f56f2f83')" @close="confirmDeleteResults = false" @confirm="deleteSelectedResults" />
   </div>

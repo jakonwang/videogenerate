@@ -6,13 +6,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { rememberSectionTab, sectionForPath } from './sectionTabs'
+import { canOpen } from '@/lib/teamAccess'
 
 const props = defineProps<{ translate?: (key: string, fallback: string) => string; allow?: (path: string) => boolean }>()
 const route = useRoute()
 const current = computed(() => sectionForPath(route.path))
 const label = (key: string, zh: string) => props.translate?.(key, zh) ?? zh
 
-const tabs = computed(() => current.value?.group.tabs.filter((tab) => (!tab.desktopOnly || props.translate) && (tab.key === current.value?.tab.key || !props.allow || props.allow(tab.to))) ?? [])
+const tabs = computed(() => current.value?.group.tabs.filter((tab) => (!tab.desktopOnly || props.translate) && (tab.key === current.value?.tab.key || ((!props.allow || props.allow(tab.to)) && canOpen(tab.to)))) ?? [])
 
 // 这些页面共用一套边距（见下方全局样式），用根节点标记
 watch(

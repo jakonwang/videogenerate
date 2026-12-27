@@ -7,7 +7,7 @@ async function main() {
 
   assert.match(
     source,
-    /const savedProject = await cloneRepo\.upsertProject\(latestProject\)\s*scheduleRemoteStoryboardVideoReconcile\(savedProject\.id, 0\)\s*return savedProject/,
+    /const savedProject = await cloneRepo\.upsertProject\(latestProject\)\s*(?:rememberJobMember\([^\n]*\)\s*)?scheduleRemoteStoryboardVideoReconcile\(savedProject\.id, 0\)\s*return savedProject/,
   )
 
   console.log('clone shot video force regenerate schedules reconcile smoke test passed')

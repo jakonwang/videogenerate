@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
@@ -250,7 +251,7 @@ async function exportPdf() {
           </div>
           <div class="sbr-hero__ops">
             <template v-if="!printMode">
-              <button class="prd-btn prd-btn--primary prd-btn--sm sbr-back" data-testid="sb-report-export" :disabled="exportState.busy" @click="exportPdf"><Download :size="14" />{{ exportState.busy ? ut('k_5f4131821985') : ut('k_c6cbf10b8b90') }}</button>
+              <button class="prd-btn prd-btn--primary prd-btn--sm sbr-back" data-testid="sb-report-export" :disabled="exportState.busy" v-need="'exportDelete'" @click="exportPdf"><Download :size="14" />{{ exportState.busy ? ut('k_5f4131821985') : ut('k_c6cbf10b8b90') }}</button>
               <button class="prd-btn prd-btn--ghost prd-btn--sm sbr-back" data-testid="sb-report-back" @click="$emit('back')"><ArrowLeft :size="14" />{{ ut('k_4885b69a1ccf') }}</button>
               <small v-if="exportState.text" class="sbr-export-msg" :class="{ 'is-error': exportState.error }">{{ exportState.text }}</small>
             </template>

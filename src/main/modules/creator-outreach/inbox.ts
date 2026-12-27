@@ -38,6 +38,7 @@ import { inBackground, promotePage } from '../../lib/pageAsk'
 import { inboxPages, isSystemNote, type InboxPageHandle, type InboxRawConversation, type InboxRawMessage, type ReplyCheck } from './inboxPage'
 import { inboxRepo, outreachRepo } from './repo'
 import { assertOnDuty } from '../moving/duty'
+import { automationAllowed } from '../../lib/teamGate'
 
 const LIST_MAX = 120
 const WATCH_MS = 5 * 60_000
@@ -276,13 +277,14 @@ async function refreshShop(shop: CreatorHubShop, options: { auto: boolean }): Pr
 }
 
 async function autoReply(shop: CreatorHubShop, settings: InboxAutoSettings) {
-  if (!settings.enabled) return
+  if (!settings.enabled || !automationAllowed()) return
   if (!windowState(settings.window, deps.now(), regionOffset(shop.region)).open) return
   const day = dayStart(deps.now())
   // 砍价、投诉、退款、要更高佣金这类留给人回
   const rows = inboxRepo.conversations(shop.id, 300).filter((row) => row.unreply && !row.lastFromMe && row.category && !replyNeedsOwner(row, unansweredTexts(inboxRepo.messages(shop.id, row.conversationId))))
   const picks = pickAutoReplies(rows, settings, outreachRepo.usedToday(shop.id, 'inboxAuto', day))
   for (const [index, pick] of picks.entries()) {
+    if (!automationAllowed()) return
     const row = pick.conversation
     // 我们请他拍、他答应了：你来安排，不套模板
     if (agreedToFilm(replyTimeline(inboxRepo.messages(shop.id, row.conversationId), outreachRepo.sentTo(shop.id, row.creatorId, deps.now() - 60 * 86_400_000), { fromMe: row.lastFromMe, text: row.lastText, at: row.lastAt }))) continue
@@ -346,6 +348,7 @@ function list(query: InboxQuery): InboxPage {
 let timer: ReturnType<typeof setInterval> | null = null
 async function watchTick() {
   for (const shop of deps.shops()) {
+    if (!automationAllowed()) return
     if (shop.loginState === 'expired') continue
     const settings = autoSettings(shop.id)
     const seen = outreachRepo.shopValue<boolean>('inboxSeen', shop.id)

@@ -23,7 +23,7 @@ import './styles/phone.css'
 import App from './App.vue'
 import { router } from './router'
 import { installChunkReload } from './lib/chunkReload'
-import { initSession } from './lib/session'
+import { initSession, refreshAccount, session } from './lib/session'
 import { requestSync } from './lib/sync'
 import { refreshResearch } from './lib/research'
 import { startPolling } from './lib/generate'
@@ -82,9 +82,12 @@ async function boot() {
   void requestSync()
   // 选品：恢复配对连接，取走后台采集到的商品
   void refreshResearch().catch(() => undefined)
+  // 成员的权限店主随时会改：回到前台、每 5 分钟问一次
+  setInterval(() => { if (session.team?.access && document.visibilityState === 'visible') void refreshAccount() }, 300_000)
   // 回到前台时同步一次，拿到电脑端的最新改动
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return
+    if (session.team?.access) void refreshAccount()
     void requestSync()
     void refreshResearch().catch(() => undefined)
     // 查一下云端生成任务有没有完成

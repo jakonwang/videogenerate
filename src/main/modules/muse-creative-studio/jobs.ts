@@ -6,6 +6,7 @@ import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 import { IMAGE_TYPES, MAX_DETAIL_IMAGES, MAX_IMAGE_BYTES } from './details'
 import { buildMusePrompt, MuseGenerateError, type MuseRunInput, type MuseVideoResult } from './generate'
 import type { MuseAccount, MuseJob, MuseJobLog, MuseJobStage, MuseQueue, MuseSettings } from './types'
+import { automationAllowed, mayStartJob } from '../../lib/teamGate'
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 const MAX_BATCH = 50
@@ -156,7 +157,8 @@ export function createMuseJobs(options: {
     await queue
     const db = await read()
     const waiting = db.jobs
-      .filter((job) => job.status === 'queued' && (job.collect || !db.paused) && (nextAt.get(job.id) ?? 0) <= Date.now())
+      .filter((job) => job.status === 'queued' && (job.collect || !db.paused) && (nextAt.get(job.id) ?? 0) <= Date.now()
+        && (job.collect || mayStartJob({ createdAt: job.createdAt, key: `muse:${job.id}` })))
       .sort((a, b) => Number(Boolean(b.collect)) - Number(Boolean(a.collect)) || a.createdAt - b.createdAt || (a.order ?? 0) - (b.order ?? 0))
     if (!waiting.length) return
     const accounts = await options.listAccounts()
@@ -188,7 +190,7 @@ export function createMuseJobs(options: {
       start(claimed, account.id)
     }
     // Temporary failures would otherwise stall the queue until someone clicks "test".
-    for (const account of accounts) {
+    if (automationAllowed()) for (const account of accounts) {
       if (!account.enabled || !['proxy_error', 'error'].includes(account.state) || options.accountBusy(account.id)) continue
       if (Date.now() - Math.max(recheckedAt.get(account.id) ?? 0, account.updatedAt) < timing.recheckMs) continue
       recheckedAt.set(account.id, Date.now())

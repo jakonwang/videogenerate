@@ -23,6 +23,8 @@ import {
   type MatrixAccountSettings,
   type MatrixScheduleSkip,
 } from '../../../shared/publishMatrix'
+import { automationAllowed } from '../../lib/teamGate'
+import { currentMember, rememberJobMember, withJobMember } from '../../lib/teamMember'
 
 const settingsPath = () => join(getAppPaths().dbDir, 'publish-matrix-accounts.json')
 const variantDir = () => resolve(getAppPaths().dataDir, 'publish-variants')
@@ -58,6 +60,8 @@ async function readSettings(): Promise<Record<string, MatrixAccountSettings>> {
 let queue = Promise.resolve()
 const queued = new Set<string>()
 let resumed = false
+/** 点数算到让做的人头上，重启后也对 */
+const jobKey = (id: string) => `matrix:${id}`
 
 function enqueueVariants(taskIds: string[]) {
   const fresh = taskIds.filter((id) => !queued.has(id))
@@ -81,17 +85,17 @@ async function processVariants(taskIds: string[]) {
   const tasks = (await Promise.all(taskIds.map((id) => creatokPublisherRepo.get(id))))
     .filter((task): task is CreatokPublishTask => Boolean(task?.variant && ['pending', 'rendering'].includes(task.variant.status)))
 
-  // 文案：同一个源视频的几个号一起改写，一次 AI 调用
+  // 文案：同一个源视频、同一个人让做的几个号一起改写，一次 AI 调用
   const groups = new Map<string, CreatokPublishTask[]>()
   for (const task of tasks) if (task.variant?.caption) {
-    const key = task.matrixSourceId || task.id
+    const key = `${task.matrixSourceId || task.id}|${withJobMember(jobKey(task.id), currentMember) || ''}`
     groups.set(key, [...(groups.get(key) || []), task])
   }
   const captions = new Map<string, { videoTitle?: string; description?: string }>()
   for (const group of groups.values()) {
     const sorted = [...group].sort((a, b) => (a.variant!.index - b.variant!.index))
     const source = { videoTitle: sorted[0].videoTitle, description: sorted[0].description }
-    const rewritten = await captionVariants(source, sorted.length, deps.ai)
+    const rewritten = await withJobMember(jobKey(sorted[0].id), () => captionVariants(source, sorted.length, deps.ai))
     sorted.forEach((task, i) => captions.set(task.id, rewritten[i]))
   }
 
@@ -229,6 +233,7 @@ export const publishMatrixService = {
       })
     }
     await creatokPublisherRepo.upsertMany(saved)
+    for (const id of needVariant) rememberJobMember(jobKey(id))
     if (needVariant.length) void enqueueVariants(needVariant)
     const lastAt = plan.slots.reduce((max, s) => Math.max(max, s.at), 0)
     return {
@@ -249,6 +254,7 @@ export const publishMatrixService = {
       const task = await patchTask(String(id), (t) => (t.variant && t.variant.status === 'failed' ? { ...t, variant: { ...t.variant, status: 'pending', error: undefined } } : null))
       if (task) ok.push(task.id)
     }
+    for (const id of ok) rememberJobMember(jobKey(id))
     if (ok.length) void enqueueVariants(ok)
     return creatokPublisherRepo.list()
   },
@@ -265,7 +271,8 @@ export const publishMatrixService = {
 
   /** 应用重启后，把没做完的变体接着做。 */
   resumePending(tasks: CreatokPublishTask[]) {
-    if (resumed) return
+    // 店主的等店主回来再接着做
+    if (resumed || !automationAllowed()) return
     resumed = true
     const ids = tasks.filter((t) => t.variant && ['pending', 'rendering'].includes(t.variant.status)).map((t) => t.id)
     if (ids.length) void enqueueVariants(ids)

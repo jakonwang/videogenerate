@@ -66,6 +66,22 @@ async function main() {
   assert.deepEqual(facts.settleViralFacts(listed, [facts.parseViralLook(seen('clear'), moon)]), moon)
   assert.equal(facts.settleViralFacts(listed, [facts.parseViralLook(seen('blue'), moon)])[0]!.colour, undefined, '说法不一就不拿颜色去卡')
   assert.match(facts.viralFactsPrompt('necklace') + facts.viralLookPrompt(moon, 'necklace'), /"colour"/)
+  // 12-27 D-22：中间那颗浅柠檬黄记成 green，图、视频全照着画成翠绿，画对的反而被退。分深浅：浅黄叫成浅绿不算错，变成浓的才算
+  const lemon = facts.parseViralFacts({ facts: [{ part: 'marquise in the middle', count: 1, made: 'stone', colour: 'yellow', pale: true }] }, 'necklace')
+  assert.equal(lemon[0]!.pale, true)
+  assert.match(facts.viralDesignFromFacts('A chain.', lemon), /exactly one, stone, very pale yellow, almost clear/)
+  const tinted = (colour: string, pale?: boolean) => facts.viralLookDiffs(facts.parseViralLook({ parts: [{ n: 1, clear: true, count: 1, made: 'stone', colour, pale }], extra: [] }, lemon)!, lemon, undefined, 'necklace')
+  for (const [colour, pale] of [['yellow', true], ['green', true], ['clear', undefined], ['yellow', undefined]] as const) assert.deepEqual(tinted(colour, pale), [], `${colour} ${pale}`)
+  assert.match(tinted('green', false)[0]!.text, /本来是浅黄色，变成了深绿色/)
+  assert.match(tinted('yellow', false)[0]!.fix, /very pale yellow[\s\S]*the picture shows a deep yellow one/)
+  assert.equal(tinted('blue', true).length, 1, '浅的也要是同一种颜色')
+  // 本来透明的，浅蓝也照旧拦（D-21）；没说深浅的照旧
+  assert.deepEqual(facts.viralLookDiffs(facts.parseViralLook({ parts: [{ n: 1, clear: true, count: 1, made: 'stone', colour: 'blue', pale: true }, { n: 2, clear: true, count: 1, made: 'metal' }], extra: [] }, moon)!, moon, undefined, 'necklace').map((diff) => diff.key), ['colour0'])
+  const tint = (colour: string, pale: boolean) => facts.parseViralInventory({ facts: [{ part: 'marquise in the middle', count: 1, made: 'stone', colour, pale }] }, 'necklace')
+  assert.deepEqual(facts.matchInventories(tint('pink', true), tint('pink', false), 'necklace').disputes.length, 0, '只有一家说浅：不拿深浅去卡')
+  assert.equal(facts.matchInventories(tint('pink', true), tint('pink', false), 'necklace').sure[0]!.pale, undefined)
+  assert.equal(facts.matchInventories(tint('pink', true), tint('pink', true), 'necklace').sure[0]!.pale, true)
+  assert.equal(facts.matchInventories(tint('green', true), tint('blue', true), 'necklace').disputes.length, 1)
   for (const kind of ['earring', 'ring', 'bracelet', 'anklet'] as const) assert.doesNotMatch(facts.viralFactsPrompt(kind) + facts.viralLookPrompt(moon, kind), /colour/, kind)
   assert.match(facts.viralLookPrompt(moon, 'necklace', 1, true), /Image 2 is the same picture, enlarged/)
 
@@ -171,12 +187,18 @@ async function main() {
   assert.deepEqual([meltRows({ rows: [{ row: 1, broken: true }, { row: 2, broken: false }] }, 2), meltRows({ rows: [{ row: 1, broken: true }] }, 2), meltRows(null, 1)], [[0], null, null])
 
   let melted: unknown = { rows: [{ row: 1, broken: true, pictures: [3, 4] }] }
+  // 哪几格不是同一件；没列到的都一样
+  let swapped: number[] = []
+  let turnTiles = 12
+  let swapPlain = 8
   const judge = async (videoPath: string, use: object = kit) => {
     asked.length = 0
     answer = (prompt) => {
       if (/^Enlarged frames of one necklace/.test(prompt)) return melted
       if (/^Close-up of/.test(prompt)) return seen('clear')
       if (/^Count the/.test(prompt)) return { where: [], count: 1 }
+      if (/show twelve moments/.test(prompt)) return { real: '', tiles: Array.from({ length: turnTiles }, (_, i) => ({ n: i + 1, seen: '', piece: swapped.includes(i + 1) ? 'other' : 'same' })) }
+      if (/no longer the object of image 2/.test(prompt)) return { seen: '', other: true, plain: swapPlain, reason: '颈部拉长' }
       return { same: true, broken: false, first_bad_frame: 0, confidence: 0.95, reason: '一致' }
     }
     const verdict = await engine.checkVideo({ jobId: 'j', productId: 'p', videoPath, imagePath: product, kit: use as never, action: 'worn', kind: 'necklace', needSec: 2.5, box })
@@ -193,6 +215,25 @@ async function main() {
   const fine = await judge(cover)
   assert.deepEqual([fine.verdict!.same, fine.melts.length, fine.verdict!.cuts?.length ?? 0], [true, 1, 0], '只是手指挡住：问一次就放行')
   assert.equal((await judge(blur)).melts.length, 0)
+  // 12-27 D-22：视频一开头就换了一只天鹅，整张画面里太小，比款式照样说一致。放大逐格比，两格以上、复核也说换了才拦
+  swapped = Array.from({ length: 12 }, (_, i) => i + 1)
+  const swan = await judge(blur)
+  assert.deepEqual([swan.verdict!.same, swan.verdict!.goodUntilSec], [false, 0])
+  assert.match(swan.verdict!.reason, /项链和首帧图不是同一件：颈部拉长/)
+  const turn = asked.find((item) => /show twelve moments/.test(item.prompt))!
+  assert.deepEqual([turn.images.length, (await sharp(turn.images[2]!).metadata()).width], [4, 1680], '真商品、首帧图放大、两张各六格')
+  swapped = [9, 10, 11, 12]
+  assert.ok((await judge(blur)).verdict!.goodUntilSec! > 1, '后半截才换的，前面还能用')
+  swapPlain = 3
+  assert.equal((await judge(blur)).verdict!.same, true, '复核说看不大出来：放行')
+  swapPlain = 8
+  swapped = [5]
+  assert.equal((await judge(blur)).verdict!.same, true, '只有一格不算')
+  swapped = []
+  turnTiles = 7
+  assert.equal((await judge(blur)).verdict, null, '没答全不能当合格')
+  turnTiles = 12
+  assert.match(facts.pieceTurnPrompt('bracelet'), /REAL bracelet/)
   const enamel = [{ part: 'butterfly', count: 1, made: 'other' }]
   assert.equal((await judge(melt, { ...kit, facts: enamel })).melts.length, 1, '珐琅不量切面，但花纹突然没了照样问一次')
   melted = {}
@@ -240,7 +281,7 @@ async function main() {
     ['round hoop behind the crescent', 1, 'metal'], ['round accent at the upper left join', 1, 'stone'], ['round accent at the upper right tip', 1, 'stone'], ['four-point star on the left rim', 1, 'metal'],
     ['crescent along the lower right rim', 1, 'stone'], ['marquise on the lower left rim', 1, 'stone'], ['four-point star at the bottom of the drop', 1, 'stone'],
   ])
-  assert.deepEqual([known.unsure, known.unclear, known.rev], [['small round accent at bottom join'], true, 5])
+  assert.deepEqual([known.unsure, known.unclear, known.rev], [['small round accent at bottom join'], true, 6])
   assert.match(known.design, /upper right tip: exactly one, stone, clear and colourless; four-point star on the left rim: exactly one, bare polished metal without any stone/)
   assert.doesNotMatch(known.design, /cluster|tiny|small round accent|Nothing else/, '清单一颗，描述不许写一簇；拿不准的不写')
   assert.match(facts.viralDesignFromFacts('A chain.', known.facts!), /Complete list[\s\S]*Nothing else sits on it/)
@@ -301,7 +342,12 @@ async function main() {
   const placeOf = (over: object, drift = true) => shared.viralPlaceVerdict({ ...fits, ...over }, { compared: true, drift })
   assert.deepEqual(placeOf({}), { ok: true, reason: '' }, '同类地方、别的物件：A-67 这种放行')
   assert.match(placeOf({ clutter: false, off: 'an empty black glass table' })!.reason, /^the background is no longer the kind of place[\s\S]*how many things lie around \(an empty black glass table\)/)
-  assert.deepEqual([placeOf({ light: false })!.ok, placeOf({ place: false })!.ok, placeOf({ light: false }, false)!.ok], [false, false, true], '后面的镜头跟着第一张的房间，不拦跑偏')
+  assert.deepEqual([placeOf({ place: false })!.ok, placeOf({ place: false }, false)!.ok], [false, true], '后面的镜头跟着第一张的房间，不拦跑偏')
+  // 只有光线不像：放行，提醒一句（D-22 牛仔那条，12-27）；同时换了地方、有酒瓶照样打回
+  assert.deepEqual(placeOf({ light: false, off: 'flatter, cooler light' }), { ok: true, reason: '', lightOff: true })
+  assert.equal(placeOf({ light: false }, false)!.lightOff, undefined)
+  assert.match(placeOf({ light: false, place: false })!.reason, /the kind of place, the light and colour tone/)
+  assert.deepEqual([placeOf({ light: false, banned: ['wine bottle'] })!.ok, placeOf({ light: false, copy: true })!.lightOff], [false, true])
   // 逐件一样（A-34、A-104、A-291）：方向对，不算不合格，只说要换哪几样
   const twinned = placeOf({ copy: true, same: ['octagonal box', 'eyeglass rack'] })!
   assert.equal(twinned.ok, true)
@@ -312,7 +358,7 @@ async function main() {
   assert.doesNotMatch(shared.viralPlacePrompt(false), /"clutter"|"copy"|reference video/)
   // 好图误拦（12-25 拿 34 对标好的真图比过）：东西比原片多不算错，变空才算；只拍到脖子不算露肩
   assert.match(shared.viralPlacePrompt(true), /More everyday things than in the reference[\s\S]*none covers the jewelry/)
-  assert.doesNotMatch(placeOf({ light: false, off: 'much darker' })!.reason, /amount of things/, '只是光线不对，别叫它把东西减回去')
+  assert.doesNotMatch(placeOf({ light: false, place: false, off: 'much darker' })!.reason, /amount of things/, '只是光线不对，别叫它把东西减回去')
   const neckRule = shared.viralImageCheckPrompt({ shot: shot('touch'), hasMaster: false, kind: 'necklace' })
   assert.match(neckRule, /; cleavage, a thin strap lying on bare skin, or a bare shoulder \([^;]*a picture that ends before the shoulder shows none[^;]*\); a whole face/)
   assert.match(shared.viralCardPrompt({ durationSec: 9, frameSecs: [1], cuts: [], product: 'x' }), /room: the SAME KIND of place[\s\S]*Never make it cleaner, emptier or prettier/)

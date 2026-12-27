@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { vNeed } from '@/lib/teamNeed'
 import { useRouter } from 'vue-router'
 import { ArrowRight, CheckCircle2, ChevronRight, Hourglass, ListChecks, Loader2, Undo2, XCircle } from 'lucide-vue-next'
 import { aiManagerDayKey, type AiManagerAction } from '../../../../../shared/aiManager'
@@ -105,7 +106,7 @@ function openRun(item: AiManagerAction) {
               <small v-else-if="watching(item)"><Hourglass :size="12" />{{ t('aiManager.log.watching') }}</small>
             </div>
             <div class="aim-log__ops">
-              <button v-if="canUndo(item)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" :data-testid="`ai-manager-undo-${item.id}`" @click="undo(item.id)">
+              <button v-if="canUndo(item)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" :data-testid="`ai-manager-undo-${item.id}`" v-need="['approve', 'editAds']" @click="undo(item.id)">
                 <Loader2 v-if="busy === item.id" :size="12" class="vg-spin" /><Undo2 v-else :size="12" /> {{ t('aiManager.log.undo') }}
               </button>
               <button v-if="item.conversationId" type="button" class="aim-log__link" @click="openRun(item)">{{ t('aiManager.log.openRun') }}<ChevronRight :size="13" /></button>
@@ -153,7 +154,7 @@ function openRun(item: AiManagerAction) {
         <div class="aim-log__undo">
           <div v-for="item in undoable" :key="item.id">
             <span :title="readableIds(item.title, t)">{{ shortTitle(item) }}</span>
-            <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="undo(item.id)"><Undo2 :size="12" /> {{ t('aiManager.log.undo') }}</button>
+            <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" v-need="['approve', 'editAds']" @click="undo(item.id)"><Undo2 :size="12" /> {{ t('aiManager.log.undo') }}</button>
           </div>
         </div>
       </div>

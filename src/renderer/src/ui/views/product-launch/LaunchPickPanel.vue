@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, GalleryVertical, LoaderCircle } from 'lucide-vue-next'
@@ -39,8 +40,8 @@ function toggleLong(path: string) {
       <span><i class="lpk__dot" />{{ k('pickLegend', { need: videoCount, count: video.length }) }}</span>
       <span v-if="withLong"><i class="lpk__dot lpk__dot--violet" />{{ k('pickLegendLong') }}</span>
       <span class="lpk__actions">
-        <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" @click="emit('pick', {})">{{ k('pickDefault') }}</button>
-        <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy || !video.length" data-testid="launch-pick-ok" @click="emit('pick', { video: [...video], long: withLong ? [...long] : undefined })"><LoaderCircle v-if="busy" :size="14" class="vg-spin" /><Check v-else :size="14" />{{ k('pickConfirm') }}</button>
+        <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" v-need="'productLaunch.pick'" @click="emit('pick', {})">{{ k('pickDefault') }}</button>
+        <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy || !video.length" data-testid="launch-pick-ok" v-need="'productLaunch.pick'" @click="emit('pick', { video: [...video], long: withLong ? [...long] : undefined })"><LoaderCircle v-if="busy" :size="14" class="vg-spin" /><Check v-else :size="14" />{{ k('pickConfirm') }}</button>
       </span>
     </div>
     <small class="lpk__auto">{{ k('pickAuto', { hours: hoursLeft, count: videoCount }) }}</small>

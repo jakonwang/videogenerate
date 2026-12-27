@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { isOwner } from '@/lib/teamAccess'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, Cookie, ExternalLink, FileUp, Loader2, Pencil, Plus, RefreshCcw, ShieldCheck, Trash2, X } from 'lucide-vue-next'
 import KmMenu from '@/ui/components/km/KmMenu.vue'
@@ -116,7 +117,7 @@ async function confirmAction(value: string) {
     <div class="lva-head">
       <h2 class="vg-card__title">{{ t('shops.live.accounts') }}</h2>
       <p class="vg-muted">{{ t('shops.live.accountsHint') }}</p>
-      <button type="button" class="vg-btn" data-testid="live-add" @click="openDialog(null)"><Plus :size="14" />{{ t('shops.live.add') }}</button>
+      <button v-if="isOwner()" type="button" class="vg-btn" data-testid="live-add" @click="openDialog(null)"><Plus :size="14" />{{ t('shops.live.add') }}</button>
     </div>
     <div v-if="error" class="vg-notice vg-notice--danger"><AlertTriangle :size="16" /><span>{{ error }}</span></div>
     <div v-if="notice" class="vg-notice vg-notice--accent"><ShieldCheck :size="16" /><span>{{ notice }}</span></div>
@@ -134,10 +135,10 @@ async function confirmAction(value: string) {
         </p>
         <p v-if="account.lastSyncError && !jobOf(account.id)" class="lva-error">{{ liveErrorText(account.lastSyncError, t) }}</p>
         <footer>
-          <button type="button" class="vg-btn vg-btn--sm" @click="openDialog(account)"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
+          <button v-if="isOwner()" type="button" class="vg-btn vg-btn--sm" @click="openDialog(account)"><Cookie :size="13" />{{ t('shops.updateCookie') }}</button>
           <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(jobOf(account.id)) || busyId === account.id" @click="sync(account)"><RefreshCcw :size="13" />{{ t('shops.live.sync') }}</button>
           <span class="vg-toolbar__spacer"></span>
-          <KmMenu sm up>
+          <KmMenu v-if="isOwner()" sm up>
             <button type="button" :disabled="busyId === account.id" @click="verify(account)"><ShieldCheck :size="14" />{{ t('shops.live.verify') }}</button>
             <button type="button" @click="openBackend(account)"><ExternalLink :size="14" />{{ t('shops.live.open') }}</button>
             <button type="button" @click="action = { kind: 'rename', account }"><Pencil :size="14" />{{ t('shops.rename') }}</button>

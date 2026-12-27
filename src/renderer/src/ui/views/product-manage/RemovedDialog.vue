@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -99,7 +100,7 @@ async function go() {
         <small>{{ k('note') }}</small>
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ t('listing.goods.cancel') }}</button>
-          <button type="button" class="vg-btn vg-btn--primary" :disabled="!picked.size || busy" data-testid="removed-go" @click="go">{{ picked.size ? k('go', { count: countText(picked.size, locale) }) : k('goNone') }}</button>
+          <button type="button" class="vg-btn vg-btn--primary" :disabled="!picked.size || busy" v-need="['products','editShopProducts']" data-testid="removed-go" @click="go">{{ picked.size ? k('go', { count: countText(picked.size, locale) }) : k('goNone') }}</button>
         </div>
       </footer>
     </section>

@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import MainLayout from "@/ui/MainLayout.vue";
 import HomeView from "@/ui/views/HomeView.vue";
 import { featureForPath, useCloudAuthStore } from "@/stores/cloudAuth";
+import { canOpen } from "@/lib/teamAccess";
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -276,9 +277,11 @@ router.beforeEach(async (to) => {
   if (to.meta.public) return true;
   const cloudAuth = useCloudAuthStore();
   const status = await cloudAuth.ensureLoaded();
-  if (status.mode !== "enforced") return true;
+  // 内部版一般不拦；成员退出登录、身份没确认时 licensed 也是 false，同样要先登录
   if (!status.licensed) return { name: "login", query: { next: to.fullPath } };
-  if (to.name !== "billing" && !cloudAuth.hasFeature(featureForPath(to.path))) {
+  if (status.mode !== "enforced") return true;
+  // 成员没权限的页面由 MainLayout 显示说明，不跳走
+  if (to.name !== "billing" && canOpen(to.fullPath) && !cloudAuth.hasFeature(featureForPath(to.path))) {
     return { name: "billing", query: { feature: featureForPath(to.path) ?? "" } };
   }
   return true;

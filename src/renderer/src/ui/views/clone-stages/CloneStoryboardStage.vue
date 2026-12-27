@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ut } from '@/lib/uiText'
+import { vNeed } from '@/lib/teamNeed'
 
 defineProps<{
   loading: boolean
@@ -36,7 +37,7 @@ const emit = defineEmits<{
         <div class="card-actions">
           <button class="ghost-button small" type="button" @click="emit('pick-model')">{{ ut('k_be7dc2544329') }}</button>
           <button class="ghost-button small" type="button" @click="emit('pick-products')">{{ ut('k_287d6fd3a9f5') }}</button>
-          <button class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-storyboards')">{{ ut('k_a78c01ed6d7a') }}</button>
+          <button v-need="['create','spendPoints']" class="primary-button small" type="button" :disabled="loading || !currentProjectId" @click="emit('generate-storyboards')">{{ ut('k_a78c01ed6d7a') }}</button>
         </div>
       </article>
 

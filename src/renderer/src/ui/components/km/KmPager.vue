@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { ut } from '@/lib/uiText'
 
 /** 翻页：左边总数，右边页码。只有一页时只显示总数；总数是 0 时整条不显示 */
-const props = defineProps<{ page: number; total: number; pageSize: number; sizes?: number[] }>()
+const props = defineProps<{ page: number; total: number; pageSize: number; sizes?: number[]; /** 左边的字；不传就是「共 N 条」 */ label?: string }>()
 const emit = defineEmits<{ 'update:page': [value: number]; 'update:pageSize': [value: number] }>()
 const pages = computed(() => Math.max(1, Math.ceil(props.total / Math.max(1, props.pageSize))))
 /** 第一页、最后一页、当前页前后各一页；0 表示省略号 */
@@ -18,7 +18,7 @@ const go = (n: number) => emit('update:page', Math.min(Math.max(1, n), pages.val
 
 <template>
   <footer v-if="total > 0" class="vg-pager km-pager">
-    <span class="vg-num">{{ ut('k_km_pager_total', [total, pageSize]) }}</span>
+    <span class="vg-num">{{ label || ut('k_km_pager_total', [total, pageSize]) }}</span>
     <div v-if="pages > 1 || sizes" class="vg-pager__group">
       <template v-if="pages > 1">
         <button type="button" class="vg-pg" :disabled="page <= 1" :aria-label="ut('k_km_prev')" :title="ut('k_km_prev')" @click="go(page - 1)"><ChevronLeft :size="14" /></button>

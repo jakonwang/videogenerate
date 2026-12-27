@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import PageQueue from '../../components/PageQueue.vue'
 import { askConfirm } from '@/lib/askUser'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -130,7 +132,7 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
     <div v-for="shop in verifyShops" :key="shop.shopKey" class="vg-notice vg-notice--warning rec__verify" role="alert" data-testid="rec-verify">
       <ShieldAlert :size="16" />
       <span>{{ k('verify', { shop: shop.name }) }}</span>
-      <button type="button" class="vg-btn vg-btn--sm" @click="openVerify(shop.shopKey)"><ExternalLink :size="13" />{{ k('verifyOpen') }}</button>
+      <button v-if="isOwner()" type="button" class="vg-btn vg-btn--sm" @click="openVerify(shop.shopKey)"><ExternalLink :size="13" />{{ k('verifyOpen') }}</button>
       <button type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" @click="check">{{ k('verifyDone') }}</button>
     </div>
 
@@ -140,8 +142,8 @@ const openGoods = (row: EditRecordRow) => void router.push({ query: { item: row.
         <span class="rec__name"><b>{{ titleOf(batch) }}</b><small>{{ timeOf(batch.at) }}<template v-if="batch.shopNames.length">，{{ whereOf(batch) }}</template><template v-if="batch.rows.length === 1 && batch.rows[0].skus">，{{ changeOf(batch.rows[0], batch) }}</template><template v-if="valuesText(batch)">，{{ k('filled') }}{{ valuesText(batch) }}</template></small></span>
         <span class="vg-pill" :class="summary(batch).tone" data-testid="rec-status"><PageQueue v-if="working(batch) && !batch.counts.running && batch.kind !== 'images'" name="store-edit" :cancel="false">{{ summary(batch).text }}</PageQueue><template v-else>{{ summary(batch).text }}</template></span>
         <button v-if="working(batch) && batch.kind !== 'images'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || !batch.counts.queued" data-testid="rec-stop" @click="stop(batch)"><Square :size="12" />{{ k('stop') }}</button>
-        <button v-else-if="stuck(batch) && batch.kind !== 'images'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-retry" @click="retry(batch)"><RotateCcw :size="13" />{{ batch.counts.failed ? k('retry') : k('continue') }}</button>
-        <button v-if="batch.canRestore && !working(batch)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="rec-restore" @click="restore(batch)"><LoaderCircle v-if="busy === `restore:${batch.id}:`" :size="13" class="vg-spin" /><Undo2 v-else :size="13" />{{ k(`restore.${nameOf(batch)}`) }}</button>
+        <button v-else-if="stuck(batch) && batch.kind !== 'images'" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" v-need="['products','editShopProducts']" data-testid="rec-retry" @click="retry(batch)"><RotateCcw :size="13" />{{ batch.counts.failed ? k('retry') : k('continue') }}</button>
+        <button v-if="batch.canRestore && !working(batch)" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" v-need="['products','editShopProducts']" data-testid="rec-restore" @click="restore(batch)"><LoaderCircle v-if="busy === `restore:${batch.id}:`" :size="13" class="vg-spin" /><Undo2 v-else :size="13" />{{ k(`restore.${nameOf(batch)}`) }}</button>
       </header>
 
       <span v-if="working(batch)" class="rec__progress"><i :style="{ width: `${(finished(batch) / batch.rows.length) * 100}%` }" /></span>

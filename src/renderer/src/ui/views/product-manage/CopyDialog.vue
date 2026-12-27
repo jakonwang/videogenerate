@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AlertTriangle, ArrowRight, Check, CopyPlus, X } from 'lucide-vue-next'
@@ -142,8 +143,8 @@ async function go(count: number) {
         <button type="button" class="cd__confirm" role="checkbox" :aria-checked="confirmed" :disabled="!usable.length || !filled" data-testid="copy-confirm" @click="confirmed = !confirmed"><i :class="{ 'is-on': confirmed }"><Check :size="13" /></i><span><b>{{ k(`confirm.${mode}`) }}</b><small>{{ t('listing.goods.change.time', { count: minutes }) }}</small></span></button>
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ t('listing.goods.cancel') }}</button>
-          <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !filled || !usable.length || busy" data-testid="copy-all" @click="go(usable.length)">{{ usable.length > 1 ? k('all', { count: countText(usable.length, locale) }) : k('one') }}</button>
-          <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || !filled || busy" data-testid="copy-first" @click="go(1)">{{ k('first') }}</button>
+          <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !filled || !usable.length || busy" v-need="['products','editShopProducts']" data-testid="copy-all" @click="go(usable.length)">{{ usable.length > 1 ? k('all', { count: countText(usable.length, locale) }) : k('one') }}</button>
+          <button v-if="tryFirst" type="button" class="vg-btn vg-btn--primary" :disabled="!confirmed || !filled || busy" v-need="['products','editShopProducts']" data-testid="copy-first" @click="go(1)">{{ k('first') }}</button>
         </div>
       </footer>
     </section>

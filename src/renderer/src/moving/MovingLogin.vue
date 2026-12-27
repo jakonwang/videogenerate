@@ -16,6 +16,8 @@ const REASONS: Record<string, string> = {
   invalid_token: '授权没通过，再登录一次',
   clock_rollback: '这台电脑的时间不对，先校准时间',
   account_disabled: '这个账号已停用，请联系客服',
+  identity_unconfirmed: '身份还没确认，请联网后重试；这台电脑登录过别家店的成员账号时，要原店主先登录一次',
+  offline_too_long: '断网太久了，联网后才能继续用',
 }
 
 const account = ref(props.account || '')

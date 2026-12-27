@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { can } from '@/lib/teamAccess'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Box, CircleAlert, CircleCheck, DollarSign, ImagePlus, Languages, LoaderCircle, Sparkles, Stamp, Upload, X } from 'lucide-vue-next'
@@ -67,7 +68,7 @@ onMounted(async () => {
       <ul v-if="parsed.ok.length" class="lnw__list">
         <li v-for="link in parsed.ok.slice(0, LISTING_MAX_LINKS)" :key="link.offerId || link.url"><CircleCheck :size="15" /><span>{{ link.url }}</span><small>{{ link.short ? k('shortLink') : link.offerId }}</small></li>
       </ul>
-      <div class="lnw__alt"><ImagePlus :size="16" /><span>{{ ut('k_lay_goods_nolink') }}</span><button type="button" class="vg-btn" @click="emit('classic')"><Upload :size="15" />{{ k('classic') }}</button></div>
+      <div v-if="can('productLaunch.create')" class="lnw__alt"><ImagePlus :size="16" /><span>{{ ut('k_lay_goods_nolink') }}</span><button type="button" class="vg-btn" @click="emit('classic')"><Upload :size="15" />{{ k('classic') }}</button></div>
     </section>
 
     <aside class="vg-card vg-card--flush lnw__plan">

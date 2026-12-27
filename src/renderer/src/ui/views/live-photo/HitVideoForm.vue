@@ -8,6 +8,7 @@ import StepCard from '@/ui/components/StepCard.vue'
 import { HIT_CAPTIONS, HIT_IMAGES_PER_VIDEO, HIT_SHOT_KEYS, HIT_VIDEO_MODEL_ID, type HitCaption, type HitWho } from '../../../../../shared/hitVideo'
 import { LIVE_PHOTO_IMAGE_CONFIRM } from '../../../../../shared/livePhotoBatch'
 import { resolveShotGroupKind } from '../../../../../shared/livePhotoShots'
+import { vNeed } from '@/lib/teamNeed'
 
 /** 爆款拍法：只选商品，不用参考图。每条成片 3 段视频，做完自动剪好放进混剪成片库 */
 type FormProduct = { id: string; name: string; type: string; coverImagePath?: string; realSizeMm?: number; realPhotoPaths?: string[] }
@@ -127,7 +128,7 @@ async function create() {
       <span class="lp-bar__product" :class="product && !problem ? 'km-ok' : 'km-lack'"><component :is="product && !problem ? CheckCircle2 : CircleAlert" /><span class="vg-ellipsis">{{ problem || product?.name || ut('k_lay_video_product_lack') }}</span></span>
       <div class="km-actionbar__right">
         <span class="vg-num" data-testid="hit-plan">{{ ut('k_hit_plan', [images, videos]) }}</span>
-        <button class="vg-btn vg-btn--primary" data-testid="hit-create" type="button" :disabled="busy || !product || Boolean(problem)" @click="create">
+        <button v-need="['create','spendPoints']" class="vg-btn vg-btn--primary" data-testid="hit-create" type="button" :disabled="busy || !product || Boolean(problem)" @click="create">
           <LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ ut('k_hit_create', [count]) }}
         </button>
       </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
+import { isOwner } from '@/lib/teamAccess'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, CopyPlus, ExternalLink, ImagePlus, LoaderCircle } from 'lucide-vue-next'
@@ -138,9 +140,9 @@ onBeforeUnmount(() => {
       </template>
       <i />
       <template v-if="product">
-        <button type="button" class="vg-btn" @click="openEditor"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
-        <button v-if="platform?.capabilities.copy && shops.length > 1 && product.status !== 'draft'" type="button" class="vg-btn" data-testid="detail-copy" @click="emit('copy', [product.id])"><CopyPlus :size="14" />{{ k('copy.title') }}</button>
-        <button v-if="platform?.capabilities.editImages" type="button" class="vg-btn" :disabled="product.status !== 'live'" :title="product.status === 'live' ? '' : k('swapNone')" @click="emit('swap', [product.id])"><ImagePlus :size="14" />{{ k('swap') }}</button>
+        <button v-if="isOwner()" type="button" class="vg-btn" @click="openEditor"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
+        <button v-if="platform?.capabilities.copy && shops.length > 1 && product.status !== 'draft'" type="button" class="vg-btn" v-need="['products','editShopProducts']" data-testid="detail-copy" @click="emit('copy', [product.id])"><CopyPlus :size="14" />{{ k('copy.title') }}</button>
+        <button v-if="platform?.capabilities.editImages" type="button" class="vg-btn" :disabled="product.status !== 'live'" :title="product.status === 'live' ? '' : k('swapNone')" v-need="['products','editShopProducts']" @click="emit('swap', [product.id])"><ImagePlus :size="14" />{{ k('swap') }}</button>
       </template>
     </header>
     <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span></div>
@@ -169,16 +171,16 @@ onBeforeUnmount(() => {
             <button v-if="product.codeVia === 'manual'" type="button" class="sd__link" :disabled="saving" @click="saveCode('')">{{ k('codeReset') }}</button>
           </template>
         </div>
-        <div class="sd__title">{{ product.title }}<span v-if="canEditTitle"><button type="button" class="sd__link" data-testid="detail-title" @click="emit('change', 'title', [product.id])">{{ k('change.title.title') }}</button><button type="button" class="sd__link" data-testid="detail-text" @click="emit('change', 'detail', [product.id])">{{ k('change.title.detail') }}</button></span></div>
-        <p class="sd__meta"><PlatformMark :platform="product.platform" />{{ product.shopName }}<span>{{ k(`status.${product.status}`) }}</span><span v-if="product.revision">{{ k(`revision.${product.revision}`) }}</span><button v-if="shelfTo" type="button" class="sd__link" data-testid="detail-shelf" @click="emit('change', shelfTo, [product.id])">{{ k(`change.title.${shelfTo}`) }}</button><button v-if="shelfTo && platform?.capabilities.remove && !product.revision" type="button" class="sd__link" data-testid="detail-remove" @click="emit('change', 'remove', [product.id])">{{ k('change.title.remove') }}</button></p>
+        <div class="sd__title">{{ product.title }}<span v-if="canEditTitle"><button type="button" class="sd__link" v-need="['products','editShopProducts']" data-testid="detail-title" @click="emit('change', 'title', [product.id])">{{ k('change.title.title') }}</button><button type="button" class="sd__link" v-need="['products','editShopProducts']" data-testid="detail-text" @click="emit('change', 'detail', [product.id])">{{ k('change.title.detail') }}</button></span></div>
+        <p class="sd__meta"><PlatformMark :platform="product.platform" />{{ product.shopName }}<span>{{ k(`status.${product.status}`) }}</span><span v-if="product.revision">{{ k(`revision.${product.revision}`) }}</span><button v-if="shelfTo" type="button" class="sd__link" v-need="['products','editShopProducts']" data-testid="detail-shelf" @click="emit('change', shelfTo, [product.id])">{{ k(`change.title.${shelfTo}`) }}</button><button v-if="shelfTo && platform?.capabilities.remove && !product.revision" type="button" class="sd__link" v-need="['products','editShopProducts']" data-testid="detail-remove" @click="emit('change', 'remove', [product.id])">{{ k('change.title.remove') }}</button></p>
 
         <dl class="sd__facts">
-          <div><dt>{{ k('col.price') }}<button v-if="canEditSkus" type="button" class="sd__link" data-testid="detail-price" @click="emit('change', 'price', [product.id])">{{ k('change.edit') }}</button></dt><dd>{{ priceText(product.priceMin, product.currency) }}<small v-if="product.priceMax && product.priceMax > (product.priceMin || 0)">{{ k('upTo', { price: priceText(product.priceMax, product.currency) }) }}</small></dd></div>
-          <div><dt>{{ k('col.stock') }}<button v-if="canEditSkus" type="button" class="sd__link" data-testid="detail-stock" @click="emit('change', 'stock', [product.id])">{{ k('change.edit') }}</button></dt><dd>{{ countText(product.stock, locale) }}</dd></div>
+          <div><dt>{{ k('col.price') }}<button v-if="canEditSkus" type="button" class="sd__link" v-need="['products','editShopProducts']" data-testid="detail-price" @click="emit('change', 'price', [product.id])">{{ k('change.edit') }}</button></dt><dd>{{ priceText(product.priceMin, product.currency) }}<small v-if="product.priceMax && product.priceMax > (product.priceMin || 0)">{{ k('upTo', { price: priceText(product.priceMax, product.currency) }) }}</small></dd></div>
+          <div><dt>{{ k('col.stock') }}<button v-if="canEditSkus" type="button" class="sd__link" v-need="['products','editShopProducts']" data-testid="detail-stock" @click="emit('change', 'stock', [product.id])">{{ k('change.edit') }}</button></dt><dd>{{ countText(product.stock, locale) }}</dd></div>
           <div><dt>{{ k('col.viewsHint') }}</dt><dd>{{ countText(product.views, locale) }}</dd></div>
           <div><dt>{{ k('col.soldHint') }}</dt><dd>{{ countText(product.sold, locale) }}</dd></div>
         </dl>
-        <p v-if="missingText" class="sd__missing">{{ k('missingNote', { names: missingText }) }} <button v-if="product.status === 'live' && platform?.capabilities.fillInfo" type="button" class="sd__link" data-testid="detail-fill" @click="emit('fill', [product.id])">{{ k('fill.title') }}</button></p>
+        <p v-if="missingText" class="sd__missing">{{ k('missingNote', { names: missingText }) }} <button v-if="product.status === 'live' && platform?.capabilities.fillInfo" type="button" class="sd__link" v-need="['products','editShopProducts']" data-testid="detail-fill" @click="emit('fill', [product.id])">{{ k('fill.title') }}</button></p>
 
         <section v-if="product.skus.length">
           <h3>{{ k('skus', { count: product.skus.length }) }}</h3>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { ut } from '@/lib/uiText'
 import { computed, ref, watch } from 'vue'
 import { Check, Coins, Flame, ImageOff, Loader2, Search, X } from 'lucide-vue-next'
@@ -149,7 +150,7 @@ async function add() {
             <option v-for="r in info.regions" :key="r.code" :value="r.code">{{ r.label }}</option>
           </select>
           <input v-model="keyword" class="prd-input" style="flex: 1" :placeholder="ut('k_e8999e0f8958')" data-testid="sp-trend-keyword" @keydown.enter="search()" />
-          <button class="prd-btn prd-btn--primary" :disabled="!!busy" data-testid="sp-trend-search" @click="search()">
+          <button class="prd-btn prd-btn--primary" :disabled="!!busy" data-testid="sp-trend-search" v-need="['research', 'spendPoints']" @click="search()">
             <Loader2 v-if="busy === 'search'" :size="14" class="prd-spin" /><Search v-else :size="14" />{{ ut('k_f04090805c6e') }}
           </button>
         </div>
@@ -190,7 +191,7 @@ async function add() {
             </button>
           </div>
           <div v-if="sorted.length && (next || moreNote)" style="text-align: center; margin-top: 12px">
-            <button v-if="next" class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" data-testid="sp-trend-more" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />{{ busy === 'more' ? ut('k_fcabadb2a772') : ut('k_f3a0231d5034', [yuan(info.pageFen)]) }}</button>
+            <button v-if="next" class="prd-btn prd-btn--outline prd-btn--sm" :disabled="!!busy" data-testid="sp-trend-more" v-need="['research', 'spendPoints']" @click="search(true)"><Loader2 v-if="busy === 'more'" :size="13" class="prd-spin" />{{ busy === 'more' ? ut('k_fcabadb2a772') : ut('k_f3a0231d5034', [yuan(info.pageFen)]) }}</button>
             <p v-if="moreNote" :class="{ 'sp-err': moreNote.startsWith('再读一页失败') }" style="margin: 8px auto 0; font-size: 12px; opacity: 0.85; justify-content: center" data-testid="sp-trend-more-note">{{ moreNote }}</p>
           </div>
         </div>

@@ -84,6 +84,7 @@ import {
 } from './feishu'
 import { pageAsk } from '../../lib/pageAsk'
 import { downloadImage, excelImage, runPool, saveThumbnail } from './images'
+import { pausable, resumeWhenBack } from '../../lib/teamGate'
 
 /** 从货源读出来的一行 */
 type RawRow = {
@@ -825,7 +826,7 @@ class SourcingPickService {
 
   private async execute(runId: string, refill = false) {
     const run = this.run(runId)
-    const flag = { cancel: false }
+    const flag = pausable()
     this.active.set(runId, flag)
     const stopped = () => flag.cancel
     // 补读时读货源失败：原来的结果还在，不把整次挑款标成失败
@@ -986,7 +987,11 @@ class SourcingPickService {
       }
     } catch (error) {
       const message = errorText(error)
-      if (message === 'CANCELLED' && refillReading) {
+      if (flag.paused) {
+        // 换了人：停在这里，店主回来自动接着挑
+        run.status = refillReading ? 'done' : 'cancelled'
+        run.stageText = '电脑上换了账号，先停在这里，换回来自动接着挑'
+      } else if (message === 'CANCELLED' && refillReading) {
         // 补读读到一半停下：原来的结果不动；读过的页 24 小时内再读免费
         run.status = 'done'
         run.stageText = '已停止补读，原来的结果还在'
@@ -1007,6 +1012,8 @@ class SourcingPickService {
       Object.assign(run, runDigest(this.items.get(runId) || []))
       await this.saveItems(runId).catch(() => undefined)
       await this.saveRuns().catch(() => undefined)
+      const again = refillReading
+      if (flag.paused) resumeWhenBack(() => (this.runs.includes(run) ? again ? this.refill(runId) : this.resume(runId) : undefined))
     }
   }
 

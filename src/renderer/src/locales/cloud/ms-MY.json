@@ -26,6 +26,8 @@
     "expired": "Lesen luar talian telah tamat. Sambung ke internet untuk memuat semula.",
     "invalid_token": "Lesen tidak sah. Sila log masuk semula.",
     "clock_rollback": "Jam sistem kelihatan salah. Betulkan masa dan muat semula dalam talian.",
+    "identity_unconfirmed": "Identiti belum disahkan, sambung ke internet dan cuba lagi",
+    "offline_too_long": "Terlalu lama di luar talian, sambung ke internet untuk teruskan",
     "account_disabled": "Akaun ini telah dinyahdayakan. Sila hubungi sokongan."
   },
   "membership": {

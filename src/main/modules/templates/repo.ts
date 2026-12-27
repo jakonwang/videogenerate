@@ -182,7 +182,8 @@ export const templatesRepo = {
     return normalized
   },
 
-  async upsert(payload: Partial<Template> & Pick<Template, 'name' | 'structure'>): Promise<Template> {
+  /** createId：新建时用这个编号（云端取回来的，跟云端用同一个） */
+  async upsert(payload: Partial<Template> & Pick<Template, 'name' | 'structure'>, options: { createId?: string } = {}): Promise<Template> {
     const db = await readJsonFile<DbShape>(filePath(), { templates: [] })
     const ts = now()
 
@@ -247,7 +248,7 @@ export const templatesRepo = {
       }
     }
 
-    const createdId = randomUUID()
+    const createdId = options.createId || randomUUID()
     const created: Template = {
       id: createdId,
       name: payload.name,

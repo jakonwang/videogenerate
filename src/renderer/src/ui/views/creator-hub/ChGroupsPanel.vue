@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
+import { isOwner } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
 // 「邀约与消息」→ 邀约组：平台上这个店的定向邀约组（软件建的 + 后台手动建的），看接受情况，批量清理 / 补满 / 改商品 / 续期 / 结束。
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, CircleX, Eraser, Gauge, Layers, ListPlus, MessageSquare, Package, RefreshCw, Repeat, Search } from 'lucide-vue-next'
@@ -216,7 +218,7 @@ async function openVerify() {
         <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!summary?.syncedAt" data-testid="creator-outreach-groups-clean" @click="openDialog('clean')"><Eraser :size="13" />{{ t('creatorHub.outreach.groups.cleanAll') }}</button>
       </div>
 
-      <div v-if="syncError" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ syncError }}</span><em><button v-if="summary?.error === 'OUTREACH_VERIFY'" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button><button class="vg-btn vg-btn--sm" @click="sync">{{ t('creatorHub.find.retry') }}</button></em></div>
+      <div v-if="syncError" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ syncError }}</span><em><button v-if="summary?.error === 'OUTREACH_VERIFY' && isOwner()" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button><button class="vg-btn vg-btn--sm" @click="sync">{{ t('creatorHub.find.retry') }}</button></em></div>
 
       <!-- 平台额度 -->
       <div class="cg-quota" data-testid="creator-outreach-groups-quota">
@@ -328,8 +330,8 @@ async function openVerify() {
           <div class="cg-actbar__r">
             <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="busy" @click="openDialog('fill')"><ListPlus :size="13" />{{ t('creatorHub.outreach.groups.fill') }}</button>
             <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="busy" @click="openDialog('products')"><Package :size="13" />{{ t('creatorHub.outreach.groups.products') }}</button>
-            <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="busy" @click="quickOp('renew')"><Repeat :size="13" />{{ t('creatorHub.outreach.groups.renew') }}</button>
-            <button class="vg-btn vg-btn--sm vg-btn--outline cg-danger" :disabled="busy" @click="quickOp('end')"><CircleX :size="13" />{{ t('creatorHub.outreach.groups.end') }}</button>
+            <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--outline" :disabled="busy" @click="quickOp('renew')"><Repeat :size="13" />{{ t('creatorHub.outreach.groups.renew') }}</button>
+            <button v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm vg-btn--outline cg-danger" :disabled="busy" @click="quickOp('end')"><CircleX :size="13" />{{ t('creatorHub.outreach.groups.end') }}</button>
             <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy" data-testid="creator-outreach-groups-clean-picked" @click="openDialog('clean')"><Eraser :size="13" />{{ t('creatorHub.outreach.groups.cleanPicked', { n: formatCount(selectedTotals.waiting) }) }}</button>
           </div>
         </div>

@@ -48,6 +48,8 @@ export type ViralStockImage = {
   bottom?: number
   /** 背景和原片很像，发之前要给人看 */
   near?: true
+  /** 光线不像原片，只提醒 */
+  lightOff?: true
   /** 第二关（和真货放大比）过了，等人看一眼；doubt 是软件觉得哪里可能不一样 */
   picked?: { at: number; doubt?: string }
   /** 挑图结论；detail 是哪里不一样的原话，停款的原因按 reason 归类 */
@@ -72,6 +74,8 @@ export const STOCK_DAYS = 2
 export const STOCK_STOP_AFTER = 20
 /** 同一天连着这么多张款式或大小画错：今天先停，明天换参考自动再试 */
 export const STOCK_PAUSE_AFTER = 6
+/** 同一天画满这么多张、合格的不到一成：今天也先停。中间碰巧过了一张，上面那条就重新数，一直停不下来（A-264、A-286，12-27） */
+export const STOCK_LOW_AFTER = 10
 /** 一条视频最多几个画面（几张图）；一个画面可以来回切好几次 */
 export const STOCK_MAX_SHOTS = 3
 /** 合格率看最近多少张 */
@@ -336,6 +340,7 @@ export function slimStockImage(image: ViralStockImage) {
   delete image.box
   delete image.bottom
   delete image.near
+  delete image.lightOff
   image.scene = image.outfit = image.light = ''
   return image
 }
@@ -388,9 +393,19 @@ function stopOf(failed: ViralStockImage[]) {
   const top = faultsLine(failed)
   return `连着画了 ${failed.length} 张都没有合格的，先停这款。${top ? `没过的原因：${top}。` : ''}换一张清楚的商品图或补上真实尺寸，再重新打开`
 }
-/** 只停今天的：露脸、有字、背景跑偏这些不算进去，也不打断 */
-function pauseOf(failed: ViralStockImage[], now: number) {
+/** 今天画的合格率太低，说清画了几张、过了几张；不低是 undefined */
+function lowOf(list: ViralStockImage[], start: number) {
+  const drawn = list.filter((image) => image.createdAt >= start)
+  const good = drawn.filter(passed).length
+  if (drawn.length < STOCK_LOW_AFTER || good * 10 > drawn.length) return undefined
+  return `今天画了 ${drawn.length} 张，${good ? `只有 ${good} 张` : '没有一张'}合格（${faultsLine(drawn.filter((image) => !passed(image)))}），今天先停这款。先到商品库核对真实尺寸、换一张清楚的正面大图，再点重新开始；不处理的话，明天换别的参考自动再试`
+}
+/** 只停今天的：露脸、有字、背景跑偏这些不算连着画错，也不打断 */
+function pauseOf(list: ViralStockImage[], now: number) {
   const start = stockDayStart(now)
+  const low = lowOf(list, start)
+  if (low) return low
+  const failed = streakOf(list)
   const wrong = failed.filter((image) => image.createdAt >= start && isDrawnWrong(image))
   return wrong.length < STOCK_PAUSE_AFTER ? undefined : `今天连着 ${wrong.length} 张画错（${faultsLine(wrong)}），今天先停这款，明天换别的参考自动再试。想现在接着画，就点重新开始`
 }
@@ -400,7 +415,7 @@ export const stockPassRate = (images: ViralStockImage[], productId: string, sinc
 /** 最近连着几张不合格 */
 export const stockFailStreak = (images: ViralStockImage[], productId: string, since = 0) => streakOf(judged(images, productId, since))
 /** 今天先停的说明原因；明天自己放开 */
-export const stockPauseReason = (images: ViralStockImage[], productId: string, now: number, since = 0) => pauseOf(stockFailStreak(images, productId, since), now)
+export const stockPauseReason = (images: ViralStockImage[], productId: string, now: number, since = 0) => pauseOf(judged(images, productId, since), now)
 /** 该停的说明原因；不用停是 undefined。只停今天的不算 */
 export const stockStopReason = (images: ViralStockImage[], productId: string, since = 0) => stopOf(stockFailStreak(images, productId, since))
 
@@ -453,7 +468,7 @@ export function planStockRefill(images: ViralStockImage[], products: StockRefill
     // 等人看的按合格算，还没挑的按合格率算
     const picked = stockGroups(waiting.filter((image) => image.picked)).length
     const missing = Math.max(0, Math.ceil(perDay * (input.days ?? STOCK_DAYS)) + spare - have)
-    const stopped = stopOf(failed) ?? pauseOf(failed, input.now)
+    const stopped = stopOf(failed) ?? pauseOf(list, input.now)
     const wanted = Math.max(0, Math.ceil(Math.max(0, missing - picked - (pending - picked) * rate) * Math.min(STOCK_MAX_SHOTS, Math.max(1, input.perVideo ?? 1)) / rate - 1e-9))
     // 还没到停的线，也只画到那条线为止：画完看结果再接着
     const room = STOCK_STOP_AFTER - failed.length

@@ -46,6 +46,7 @@ function mapUser(row: Row): UserRow {
     createdAt: Number(row.created_at),
     lastLoginAt: num(row.last_login_at),
     mustChangePassword: Number(row.must_change_password ?? 0) === 1,
+    ...(row.team_seats === null || row.team_seats === undefined ? {} : { teamSeats: Number(row.team_seats) }),
     passwordHash: String(row.password_hash),
   }
 }
@@ -193,6 +194,7 @@ export function createRepo(db: CloudDb) {
       passwordHash: string
       lastLoginAt: number
       mustChangePassword: boolean
+      teamSeats: number | null
     }>, now: number) {
       const columns: Record<string, string> = {
         displayName: 'display_name',
@@ -204,6 +206,7 @@ export function createRepo(db: CloudDb) {
         passwordHash: 'password_hash',
         lastLoginAt: 'last_login_at',
         mustChangePassword: 'must_change_password',
+        teamSeats: 'team_seats',
       }
       const sets: string[] = []
       const values: Array<string | number | null> = []
@@ -298,6 +301,10 @@ export function createRepo(db: CloudDb) {
       }
     },
 
+    revokeOtherSessions(userId: string, keepTokenHash: string, now: number) {
+      db.prepare('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND token_hash <> ? AND revoked_at IS NULL').run(now, userId, keepTokenHash)
+    },
+
     /* ---------------------------------------------------------- devices */
     listActiveDevices(userId: string): CloudDevice[] {
       return (db.prepare('SELECT * FROM devices WHERE user_id = ? AND revoked_at IS NULL ORDER BY last_seen_at DESC').all(userId) as Row[]).map(mapDevice)
@@ -326,6 +333,14 @@ export function createRepo(db: CloudDb) {
         input.appVersion,
         id,
       )
+    },
+    /** 这台设备是不是用会检查成员权限的新版激活的（手机本来就按权限走，算新版） */
+    isDeviceGuarded(userId: string, machineId: string): boolean {
+      const row = db.prepare('SELECT team_guard FROM devices WHERE user_id = ? AND machine_id = ? AND revoked_at IS NULL').get(userId, machineId) as Row | undefined
+      return Number(row?.team_guard) === 1
+    },
+    setDeviceGuarded(userId: string, machineId: string, guarded: boolean) {
+      db.prepare('UPDATE devices SET team_guard = ? WHERE user_id = ? AND machine_id = ? AND revoked_at IS NULL').run(guarded ? 1 : 0, userId, machineId)
     },
     revokeDevice(id: string, revokedBy: 'user' | 'admin' | 'replaced', now: number) {
       db.prepare('UPDATE devices SET revoked_at = ?, revoked_by = ? WHERE id = ? AND revoked_at IS NULL').run(now, revokedBy, id)

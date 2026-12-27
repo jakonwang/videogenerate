@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import { askConfirm } from '@/lib/askUser'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -437,7 +438,7 @@ onBeforeUnmount(() => {
       <KmMenu v-if="hasCodes" :label="t('productLibrary.sheet.menu')" testid="product-codes-menu">
         <button type="button" data-testid="product-codes-open" @click="codesOpen = true"><Tag :size="14" /> {{ t('productLibrary.code.check') }}</button>
         <button type="button" data-testid="product-codes-import" @click="pickImport"><Upload :size="14" /> {{ t('productLibrary.sheet.import') }}</button>
-        <button type="button" data-testid="product-codes-export" @click="exportSheet"><Download :size="14" /> {{ t('productLibrary.sheet.export') }}</button>
+        <button type="button" v-need="'exportDelete'" data-testid="product-codes-export" @click="exportSheet"><Download :size="14" /> {{ t('productLibrary.sheet.export') }}</button>
       </KmMenu>
       <KmMenu testid="product-library-more">
         <button data-testid="product-prompt-settings" type="button" @click="openPromptDialog"><SlidersHorizontal :size="14" /> {{ t('productLibrary.promptSettings.button') }}</button>

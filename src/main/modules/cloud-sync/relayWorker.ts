@@ -135,13 +135,28 @@ async function toLocalProductIds(call: RelayCall, args: unknown[]): Promise<unkn
   return args
 }
 
+/** 点数记在让做的人头上；成员只看得到分给他的店，看不到成本利润。店主的参数和结果原样 */
+async function runAs(call: RelayCall, args: unknown[], handler: Handler) {
+  const { withMember, withRelayMember } = await import('../../lib/teamMember')
+  const run = async (...input: unknown[]) => await handler(fakeEvent, ...input)
+  if (!call.actor) return await withMember(null, () => run(...args))
+  const { runScoped } = await import('./teamScope')
+  return await withRelayMember(call.ns, call.actor.memberId, () => runScoped(call.actor, call.ns, call.method, args, run))
+}
+
 export async function runRelayCall(call: RelayCall): Promise<RelayResult> {
   try {
     if (!relayAllows(call.ns, call.method)) return { id: call.id, ok: false, error: '这个操作需要在电脑端完成' }
     const handler = handlers.get(relayChannel(call.ns as RelayNamespace, call.method))
     if (!handler) return { id: call.id, ok: false, error: '电脑端版本不支持这个操作，请更新 KLIPMILL' }
     const args = await toLocalProductIds(call, await materializeCloudFiles(Array.isArray(call.args) ? call.args : []))
-    const result = await handler(fakeEvent, ...args)
+    // 批准的发布申请：内容和提交时不一样就不发
+    if ('expect' in call && call.expect !== undefined) {
+      if (call.ns !== 'tiktokPublisher' || call.method !== 'submit') return { id: call.id, ok: false, error: '这个操作不能走审批' }
+      await (await import('./teamScopeStamp')).assertSameContent(call.expect, args[0])
+    }
+    let result = await runAs(call, args, handler)
+    if (call.ns === 'tiktokPublisher' && call.method === 'listTasks') result = await (await import('./teamScopeStamp')).stampRows(result, call.actor)
     // Same shape the desktop page gets over IPC (structured clone ≈ JSON here).
     return { id: call.id, ok: true, result: result === undefined ? null : JSON.parse(JSON.stringify(result)) }
   } catch (error) {

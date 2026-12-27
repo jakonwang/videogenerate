@@ -10,7 +10,7 @@ import type { Template } from '../templates/types'
 
 export type TemplateStore = {
   list: () => Promise<Template[]>
-  upsert: (payload: Partial<Template> & Pick<Template, 'name' | 'structure'>) => Promise<Template>
+  upsert: (payload: Partial<Template> & Pick<Template, 'name' | 'structure'>, options?: { createId?: string }) => Promise<Template>
   remove: (id: string) => Promise<unknown>
 }
 

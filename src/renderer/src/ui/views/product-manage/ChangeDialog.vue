@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@/lib/teamNeed'
 import PageQueue from '../../components/PageQueue.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -217,8 +218,8 @@ async function go(count: number) {
         <button type="button" class="cd__confirm" role="checkbox" :aria-checked="confirmed" :disabled="!usable.length" data-testid="change-confirm" @click="confirmed = !confirmed; armed = 0"><i :class="{ 'is-on': confirmed }"><Check :size="13" /></i><span><b>{{ k(`confirm.${kind}`) }}</b><small>{{ k('time', { count: minutes }) }}</small></span></button>
         <div class="vg-dialog__foot-actions">
           <button type="button" class="vg-btn" @click="emit('close')">{{ t('listing.goods.cancel') }}</button>
-          <button type="button" class="vg-btn" :class="isRemove ? 'vg-btn--danger' : { 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !usable.length || busy" data-testid="change-all" @click="go(usable.length)">{{ isRemove && armed === usable.length ? k('again', { count: countText(armed, locale) }) : usable.length > 1 ? k(`all.${kind}`, { count: countText(usable.length, locale) }) : k(`title.${kind}`) }}</button>
-          <button v-if="tryFirst" type="button" class="vg-btn" :class="isRemove ? 'vg-btn--danger' : 'vg-btn--primary'" :disabled="!confirmed || busy" data-testid="change-first" @click="go(1)">{{ isRemove && armed === 1 ? k('again', { count: 1 }) : k('first') }}</button>
+          <button type="button" class="vg-btn" :class="isRemove ? 'vg-btn--danger' : { 'vg-btn--primary': !tryFirst }" :disabled="!confirmed || !usable.length || busy" v-need="['products','editShopProducts']" data-testid="change-all" @click="go(usable.length)">{{ isRemove && armed === usable.length ? k('again', { count: countText(armed, locale) }) : usable.length > 1 ? k(`all.${kind}`, { count: countText(usable.length, locale) }) : k(`title.${kind}`) }}</button>
+          <button v-if="tryFirst" type="button" class="vg-btn" :class="isRemove ? 'vg-btn--danger' : 'vg-btn--primary'" :disabled="!confirmed || busy" v-need="['products','editShopProducts']" data-testid="change-first" @click="go(1)">{{ isRemove && armed === 1 ? k('again', { count: 1 }) : k('first') }}</button>
         </div>
       </footer>
     </section>

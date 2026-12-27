@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vNeed } from '@desktop-src/lib/teamNeed'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Download, LoaderCircle, Send, Share2, X } from 'lucide-vue-next'
@@ -126,8 +127,8 @@ async function act(kind: 'tiktok' | 'douyin' | 'any' | 'gallery') {
               <button v-for="text in captions" :key="text" type="button" class="vg-chip pb-caption" @click="caption = text">{{ text.slice(0, 22) }}{{ text.length > 22 ? '…' : '' }}</button>
             </div>
             <div class="pb-actions">
-              <button type="button" class="vg-btn vg-btn--primary" :disabled="Boolean(busy)" @click="act('tiktok')"><LoaderCircle v-if="busy === 'tiktok'" :size="14" class="vg-spin" /><Send v-else :size="14" /> 发到 TikTok</button>
-              <button type="button" class="vg-btn" :disabled="Boolean(busy)" @click="act('douyin')"><LoaderCircle v-if="busy === 'douyin'" :size="14" class="vg-spin" /><Send v-else :size="14" /> 发到抖音</button>
+              <button v-need="'publishOut'" type="button" class="vg-btn vg-btn--primary" :disabled="Boolean(busy)" @click="act('tiktok')"><LoaderCircle v-if="busy === 'tiktok'" :size="14" class="vg-spin" /><Send v-else :size="14" /> 发到 TikTok</button>
+              <button v-need="'publishOut'" type="button" class="vg-btn" :disabled="Boolean(busy)" @click="act('douyin')"><LoaderCircle v-if="busy === 'douyin'" :size="14" class="vg-spin" /><Send v-else :size="14" /> 发到抖音</button>
               <button type="button" class="vg-btn" :disabled="Boolean(busy)" @click="act('any')"><Share2 :size="14" /> 分享</button>
               <button type="button" class="vg-btn" :disabled="Boolean(busy)" @click="act('gallery')"><Download :size="14" /> 下载</button>
             </div>
@@ -192,10 +193,10 @@ async function act(kind: 'tiktok' | 'douyin' | 'any' | 'gallery') {
           <button v-for="text in captions" :key="text" type="button" class="m-chip" @click="caption = text">{{ text.slice(0, 18) }}{{ text.length > 18 ? '…' : '' }}</button>
         </div>
         <div class="actions">
-          <button type="button" class="m-btn m-btn--primary" :disabled="Boolean(busy)" @click="act('tiktok')">
+          <button v-need="'publishOut'" type="button" class="m-btn m-btn--primary" :disabled="Boolean(busy)" @click="act('tiktok')">
             <LoaderCircle v-if="busy === 'tiktok'" :size="16" class="m-spin" /><Send v-else :size="16" /> TikTok{{ targets.tiktok ? '' : '（未安装）' }}
           </button>
-          <button type="button" class="m-btn" :disabled="Boolean(busy)" @click="act('douyin')">
+          <button v-need="'publishOut'" type="button" class="m-btn" :disabled="Boolean(busy)" @click="act('douyin')">
             <LoaderCircle v-if="busy === 'douyin'" :size="16" class="m-spin" /><Send v-else :size="16" /> 抖音{{ targets.douyin ? '' : '（未安装）' }}
           </button>
           <button type="button" class="m-btn" :disabled="Boolean(busy)" @click="act('any')"><Share2 :size="16" /> {{ publishLabels.other }}</button>

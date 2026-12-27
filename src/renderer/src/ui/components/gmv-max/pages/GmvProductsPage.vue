@@ -1,6 +1,7 @@
 <script lang="ts">
 // growth page of the GMV MAX workspace. State and handlers come from TiktokGmvMaxOptimizerView via provide/inject.
 import { computed, defineComponent } from "vue";
+import { vNeed } from "@/lib/teamNeed";
 import GmvKpiStrip, { type GmvKpi } from "../GmvKpiStrip.vue";
 import { Filter, ChevronDown, Maximize2, ImageOff, ArrowRightLeft, Check, Layers, ListFilter, Search, X } from "lucide-vue-next";
 import { ut } from "@/lib/uiText";
@@ -19,6 +20,7 @@ const STATE_FILTER_TONE: Record<ProductInsight["state"], KmStatus["tone"]> = {
 
 export default defineComponent({
   name: "GmvProductsPage",
+  directives: { need: vNeed },
   components: { Filter, ChevronDown, Maximize2, ImageOff, ArrowRightLeft, Check, ListFilter, Search, GmvKpiStrip, KmFold, KmPager, KmStatusFilter, X },
   setup() {
     const ws = useGmvWorkspace();
@@ -387,6 +389,7 @@ export default defineComponent({
                   class="gmv-icon-button"
                   :title="t('gmvMax.actions.reject')"
                   :disabled="!!busyAction"
+                  v-need="['ads', 'editAds']"
                   @click="rejectPortfolio(item.id)"
                 >
                   <X class="gmv-icon" /></button
@@ -394,6 +397,7 @@ export default defineComponent({
                   class="gmv-icon-button"
                   :title="t('gmvMax.actions.approve')"
                   :disabled="!!busyAction"
+                  v-need="['ads', 'editAds']"
                   @click="approvePortfolio(item.id)"
                 >
                   <Check class="gmv-icon" />

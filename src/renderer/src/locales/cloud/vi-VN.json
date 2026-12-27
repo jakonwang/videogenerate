@@ -26,6 +26,8 @@
     "expired": "Bản quyền ngoại tuyến đã hết hạn. Hãy kết nối mạng để làm mới.",
     "invalid_token": "Bản quyền không hợp lệ. Vui lòng đăng nhập lại.",
     "clock_rollback": "Thời gian hệ thống bất thường. Hãy chỉnh giờ rồi làm mới khi có mạng.",
+    "identity_unconfirmed": "Chưa xác nhận được danh tính, hãy kết nối mạng rồi thử lại",
+    "offline_too_long": "Đã mất mạng quá lâu, hãy kết nối mạng để dùng tiếp",
     "account_disabled": "Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ hỗ trợ."
   },
   "membership": {

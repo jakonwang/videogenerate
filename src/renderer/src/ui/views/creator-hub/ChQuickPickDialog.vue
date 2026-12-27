@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 快速选前 N 个：按当前筛选在后台一页页读平台，边读边排除，够数就停。关掉弹窗也继续读，读完自动选中。
 import PageQueue from '../../components/PageQueue.vue'
+import { isOwner } from '@/lib/teamAccess'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { AlertTriangle, Ban, Clock, Filter, Globe, History, ShieldAlert, X, Zap } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
@@ -158,7 +159,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close') })
             </div>
             <div class="cf-progress__bar"><u :style="{ width: `${percent}%` }" /></div>
           </div>
-          <div v-if="error" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ error }}</span><em><button v-if="needsVerify" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button></em></div>
+          <div v-if="error" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ error }}</span><em><button v-if="needsVerify && isOwner()" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button></em></div>
         </div>
         <div class="vg-dialog__foot">
           <span class="co-tip"><Clock :size="13" />{{ t('creatorHub.find.pick.closeNote') }}</span>

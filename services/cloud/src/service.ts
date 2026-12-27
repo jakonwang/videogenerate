@@ -1,5 +1,5 @@
 import { createHash, createHmac, createPrivateKey, randomBytes, timingSafeEqual, type KeyObject } from 'node:crypto'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { signEntitlementToken } from '../../../src/shared/cloud/entitlementToken'
 import {
@@ -38,6 +38,8 @@ import { qiniuDomainOf, qiniuObjectKey, qiniuPrefixOf, qiniuUploadHostOf, qiniuU
 import type { CloudConfig } from './config'
 import { transaction, type CloudDb } from './db'
 import { createBillingService } from './billing'
+import { createTeamService } from './team'
+import { TEAM_DEFAULT_SEATS, TEAM_SEATS_CONFIG_KEY, type TeamAccess } from '../../../src/shared/cloud/team'
 import { defaultPlanQuotas, newPlanQuotas, normalizePlanQuotas, type CloudRedeemKind } from '../../../src/shared/cloud/billing'
 import { AlipayGateway } from './payments/alipay'
 import { WechatPayV3, type WechatSignatureHeaders } from './payments/wechatPayV3'
@@ -91,6 +93,7 @@ export const DEFAULT_CONFIG: Array<{ key: string; value: unknown; scope: 'public
   { key: 'mac.downloadUrlX64', value: '', scope: 'public', description: 'Mac 版（Intel 芯片）安装包下载地址' },
   { key: 'mobile.androidDownloadUrl', value: '', scope: 'public', description: '安卓手机 App 安装包（APK）下载地址（官网下载页使用）' },
   { key: 'mobile.androidVersion', value: '', scope: 'public', description: '官网展示的安卓 App 版本号' },
+  { key: TEAM_SEATS_CONFIG_KEY, value: TEAM_DEFAULT_SEATS, scope: 'public', description: '每个店主默认的成员名额（可在用户详情里单独改）' },
 ]
 
 export function createCloudService(deps: {
@@ -122,13 +125,17 @@ export function createCloudService(deps: {
     })
   }
 
+  const team = createTeamService({ db, repo, now, audit, pointsToday: (ownerId, memberId) => billing.pointsToday(ownerId, memberId) })
+
   /* ------------------------------------------------------------------ 授权计算 */
 
   function isUnlimited(user: UserRow) {
     return user.role === 'super_admin' || user.unlimited
   }
 
-  function entitlementFor(user: UserRow): CloudEntitlement {
+  /** 成员没有自己的会员：权益、设备名额都看店主的 */
+  function entitlementFor(account: UserRow): CloudEntitlement {
+    const user = team.ownerOf(account)
     if (isUnlimited(user)) {
       return { active: user.status === 'active', unlimited: true, planCode: user.planCode, planName: '不受限', expiresAt: null, features: ['*'], maxDevices: 0, maxMobileDevices: 0 }
     }
@@ -165,6 +172,7 @@ export function createCloudService(deps: {
     const licenseExpiresAt = entitlement.unlimited ? 0 : (entitlement.expiresAt ?? 0)
     let exp = issuedAt + ttl
     if (licenseExpiresAt > 0) exp = Math.min(exp, licenseExpiresAt)
+    const ownerId = team.ownerOf(user).id
     const payload: EntitlementTokenPayload = {
       v: 1,
       sub: user.id,
@@ -178,6 +186,7 @@ export function createCloudService(deps: {
       lexp: licenseExpiresAt,
       iat: issuedAt,
       exp,
+      ...(ownerId === user.id ? {} : { own: ownerId }),
     }
     return signEntitlementToken(payload, privateKey)
   }
@@ -240,17 +249,35 @@ export function createCloudService(deps: {
       throw unauthorized('账号或密码错误')
     }
     throttle.succeed(throttleKey)
-    if (user.status !== 'active') throw new CloudError('ACCOUNT_DISABLED', '账号已被停用，请联系客服', 403)
-    if (client === 'admin' && user.role === 'user') throw forbidden('该账号没有后台权限')
-
     const machineId = client === 'desktop' || client === 'mobile' ? String(input.machineId || '').slice(0, 128) || null : null
-    repo.updateUser(user.id, { lastLoginAt: now() }, now())
-    const sessionToken = issueSession(user, client, machineId)
+    const sessionToken = transaction(db, () => {
+      const latest = unchangedSince(user)
+      if (client === 'admin' && latest.role === 'user') throw forbidden('该账号没有后台权限')
+      if (client === 'desktop' && input.teamGuard !== 1 && team.isMember(latest.id)) throw clientOutdated()
+      repo.updateUser(latest.id, { lastLoginAt: now() }, now())
+      return issueSession(latest, client, machineId)
+    })
     if (client === 'admin') audit({ user, ip }, 'admin.login', user.id)
     const fresh = repo.getUserById(user.id)!
     return { sessionToken, user: publicUser(fresh), entitlement: entitlementFor(fresh) }
   }
 
+  /** 核对密码要一会儿：这期间密码被重设、账号被停用的，刚才核对的不算数（在事务里调用） */
+  function unchangedSince(user: UserRow): UserRow {
+    const latest = repo.getUserById(user.id)
+    if (!latest) throw unauthorized('账号或密码错误')
+    assertActive(latest)
+    if (latest.passwordHash !== user.passwordHash || latest.mustChangePassword !== user.mustChangePassword) throw unauthorized('密码刚被改过，请重新登录')
+    return latest
+  }
+
+  /** 自己被停用、或店主被停用，都不能用 */
+  function assertActive(user: UserRow) {
+    if (user.status !== 'active') throw new CloudError('ACCOUNT_DISABLED', team.isMember(user.id) ? '账号已停用，请联系店主' : '账号已被停用，请联系客服', 403)
+    return team.identify(user)
+  }
+
+  /** user 是登录的人；owner 是数据、点数、会员归谁；access 是成员的权限，店主为 null */
   function authenticate(token: string | null, options: { admin?: boolean; superAdmin?: boolean } = {}) {
     if (!token) throw unauthorized()
     const tokenHash = sha256(token)
@@ -260,11 +287,11 @@ export function createCloudService(deps: {
     if (!session || session.revokedAt || session.expiresAt <= t) throw unauthorized('登录已失效，请重新登录')
     const user = repo.getUserById(session.userId)
     if (!user) throw unauthorized('登录已失效，请重新登录')
-    if (user.status !== 'active') throw new CloudError('ACCOUNT_DISABLED', '账号已被停用，请联系客服', 403)
+    const { access, owner } = assertActive(user)
     if (options.admin && (session.client !== 'admin' || user.role === 'user')) throw forbidden()
     if (options.superAdmin && user.role !== 'super_admin') throw forbidden('仅超级管理员可操作')
     if (t - session.lastSeenAt > 60_000) repo.touchSession(tokenHash, t)
-    return { user, session, tokenHash }
+    return { user, session, tokenHash, access, owner }
   }
 
   /** 服务器对接用的 API Key：不能进后台；能调哪些接口由 http.ts 的白名单决定 */
@@ -272,13 +299,14 @@ export function createCloudService(deps: {
     const key = repo.getApiKeyByHash(tokenHash)
     if (!key || key.revokedAt) throw unauthorized('API Key 无效或已删除')
     const user = repo.getUserById(key.userId)
-    if (!user) throw unauthorized('API Key 无效或已删除')
+    // 成员没有 API Key
+    if (!user || team.isMember(user.id)) throw unauthorized('API Key 无效或已删除')
     if (user.status !== 'active') throw new CloudError('ACCOUNT_DISABLED', '账号已被停用，请联系客服', 403)
     if (options.admin || options.superAdmin) throw forbidden('API Key 不能用于管理后台')
     const t = now()
     if (!key.lastUsedAt || t - key.lastUsedAt > 60_000) repo.touchApiKey(key.id, t)
     const session = { userId: user.id, client: 'api', machineId: null, expiresAt: Number.MAX_SAFE_INTEGER, lastSeenAt: key.lastUsedAt ?? key.createdAt, revokedAt: null, apiKeyId: key.id }
-    return { user, session, tokenHash }
+    return { user, session, tokenHash, access: null, owner: user }
   }
 
   function publicApiKey(key: ApiKeyRow) {
@@ -311,20 +339,40 @@ export function createCloudService(deps: {
   }
 
   function me(user: UserRow): CloudMeResponse {
-    return { user: publicUser(user), entitlement: entitlementFor(user), devices: repo.listActiveDevices(user.id) }
+    return { user: publicUser(user), entitlement: entitlementFor(user), devices: repo.listActiveDevices(user.id), team: team.me(user) }
   }
 
   async function changePassword(user: UserRow, oldPassword: string, newPassword: string, keepTokenHash: string) {
     if (!(await verifyPassword(String(oldPassword || ''), user.passwordHash))) throw badRequest('原密码不正确')
     validatePassword(String(newPassword || ''))
     if (String(newPassword) === String(oldPassword)) throw badRequest('新密码不能和原密码相同')
-    repo.updateUser(user.id, { passwordHash: await hashPassword(newPassword), mustChangePassword: false }, now())
-    // 初始密码文件只在改密码前有用，改完就删掉
-    if (user.mustChangePassword) rmSync(initialAdminFile(), { force: true })
-    // 其它会话全部下线
-    repo.revokeUserSessions(user.id, now())
-    db.prepare('UPDATE sessions SET revoked_at = NULL WHERE token_hash = ?').run(keepTokenHash)
+    const passwordHash = await hashPassword(newPassword)
+    transaction(db, () => {
+      unchangedSince(user)
+      const session = repo.getSession(keepTokenHash)
+      if (!session || session.revokedAt) throw unauthorized('登录已失效，请重新登录')
+      repo.updateUser(user.id, { passwordHash, mustChangePassword: false }, now())
+      // 其它会话全部下线
+      repo.revokeOtherSessions(user.id, keepTokenHash, now())
+    })
+    // 初始密码文件只在改密码前有用，改完就删掉（只认文件里写的那个后台账号，成员首次改密码不能删它）
+    if (user.mustChangePassword && user.role === 'super_admin' && isInitialAdmin(user.account)) rmSync(initialAdminFile(), { force: true })
   }
+
+  /**
+   * 旧版电脑端不检查成员权限：成员的电脑端请求要带 teamGuard，店主不受影响。
+   * 成员的手机只登记设备：手机 App 和网页走云端接口，不用代理令牌和平台设置，所以自称手机的也拿不到。
+   */
+  const clientOutdated = () => new CloudError('FORBIDDEN', '这个版本的 KLIPMILL 太旧，成员不能登录，请先更新', 403, { reason: 'client_outdated' })
+  /** 成员这台电脑是不是用新版激活过的（拿平台设置、用代理令牌前都要查） */
+  function assertGuardedDevice(user: UserRow, machineId: string) {
+    if (team.isMember(user.id) && !repo.isDeviceGuarded(user.id, machineId)) throw clientOutdated()
+  }
+  /** 会按成员权限检查、并且激活过的电脑端登录（操作记录补记只收这种） */
+  function isGuardedDesktop(user: UserRow, session: { client: string; machineId: string | null }) {
+    return session.client === 'desktop' && Boolean(session.machineId) && repo.isDeviceGuarded(user.id, session.machineId!)
+  }
+  const passwordChangeRequired = () => new CloudError('FORBIDDEN', '第一次登录要先改密码', 403, { reason: 'password_change_required' })
 
   /* ------------------------------------------------------------------ 设备 */
 
@@ -338,6 +386,12 @@ export function createCloudService(deps: {
       platform: String(input.platform || '').slice(0, 40),
       appVersion: String(input.appVersion || '').slice(0, 40),
       now: now(),
+    }
+    const guarded = input.teamGuard === 1
+    if (team.isMember(user.id) && !guarded) {
+      // 这台电脑换回了旧版：以前激活过的也不算数了
+      repo.setDeviceGuarded(user.id, machineId, false)
+      if (deviceKindOf(info.platform) !== 'mobile') throw clientOutdated()
     }
     const device = transaction(db, () => {
       const existing = repo.getActiveDeviceByMachine(user.id, machineId)
@@ -366,6 +420,7 @@ export function createCloudService(deps: {
       repo.insertDevice({ id, userId: user.id, machineId, ...info })
       return repo.getActiveDevice(user.id, id)!
     })
+    if (guarded) repo.setDeviceGuarded(user.id, machineId, true)
     return { entitlement, entitlementToken: signToken(user, device, entitlement), device }
   }
 
@@ -637,6 +692,7 @@ export function createCloudService(deps: {
   /**
    * 服务器复刻引擎用的代理令牌：绑定子进程的登录会话（子进程退出时会话被撤销，令牌随之失效），
    * 不绑设备（服务器上没有设备）。引擎拿到的只有这个令牌，拿不到后台的平台 Key。
+   * 引擎以店主身份跑；哪个成员点的由请求头带上（见 billing.actorFromHeader）。
    */
   function issueEngineProxyToken(userId: string, engineSessionToken: string) {
     const payload = b64url(JSON.stringify({ v: 1, sub: userId, sh: sha256(engineSessionToken), eng: 1, exp: now() + PROXY_TOKEN_TTL_MS }))
@@ -644,7 +700,8 @@ export function createCloudService(deps: {
     return `vgp1.${payload}.${sig}`
   }
 
-  function verifyAiProxyToken(token: string): { userId: string } {
+  /** userId 是计费和数据归谁（店主）；access 是哪个成员在用，店主为 null。成员停用、店主停用后马上失效 */
+  function verifyAiProxyToken(token: string): { userId: string; access: TeamAccess | null } {
     const parts = String(token || '').split('.')
     if (parts.length !== 3 || parts[0] !== 'vgp1') throw unauthorized('代理令牌无效，请重新登录软件')
     const expected = createHmac('sha256', proxySecret).update(parts[1]).digest()
@@ -663,10 +720,12 @@ export function createCloudService(deps: {
     if (!session || session.revokedAt || session.expiresAt <= t || session.userId !== payload.sub) throw unauthorized('登录已失效，请重新登录')
     const user = repo.getUserById(payload.sub)
     if (!user) throw unauthorized('登录已失效，请重新登录')
-    if (user.status !== 'active') throw new CloudError('ACCOUNT_DISABLED', '账号已被停用，请联系客服', 403)
-    if (!entitlementFor(user).active) throw new CloudError('NO_ENTITLEMENT', '会员已过期，续费后才能继续生成', 402)
+    const { access, owner } = assertActive(user)
+    if (access && user.mustChangePassword) throw passwordChangeRequired()
+    if (!entitlementFor(owner).active) throw new CloudError('NO_ENTITLEMENT', '会员已过期，续费后才能继续生成', 402)
     if (!engine && !repo.getActiveDeviceByMachine(user.id, payload.mid!)) throw forbidden('本机已解绑，请重新登录')
-    return { userId: user.id }
+    if (!engine) assertGuardedDevice(user, payload.mid!)
+    return { userId: owner.id, access }
   }
 
   /**
@@ -677,6 +736,7 @@ export function createCloudService(deps: {
     const entitlement = entitlementFor(user)
     if (!entitlement.active) throw new CloudError('NO_ENTITLEMENT', '当前账号没有有效会员', 402)
     if (!machineId || !repo.getActiveDeviceByMachine(user.id, machineId)) throw forbidden('本机未激活')
+    assertGuardedDevice(user, machineId)
     const { settings, updatedAt } = readManagedSettings()
     if (!settings.enabled) return { settings: null, version: String(updatedAt), proxyToken: null }
     return { settings: stripManagedSecretsForClient(settings), version: String(updatedAt), proxyToken: issueAiProxyToken(user, sessionTokenHash, machineId) }
@@ -687,6 +747,7 @@ export function createCloudService(deps: {
     const entitlement = entitlementFor(user)
     if (!entitlement.active) throw new CloudError('NO_ENTITLEMENT', '当前账号没有有效会员', 402)
     if (!machineId || !repo.getActiveDeviceByMachine(user.id, machineId)) throw forbidden('本机未激活')
+    assertGuardedDevice(user, machineId)
     return qiniuGrant(input)
   }
 
@@ -793,6 +854,7 @@ export function createCloudService(deps: {
     if (actor.user.role !== 'super_admin') throw forbidden('仅超级管理员可调整点数')
     const user = repo.getUserById(userId)
     if (!user) throw notFound('用户不存在')
+    if (team.isMember(user.id)) throw badRequest('成员用店主的点数，请在店主账号上调整')
     const delta = Math.trunc(Number(input.delta))
     if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 10_000_000) throw badRequest('调整数量无效')
     const note = String(input.note ?? '').trim().slice(0, 200)
@@ -819,6 +881,9 @@ export function createCloudService(deps: {
     const user = repo.getUserById(userId)
     if (!user) throw notFound('用户不存在')
     const isSuper = actor.user.role === 'super_admin'
+    if (team.isMember(user.id) && [patch.role, patch.unlimited, patch.planCode, patch.planExpiresAt, patch.extendDays, patch.teamSeats].some((value) => value !== undefined)) {
+      throw badRequest('这是店主的成员账号，会员、角色和名额请在店主账号上改')
+    }
     if (!isSuper && (user.role !== 'user' || patch.role !== undefined || patch.unlimited !== undefined)) {
       throw forbidden('仅超级管理员可修改角色、不受限权限或管理员账号')
     }
@@ -837,6 +902,10 @@ export function createCloudService(deps: {
       next.status = patch.status
     }
     if (patch.unlimited !== undefined) next.unlimited = Boolean(patch.unlimited)
+    if (patch.teamSeats !== undefined) {
+      if (patch.teamSeats !== null && (!Number.isInteger(patch.teamSeats) || patch.teamSeats < 0 || patch.teamSeats > 1000)) throw badRequest('成员名额要填 0–1000 的整数')
+      next.teamSeats = patch.teamSeats
+    }
     if (patch.planCode !== undefined) {
       if (patch.planCode !== null && !repo.getPlan(patch.planCode)) throw badRequest('套餐不存在')
       next.planCode = patch.planCode
@@ -1021,6 +1090,13 @@ export function createCloudService(deps: {
   /* ------------------------------------------------------------------ 初始化 */
 
   const initialAdminFile = () => join(config.dataDir, 'initial-admin-password.txt')
+  function isInitialAdmin(account: string) {
+    try {
+      return readFileSync(initialAdminFile(), 'utf8').split(/\r?\n/).includes(`账号：${account}`)
+    } catch {
+      return false
+    }
+  }
 
   /**
    * 首次部署：还没有超级管理员时自动创建一个，登录后必须先改密码。
@@ -1083,6 +1159,7 @@ export function createCloudService(deps: {
       if (!user) throw unauthorized()
       return issueSession(user, 'web', null)
     },
+    team,
     revokeSessionToken: (token: string) => repo.revokeSession(sha256(token), now()),
     /** 仅云端内部使用：服务器复刻引擎子进程的 AI 代理令牌 */
     issueEngineProxyToken,
@@ -1123,6 +1200,7 @@ export function createCloudService(deps: {
     billing,
     publicConfig,
     clientManagedSettings,
+    isGuardedDesktop,
     verifyAiProxyToken,
     qiniuUploadGrant,
     listOwnOrders: (user: UserRow, page: unknown, pageSize: unknown) => {

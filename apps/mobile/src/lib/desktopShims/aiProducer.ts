@@ -1,4 +1,7 @@
 import { router } from '@/router'
+import { notify } from '@desktop-src/lib/askUser'
+import { isOwner } from '@desktop-src/lib/teamAccess'
+import { tt } from '@desktop-src/lib/teamText'
 
 /**
  * 网页版替身：电脑端页面里的 `useAiProducerStore().open(...)`（交给 AI / 配方）打开网页的 AI 制片人，
@@ -20,6 +23,7 @@ type OpenOptions = { prompt?: string; recipeId?: string; fresh?: boolean; send?:
 export function useAiProducerStore() {
   return {
     async open(options: OpenOptions = {}) {
+      if (!isOwner()) return notify(tt('need.owner'))
       const prompt = options.prompt?.trim() || (options.recipeId ? RECIPES[options.recipeId] ?? '' : '')
       await router.push(prompt ? { path: '/producer', query: { prompt } } : '/producer')
     },

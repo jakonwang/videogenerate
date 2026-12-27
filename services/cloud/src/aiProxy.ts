@@ -11,6 +11,10 @@ import {
 import type { BillingService } from './billing'
 import type { CloudDb } from './db'
 import { CloudError } from './security'
+import { withTeamActor } from './teamContext'
+import { memberShare, takeMemberCall } from './memberQuota'
+import { TEAM_MEMBER_HEADER } from '../../../src/shared/cloud/billing'
+import { checkTeamRule, type TeamAccess, type TeamRule } from '../../../src/shared/cloud/team'
 import type { GenerationLog } from './generationLog'
 import { TIKHUB_PARSE_PATHS } from '../../../src/shared/videoParserPlatforms'
 import { isCatalogVideoModelName } from '../../../src/shared/videoModels'
@@ -25,7 +29,13 @@ import { TIKHUB_RADAR_PATHS } from '../../../src/shared/competitorRadar'
  * - 不认识的提交接口一律拒绝（宁可报错也不让生成免费漏过），看日志补规则。
  */
 
-export type ProxyIdentity = { userId: string }
+/** userId 是店主（扣他的点）；access 是令牌本人，成员才有 */
+export type ProxyIdentity = { userId: string; access?: TeamAccess | null }
+
+/** 成员用 AI 要的权限：和 http.ts 里 /ai/chat、/ai/jobs 的规则一样 */
+export const TEAM_AI_RULE: TeamRule = { features: ['create', 'research', 'products'], level: 'edit', switches: ['spendPoints'] }
+/** 每个成员每天最多用几次不扣点的调用；另外不超过店主次数的一半，一个人用不光 */
+export const MEMBER_METERED_PER_DAY = { chat: 300, tikhub: 100 }
 
 export type ProxyDecision =
   /** metered：不扣点，但平台按次收我们钱，限每天次数 */
@@ -69,6 +79,8 @@ const FREE_POST: RegExp[] = [
   /\/v1\/moderations$/,
   /\/mj\/task\/list-by-condition$/,
 ]
+/** 只是查进度的 POST：权限改了，已经在做的也要能看到结果 */
+const POLL_POST = /\/v1\/draw\/result$|\/v1\/video\/query$|\/mj\/task\/list-by-condition$/
 /** 对话类接口：按模型判断是不是在生成图片 / 视频 */
 const CHAT_LIKE: RegExp[] = [/\/v1\/chat\/completions$/, /\/v1\/messages$/, /\/v1\/responses$/, /\/v1beta\/models\/[^/]+:(stream)?generatecontent$/]
 /** 会暴露后台账户信息的接口 */
@@ -396,14 +408,16 @@ export function createAiProxy(deps: {
     }
   }
 
-  /** 先占次数再转发；超管 / 不受限账号不限 */
-  function countMetered(userId: string, kind: 'chat' | 'tikhub') {
+  /** 先占次数再转发；超管 / 不受限账号不限，他们的成员照样按人限 */
+  function countMetered(userId: string, kind: 'chat' | 'tikhub', memberId?: string) {
     const limit = deps.meteredPerDay?.[kind] ?? 0
     const day = new Date(deps.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const name = kind === 'chat' ? ' AI 对话' : '视频解析'
     const row = db.prepare('SELECT calls FROM ai_proxy_usage WHERE user_id = ? AND day = ? AND kind = ?').get(userId, day, kind) as { calls: number } | undefined
     if (limit > 0 && Number(row?.calls ?? 0) >= limit && !deps.billing.isUnlimited(userId)) {
-      throw new CloudError('RATE_LIMITED', `今天的${kind === 'chat' ? ' AI 对话' : '视频解析'}次数已用完（${limit} 次），请明天再试`, 429, { limit })
+      throw new CloudError('RATE_LIMITED', `今天的${name}次数已用完（${limit} 次），请明天再试`, 429, { limit })
     }
+    if (memberId) takeMemberCall(db, memberId, day, kind, memberShare(limit, MEMBER_METERED_PER_DAY[kind]), `${name}次数`)
     db.prepare('INSERT INTO ai_proxy_usage (user_id, day, kind, calls) VALUES (?, ?, ?, 1) ON CONFLICT (user_id, day, kind) DO UPDATE SET calls = calls + 1').run(userId, day, kind)
   }
 
@@ -440,7 +454,7 @@ export function createAiProxy(deps: {
     }
     const headers: Record<string, string> = {}
     for (const [name, value] of Object.entries(req.headers)) {
-      if (value === undefined || HOP_HEADERS.has(name.toLowerCase()) || name.toLowerCase().startsWith('x-forwarded') || name.toLowerCase().startsWith('x-vg-')) continue
+      if (value === undefined || HOP_HEADERS.has(name.toLowerCase()) || name.toLowerCase().startsWith('x-forwarded') || name.toLowerCase().startsWith('x-vg-') || name.toLowerCase().startsWith('x-klipmill-')) continue
       headers[name] = Array.isArray(value) ? value.join(', ') : value
     }
     const key = upstream.apiKey
@@ -512,6 +526,8 @@ export function createAiProxy(deps: {
       if (!AI_PROXY_PLATFORMS.includes(platform)) throw new CloudError('NOT_FOUND', '不支持的平台', 404)
       if (/(^|\/)\.\.?(\/|$)/.test(rest) || rest.includes('\\') || /%2e%2e|%2f|%5c/i.test(rest)) throw new CloudError('BAD_REQUEST', '路径不合法', 400)
       const identity = deps.verifyToken(tokenOf(req, url))
+      // 谁在用：成员自己的令牌就是他本人；店主的令牌（服务器引擎、店主电脑代办）看它带的成员
+      const actor = identity.access ?? deps.billing.actorFromHeader(identity.userId, req.headers[TEAM_MEMBER_HEADER])
       const upstream = upstreamOf(platform)
       if (!upstream) throw new CloudError('FORBIDDEN', '后台没有配置这个平台，请联系客服', 403)
       const body = method === 'GET' || method === 'HEAD' ? Buffer.alloc(0) : await readBody(req, maxBody)
@@ -529,10 +545,18 @@ export function createAiProxy(deps: {
         isImageModel: knownModel('image'),
       })
       if (decision.kind === 'blocked') throw new CloudError('FORBIDDEN', decision.reason, 403)
-      if (decision.kind === 'owner' && !deps.isOwner?.(identity.userId)) throw new CloudError('FORBIDDEN', '这个接口不对客户端开放', 403)
+      // 平台用量里有所有客户的：店主是超级管理员，他的成员也不能看
+      if (decision.kind === 'owner' && (actor || !deps.isOwner?.(identity.userId))) throw new CloudError('FORBIDDEN', '这个接口不对客户端开放', 403)
       if (decision.kind === 'unknown') {
         console.warn('[ai-proxy] 未识别的接口，已拒绝', platform, method, rest, model)
         throw new CloudError('FORBIDDEN', `云端暂不支持这个接口（${method} ${rest}），请联系客服`, 403, { platform, method, path: rest })
+      }
+
+      // 除了查进度，都是在用店主的 AI。店主令牌替成员干活的，进引擎 / 代办前已经查过权限
+      const polling = decision.kind === 'free' && !decision.metered && (method !== 'POST' || POLL_POST.test(plainPath(rest) ?? ''))
+      if (identity.access && !polling) {
+        const check = checkTeamRule(identity.access, TEAM_AI_RULE)
+        if (!check.ok) throw new CloudError('FORBIDDEN', check.reason, 403, { reason: 'team_denied', missing: check.missing, feature: check.feature })
       }
 
       const { target, headers } = buildUpstreamRequest(req, url, rest, upstream)
@@ -543,7 +567,7 @@ export function createAiProxy(deps: {
       const init: RequestInit = { method, headers, body: body.length ? new Uint8Array(body) : undefined, signal: abort.signal, redirect: 'manual' }
 
       if (decision.kind === 'free' || decision.kind === 'owner') {
-        if (decision.kind === 'free' && decision.metered) countMetered(identity.userId, decision.metered)
+        if (decision.kind === 'free' && decision.metered) countMetered(identity.userId, decision.metered, actor?.memberId)
         const pending = findPendingTask(identity.userId, platform, `${url.pathname}${url.search} ${body.length && body.length < 64 * 1024 ? body.toString('utf8') : ''}`)
         const upstreamRes = await doFetch(target, init)
         if (!pending) {
@@ -570,7 +594,7 @@ export function createAiProxy(deps: {
       const client = clientHeader === 'web' || clientHeader === 'mobile' ? clientHeader : 'desktop'
       const units = extractUnits(body, contentType)
       if (units > MAX_UNITS) throw new CloudError('BAD_REQUEST', `一次最多生成 ${MAX_UNITS} 份`, 400)
-      const hold = deps.billing.hold(identity.userId, { capability: decision.capability, platform, model, client, feature: 'ai-proxy' }, { units })
+      const hold = withTeamActor(actor, () => deps.billing.hold(identity.userId, { capability: decision.capability, platform, model, client, feature: 'ai-proxy' }, { units }))
       deps.genLog?.started({ id: hold.id, userId: identity.userId, capability: decision.capability, platform, model, client, body, contentType })
       let upstreamRes: Response
       let responseBody: Buffer
