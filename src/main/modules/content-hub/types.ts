@@ -7,7 +7,7 @@
 
 export type ContentLine = 'clone' | 'creative' | 'muse' | 'livephoto' | 'production' | 'publish'
 
-/** `clone:<projectId>`, `creative:<taskId>:<shotId>`, `livephoto:<itemId>`, `production:<taskId>`, `publish:<taskId>`, `product:<id>`, `asset:<id>` */
+/** `clone:<projectId>`, `creative:<taskId>:<shotId>`, `story:<jobId>`, `livephoto:<itemId>`, `production:<taskId>`, `publish:<taskId>`, `product:<id>`, `asset:<id>` */
 export type ContentRef = string
 
 export type ContentStatus = 'running' | 'failed' | 'ready' | 'draft'

@@ -59,7 +59,7 @@ const store = createJsonStore<Db>('ai-manager-self-run.json', () => ({ schemaVer
 
 /** 目录 → 是什么；没列的并进「其他」 */
 const FOLDERS: Record<string, string> = {
-  'plugin-live-photo': '图生视频', 'viral-clone': '爆款复刻（老做法）', 'viral-shoot': '爆款复刻', 'tiktok-creative-studio': 'TikTok 创意室', 'muse-creative-studio': 'Muse 创意室',
+  'plugin-live-photo': '图生视频', 'viral-clone': '爆款复刻（老做法）', 'viral-shoot': '爆款复刻', 'story-video': '剧情创意', 'tiktok-creative-studio': 'TikTok 创意室', 'muse-creative-studio': 'Muse 创意室',
   'managed-assets': '商品和素材原图', 'product-library': '商品和素材原图', 'product-image-materials': '商品图', 'brand-templates': '品牌模板', 'batch-subtitle': '批量字幕', 'batch-subtitle-preview': '字幕预览',
   'asset-library': '素材库', 'mix-pool': '混剪', 'video-parser-download': '下载的参考视频', db: '软件的数据', cache: '缓存', tmp: '临时文件', exports: '导出的成片',
 }

@@ -99,7 +99,7 @@ const countQueue = new PQueue({ concurrency: 12 })
  */
 const secondTarget = secondVisionTarget
 
-async function grab(video: string, sec: number, out: string, width = 720) {
+export async function grab(video: string, sec: number, out: string, width = 720) {
   // 时间多是按镜头计划算的，成片常短一点点：超出片尾 ffmpeg 不报错，只是不出图
   const { durationSec } = await probeMedia(video)
   const at = Math.max(0, Math.min(sec, durationSec - 0.1))
@@ -1452,7 +1452,7 @@ async function checkImage(input: { shot: ViralShot; kit: ProductKit; imagePath: 
 }
 
 /** 能选时长的 Omni 最稳；没开就退到 10 秒版，再不行换 MiniMax */
-const MODEL_ORDER = ['xibapi:omni_flash', 'gaorui:omni_flash-1.2', 'xibapi:omni_1_2_flash-10s-fl', 'xibapi:omni_flash-10s-fl', 'gaorui:omni_flash_10s', 'xibapi:minimax-h3', 'gaorui:minimax-h3']
+export const MODEL_ORDER = ['xibapi:omni_flash', 'gaorui:omni_flash-1.2', 'xibapi:omni_1_2_flash-10s-fl', 'xibapi:omni_flash-10s-fl', 'gaorui:omni_flash_10s', 'xibapi:minimax-h3', 'gaorui:minimax-h3']
 
 async function videoModels() {
   const { models, defaultModelId } = listAvailableCatalogVideoModels(await credentials())

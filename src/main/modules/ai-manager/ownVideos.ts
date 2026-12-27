@@ -19,6 +19,7 @@ export function ownVideoLine(post: Pick<OwnPost, 'sourceRef' | 'sourceTaskId' | 
   const ref = String(post.sourceRef || '')
   const path = String(post.sourceVideoPath || '').replace(/\\/g, '/').toLowerCase()
   if (ref.startsWith('viral:') || path.includes('/viral-shoot/')) return 'viral'
+  if (ref.startsWith('story:') || path.includes('/story-video/')) return 'story'
   if (ref.startsWith('clone:') || path.includes('/viral-clone/')) return 'clone'
   if (ref.startsWith('livephoto:') || path.includes('/plugin-live-photo/')) return 'livephoto'
   if (ref.startsWith('creative:') || post.sourceTaskId || path.includes('/tiktok-creative-studio/')) return 'creative'

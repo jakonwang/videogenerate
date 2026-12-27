@@ -4239,6 +4239,7 @@ export const autoUiViVN = {
   "k_music_trending": "Đang thịnh hành",
   "k_music_trending_empty": "Không tìm thấy nhạc thịnh hành cho tài khoản này",
   "k_needs_you": "Cần bạn xử lý",
+  "k_pub_story": "Video kịch bản",
   "k_pub_no_music": "Chưa chọn nhạc",
   "k_pub_variant_pending": "Đang chờ tạo biến thể",
   "k_pub_variant_rendering": "Đang tạo biến thể",

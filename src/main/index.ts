@@ -64,6 +64,7 @@ import { registerMixPoolIpc, registerMixStudioIpc } from './ipc/registerMixPoolI
 import { registerProductReplacementIpc } from './ipc/registerProductReplacementIpc'
 import { registerSceneSwapIpc } from './ipc/registerSceneSwapIpc'
 import { registerViralShootIpc } from './ipc/registerViralShootIpc'
+import { registerStoryVideoIpc } from './ipc/registerStoryVideoIpc'
 import { registerProductLaunchIpc } from './ipc/registerProductLaunchIpc'
 import { registerListingDraftsIpc } from './ipc/registerListingDraftsIpc'
 import { registerHiddenPagesIpc } from './ipc/registerHiddenPagesIpc'
@@ -1003,6 +1004,7 @@ function wireIpc() {
   registerProductReplacementIpc(ipcMain)
   registerSceneSwapIpc(ipcMain)
   registerViralShootIpc(ipcMain)
+  registerStoryVideoIpc(ipcMain)
   registerProductLaunchIpc(ipcMain)
   registerListingDraftsIpc(ipcMain)
   registerStoreProductsIpc(ipcMain)

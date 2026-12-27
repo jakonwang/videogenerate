@@ -17,5 +17,6 @@ import liveBoard from '../live-board/ko-KR.json'
 import aiGrowth from '../ai-growth/ko-KR.json'
 import publishErr from '../publish-errors/ko-KR.json'
 import team from '../team/ko-KR.json'
+import storyVideo from '../story-video/ko-KR.json'
 
-export default { ...base, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, storyVideo, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

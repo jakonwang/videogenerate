@@ -17,5 +17,6 @@ import liveBoard from '../live-board/th-TH.json'
 import aiGrowth from '../ai-growth/th-TH.json'
 import publishErr from '../publish-errors/th-TH.json'
 import team from '../team/th-TH.json'
+import storyVideo from '../story-video/th-TH.json'
 
-export default { ...base, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, storyVideo, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

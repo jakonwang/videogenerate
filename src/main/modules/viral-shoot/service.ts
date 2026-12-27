@@ -1514,14 +1514,16 @@ async function produce(id: string) {
   })
 }
 
-async function captionLanguage() {
+/** 店铺市场：字幕、台词用那里的语言。剧情创意也用这个 */
+export async function captionMarket() {
   try {
     const { aiManager } = await import('../ai-manager/service')
-    return launchMarketOf((await aiManager.settings()).launchMarkets[0] || 'VN').languageName
+    return launchMarketOf((await aiManager.settings()).launchMarkets[0] || 'VN') ?? launchMarketOf('VN')
   } catch {
-    return 'Vietnamese'
+    return launchMarketOf('VN')
   }
 }
+const captionLanguage = async () => (await captionMarket()).languageName
 
 /** 店长和「出片」按这几个字认，别改 */
 const UNFIT_REFERENCE = '这条参考不合适'
@@ -1745,7 +1747,8 @@ async function upkeep() {
   return total
 }
 
-const holdPublish = async (ref: string) => {
+/** 成片要换掉之前：没发的排期撤下、审核退回待审；正在发的抛错 */
+export const holdPublish = async (ref: string) => {
   const [{ autoPublish }, { reviewInbox }] = await Promise.all([import('../ai-manager/autoPublish'), import('../content-hub/reviewInbox')])
   await autoPublish.holdForRedo(ref)
   await reviewInbox.beforeRedo(ref)

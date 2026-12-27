@@ -970,6 +970,7 @@
     "lines": {
       "viral": "Gaya viral",
       "clone": "Klon",
+      "story": "Video cerita",
       "livephoto": "Foto ke video",
       "creative": "Studio kreatif",
       "mix": "Mix",
@@ -1144,6 +1145,7 @@
     "lookChat": "Semak dan sembang",
     "features": {
       "viral": "Klon tular",
+      "story": "Video cerita",
       "livephoto": "Imej ke video",
       "clone": "Klon lama",
       "brand": "Templat jenama",

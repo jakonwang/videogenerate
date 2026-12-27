@@ -42,12 +42,13 @@ export async function fetchPlatformLogs(source: RecordSource): Promise<PlatformL
   return logs
 }
 
-/** 任务号 → 片子：爆款复刻记在每条视频上，图生视频写在任务日志里 */
-async function clipTasks(): Promise<Map<string, string>> {
+/** 任务号 → 片子：爆款复刻、剧情创意记在每条视频上，图生视频写在任务日志里 */
+export async function clipTasks(): Promise<Map<string, string>> {
   const [{ viralJobStore }, { livePhotoRepo }] = await Promise.all([import('../viral-shoot/jobStore'), import('../live-photo/repo')])
-  const [jobs, items] = await Promise.all([viralJobStore.read(), livePhotoRepo.list()])
+  const [jobs, items, stories] = await Promise.all([viralJobStore.read(), livePhotoRepo.list(), import('../story-video/service').then(({ storyVideoService }) => storyVideoService.list()).catch(() => [])])
   const out = new Map<string, string>()
   for (const job of jobs.values()) for (const take of Object.values(job.takes || {}).flat()) if (take.taskId) out.set(bare(take.taskId), `viral:${job.id}`)
+  for (const job of stories) for (const take of Object.values(job.takes || {}).flat()) if (take.taskId) out.set(bare(take.taskId), `story:${job.id}`)
   for (const item of items) for (const log of item.logs || []) for (const [, id] of String(log.message || '').matchAll(/video task \w+: .*?taskId=([\w:-]+)/g)) out.set(bare(id!), `livephoto:${item.id}`)
   return out
 }

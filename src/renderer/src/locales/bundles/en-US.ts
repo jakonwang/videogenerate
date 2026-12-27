@@ -18,5 +18,6 @@ import liveBoard from '../live-board/en-US.json'
 import listing from '../listing/en-US.json'
 import publishErr from '../publish-errors/en-US.json'
 import team from '../team/en-US.json'
+import storyVideo from '../story-video/en-US.json'
 
-export default { ...base, publishErr, team, listing, aiManager, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask, liveBoard }
+export default { ...base, storyVideo, publishErr, team, listing, aiManager, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask, liveBoard }

@@ -27,6 +27,8 @@ export type ContentDeps = {
   products: () => Promise<Product[]>
   // 出片
   jobs: () => Promise<ViralShootJob[]>
+  /** 剧情创意的文案、有没有人说话 */
+  story: (ref: string) => Promise<{ caption: string; speech: boolean; language?: string } | null>
   createJob: (input: { referencePath: string; productId: string; sourceRef?: string; lessons?: string[] }) => Promise<ViralShootJob>
   startJob: (id: string, captions?: string[]) => Promise<ViralShootJob>
   stopJob: (id: string) => Promise<ViralShootJob>
@@ -61,7 +63,7 @@ export type ContentDeps = {
   hotSongs: (market: string) => Promise<HotSongs>
   /** 去音乐库多查几首热门的，一次最多查 tries 首 */
   warmMusic: (market: string, uid: string, tries: number) => Promise<{ ready: CreatokMusic[]; later: number }>
-  media: (path: string) => Promise<{ durationSec: number }>
+  media: (path: string) => Promise<{ durationSec: number; hasAudio?: boolean }>
   autoPosts: () => Promise<AutoPublishPost[]>
   /** 自动发布里的那条，按成片编号或任务编号找 */
   autoPost: (key: string) => Promise<AutoPublishPost | undefined>
@@ -90,6 +92,11 @@ const defaults: ContentDeps = {
   saveProduction: async (production) => (await manager()).saveSettings({ production }),
   products: async () => (await import('../../products/repo')).productsRepo.list(),
   jobs: async () => (await viral()).list(),
+  story: async (ref) => {
+    const { findStory, storyCaption, storySpeaks } = await import('../../content-hub/storyLinks')
+    const job = await findStory({ ref })
+    return job ? { caption: storyCaption(job), speech: storySpeaks(job), language: job.language } : null
+  },
   createJob: async (input) => (await viral()).create(input),
   startJob: async (id, captions) => (await viral()).start(id, captions ? { captions } : {}),
   stopJob: async (id) => (await viral()).stop(id),

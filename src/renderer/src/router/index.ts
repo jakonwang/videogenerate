@@ -114,6 +114,16 @@ const router = createRouter({
           component: () => import("@/ui/views/CloneTaskListView.vue"),
         },
         {
+          path: "story",
+          name: "story",
+          component: () => import("@/ui/views/story-video/StoryListView.vue"),
+        },
+        {
+          path: "story/:id",
+          name: "story-project",
+          component: () => import("@/ui/views/story-video/StoryProjectView.vue"),
+        },
+        {
           path: "clone/:projectId",
           name: "clone-project",
           component: () => import("@/ui/views/CloneView.vue"),

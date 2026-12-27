@@ -2,6 +2,7 @@ import { assetLibraryService } from '../asset-library/service'
 import { clipChanged, clipStamp } from './clipStamp'
 import { contentIndex } from './contentIndex'
 import { brandMemoryStore, lineage, reviewStore } from './stores'
+import { isStoryRef, repointStory } from './storyLinks'
 import type { ContentItem, ContentLine, ReviewDecision, ReviewItem, ReviewRecord } from './types'
 
 /** Lines whose finished outputs land in the review inbox. */
@@ -14,6 +15,7 @@ const ARCHIVE_FOLDER: Record<string, string> = {
   creative: 'tk创意室',
   muse: 'Muse创意室',
   livephoto: '图生视频',
+  story: '剧情创意',
 }
 
 type ReviewMeta = { installedAt?: number }
@@ -53,9 +55,10 @@ function eligible(item: ContentItem, installedAt: number) {
   return REVIEW_LINES.includes(item.line) && item.status === 'ready' && Boolean(item.mediaPath) && item.updatedAt >= installedAt - BACKFILL_WINDOW_MS
 }
 
-/** 审过以后又重新做了的，要重新审：打回重做的都算；通过的只有爆款拍法会原地覆盖成片 */
+/** 审过以后又重新做了的，要重新审：打回重做的都算；通过的只有爆款拍法、剧情创意会原地覆盖成片 */
+const inPlace = (ref: string) => ref.startsWith('viral:') || isStoryRef(ref)
 function remade(item: ContentItem, record: ReviewRecord | undefined, installedAt: number) {
-  if (!record || !(record.decision === 'redo' || (record.ref.startsWith('viral:') && (record.decision === 'approved' || record.decision === 'daily')))) return false
+  if (!record || !(record.decision === 'redo' || (inPlace(record.ref) && (record.decision === 'approved' || record.decision === 'daily')))) return false
   return item.updatedAt > (record.decidedAt || 0) && eligible(item, installedAt) && clipChanged(record, item.mediaPath)
 }
 
@@ -67,7 +70,7 @@ function backToPending(record: ReviewRecord) {
 }
 
 /** 退回待审、还在重做的：做好了才列出来 */
-const redoing = (item: ContentItem, record: ReviewRecord | undefined) => record?.decision === 'pending' && item.ref.startsWith('viral:') && !item.mediaPath
+const redoing = (item: ContentItem, record: ReviewRecord | undefined) => record?.decision === 'pending' && inPlace(item.ref) && !item.mediaPath
 
 async function pull(items: ContentItem[]) {
   let added = 0
@@ -155,13 +158,15 @@ export const reviewInbox = {
     const db = await reviewStore.read()
     const current = db.records[input.ref]
     if (!current) throw new Error('该内容不在审核收件箱中')
+    // 剧情片好不好笑、合不合适只有人看得出：店长、Claude、流水线都不能替用户点通过
+    if (input.by === 'auto' && isStoryRef(item.ref) && input.decision !== 'redo' && input.decision !== 'discarded') throw new Error('剧情创意的成片要你自己看过再点通过')
     const seen = clipStamp(item.mediaPath)
     if (input.expect) assertExpected(current, seen, input.expect.stamp)
-    if ((input.decision === 'approved' || input.decision === 'daily') && item.ref.startsWith('viral:') && (!seen || item.status !== 'ready')) throw new Error('这条正在重做，做好再审')
+    if ((input.decision === 'approved' || input.decision === 'daily') && inPlace(item.ref) && (!seen || item.status !== 'ready')) throw new Error('这条正在重做，做好再审')
 
     let archivedAssetId = current.archivedAssetId
     if (input.decision === 'approved' && !archivedAssetId && item.mediaPath) {
-      const folderId = await ensureArchiveFolder(item.line)
+      const folderId = await ensureArchiveFolder(isStoryRef(item.ref) ? 'story' : item.line)
       const baseName = `${item.productName ? `${item.productName}-` : ''}${item.title}`.replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80)
       const extension = (item.mediaPath.match(/\.[a-z0-9]+$/i)?.[0] || '.mp4').toLowerCase()
       const asset = await assetLibraryService.importFile(item.mediaPath, 'desktop', `${baseName}${extension}`, folderId)
@@ -185,6 +190,9 @@ export const reviewInbox = {
       stored.records[input.ref] = next
       return next
     })
+
+    // 剧情创意每次重做都换文件名：点了通过，没发的草稿跟着换成新的
+    if (isStoryRef(item.ref) && (input.decision === 'approved' || input.decision === 'daily')) await repointStory(item.ref).catch((error) => console.warn('[story] 发布草稿没换成新成片，先不让发', (error as Error)?.message || error))
 
     // 日常发不说明款式好坏，不进品牌记忆
     if (input.learn !== false && input.decision !== 'daily') {

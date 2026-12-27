@@ -535,7 +535,7 @@ export type AiManagerOutcomeSummary = {
 }
 
 /** 自己发的视频是怎么做出来的 */
-export type AiManagerOwnVideoLine = 'viral' | 'clone' | 'livephoto' | 'creative' | 'mix' | 'upload'
+export type AiManagerOwnVideoLine = 'viral' | 'story' | 'clone' | 'livephoto' | 'creative' | 'mix' | 'upload'
 export type AiManagerOwnVideo = {
   videoId: string
   line: AiManagerOwnVideoLine

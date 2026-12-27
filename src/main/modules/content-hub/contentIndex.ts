@@ -207,6 +207,36 @@ async function viralItems(names: Map<string, string>): Promise<ContentItem[]> {
   }
 }
 
+/** 剧情创意的成片：不是照着谁拍的，和创意室算一条线；标题是中文，发布文案另外从台词里取 */
+async function storyItems(names: Map<string, string>): Promise<ContentItem[]> {
+  try {
+    const { storyVideoService } = await import('../story-video/service')
+    return (await storyVideoService.list()).map((job): ContentItem => {
+      const mediaPath = job.status === 'done' || job.status === 'review' ? firstExisting(job.finalPath) : ''
+      const name = names.get(job.productId) || job.productName
+      return {
+        ref: `story:${job.id}`,
+        line: 'creative',
+        projectRef: `story:${job.id}`,
+        productId: job.productId,
+        productName: name,
+        title: `${job.title || name} · 剧情创意`,
+        status: mediaPath ? 'ready' : job.status === 'failed' || job.status === 'done' || job.status === 'review' ? 'failed' : job.status === 'pick' || job.status === 'board' || job.status === 'stopped' ? 'draft' : 'running',
+        stage: { thinking: '想点子', pick: '等你挑点子', drawing: '画分镜', board: '等你看分镜', shooting: '拍视频' }[job.status as string],
+        error: job.status === 'failed' ? job.error : undefined,
+        mediaPath: mediaPath || undefined,
+        mediaType: 'video',
+        previewPath: firstExisting(job.coverPath, ...Object.values(job.images).map((image) => image.path)) || undefined,
+        route: `/story/${job.id}`,
+        createdAt: job.createdAt,
+        updatedAt: job.updatedAt,
+      }
+    })
+  } catch {
+    return []
+  }
+}
+
 function productionItems(names: Map<string, string>): ContentItem[] {
   let tasks: any[] = []
   try {
@@ -284,6 +314,7 @@ async function scanAll(): Promise<ContentItem[]> {
   const groups = await Promise.all([
     cloneItems(names),
     viralItems(names),
+    storyItems(names),
     creativeItems(names),
     museItems(names),
     livePhotoItems(names),

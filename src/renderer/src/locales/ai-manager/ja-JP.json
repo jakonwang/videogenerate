@@ -970,6 +970,7 @@
     "lines": {
       "viral": "バズ撮影",
       "clone": "リメイク",
+      "story": "ショートドラマ",
       "livephoto": "画像から動画",
       "creative": "クリエイティブ",
       "mix": "ミックス",
@@ -1144,6 +1145,7 @@
     "lookChat": "チェックとチャット",
     "features": {
       "viral": "バズ動画の再現",
+      "story": "ショートドラマ",
       "livephoto": "画像から動画",
       "clone": "旧版の再現",
       "brand": "ブランドテンプレート",

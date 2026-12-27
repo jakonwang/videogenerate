@@ -67,7 +67,7 @@ export function createReviewSource(overrides: Partial<ReviewSourceDeps> = {}): S
       title: `成片待审：${name}`,
       facts: [
         { label: '商品', value: row.productName || '没关联商品' },
-        { label: '来自', value: LINE[row.line] || row.line },
+        { label: '来自', value: row.ref.startsWith('story:') ? '剧情创意' : LINE[row.line] || row.line },
         ...(row.title && row.title !== name ? [{ label: '名称', value: row.title }] : []),
         ...(opinion ? [{ label: 'Claude 的意见', value: `${opinion.look ? '拿不准，要你看一眼' : opinion.ok ? '可以' : '有问题'}：${opinion.why}` }] : []),
         ...(publishes ? [{ label: '注意', value: '自动发布开着，通过后会自己排时间发到 TikTok' }] : []),

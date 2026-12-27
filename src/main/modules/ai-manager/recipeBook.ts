@@ -8,6 +8,7 @@ import type { ViralShootJob } from '../../../shared/viralShoot'
 import { shootKindOf, type ViralKind } from '../../../shared/viralKinds'
 import { createJsonStore } from '../content-hub/stores'
 import { withPast } from '../content-hub/reviewPast'
+import { isStoryRef } from '../content-hub/storyLinks'
 import type { ReviewRecord } from '../content-hub/types'
 import { postedAtOf } from '../mix-studio/postMatch'
 import type { CreatokPublishTask } from '../tiktok-publisher/types'
@@ -74,6 +75,8 @@ export function mergeRecipes(saved: Record<string, Row>, input: RecipeInput): Re
   for (const post of [...input.posts].sort((a, b) => a.createdAt - b.createdAt)) {
     if (post.state !== 'published' || post.kind === 'photo' || post.noCart || !post.tiktokVideoId) continue
     const source = refOfPost(post)
+    // 剧情创意不是照着爆款拍的：成绩不拿来教爆款复刻
+    if (isStoryRef(source)) continue
     const ref = byPost.get(post.id) || byVideo.get(post.tiktokVideoId) || (out[source]?.videoId ? `publish:${post.id}` : source)
     byPost.set(post.id, ref)
     byVideo.set(post.tiktokVideoId, ref)
@@ -121,7 +124,7 @@ export function shopsByKind(rows: ShopRow[], kindOf: (tiktokId: string) => Viral
 }
 
 export function learnFrom(given: { recipes: OwnRecipe[]; records: ReviewRecord[]; shops: ReturnType<typeof shopsByKind>; products: Product[]; now: number }): Learned {
-  const input = { ...given, recipes: uniqueVideos(given.recipes) }
+  const input = { ...given, recipes: uniqueVideos(given.recipes), records: given.records.filter((item) => !isStoryRef(item.ref)) }
   const results = withAvoid(recipeResults(input), avoidReferences(input.records, input.recipes, input.now))
   const names = new Map(input.products.map((item) => [item.id, item.code]))
   return {

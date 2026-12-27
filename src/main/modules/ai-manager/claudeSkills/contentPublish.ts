@@ -8,6 +8,7 @@ import { isGeelarkAccount } from '../../../../shared/geelark'
 import { normalizeProductCode } from '../../../../shared/productCode'
 import { findBannedWords } from '../../../../shared/productLaunch'
 import { normalizeMatrixAccount, planMatrixSchedule, type MatrixAccountSettings } from '../../../../shared/publishMatrix'
+import { isStoryRef, wrongLanguage } from '../../content-hub/storyLinks'
 import { musicSuits } from '../../../../shared/publishMusic'
 import { isPhotoPost } from '../../../../shared/photoPost'
 import { isShowcaseRefusal } from '../../tiktok-publisher/showcase'
@@ -109,7 +110,7 @@ export const publishSkills: ClaudeSkill[] = [
   {
     do: 'publish',
     group: 'publish',
-    about: '把审核通过的成片发到指定的号：时间（at，按这台电脑的时间）、款号、音乐编号都要写，音乐先用 music 挑。会马上交给平台定时，交出去就取消不了。caption 不写就用片子自带的字幕文案；同一款在店里有好几个链接时可写 productId；shop 写了就核对店名',
+    about: '把审核通过的成片发到指定的号：时间（at，按这台电脑的时间）、款号、音乐编号都要写，音乐先用 music 挑（剧情创意里有人说话的不写音乐，会盖住说话）。会马上交给平台定时，交出去就取消不了。caption 不写就用片子自带的字幕文案；同一款在店里有好几个链接时可写 productId；shop 写了就核对店名',
     example: { do: 'publish', ref: 'viral:任务编号', account: '账号名', at: '2026-12-24 19:30', product: 'A-291', musicId: '7300000000000000000', caption: 'Bông tai nhỏ xinh' },
     max: 5,
     check: (command) => {
@@ -117,8 +118,8 @@ export const publishSkills: ClaudeSkill[] = [
       need(text(command.account, 80), '没写发到哪个号（account）')
       need(text(command.product, 40), '没写款号（product）')
       // 编号有 19 位，写成数字会丢尾数
-      need(command.musicId !== undefined, '没写音乐编号（musicId），先用 music 挑一首')
-      need(typeof command.musicId === 'string' && /^\d{8,25}$/.test(command.musicId), '音乐编号（musicId）不对，要照 music 里的写，并加引号')
+      need(command.musicId !== undefined || isStoryRef(text(command.ref, 200)), '没写音乐编号（musicId），先用 music 挑一首')
+      need(command.musicId === undefined || typeof command.musicId === 'string' && /^\d{8,25}$/.test(command.musicId), '音乐编号（musicId）不对，要照 music 里的写，并加引号')
       need(command.caption === undefined || (text(command.caption, 1000).length > 0 && text(command.caption, 1000).length <= 150), '文案要在 150 字以内')
       needTime(command)
     },
@@ -166,14 +167,22 @@ export const publishSkills: ClaudeSkill[] = [
       await passGuard(others)
 
       const job = ref.startsWith('viral:') ? (await deps.jobs()).find((entry) => `viral:${entry.id}` === ref) : undefined
-      const caption = text(command.caption, 1000) || text(job?.card?.captions[0], 150)
+      const story = isStoryRef(ref) ? await deps.story(ref) : null
+      need(story || !isStoryRef(ref), '剧情创意的任务读不到了，没发')
+      const foreign = wrongLanguage(story?.language, settings.launchMarkets[0] || 'VN')
+      need(!foreign, foreign || '')
+      need(record.by !== 'auto' || !story, '剧情创意要用户自己点过通过才能发')
+      need(!story?.speech || command.musicId === undefined, '这条有人说话，配音乐会盖住原声，去掉 musicId')
+      need(story?.speech || command.musicId !== undefined, '这条没有人说话，要写音乐编号（musicId），先用 music 挑一首')
+      const caption = text(command.caption, 1000) || text(story?.caption || job?.card?.captions[0], 150)
       need(caption, '没有发布文案，要写 caption')
       const banned = findBannedWords(caption, settings.launchMarkets[0] || 'VN')
       need(!banned.length, `文案里有不能用的词：${banned.join('、')}`)
 
-      const [song, media] = await Promise.all([deps.song(command.musicId, account.uid), deps.media(item.mediaPath)])
-      if (!song.music) throw new Error(song.later ? '音乐库这会儿查不了，过会儿再排' : '这个号的音乐库里没有这首，用 music 换一首')
-      need(musicSuits(song.music, media.durationSec, true), '这首比片子短，或不适合首饰片子，换一首')
+      const [song, media] = await Promise.all([story?.speech ? undefined : deps.song(command.musicId, account.uid), deps.media(item.mediaPath)])
+      need(song || media.hasAudio, '这条应该有人说话，但成片没有声音，没发')
+      if (song && !song.music) throw new Error(song.later ? '音乐库这会儿查不了，过会儿再排' : '这个号的音乐库里没有这首，用 music 换一首')
+      need(!song || musicSuits(song.music!, media.durationSec, true), '这首比片子短，或不适合首饰片子，换一首')
 
       await needOn(context)
       if (open) await deps.autoCancel(ref)
@@ -186,12 +195,12 @@ export const publishSkills: ClaudeSkill[] = [
         return reuse
       })().catch((error) => { throw new Error(`${errorText(error)}${open ? '。它已经从自动发布撤下来了，要用 publish 重新排' : ''}`) })
       const fields: Partial<CreatokPublishTask> = {
-        connectionUid: account.uid, connectionName: account.name, productId: product.id, productTitle: product.title, videoTitle: caption, music: song.music,
+        connectionUid: account.uid, connectionName: account.name, productId: product.id, productTitle: product.title, videoTitle: caption, music: song?.music, ...(song ? {} : { speech: true as const }),
         scheduleAt: new Date(at).toISOString(), localProductId: item.productId, sourceRef: ref, aiGenerated: true, createdBy: 'ai_producer',
       }
       if (reuse) await deps.updateTask(reuse.id, { ...fields, sourceVideoPath: item.mediaPath })
       const taskId = reuse?.id || (await deps.createTask(item.mediaPath, fields)).id
-      const detail = { taskId, ref, account: account.name, at: when(at), product: product.title, shop: product.shop, music: { id: song.music.id, title: song.music.title }, caption }
+      const detail = { taskId, ref, account: account.name, at: when(at), product: product.title, shop: product.shop, music: song?.music ? { id: song.music.id, title: song.music.title } : '不配，保留说话声', caption }
       let sent: CreatokPublishTask | undefined
       let problem = ''
       try { sent = await deps.submit(taskId) } catch (error) { problem = errorText(error) }

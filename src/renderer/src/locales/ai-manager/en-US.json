@@ -970,6 +970,7 @@
     "lines": {
       "viral": "Viral shoot",
       "clone": "Clone",
+      "story": "Story video",
       "livephoto": "Photo to video",
       "creative": "Creative studio",
       "mix": "Mix",
@@ -1144,6 +1145,7 @@
     "lookChat": "Checks and chat",
     "features": {
       "viral": "Viral clone",
+      "story": "Story video",
       "livephoto": "Image to video",
       "clone": "Classic clone",
       "brand": "Brand templates",

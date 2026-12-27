@@ -18,5 +18,6 @@ import liveBoard from '../live-board/vi-VN.json'
 import listing from '../listing/vi-VN.json'
 import publishErr from '../publish-errors/vi-VN.json'
 import team from '../team/vi-VN.json'
+import storyVideo from '../story-video/vi-VN.json'
 
-export default { ...base, publishErr, team, listing, aiManager, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask, liveBoard }
+export default { ...base, storyVideo, publishErr, team, listing, aiManager, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask, liveBoard }

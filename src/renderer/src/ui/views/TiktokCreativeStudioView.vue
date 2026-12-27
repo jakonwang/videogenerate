@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { StoryJob } from "../../../../shared/storyVideo";
 import { ut } from '@/lib/uiText'
 import { askConfirm } from "@/lib/askUser";
 import { has, isOwner, may, teamAccess } from "@/lib/teamAccess";
@@ -387,7 +388,7 @@ const publisherPrecheckMessage = ref("");
 const publisherPickerOpen = ref(false);
 const publisherPickerProduct = ref("");
 const publisherPickerSelected = ref<string[]>([]);
-const publisherPickerSource = ref<"clone" | "live-photo" | "mix" | "creative" | "muse">("clone");
+const publisherPickerSource = ref<"clone" | "story" | "live-photo" | "mix" | "creative" | "muse">("clone");
 const publisherMuseItems = ref<any[]>([]);
 async function loadPublisherMuseVideos() {
   try {
@@ -395,6 +396,15 @@ async function loadPublisherMuseVideos() {
     publisherMuseItems.value = (queue?.jobs || []).filter((job: any) => job.status === "completed" && job.result);
   } catch {
     publisherMuseItems.value = [];
+  }
+}
+/** 剧情创意：只列你点过「通过」的 */
+const publisherStoryItems = ref<StoryJob[]>([]);
+async function loadPublisherStoryVideos() {
+  try {
+    publisherStoryItems.value = ((await window.api.storyVideo?.list?.()) || []).filter((job) => job.status === "done" && job.finalPath);
+  } catch {
+    publisherStoryItems.value = [];
   }
 }
 /** 混剪成片库里的视频 */
@@ -806,7 +816,7 @@ const publisherPublishedPaths = computed(
         .map((item) => String(item.sourceVideoPath || "").toLowerCase()),
     ),
 );
-type PublisherPickerSource = "clone" | "live-photo" | "mix" | "creative" | "muse";
+type PublisherPickerSource = "clone" | "story" | "live-photo" | "mix" | "creative" | "muse";
 function buildPublisherSourceItems(source: PublisherPickerSource) {
   if (source === "creative") {
     return publisherPickerItems.value.map(({ task, shot }) => ({
@@ -829,6 +839,17 @@ function buildPublisherSourceItems(source: PublisherPickerSource) {
       productId: job.productId || "",
       sourceRef: `muse:${job.id}`,
       createdAt: job.createdAt,
+    }));
+  }
+  if (source === "story") {
+    return publisherStoryItems.value.map((job) => ({
+      key: `story:${job.id}`,
+      title: `${job.productName} · ${job.title || ""}`,
+      filePath: job.finalPath || "",
+      posterPath: job.coverPath || "",
+      productId: job.productId,
+      sourceRef: `story:${job.id}`,
+      createdAt: job.updatedAt,
     }));
   }
   if (source === "mix") {
@@ -897,13 +918,14 @@ const publisherPickerSourceTabs = computed(() =>
   (
     [
       { key: "clone", label: ut('k_c91a9677bb7d') },
+      { key: "story", label: ut('k_pub_story') },
       { key: "live-photo", label: ut('k_7a36e3422a72') },
       { key: "mix", label: ut('k_2caef64b2789') },
       { key: "creative", label: ut('k_b4cc9406a5de') },
       { key: "muse", label: ut('k_2a547ae4e5ea') },
     ] as { key: PublisherPickerSource; label: string }[]
   )
-    .filter((tab) => tab.key !== "muse" || publisherMuseItems.value.length)
+    .filter((tab) => (tab.key !== "muse" || publisherMuseItems.value.length) && (tab.key !== "story" || publisherStoryItems.value.length))
     .map((tab) => ({
       ...tab,
       count: buildPublisherSourceItems(tab.key).filter(isPublisherItemUnpublished).length,
@@ -2519,7 +2541,7 @@ async function pickPublisherVideos() {
   publisherPickerSource.value = "clone";
   publisherPickerPage.value = 1;
   publisherPickerOpen.value = true;
-  await Promise.all([loadPublisherLivePhotos(), loadPublisherCloneVideos(), loadPublisherMuseVideos(), loadPublisherMixVideos()]);
+  await Promise.all([loadPublisherLivePhotos(), loadPublisherCloneVideos(), loadPublisherMuseVideos(), loadPublisherMixVideos(), loadPublisherStoryVideos()]);
 }
 async function loadPublisherCloneVideos() {
   publisherPickerLoading.value = true;

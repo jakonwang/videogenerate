@@ -55,7 +55,7 @@ const PAGES: Array<[need: PageNeed, ...paths: string[]]> = [
   [need('research'), '/product-research', '/research', '/products', '/library'],
   [need('create'),
     '/works', '/assets', '/asset-library', '/models', '/library/models', '/photo-models', '/scenes', '/templates', '/tasks',
-    '/clone', '/clone-old', '/production', '/image-to-video', '/creative', '/muse', '/frame-scene', '/garment-studio', '/scene-swap', '/live-slicer', '/tools',
+    '/clone', '/clone-old', '/story', '/production', '/image-to-video', '/creative', '/muse', '/frame-scene', '/garment-studio', '/scene-swap', '/live-slicer', '/tools',
     '/product-images', '/product-replace', '/product-watermark',
     '/plugins/live-photo-generator', '/plugins/tiktok-creative-studio', '/plugins/muse-creative-studio', '/plugins/product-image-materials', '/plugins/product-replacement',
     '/plugins/product-watermark', '/plugins/video-parser-download', '/plugins/video-batch-watermark', '/plugins/video-batch-subtitle'],

@@ -17,5 +17,6 @@ import liveBoard from '../live-board/ja-JP.json'
 import aiGrowth from '../ai-growth/ja-JP.json'
 import publishErr from '../publish-errors/ja-JP.json'
 import team from '../team/ja-JP.json'
+import storyVideo from '../story-video/ja-JP.json'
 
-export default { ...base, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, storyVideo, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

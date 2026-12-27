@@ -59,6 +59,8 @@ export type CreatokPublishTask = {
   description?: string
   tags?: string[]
   music?: CreatokMusic
+  /** 片子里有人说话（剧情创意）：不配音乐，平台的音乐会盖住原声，又没有调音量的地方 */
+  speech?: true
   scheduleAt?: string
   timezone?: string
   precheckEnabled?: boolean

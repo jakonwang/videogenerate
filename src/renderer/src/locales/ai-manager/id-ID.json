@@ -970,6 +970,7 @@
     "lines": {
       "viral": "Gaya viral",
       "clone": "Kloning",
+      "story": "Video cerita",
       "livephoto": "Foto ke video",
       "creative": "Studio kreatif",
       "mix": "Mix",
@@ -1144,6 +1145,7 @@
     "lookChat": "Cek dan obrolan",
     "features": {
       "viral": "Kloning viral",
+      "story": "Video cerita",
       "livephoto": "Gambar ke video",
       "clone": "Kloning lama",
       "brand": "Templat merek",

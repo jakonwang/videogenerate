@@ -11,7 +11,7 @@ const WORDS: Record<SpendSheetLang, Words> = {
     line: ['时间', '功能', '类型', '平台', '模型', '清晰度', '秒数', '积分', '单价（元）', '金额（元）', '来源', '已退款（元）', '结果', '片子编号', '任务号'],
     uses: { video: '出视频', image: '出图', look: '看图', chat: '对话' },
     states: { good: '审核通过', daily: '日常发', check: '待审', running: '在做', bad: '没做成', rejected: '没通过', gone: '已删除' },
-    features: { viral: '爆款复刻', livephoto: '图生视频', clone: '旧版复刻', brand: '品牌模板', scene: '换景', launch: '上新', mix: '混剪', creative: '创意室', publish: '发布', creators: '达人', manager: 'AI 店长', research: '选品', ads: '投放', other: '其他' },
+    features: { viral: '爆款复刻', livephoto: '图生视频', clone: '旧版复刻', story: '剧情创意', brand: '品牌模板', scene: '换景', launch: '上新', mix: '混剪', creative: '创意室', publish: '发布', creators: '达人', manager: 'AI 店长', research: '选品', ads: '投放', other: '其他' },
     failed: '失败', basis: { real: '真实扣费', est: '估算', known: '按积分', none: '不知道价钱', unsure: '拿不准，可能和另一笔重复' },
   },
   en: {
@@ -21,7 +21,7 @@ const WORDS: Record<SpendSheetLang, Words> = {
     line: ['Time', 'Feature', 'Type', 'Platform', 'Model', 'Resolution', 'Seconds', 'Credits', 'Unit price (CNY)', 'Amount (CNY)', 'Source', 'Refunded (CNY)', 'Result', 'Clip ID', 'Task ID'],
     uses: { video: 'Video', image: 'Image', look: 'Image check', chat: 'Chat' },
     states: { good: 'Approved', daily: 'Daily post', check: 'Waiting for review', running: 'In progress', bad: 'Not finished', rejected: 'Not approved', gone: 'Deleted' },
-    features: { viral: 'Viral clone', livephoto: 'Image to video', clone: 'Classic clone', brand: 'Brand templates', scene: 'Scene swap', launch: 'Listing', mix: 'Mix', creative: 'Creative studio', publish: 'Publishing', creators: 'Creators', manager: 'AI manager', research: 'Product research', ads: 'Ads', other: 'Other' },
+    features: { viral: 'Viral clone', livephoto: 'Image to video', clone: 'Classic clone', story: 'Story video', brand: 'Brand templates', scene: 'Scene swap', launch: 'Listing', mix: 'Mix', creative: 'Creative studio', publish: 'Publishing', creators: 'Creators', manager: 'AI manager', research: 'Product research', ads: 'Ads', other: 'Other' },
     failed: 'Failed', basis: { real: 'Actual charge', est: 'Estimate', known: 'By credits', none: 'No price', unsure: 'Unsure, may duplicate another charge' },
   },
   vi: {
@@ -31,7 +31,7 @@ const WORDS: Record<SpendSheetLang, Words> = {
     line: ['Thời gian', 'Chức năng', 'Loại', 'Nền tảng', 'Mô hình', 'Độ phân giải', 'Giây', 'Điểm', 'Đơn giá (CNY)', 'Số tiền (CNY)', 'Nguồn', 'Đã hoàn (CNY)', 'Kết quả', 'ID video', 'ID tác vụ'],
     uses: { video: 'Tạo video', image: 'Tạo ảnh', look: 'Xem ảnh', chat: 'Hội thoại' },
     states: { good: 'Đã duyệt', daily: 'Đăng hằng ngày', check: 'Chờ duyệt', running: 'Đang làm', bad: 'Không xong', rejected: 'Không duyệt', gone: 'Đã xóa' },
-    features: { viral: 'Sao chép video hot', livephoto: 'Ảnh thành video', clone: 'Sao chép bản cũ', brand: 'Mẫu thương hiệu', scene: 'Đổi cảnh', launch: 'Đăng sản phẩm', mix: 'Ghép video', creative: 'Xưởng sáng tạo', publish: 'Đăng video', creators: 'Nhà sáng tạo', manager: 'AI quản lý', research: 'Chọn hàng', ads: 'Quảng cáo', other: 'Khác' },
+    features: { viral: 'Sao chép video hot', livephoto: 'Ảnh thành video', clone: 'Sao chép bản cũ', story: 'Video kịch bản', brand: 'Mẫu thương hiệu', scene: 'Đổi cảnh', launch: 'Đăng sản phẩm', mix: 'Ghép video', creative: 'Xưởng sáng tạo', publish: 'Đăng video', creators: 'Nhà sáng tạo', manager: 'AI quản lý', research: 'Chọn hàng', ads: 'Quảng cáo', other: 'Khác' },
     failed: 'Lỗi', basis: { real: 'Đã trừ thật', est: 'Ước tính', known: 'Theo điểm', none: 'Chưa có giá', unsure: 'Chưa chắc, có thể trùng với khoản khác' },
   },
 }

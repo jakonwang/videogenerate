@@ -73,7 +73,7 @@ export function judgeHang(state: HangState, input: { now: number; pid: number; b
 
 /**
  * 看门进程：用自带的 Node 跑，盯着主进程还在不在、有没有卡死。
- * 参数：主进程编号、软件路径、重开记录、等几毫秒再开、启动参数、平安文件、数据库目录（看爆款拍法的任务）。
+ * 参数：主进程编号、软件路径、重开记录、等几毫秒再开、启动参数、平安文件、数据库目录（看爆款拍法、剧情创意的任务）。
  */
 export const WATCHDOG_SCRIPT = `
 const fs = require('node:fs'); const { spawn, execFileSync } = require('node:child_process');
@@ -88,9 +88,9 @@ const giveUp = (why) => { if (gaveUp) return; gaveUp = true; try { fs.writeFileS
 const restarts = () => { const now = Date.now(); const list = read(log); return (Array.isArray(list) ? list : []).filter((t) => now - t < 3600000) };
 const submitting = () => {
   const now = Date.now(); const jobs = [];
-  try { for (const name of fs.readdirSync(workDir + '/viral-shoot-jobs')) { const file = workDir + '/viral-shoot-jobs/' + name; if (name.endsWith('.json') && now - fs.statSync(file).mtimeMs < 3600000) jobs.push(read(file)) } } catch {}
+  for (const dir of ['/viral-shoot-jobs/', '/story-video-jobs/']) try { for (const name of fs.readdirSync(workDir + dir)) { const file = workDir + dir + name; if (name.endsWith('.json') && now - fs.statSync(file).mtimeMs < 3600000) jobs.push(read(file)) } } catch {}
   const old = read(workDir + '/viral-shoot.json'); if (old && Array.isArray(old.jobs)) jobs.push(...old.jobs);
-  return jobs.some((job) => job && now - (job.updatedAt || 0) < 3600000 && Object.values(job.takes || {}).flat().some((take) => take && take.status === 'running' && !take.taskId));
+  return jobs.some((job) => job && now - (job.updatedAt || 0) < 3600000 && Object.values(job.takes || {}).flat().some((take) => take && (take.status === 'running' || take.status === 'submitting') && !take.taskId));
 };
 // 这个编号还是不是我们的软件：是 / 不是（主进程早没了，编号给了别人）/ null 没查成
 const isOurs = () => { try {

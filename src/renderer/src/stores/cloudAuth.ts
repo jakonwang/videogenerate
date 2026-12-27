@@ -10,6 +10,7 @@ export type CloudLicenseStatus = Awaited<ReturnType<typeof window.api.cloud.getS
 const ROUTE_FEATURES: Array<{ prefix: string; feature: CloudFeature }> = [
   { prefix: '/clone', feature: 'clone' },
   { prefix: '/clone-old', feature: 'clone' },
+  { prefix: '/story', feature: 'clone' },
   { prefix: '/production', feature: 'production' },
   { prefix: '/models', feature: 'models' },
   { prefix: '/asset-library', feature: 'asset-library' },

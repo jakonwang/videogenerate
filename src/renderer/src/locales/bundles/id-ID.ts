@@ -17,5 +17,6 @@ import liveBoard from '../live-board/id-ID.json'
 import aiGrowth from '../ai-growth/id-ID.json'
 import publishErr from '../publish-errors/id-ID.json'
 import team from '../team/id-ID.json'
+import storyVideo from '../story-video/id-ID.json'
 
-export default { ...base, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, storyVideo, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

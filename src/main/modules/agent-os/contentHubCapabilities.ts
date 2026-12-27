@@ -647,7 +647,8 @@ const publishDraftBinding: AgentCapabilityBinding = {
       const [task] = await creatokPublisherService.createDraftsFromPaths({
         paths: [source.path],
         defaults: {
-          videoTitle: text(input.videoTitle) || source.title,
+          // 剧情创意的文案用台词，建草稿时会补上
+          videoTitle: text(input.videoTitle) || (source.ref?.startsWith('story:') ? undefined : source.title),
           posterPath: source.posterPath,
           aiGenerated: true,
           ...(scheduleAt ? { scheduleAt } : {}),

@@ -4239,6 +4239,7 @@ export const autoUiEnUS = {
   "k_music_trending": "Trending locally",
   "k_music_trending_empty": "No local trending music found for this account",
   "k_needs_you": "Needs you",
+  "k_pub_story": "Story video",
   "k_pub_no_music": "No music yet",
   "k_pub_variant_pending": "Variant queued",
   "k_pub_variant_rendering": "Creating variant",

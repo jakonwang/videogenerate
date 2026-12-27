@@ -80,7 +80,7 @@ async function keptHash(path: string) {
 /** 同一条片子、它的分镜和重剪，来源会落到同一个编号上 */
 const LINKED = new Set<LineageEdge['relation']>(['sent_to', 'archived_as', 'derived_from'])
 const rootOf = (ref: string) => ref.split(':').slice(0, 2).join(':')
-const isClip = (ref: string) => /^(viral|clone|livephoto|creative|muse|asset):/.test(ref)
+const isClip = (ref: string) => /^(viral|story|clone|livephoto|creative|muse|asset):/.test(ref)
 function keysOf(input: { ref?: string; path?: string; assetId?: string; productId?: string; task?: CreatokPublishTask }, edges: Map<string, string[]>, jobs: Map<string, ViralShootJob>) {
   const own = [input.ref, input.assetId && `asset:${input.assetId}`, refOfPost(input.task || { id: '', sourceVideoPath: input.path }), refOfPost({ id: '', sourceVideoPath: input.path })].filter((ref): ref is string => Boolean(ref) && isClip(ref!)).map(rootOf)
   const keys = new Set(own)
@@ -247,7 +247,7 @@ export function createClipGuard(until?: number) {
     const { jobs } = await load()
     const job = jobs.get(ref)
     const nearCopy = job?.nearCopy
-    // 图生视频、创意工坊的片子不是照着某条视频拍的
+    // 图生视频、创意工坊、剧情创意的片子不是照着某条视频拍的
     if (!job && !ref.startsWith('viral:') && !ref.startsWith('clone:')) return { none: true }
     const known = await (own ||= deps.own())
     const uidOf = (name?: string) => (name ? accounts.find((item) => handleOf(item.name) === handleOf(name))?.uid || [...names, ...Object.entries(known.accounts)].find(([, value]) => handleOf(value) === handleOf(name))?.[0] : undefined)

@@ -41,7 +41,7 @@ export type SpendRow = {
 
 export type SpendUse = 'look' | 'image' | 'video' | 'chat'
 export const SPEND_USES: SpendUse[] = ['video', 'image', 'look', 'chat']
-export const SPEND_FEATURES = ['viral', 'livephoto', 'clone', 'brand', 'scene', 'launch', 'mix', 'creative', 'publish', 'creators', 'manager', 'research', 'ads', 'other'] as const
+export const SPEND_FEATURES = ['viral', 'livephoto', 'clone', 'story', 'brand', 'scene', 'launch', 'mix', 'creative', 'publish', 'creators', 'manager', 'research', 'ads', 'other'] as const
 export type SpendFeature = (typeof SPEND_FEATURES)[number]
 
 export type SpendItem = {
@@ -81,6 +81,7 @@ export type SpendItem = {
 
 /** 老的行没写是谁花的：只认只有一处会用到的开头，说不准的归「其他」 */
 const PURPOSES: Array<[RegExp, SpendFeature]> = [
+  [/^grsai-input\/story|^story|^You (write|check) short product dramas|^You transcribe short drama audio/i, 'story'],
   [/^grsai-input\/viral|^viral/i, 'viral'],
   [/^You are a director who studies viral|^You (check ad captions against|check continuity of AI-gen|compare the surroundings|count objects in photos|describe jewelry exactly|inspect finished short vid|inspect frames of jewelry|locate parts in jewelry|report exactly what is vis|write short TikTok caption)|^You are a strict quality inspector for jewelry/, 'viral'],
   [/^live-photo|^grsai-input\/live-photo|^You are a strict jewelry inspector/, 'livephoto'],
@@ -91,7 +92,7 @@ const PURPOSES: Array<[RegExp, SpendFeature]> = [
   [/^你是一家 TikTok 小店的 AI 店长/, 'manager'],
   [/^You (write e-commerce|translate e-commerce|pick e-commerce|fill product attributes)/, 'launch'],
 ]
-const JOBS: Record<string, SpendFeature> = { viral: 'viral', livephoto: 'livephoto', clone: 'clone' }
+const JOBS: Record<string, SpendFeature> = { viral: 'viral', livephoto: 'livephoto', clone: 'clone', story: 'story' }
 
 function featureOf(row: SpendRow): SpendFeature {
   const byJob = row.job && JOBS[row.job.split(':')[0]!]
@@ -270,8 +271,8 @@ export function localDay(at: number) {
   return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
 }
 const uses = (): Record<SpendUse, SpendSum> => ({ video: empty(), image: empty(), look: empty(), chat: empty() })
-/** 会做出一条条片子的：爆款复刻、旧版复刻、图生视频 */
-const isMaking = (feature: SpendFeature) => feature === 'viral' || feature === 'clone' || feature === 'livephoto'
+/** 会做出一条条片子的：爆款复刻、旧版复刻、图生视频、剧情创意 */
+const isMaking = (feature: SpendFeature) => feature === 'viral' || feature === 'clone' || feature === 'livephoto' || feature === 'story'
 /** 花了钱没用上的 */
 export const isWasted = (state: SpendClipState) => state === 'bad' || state === 'rejected'
 

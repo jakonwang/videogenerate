@@ -32,9 +32,9 @@ type PostLike = { id: string; sourceRef?: string; sourceTaskId?: string; sourceS
 export function refOfPost(post: PostLike): string {
   if (post.sourceRef) return post.sourceRef
   if (post.sourceTaskId) return `creative:${post.sourceTaskId}${post.sourceShotId ? `:${post.sourceShotId}` : ''}`
-  const found = /\/(viral-shoot|plugin-live-photo|viral-clone)\/([0-9a-f]{8}-[0-9a-f-]{27})\//i.exec(String(post.sourceVideoPath || '').replace(/\\/g, '/'))
+  const found = /\/(viral-shoot|story-video|plugin-live-photo|viral-clone)\/([0-9a-f]{8}-[0-9a-f-]{27})\//i.exec(String(post.sourceVideoPath || '').replace(/\\/g, '/'))
   if (!found) return `publish:${post.id}`
-  return `${{ 'viral-shoot': 'viral', 'plugin-live-photo': 'livephoto', 'viral-clone': 'clone' }[found[1]!.toLowerCase()]}:${found[2]}`
+  return `${{ 'viral-shoot': 'viral', 'story-video': 'story', 'plugin-live-photo': 'livephoto', 'viral-clone': 'clone' }[found[1]!.toLowerCase()]}:${found[2]}`
 }
 
 /** 定时发布都很准：差出这么多的，多半是同一款的另一条（见 postMatch.ts 的实测） */

@@ -970,6 +970,7 @@
     "lines": {
       "viral": "바이럴 촬영",
       "clone": "복제",
+      "story": "스토리 영상",
       "livephoto": "사진 영상화",
       "creative": "크리에이티브",
       "mix": "믹스",
@@ -1144,6 +1145,7 @@
     "lookChat": "확인과 대화",
     "features": {
       "viral": "인기 영상 복제",
+      "story": "스토리 영상",
       "livephoto": "이미지로 영상",
       "clone": "이전 버전 복제",
       "brand": "브랜드 템플릿",

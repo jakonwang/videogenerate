@@ -970,6 +970,7 @@
     "lines": {
       "viral": "Kiểu quay viral",
       "clone": "Sao chép",
+      "story": "Video kịch bản",
       "livephoto": "Ảnh thành video",
       "creative": "Xưởng sáng tạo",
       "mix": "Ghép cảnh",
@@ -1144,6 +1145,7 @@
     "lookChat": "Xem ảnh, hội thoại",
     "features": {
       "viral": "Sao chép video hot",
+      "story": "Video kịch bản",
       "livephoto": "Ảnh thành video",
       "clone": "Sao chép bản cũ",
       "brand": "Mẫu thương hiệu",

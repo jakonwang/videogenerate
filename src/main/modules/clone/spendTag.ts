@@ -4,6 +4,7 @@ import { withSpendOwner } from './spendLog'
 
 const FEATURES: Array<[RegExp, SpendFeature]> = [
   [/^viralShoot:/, 'viral'],
+  [/^storyVideo:/, 'story'],
   [/^plugin:livePhoto:/, 'livephoto'],
   [/^clone:/, 'clone'],
   [/^(brandTemplates|listingDrafts):/, 'brand'],

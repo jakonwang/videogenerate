@@ -17,5 +17,6 @@ import liveBoard from '../live-board/ms-MY.json'
 import aiGrowth from '../ai-growth/ms-MY.json'
 import publishErr from '../publish-errors/ms-MY.json'
 import team from '../team/ms-MY.json'
+import storyVideo from '../story-video/ms-MY.json'
 
-export default { ...base, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }
+export default { ...base, storyVideo, publishErr, team, aiManager, liveBoard, aiGrowth, gmvMaxHelp, creatorHub, cloud, cloneUi, autoUi, ai, gmvV2, gmvProfit, bsx, sellerInv, shops, lpTask }

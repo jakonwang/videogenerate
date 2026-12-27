@@ -35,13 +35,14 @@ type PublishFields = PhotoPostFields & {
   sourceVideoPath?: string
   productId?: string
   music?: { id?: string }
+  speech?: boolean
   variant?: { status?: string }
   localize?: { status?: string }
 }
 
-/** 云手机发布选不了音乐，图文由平台配，都不算缺 */
+/** 云手机发布选不了音乐，图文由平台配，有人说话的本来就不配，都不算缺 */
 export function publishMissingMusic(task: PublishFields): boolean {
-  return !isPhotoPost(task) && !isGeelarkAccount(task.connectionUid) && !task.music?.id
+  return !isPhotoPost(task) && !isGeelarkAccount(task.connectionUid) && !task.speech && !task.music?.id
 }
 
 /** 视频发布：失败、结果不明、版本没生成出来，或还缺账号 / 商品 / 标题 / 音乐 */

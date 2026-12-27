@@ -273,6 +273,15 @@ const RULES: Record<string, Table> = {
     stop: edit(CREATE, '停止爆款复刻'),
     remove: edit(CREATE, '删除爆款复刻', EXPORT),
   },
+  'storyVideo:': {
+    ...all(view(CREATE), 'list costs defaultLanguage'),
+    ...all(edit(CREATE, 'AI 剧情创意', SPEND), 'create moreIdeas choose redrawShot redrawCast shoot reshoot retry saveLines'),
+    backToIdeas: edit(CREATE, '改剧情创意'),
+    // 和审核收件箱点通过一样：之后可能被自动发布接着发出去
+    approve: edit(CREATE, '通过剧情创意', OUT),
+    stop: edit(CREATE, '停止剧情创意'),
+    remove: edit(CREATE, '删除剧情创意', EXPORT),
+  },
   'mixPool:': {
     ...all(view(CREATE), 'overview latestProgress'),
     syncLinked: edit(CREATE, ''),

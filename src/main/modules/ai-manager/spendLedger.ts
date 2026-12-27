@@ -26,9 +26,11 @@ async function madeAt(path?: string, decidedAt?: number) {
 
 /** 片子叫什么、封面、做成没有、什么时候做好的 */
 async function readMetas(): Promise<Map<string, SpendClipMeta>> {
-  const [{ contentIndex }, { readViralOutcomes }, { viralShootService }, { reviewInbox }, { creatokPublisherRepo }] = await Promise.all([
+  const [{ contentIndex }, { readViralOutcomes }, { viralShootService }, { reviewInbox }, { creatokPublisherRepo }, stories] = await Promise.all([
     import('../content-hub/contentIndex'), import('../content-hub/viralOutcomes'), import('../viral-shoot/service'), import('../content-hub/reviewInbox'), import('../tiktok-publisher/repo'),
+    import('../story-video/service').then(({ storyVideoService }) => storyVideoService.list()).catch(() => []),
   ])
+  const stopped = new Set(stories.flatMap((job) => (job.status === 'stopped' ? [`story:${job.id}`] : [])))
   const [items, outcomes, jobs, records, posts] = await Promise.all([contentIndex.listAll(), readViralOutcomes(), viralShootService.list(), reviewInbox.records(), creatokPublisherRepo.list()])
   const reviews = new Map(records.map((record) => [record.ref as string, record.decision]))
   const posted = new Set(posts.filter((post) => !post.noCart && ['uploading', 'queued', 'scheduled', 'publishing', 'published'].includes(post.state)).flatMap((post) => [post.sourceRef, post.sourceVideoPath]))
@@ -37,7 +39,7 @@ async function readMetas(): Promise<Map<string, SpendClipMeta>> {
   const metas = new Map<string, SpendClipMeta>()
   for (const item of items) {
     const line = item.ref.split(':')[0]!
-    if (!['viral', 'clone', 'livephoto'].includes(line)) continue
+    if (!['viral', 'clone', 'livephoto', 'story'].includes(line)) continue
     const job = viral.get(item.ref)
     let state: SpendClipMeta['state']
     if (job) {
@@ -45,7 +47,7 @@ async function readMetas(): Promise<Map<string, SpendClipMeta>> {
     } else {
       const decision = reviews.get(item.ref)
       const made = item.status === 'ready'
-      state = clipState(made ? 'made' : item.status === 'failed' ? 'bad' : 'running', !made ? undefined : posted.has(item.ref) || (item.mediaPath && posted.has(item.mediaPath)) ? 'published' : decision === 'redo' || decision === 'discarded' ? 'rejected' : decision)
+      state = clipState(made ? 'made' : item.status === 'failed' || stopped.has(item.ref) ? 'bad' : 'running', !made ? undefined : posted.has(item.ref) || (item.mediaPath && posted.has(item.mediaPath)) ? 'published' : decision === 'redo' || decision === 'discarded' ? 'rejected' : decision)
     }
     const doneAt = state === 'good' ? await madeAt(item.mediaPath, decided.get(item.ref)) : undefined
     metas.set(item.ref, { name: item.productName || item.title, ...(item.productName && !job && item.title !== item.productName ? { title: item.title } : {}), ...(item.previewPath ? { cover: item.previewPath } : {}), state, ...(doneAt ? { doneAt } : {}) })

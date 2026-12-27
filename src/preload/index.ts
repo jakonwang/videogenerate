@@ -13,6 +13,7 @@ import type { OwnAiClaudePatch, OwnAiStatus } from '../shared/ownAi'
 import type { ChatApprovalApi } from '../shared/chatApproval'
 import type { MovingApi } from '../shared/moving'
 import type { ViralClipOutcome, ViralShootJob } from '../shared/viralShoot'
+import type { StoryVideoApi } from '../shared/storyVideo'
 import type { SceneSwapBatch, SceneSwapCreateInput, SceneSwapInfo, SceneSwapScene, SwapModel } from '../shared/sceneSwap'
 import type { MatrixAccountSettings } from '../shared/publishMatrix'
 import type { PublishProfitReport } from '../shared/publishProfit'
@@ -1136,6 +1137,25 @@ const api = {
     stop: (id: string) => ipcRenderer.invoke('viralShoot:stop', id) as Promise<ViralShootJob>,
     remove: (id: string) => ipcRenderer.invoke('viralShoot:remove', id) as Promise<void>,
   },
+  /** 剧情创意：把商品编进小短剧或创意短片 */
+  storyVideo: {
+    list: () => ipcRenderer.invoke('storyVideo:list'),
+    defaultLanguage: () => ipcRenderer.invoke('storyVideo:defaultLanguage'),
+    create: (input) => ipcRenderer.invoke('storyVideo:create', input),
+    moreIdeas: (id) => ipcRenderer.invoke('storyVideo:moreIdeas', id),
+    choose: (id, ideaId) => ipcRenderer.invoke('storyVideo:choose', id, ideaId),
+    backToIdeas: (id) => ipcRenderer.invoke('storyVideo:backToIdeas', id),
+    saveLines: (id, edits) => ipcRenderer.invoke('storyVideo:saveLines', id, edits),
+    redrawShot: (id, shotId, note) => ipcRenderer.invoke('storyVideo:redrawShot', id, shotId, note),
+    redrawCast: (id, castId, note) => ipcRenderer.invoke('storyVideo:redrawCast', id, castId, note),
+    shoot: (id) => ipcRenderer.invoke('storyVideo:shoot', id),
+    reshoot: (id, shotId) => ipcRenderer.invoke('storyVideo:reshoot', id, shotId),
+    approve: (id) => ipcRenderer.invoke('storyVideo:approve', id),
+    stop: (id) => ipcRenderer.invoke('storyVideo:stop', id),
+    retry: (id) => ipcRenderer.invoke('storyVideo:retry', id),
+    remove: (id) => ipcRenderer.invoke('storyVideo:remove', id),
+    costs: () => ipcRenderer.invoke('storyVideo:costs'),
+  } satisfies StoryVideoApi as StoryVideoApi,
   sceneSwap: {
     pick: (kind: 'files' | 'folder') => ipcRenderer.invoke('sceneSwap:pick', kind) as Promise<Array<{ path: string; name: string }>>,
     expandPaths: (paths: string[]) => ipcRenderer.invoke('sceneSwap:expandPaths', paths) as Promise<Array<{ path: string; name: string }>>,

@@ -19,6 +19,7 @@ import { VIRAL_KINDS, viralKindOf } from '../../../shared/viralKinds'
 import { createJsonStore } from '../content-hub/stores'
 import { watched } from './stateVersion'
 import { clipChanged } from '../content-hub/clipStamp'
+import { findStory, isStoryRef, storyCaption, storySpeaks, wrongLanguage } from '../content-hub/storyLinks'
 import type { HitMusic } from '../content-hub/hitMusic'
 import type { ContentItem, ReviewRecord } from '../content-hub/types'
 import { isShowcaseRefusal } from '../tiktok-publisher/showcase'
@@ -62,6 +63,8 @@ type Deps = {
   content: (ref: string) => Promise<ContentItem | null | undefined>
   /** 只有整条检查一个问题都没有才算过 */
   viral: (ref: string) => Promise<{ passed: boolean; caption?: string; look?: string } | null>
+  /** 剧情创意的文案（当地语言）、有没有人说话 */
+  story: (ref: string) => Promise<{ caption: string; speech: boolean; language?: string } | null>
   /** 留给用户抽看，别自动通过 */
   spotCheck: (ref: string) => Promise<unknown>
   autoApprove: (ref: string) => Promise<unknown>
@@ -112,6 +115,10 @@ const defaultDeps: Deps = {
     const jobs = await once('viral', async () => new Map((await viralShootService.list()).map((item) => [`viral:${item.id}`, item])))
     const job = jobs.get(ref)
     return job ? { passed: job.status === 'done', caption: job.card?.captions[0], look: `${job.card?.room || ''} ${job.card?.light || ''}` } : null
+  },
+  story: async (ref) => {
+    const job = isStoryRef(ref) ? await findStory({ ref }) : undefined
+    return job ? { caption: storyCaption(job), speech: storySpeaks(job), language: job.language } : null
   },
   spotCheck: async (ref) => (await inbox()).markSpotCheck(ref),
   autoApprove: async (ref) => (await inbox()).decide({ ref, decision: 'approved', note: '检查全过，店长自动通过', learn: false, by: 'auto' }),
@@ -414,6 +421,10 @@ function takeNext(waiting: AutoPublishPost[], products: Map<string, string>, las
   return waiting.splice(pick, 1)[0]
 }
 
+/** 这里管发的：复刻线，和你亲自点了通过的剧情创意 */
+const publishes = (record: { line: string; ref?: string; by?: string }) => record.line === 'clone' || (isStoryRef(record.ref) && record.by !== 'auto')
+const STORY_GONE = '剧情创意的任务读不到了，先不发'
+
 type Step = { settings: AutoPublishSettings; market: LaunchMarket; db: Db; approved: Set<string>; records: Map<string, ReviewRecord>; round: Round; save: () => Promise<unknown> }
 
 /** 过一遍两道关；同一个文件的没有放行按钮 */
@@ -569,17 +580,26 @@ async function advance(post: AutoPublishPost, { settings, market, db, approved, 
   const moved = post.uid !== slot.uid && post.accountName && (out || (post.status === 'blocked' && (isShowcaseReason(post.reason) || isShowcaseRefusal({ message: post.reason })))) ? `${post.accountName} 的橱窗里没有这款，换到 ${slot.name} 发` :
     slot.uid === last && missing.length ? `新款想先给 ${missing.join('、')}，但橱窗里没有，就用 ${slot.name} 发；想分过去，先把新款加进橱窗` : undefined
   const viral = await deps.viral(post.ref)
-  const own = viral?.caption
+  const story = await deps.story(post.ref)
+  // 读不到就不知道有没有人说话，不能随便配音乐
+  if (!story && isStoryRef(post.ref)) return block(STORY_GONE)
+  const foreign = wrongLanguage(story?.language, market)
+  if (foreign) return block(foreign)
+  // 台词里有不能写进文案的词（价格之类）：改用这个号上次的文案
+  const own = story ? (findBannedWords(story.caption, market).length ? undefined : story.caption) : viral?.caption
   const caption = own?.trim() ? captionFor(own, slot.uid, []) : await once(`caption:${slot.uid}`, async () => captionFor(undefined, slot.uid, [...round.tasks.values()]))
   if (!caption) return block('没有发布文案，先手动发一条，之后照着用')
   const banned = findBannedWords(caption, market)
   if (banned.length) return block(`文案里有不能用的词：${banned.join('、')}`)
   // 新拍法的成片没有声音，直接发出去就是一条无声视频
-  let music = task?.music
+  let music = story?.speech ? undefined : task?.music
+  // 剧情创意有人说话的不配：平台的音乐会盖住原声，又调不了音量。只上字幕的照样配
+  if (story?.speech) {
+    if (!(await deps.media(item.mediaPath)).hasAudio) return block('这条应该有人说话，但成片没有声音，先不发')
   // 换了号要重新搜：换的号不一定能用原来那首
-  if (!isGeelarkAccount(slot.uid) && (!music?.id || task?.connectionUid !== slot.uid)) {
+  } else if (!isGeelarkAccount(slot.uid) && (!music?.id || task?.connectionUid !== slot.uid)) {
     const media = await deps.media(item.mediaPath)
-    if (!media.hasAudio) {
+    if (!media.hasAudio || story) {
       post.musicSince ||= now
       music = await musicFor(slot.uid, market, post.ref, viral?.look || '', media.durationSec, round, now - post.musicSince, item.productId)
       if (!music) return block('音乐库里没搜到合适的音乐，先不发，下一轮再搜')
@@ -592,7 +612,7 @@ async function advance(post: AutoPublishPost, { settings, market, db, approved, 
     connectionName: slot.name,
     ...(product.id ? { productId: product.id, productTitle: product.title } : {}),
     videoTitle: caption,
-    ...(music ? { music } : {}),
+    ...(music ? { music } : story?.speech ? { music: undefined, speech: true as const } : {}),
     scheduleAt,
     localProductId: item.productId,
     sourceRef: post.ref,
@@ -610,6 +630,8 @@ async function saveTask(post: AutoPublishPost, path: string, fields: Partial<Cre
   if (task) {
     // 被退回来过的：当新的一条重新交
     if (task.state === 'failed') Object.assign(fields, { state: 'draft', error: undefined, assetId: undefined, preparedVideo: undefined, operationId: randomUUID(), idempotencyKey: randomUUID() })
+    // 成片重做后可能换了文件名：路径也要跟着换
+    Object.assign(fields, { sourceVideoPath: path })
     await deps.updateTask(task.id, fields)
     track(round, task.id, { ...task, ...fields })
   } else if (adopt) {
@@ -621,6 +643,7 @@ async function saveTask(post: AutoPublishPost, path: string, fields: Partial<Cre
     }
     Object.assign(post, planned)
     await save()
+    Object.assign(fields, { sourceVideoPath: path })
     await deps.updateTask(adopt.id, fields)
     track(round, adopt.id, { ...adopt, ...fields })
     post.taskId = adopt.id
@@ -653,7 +676,7 @@ async function planDaily(post: AutoPublishPost, item: ContentItem, only: string 
   if (last && now < last + DAILY_REPEAT_MS) return block('同一款或几乎一样的画面 7 天内发过了，过几天再发')
   const slot = findSlot({ ...settings, accounts: able }, db.posts, round, now, post.ref, item.productId, new Set(), new Set(), () => 0, true)
   if (!slot) return block('选的账号都暂停了，或排不出时间')
-  const own = (await deps.viral(post.ref))?.caption
+  const own = (await deps.story(post.ref))?.caption || (await deps.viral(post.ref))?.caption
   const caption = dailyCaption(captionFor(own, slot.uid, [...round.tasks.values()]), [item.productName]) || '✨'
   const banned = findBannedWords(caption, market)
   if (banned.length) return block(`文案里有不能用的词：${banned.join('、')}`)
@@ -687,9 +710,9 @@ async function rateByKind(records: ReviewRecord[]) {
   return { rates, unlocked: (record: ReviewRecord) => !(record.productId && !kinds.has(record.productId)) && rates.get(kindOf(record))?.unlocked === true }
 }
 
-/** 自动发布会接手这条吗：开着、选了号、打开以后才通过的复刻成片。别处就不要再给它建草稿，建了反而发不出去 */
-export const autoPublishTakes = (settings: AutoPublishSettings, record: Pick<ReviewRecord, 'line' | 'decidedAt'>) =>
-  settings.mode !== 'off' && settings.accounts.length > 0 && Boolean(settings.since) && record.line === 'clone' && (record.decidedAt || 0) >= settings.since
+/** 自动发布会接手这条吗：开着、选了号、打开以后才通过的复刻成片、剧情创意。别处就不要再给它建草稿，建了反而发不出去 */
+export const autoPublishTakes = (settings: AutoPublishSettings, record: Pick<ReviewRecord, 'line' | 'decidedAt' | 'by'> & { ref?: string }) =>
+  settings.mode !== 'off' && settings.accounts.length > 0 && Boolean(settings.since) && publishes(record) && (record.decidedAt || 0) >= settings.since
 
 /** 按选中账号各自的规则（一天几条、间隔、时段、暂停、养号期）算今天整天最多能发几条；认不出是哪个店的号发不了，不算；读不到账号算 0 */
 export async function publishCapacity(settings: AutoPublishSettings): Promise<number> {
@@ -758,11 +781,11 @@ export const autoPublish = {
     }
   },
 
-  /** 做好没发的：没审的、通过了还没发的（要和 tick 认的范围一致） */
+  /** 做好没发的：没审的、通过了还没发的（要和 tick 认的范围一致）。拿来定店长今天还出不出片，剧情创意是你自己做的，不算 */
   async stock(settings: AutoPublishSettings) {
     const [db, done, all] = await Promise.all([store.read(), doneStore.read(), deps.records()])
     const records = all.filter((item) => item.line === 'clone')
-    const open = db.posts.filter((post) => OPEN.has(post.status) && !post.daily)
+    const open = db.posts.filter((post) => OPEN.has(post.status) && !post.daily && !isStoryRef(post.ref))
     const known = new Set([...db.posts.map((post) => post.ref), ...Object.keys(done.refs)])
     // 日常发的不算带货的存货；审核记录在、成片已经删掉的不算
     const live = async (items: ReviewRecord[]) => {
@@ -786,14 +809,14 @@ export const autoPublish = {
       const db = structuredClone(await store.read())
       const known = new Set([...db.posts.map((post) => post.ref), ...Object.keys((await doneStore.read()).refs)])
       const reviews = await deps.records()
-      let records = reviews.filter((item) => item.line === 'clone')
+      let records = reviews.filter(publishes)
       const autoRefs = new Set(records.filter((item) => item.by === 'auto').map((item) => item.ref))
 
       // 合格率够了：检查全过的自己通过，每 5 条留 1 条给用户抽看；一天不超过上限
       const { unlocked } = await rateByKind(records)
       if (settings.mode === 'checked') {
         let room = settings.perDay - db.posts.filter((post) => post.auto && post.at >= dayStart(now)).length
-        for (const record of records.filter((item) => item.decision === 'pending' && unlocked(item) && item.firstSeenAt >= settings.since && !item.spotCheck && !(claude && item.claude?.ok === false))) {
+        for (const record of records.filter((item) => item.decision === 'pending' && !isStoryRef(item.ref) && unlocked(item) && item.firstSeenAt >= settings.since && !item.spotCheck && !(claude && item.claude?.ok === false))) {
           if (room <= 0 || !automationAllowed()) break
           if (!(await deps.viral(record.ref))?.passed) continue
           db.autoCount += 1
@@ -805,7 +828,7 @@ export const autoPublish = {
           autoRefs.add(record.ref)
           room -= 1
         }
-        records = (await deps.records()).filter((item) => item.line === 'clone')
+        records = (await deps.records()).filter(publishes)
       }
 
       const approved = new Set(records.filter((item) => item.decision === 'approved').map((item) => item.ref))

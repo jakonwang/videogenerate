@@ -8,6 +8,7 @@ import { productCoverPath } from '../../../../shared/productCover'
 import { REDO_REASONS } from '../../content-hub/types'
 import { OWN_VIDEO_DAYS, ownVideoBoard, type OwnPost } from '../ownVideos'
 import { deps, need, needOn, text, when } from './contentDeps'
+import { isStoryRef } from '../../content-hub/storyLinks'
 import { musicSkills } from './contentMusic'
 import { publishSkills } from './contentPublish'
 import { shootSkills } from './contentShoot'
@@ -116,13 +117,14 @@ const readSkills: ClaudeSkill[] = [
 const reviewSkill: ClaudeSkill = {
   do: 'review',
   group: 'review',
-  about: `审一条待审成片：decision 写 pass、daily 或 redo，都要写看到了什么（why），stamp 用 clips 给的。pass 还要写 parts（商品图上有哪些零件）和 checks（${CLIP_CHECK_KEYS.map((key) => `${key}=${CLIP_CHECKS[key]}`).join('；')}，都看过才写 true）。daily 是款式对不上、不能带货，但能当日常发（不挂车），checks 写 ${DAILY_CHECK_KEYS.map((key) => `${key}=${DAILY_CHECKS[key]}`).join('；')}，至少 ${DAILY_MIN_SECONDS} 秒；中途变款、多手指、闪烁的写 redo。redo 的 reason 可写 ${REDO_REASONS.join(' / ')}。自动发布开着时，通过的会排队发出去`,
+  about: `审一条待审成片：decision 写 pass、daily 或 redo，都要写看到了什么（why），stamp 用 clips 给的。pass 还要写 parts（商品图上有哪些零件）和 checks（${CLIP_CHECK_KEYS.map((key) => `${key}=${CLIP_CHECKS[key]}`).join('；')}，都看过才写 true）。daily 是款式对不上、不能带货，但能当日常发（不挂车），checks 写 ${DAILY_CHECK_KEYS.map((key) => `${key}=${DAILY_CHECKS[key]}`).join('；')}，至少 ${DAILY_MIN_SECONDS} 秒；中途变款、多手指、闪烁的写 redo。redo 的 reason 可写 ${REDO_REASONS.join(' / ')}。自动发布开着时，通过的会排队发出去。剧情创意（story: 开头）的不能替用户点通过`,
   example: { do: 'review', ref: 'viral:任务编号', stamp: '1766480000000', decision: 'redo', reason: 'product_mismatch', why: '第 2 个镜头耳环多了一颗珠子' },
   max: 20,
   check: (command) => {
     need(text(command.ref, 200), '没写成片编号（ref）')
     need(text(command.stamp, 40), '没写看的是哪个文件（stamp，clips 里有）')
     need(['pass', 'daily', 'redo'].includes(command.decision), 'decision 只能写 pass、daily 或 redo')
+    need(command.decision === 'redo' || !isStoryRef(text(command.ref, 200)), '剧情创意（story: 开头）的成片只能由用户自己看过点通过')
     need(text(command.why), '没写看到了什么（why）')
     const gap = command.decision === 'pass' ? clipCheckGap(command) : command.decision === 'daily' ? dailyCheckGap(command) : ''
     need(!gap, `还没核对，不能${command.decision === 'daily' ? '当日常发' : '通过'}：${gap}`)

@@ -4239,6 +4239,7 @@ export const autoUiZhCN = {
   "k_music_trending": "当地热门",
   "k_music_trending_empty": "这个账号没读到当地热门音乐",
   "k_needs_you": "需要你处理",
+  "k_pub_story": "剧情创意",
   "k_pub_no_music": "还没选音乐",
   "k_pub_variant_pending": "等待生成变体",
   "k_pub_variant_rendering": "正在生成变体",
