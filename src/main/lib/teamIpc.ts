@@ -4,6 +4,7 @@
  */
 import { checkIpc, ipcRule, relayKeyOfChannel } from '../../shared/cloud/teamRules'
 import type { TeamAccess, TeamLogResult, TeamRelayActor } from '../../shared/cloud/team'
+import { reachedCloud } from './teamRemote'
 
 /** 没登录、身份没确认、要先改密码时也能用的：窗口按钮、登录、改自己的密码 */
 const ALWAYS = new Set(['app:getPaths', 'app:getUiLocale', 'app:setUiLocale', 'app:getWebApiInfo', 'cloud:getStatus', 'cloud:refresh', 'cloud:login', 'cloud:register', 'cloud:logout', 'cloud:me', 'cloud:changePassword', 'cloud:getConfig', 'moving:getView', 'moving:quit'])
@@ -35,6 +36,8 @@ export async function runMemberIpc(input: {
   run: (args: unknown[]) => unknown
   scope: () => Promise<TeamScope>
   log: (row: TeamLogRow) => void
+  /** 店铺、商品、达人、投放在店主电脑上：返回结果；本机自己做的返回 null */
+  remote?: (channel: string, args: unknown[]) => Promise<unknown> | null
   now?: () => number
 }): Promise<unknown> {
   const { access, channel, args, run } = input
@@ -49,6 +52,16 @@ export async function runMemberIpc(input: {
   }
   const check = checkIpc(access, channel, args)
   if (!check.ok) throw deny(check.reason)
+  const remote = input.remote?.(channel, args)
+  if (remote) {
+    try {
+      return await remote
+    } catch (error) {
+      // 过滤和操作记录都在云端和店主电脑上做了，只有没连上云端的才在本机记
+      if (!reachedCloud(error)) note('failed', text(error))
+      throw error
+    }
+  }
   // 不限店铺、能看利润的也要走：有的方法对所有成员都要去掉一些字段
   const call = relayKeyOfChannel(channel)
   let result: unknown

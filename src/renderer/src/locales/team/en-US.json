@@ -182,7 +182,6 @@
     "submitted": "Sent. It will publish once the owner approves.",
     "submitTitle": "Send to owner for approval?",
     "submitText": "{count} in total. Once approved, it publishes as you set it up. Check the result here.",
-    "webOnly": "Use the web version to send for approval. Publishing runs on the owner's computer.",
     "approve": "Approve",
     "approveTitle": "Approve what {name} sent?",
     "approveText": "It runs once right away as submitted. The owner's computer must be online.",

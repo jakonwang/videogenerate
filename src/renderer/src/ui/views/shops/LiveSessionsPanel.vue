@@ -49,7 +49,7 @@ async function load() {
     if (!await run(`shops:live:${days.value}`, () => window.api.liveAccounts.overview({ since }), (value) => { data.value = value })) return
     error.value = ''
   } catch (reason) {
-    error.value = liveErrorText(reason, t)
+    error.value = liveErrorText(reason, t, locale.value)
   }
 }
 async function poll() {
@@ -58,7 +58,7 @@ async function poll() {
   if (before && !syncing.value) await load()
 }
 let timer: ReturnType<typeof setInterval> | null = null
-onMounted(() => { void load(); void poll(); timer = setInterval(() => void poll().catch(() => undefined), 2500) })
+onMounted(() => { void load(); void poll().catch(() => undefined); timer = setInterval(() => void poll().catch(() => undefined), 2500) })
 onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 watch(days, () => void load())
 watch([days, account, tab, order], () => { shown.value = PAGE })

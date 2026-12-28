@@ -182,7 +182,6 @@
     "submitted": "Terkirim, akan diposting otomatis setelah pemilik setuju",
     "submitTitle": "Ajukan ke pemilik?",
     "submitText": "Total {count}. Setelah disetujui, diposting sesuai isian kamu. Lihat hasilnya di sini.",
-    "webOnly": "Pakai versi web untuk mengajukan ke pemilik. Tugas posting berjalan di komputer pemilik.",
     "approve": "Setujui",
     "approveTitle": "Setujui kiriman {name}?",
     "approveText": "Setelah disetujui langsung dijalankan sekali sesuai kiriman. Komputer pemilik harus online.",

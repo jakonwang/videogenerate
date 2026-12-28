@@ -3183,11 +3183,6 @@ async function requestPublish(ids: string[]) {
 }
 async function submitPublisher() {
   if (publisherBusy.value) return;
-  // 任务编号在这台电脑上，店主的电脑认不出来
-  if (publishByRequest.value && navigator.userAgent.includes("Electron")) {
-    publisherSyncError.value = tt("request.webOnly");
-    return;
-  }
   const ids = publisherRowSelection.value.map(String);
   if (!ids.length) {
     publisherSyncError.value = ut('k_pub_pick_first');

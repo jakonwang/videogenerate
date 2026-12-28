@@ -46,7 +46,7 @@ function resetPricing() {
 }
 
 onMounted(async () => {
-  const [settings, list] = await Promise.all([window.api.listingDrafts.settings().catch(() => null), window.api.productWatermark.listTemplates().catch(() => [])])
+  const [settings, list] = await Promise.all([window.api.listingDrafts.settings().catch(() => null), window.api.productWatermark.listTemplates({ ownerComputer: true }).catch(() => [])])
   if (settings) options.value = normalizeListingOptions(settings.options)
   templates.value = Array.isArray(list) ? list : []
   if (options.value.watermarkTemplateId && !templates.value.some((item) => item.id === options.value.watermarkTemplateId)) options.value.watermarkTemplateId = ''

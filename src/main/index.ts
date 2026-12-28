@@ -19,7 +19,7 @@ import { analyzeVideoFolderAndSuggestTemplate } from './modules/style/analyzeVid
 import { normalizeAppLocale, type AppLocale } from '../shared/locale'
 import { defaultOpenDialogTitle } from './lib/dialogDefaults'
 import { registerUpdaterIpc, setupAutoUpdater } from './lib/updater'
-import { getCloudApiBase, getCloudSyncSession, initCloudLicense, isSpendUrl, maskManagedCredentialsForRenderer, overlayManagedCredentials, registerCloudLicenseIpc, registerManagedCredentialsBridge } from './lib/cloudLicense'
+import { getCloudApiBase, getCloudSyncSession, initCloudLicense, isSpendUrl, maskManagedCredentialsForRenderer, overlayManagedCredentials, registerCloudLicenseIpc, registerManagedCredentialsBridge, teamRemote } from './lib/cloudLicense'
 import { installTeamSpendGuard, teamGate, whenAutomationAllowed } from './lib/teamGate'
 import { memberEvent } from './lib/teamIpc'
 import { installTeamMemberHeader } from './lib/teamMember'
@@ -441,10 +441,17 @@ async function wireMediaProtocol() {
     try {
       const u = new URL(request.url)
       if (u.hostname !== 'file') return new Response('not found', { status: 404 })
-      const filePath = u.searchParams.get('path') ?? ''
+      let filePath = u.searchParams.get('path') ?? ''
       if (!filePath) return new Response('bad request', { status: 400 })
       const gate = teamGate().kind
       if (gate === 'blocked' || (gate === 'member' && !MEDIA_FILE.test(filePath))) return new Response('forbidden', { status: 403 })
+      // 成员看的店铺、商品图片在店主电脑上：本机没有就取过来
+      if (gate === 'member' && !(await stat(filePath).catch(() => null))) {
+        const want = canThumbnail(filePath) ? normalizeThumbnailWidth(u.searchParams.get('w')) : null
+        const local = await teamRemote.ownerFile(filePath, want ?? undefined).catch(() => null)
+        if (!local) return new Response('not found', { status: 404 })
+        filePath = local
+      }
       const fileStat = await stat(filePath)
       const size = fileStat.size
       const range = request.headers.get('range')

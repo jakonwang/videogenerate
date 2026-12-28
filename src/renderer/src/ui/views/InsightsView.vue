@@ -9,6 +9,7 @@ import {
 import { useAiProducerStore } from '@/stores/aiProducer'
 import { cleanSignalText, compactChange, formatKpi as formatKpiValue, kpiDeltaTone } from '@/lib/overviewFormat'
 import { usePageLoader } from '@/lib/pageCache'
+import { friendlySyncError, syncErrorKind } from '../../../../shared/sellerSyncText'
 import { thumbnailUrl } from '@/lib/localMedia'
 import TrendChart from '../components/home/TrendChart.vue'
 import KmFold from '../components/km/KmFold.vue'
@@ -43,6 +44,7 @@ const covers = ref<Record<string, string>>({})
 const { loading, run } = usePageLoader()
 // Skeletons until the first answer; later reloads (range change, refresh) keep the old numbers on screen.
 const ready = ref(false)
+const loadError = ref('')
 const generating = ref(false)
 const rangeMenu = ref(false)
 const showAllSignals = ref(false)
@@ -53,6 +55,7 @@ const CUSTOM = [14, 90] as const
 
 async function load() {
   const days = range.value
+  loadError.value = ''
   try {
     await run(`insights:${days}`, () => Promise.all([
       window.api.contentHub.insights(days),
@@ -65,6 +68,9 @@ async function load() {
       overview.value = report as OverviewReport | null
       ready.value = true
     })
+  } catch (error) {
+    // 成员的电脑：数据在店主电脑上，没开时要说清楚
+    loadError.value = syncErrorKind(error).startsWith('owner') ? friendlySyncError(error, locale.value) : String((error as Error)?.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   } finally {
     ready.value = true
   }
@@ -311,6 +317,8 @@ onMounted(() => {
       </div>
       <button type="button" class="vg-btn km-icon-btn" :title="t('ai.insights.dash.refresh')" :aria-label="t('ai.insights.dash.refresh')" :disabled="loading" @click="load"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
     </KmPageHead>
+
+    <div v-if="loadError" class="vg-notice vg-notice--danger" role="alert" data-testid="insights-error"><AlertTriangle :size="16" /><span>{{ loadError }}</span></div>
 
     <!-- KPI tiles -->
     <UiSkeleton v-if="!ready" variant="kpis" :count="5" />

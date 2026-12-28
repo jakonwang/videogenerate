@@ -31,6 +31,7 @@ export const PROFIT_STRIPPED: ReadonlySet<string> = new Set<string>([
 export const MEMBER_TRIMMED: ReadonlySet<string> = new Set<string>([
   ...of('tiktokPublisher', 'credentialStatus geelarkStatus warmupStatus updateTask createDraftsFromPaths createDrafts savePhotoPost'),
   ...of('tiktokGmvMax', 'savePolicy'),
+  ...of('contentHub', 'latestBriefs'),
 ])
 
 /** 建议里的说明会写出保本线、毛利的数 （电脑过滤和云端摘要共用） */

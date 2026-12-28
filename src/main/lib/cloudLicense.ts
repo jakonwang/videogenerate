@@ -5,7 +5,7 @@
  *   enforced：商业版，必须登录且会员有效才能使用业务功能
  *   off     ：内部版，不做授权限制（登录仍可用，只是不强制）
  */
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell, type OpenDialogOptions, type SaveDialogOptions } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
@@ -25,6 +25,8 @@ import { confirmTeam, mayUse, MEMBER_REFRESH_MS, resolveIdentity, SESSION_FORMAT
 import { isAlwaysIpc, runMemberIpc } from './teamIpc'
 import { createTeamLog } from './teamLog'
 import { withMember } from './teamMember'
+import { createTeamRemote } from './teamRemote'
+import { setOwnerPublisher } from '../modules/tiktok-publisher/ownerPublisher'
 import { getAppPaths } from './paths'
 import { firstVisit, lastTenant } from '../modules/cloud-sync/tenantState'
 import { setQiniuUploadGrantProvider } from '../modules/clone/qiniu'
@@ -699,6 +701,55 @@ function errorPayload(error: unknown) {
   return { ok: false as const, error: (error as Error)?.message ?? String(error), code: 'INTERNAL' }
 }
 
+/** 取店主电脑上的文件、传图可能很久，不用平时 20 秒的限制 */
+function memberCloud() {
+  const session = getCloudSyncSession()
+  if (!session?.access || !state?.sessionToken) throw new Error('请先登录')
+  const token = state.sessionToken
+  return { relay: session.client.relay, files: createCloudClient({ getBaseUrl: getCloudApiBase, getToken: () => token, timeoutMs: 10 * 60_000 }).sync }
+}
+const windowOf = (event: unknown) => BrowserWindow.fromWebContents((event as Electron.IpcMainInvokeEvent).sender)
+/** 成员的电脑上没有店铺数据：店铺、商品、达人、投放交给店主的电脑 */
+export const teamRemote = createTeamRemote({
+  memberId: () => getCloudSyncSession()?.access?.memberId ?? null,
+  call: async (ns, method, args, target) => await memberCloud().relay.call(ns, method, args, target),
+  upload: async (body, mime) => await memberCloud().files.uploadFile(body, mime),
+  download: async (fileId) => new Uint8Array(await (await memberCloud().files.downloadFile(fileId)).arrayBuffer()),
+  cacheDir: () => getAppPaths().cacheDir,
+  async pickFile(event, filter) {
+    const window = windowOf(event)
+    const options: OpenDialogOptions = { properties: ['openFile'], filters: [filter] }
+    const picked = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options)
+    return picked.canceled ? null : picked.filePaths[0] || null
+  },
+  async pickFolder(event) {
+    const window = windowOf(event)
+    const options: OpenDialogOptions = { properties: ['openDirectory', 'createDirectory'] }
+    const picked = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options)
+    return picked.canceled ? null : picked.filePaths[0] || null
+  },
+  async savePath(event, name, filter) {
+    const window = windowOf(event)
+    const options: SaveDialogOptions = { defaultPath: name, filters: [filter] }
+    const picked = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options)
+    return picked.canceled ? null : picked.filePath || null
+  },
+  openFolder: (path) => void shell.openPath(path),
+  productToCloud: async (id) => (await import('../modules/cloud-sync/service')).cloudProductIdForLocal(id),
+  productFromCloud: async (id) => (await import('../modules/cloud-sync/service')).localProductIdForCloud(id),
+  hasProduct: async (id) => (await (await import('../modules/products/repo')).productsRepo.list()).some((item) => item.id === id),
+  stateDir: () => getAppPaths().dbDir,
+  describeDraft: async (path, defaults) => await (await import('../modules/content-hub/storyLinks')).withStory(path, defaults),
+  async creativeShot({ taskId, shotId }) {
+    const task = await (await import('../modules/tiktok-creative-studio/repo')).tiktokCreativeStudioRepo.get(taskId)
+    const shot = task?.shots.find((item) => item.shotId === shotId)
+    const path = shot?.subtitleVideoPath || shot?.resultVideoPath
+    if (!task || !shot || shot.status !== 'completed' || !path || !existsSync(path)) throw new Error('这条视频还没做好，或文件已经不在了')
+    return { path, posterPath: shot.posterPath, productId: task.productId || undefined }
+  },
+})
+setOwnerPublisher(teamRemote.publisher)
+
 /**
  * 给所有 ipcMain.handle 套上检查，必须在注册任何业务 IPC 之前调用。
  * - 商业版：没授权时只放行登录、窗口控制等白名单通道
@@ -739,7 +790,8 @@ export function installIpcLicenseGuard() {
           access,
           channel,
           args,
-          run: (next) => run(access.memberId, next),
+          run: async (next) => run(access.memberId, await teamRemote.localArgs(channel, next)),
+          remote: (name, input) => teamRemote.handle(event, name, input),
           scope: () => import('../modules/cloud-sync/teamScope'),
           log: (row) => void teamLog.add(access.memberId, row),
         })

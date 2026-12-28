@@ -42,7 +42,9 @@ export const RELAY_MODULES = {
   /** 视频发布（CreatOK）：电脑上的发布凭证和店铺连接；网页选的云端视频由电脑先下载再建草稿（见 CLOUD_FILE_PREFIX） */
   tiktokPublisher: { channel: 'plugin:tiktokPublisher:' },
   /** 设置 → 体检与自动化（系统体检、每日简报 / 每周复盘定时、飞书推送）；每日自动驾驶：网页 / 手机上也能看今日计划、批准或跳过（执行仍在电脑上） */
-  contentHub: { channel: 'contentHub:', only: ['getAutomationSettings', 'saveAutomationSettings', 'testFeishuPush', 'healthCheck', 'autopilotToday', 'autopilotGenerate', 'autopilotApprove', 'autopilotSkip', 'autopilotSaveSettings', 'aiManagerState', 'aiManagerPendingCount', 'aiManagerRun', 'aiManagerApprove', 'aiManagerCreatorSample', 'aiManagerCreatorReply', 'aiManagerApproveAll', 'aiManagerSkip', 'aiManagerUndo', 'aiManagerSaveSettings', 'aiManagerAcknowledgeAlert', 'aiManagerDismissTip', 'aiManagerStockPanel', 'aiManagerStockJudge', 'aiManagerResumeTool', 'aiManagerCancelPost', 'aiManagerReview', 'aiManagerGrowth', 'aiManagerGrowthSave', 'aiManagerSupply', 'aiManagerSpend', 'aiManagerSpendLedger', 'aiManagerAsk', 'aiManagerClearChat', 'radarState', 'radarAdd', 'radarRemove', 'radarDismiss', 'radarRefresh', 'productOverview', 'saveProductMemory', 'downloadCreativeVideo', 'creativeGenes', 'analyzeCreativeGenes', 'linkContentPerformance', 'unlinkContentPerformance', 'linkProductChannels'] },
+  contentHub: { channel: 'contentHub:', only: ['overview', 'insights', 'listBriefs', 'latestBriefs', 'generateBrief', 'getAutomationSettings', 'saveAutomationSettings', 'testFeishuPush', 'healthCheck', 'autopilotToday', 'autopilotGenerate', 'autopilotApprove', 'autopilotSkip', 'autopilotSaveSettings', 'aiManagerState', 'aiManagerPendingCount', 'aiManagerRun', 'aiManagerApprove', 'aiManagerCreatorSample', 'aiManagerCreatorReply', 'aiManagerApproveAll', 'aiManagerSkip', 'aiManagerUndo', 'aiManagerSaveSettings', 'aiManagerAcknowledgeAlert', 'aiManagerDismissTip', 'aiManagerStockPanel', 'aiManagerStockJudge', 'aiManagerResumeTool', 'aiManagerCancelPost', 'aiManagerReview', 'aiManagerGrowth', 'aiManagerGrowthSave', 'aiManagerSupply', 'aiManagerSpend', 'aiManagerSpendLedger', 'aiManagerAsk', 'aiManagerClearChat', 'radarState', 'radarAdd', 'radarRemove', 'radarDismiss', 'radarRefresh', 'productOverview', 'saveProductMemory', 'downloadCreativeVideo', 'creativeGenes', 'analyzeCreativeGenes', 'linkContentPerformance', 'unlinkContentPerformance', 'linkProductChannels'] },
+  /** 直播账号（主播工作台的登录在店主电脑上）：成员的电脑端看场次、点同步；加账号、改名、打开后台只能在店主电脑上 */
+  liveAccounts: { channel: 'plugin:liveAccounts:', only: ['list', 'getProgress', 'overview', 'sync'] },
   /** 视频发布「关联商品」：电脑端商品库（只读） */
   products: { channel: 'products:', only: ['list', 'cloudIdOf'] },
   /** 设置 → 模型与 AI：电脑端的模型密钥（托管字段只返回掩码） */
@@ -91,8 +93,8 @@ export function parseCloudFileRef(value: string): { fileId: string; name: string
   const [fileId, ...rest] = value.slice(CLOUD_FILE_PREFIX.length).split('/')
   return fileId ? { fileId, name: rest.join('/') || `${fileId}.mp4` } : null
 }
-/** 只在用到它们的网页页面里接上（lib/desktopApi/productManage）：别的页面靠「有没有这个接口」决定显示什么 */
-export const RELAY_ON_DEMAND: readonly string[] = ['storeProducts', 'storeEdits', 'brandTemplates', 'listingDrafts', 'productCodes', 'productWatermark']
+/** 只在用到它们的网页页面里接上（lib/desktopApi/productManage）：别的页面靠「有没有这个接口」决定显示什么。直播账号网页上还没做 */
+export const RELAY_ON_DEMAND: readonly string[] = ['storeProducts', 'storeEdits', 'brandTemplates', 'listingDrafts', 'productCodes', 'productWatermark', 'liveAccounts']
 /** 要逐个读写店铺的操作可能很久：云端多等一会儿 */
 export const RELAY_SLOW: readonly string[] = ['storeProducts', 'storeEdits', 'brandTemplates', 'listingDrafts']
 export const RELAY_NAMESPACES = Object.keys(RELAY_MODULES) as RelayNamespace[]

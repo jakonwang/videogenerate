@@ -124,7 +124,28 @@ const fakeEvent = { sender: { send: () => undefined, isDestroyed: () => false, i
  * 第一个参数是 id 本身，或带 productId 的对象。
  */
 const PRODUCT_ID_CALLS = new Set(['contentHub.productOverview', 'contentHub.creativeGenes', 'contentHub.analyzeCreativeGenes', 'contentHub.saveProductMemory', 'contentHub.linkProductChannels'])
+const PRODUCT_ITEM_CALLS = new Set(['brandTemplates.create', 'productLaunch.create'])
+/** 发布草稿记的是哪个款：[第几个参数, 在里面的哪一格] */
+const DRAFT_PRODUCT_CALLS: Record<string, [number, string?]> = { 'tiktokPublisher.createDraftsFromPaths': [0, 'defaults'], 'tiktokPublisher.updateTask': [1], 'tiktokPublisher.savePhotoPost': [0] }
 async function toLocalProductIds(call: RelayCall, args: unknown[]): Promise<unknown[]> {
+  // 成员电脑上选的款：带的是云端商品 id；网页选的本来就是这台电脑的 id，查不到时原样不动
+  if (PRODUCT_ITEM_CALLS.has(`${call.ns}.${call.method}`)) {
+    const input = args[0] as { items?: unknown } | undefined
+    if (!Array.isArray(input?.items)) return args
+    const { localProductIdForCloud } = await import('./service')
+    const items = await Promise.all(input.items.map(async (item: any) => (typeof item?.productId === 'string' && item.productId ? { ...item, productId: await localProductIdForCloud(item.productId) } : item)))
+    return [{ ...input, items }, ...args.slice(1)]
+  }
+  const draft = DRAFT_PRODUCT_CALLS[`${call.ns}.${call.method}`]
+  if (draft) {
+    const [index, key] = draft
+    const input = args[index] as Record<string, any> | undefined
+    const target = key ? input?.[key] : input
+    if (typeof target?.localProductId !== 'string' || !target.localProductId) return args
+    const { localProductIdForCloud } = await import('./service')
+    const next = { ...target, localProductId: await localProductIdForCloud(target.localProductId) }
+    return args.map((value, at) => (at === index ? (key ? { ...input, [key]: next } : next) : value))
+  }
   if (!PRODUCT_ID_CALLS.has(`${call.ns}.${call.method}`) || !args.length) return args
   const { localProductIdForCloud } = await import('./service')
   const [first, ...rest] = args

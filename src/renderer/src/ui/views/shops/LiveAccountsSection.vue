@@ -38,8 +38,8 @@ async function poll() {
   if (before && !progress.value.some((item) => item.status === 'running')) await load()
 }
 onMounted(() => {
-  void load().catch((reason) => { error.value = liveErrorText(reason, t) })
-  void poll()
+  void load().catch((reason) => { error.value = liveErrorText(reason, t, locale.value) })
+  void poll().catch(() => undefined)
   timer = setInterval(() => void poll().catch(() => undefined), 2500)
 })
 onBeforeUnmount(() => { if (timer) clearInterval(timer) })
@@ -54,7 +54,7 @@ async function run(id: string, task: () => Promise<unknown>) {
   try {
     await task()
   } catch (reason) {
-    error.value = liveErrorText(reason, t)
+    error.value = liveErrorText(reason, t, locale.value)
   } finally {
     busyId.value = ''
   }
@@ -88,7 +88,7 @@ async function submit() {
     await api.sync({ accountId: result.account.id })
     await poll()
   } catch (reason) {
-    importError.value = liveErrorText(reason, t)
+    importError.value = liveErrorText(reason, t, locale.value)
   } finally {
     importing.value = false
   }

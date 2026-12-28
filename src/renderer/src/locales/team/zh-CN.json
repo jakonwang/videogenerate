@@ -182,7 +182,6 @@
     "submitted": "已提交，店主批准后会自动发布",
     "submitTitle": "提交给店主批？",
     "submitText": "一共 {count} 条。店主批准后按你填好的内容发布，结果在这里看。",
-    "webOnly": "请用网页版提交给店主批，发布任务在店主的电脑上",
     "approve": "批准",
     "approveTitle": "批准{name}提交的内容？",
     "approveText": "批准后马上按提交的内容执行一次，要店主的电脑在线。",

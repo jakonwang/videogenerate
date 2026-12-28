@@ -55,5 +55,5 @@ export function registerProductManageRelay() {
   })
   registerRelayHandler('productCodes:importPreviewFile', async (_event, input) => await previewImport(uploadedFile(input)))
   registerRelayHandler('brandTemplates:exportFiles', async (_event, ids) => await brandTemplatesService.exportFiles(ids as string[]))
-  registerRelayHandler('products:cloudIdOf', async (_event, id) => await cloudProductIdForLocal(String(id || '')))
+  registerRelayHandler('products:cloudIdOf', async (_event, id) => (Array.isArray(id) ? await Promise.all(id.slice(0, 2_000).map((item) => cloudProductIdForLocal(String(item || '')))) : await cloudProductIdForLocal(String(id || ''))))
 }

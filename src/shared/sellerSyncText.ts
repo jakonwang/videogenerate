@@ -25,6 +25,8 @@ const IMPACT: Record<Lang, Partial<Record<SiSyncStage, string>>> = {
 
 const TEXT: Record<Lang, Record<string, string>> = {
   zh: {
+    ownerOffline: '店主的电脑不在线。店铺数据在店主电脑上，请店主打开 KLIPMILL 并登录后再试。',
+    ownerOutdated: '店主电脑上的 KLIPMILL 要更新到最新版，更新后才能看。',
     login: '商家后台登录已失效。到「店铺 → 账号」粘贴新的 Cookie，或点「登录商家后台」重新登录，然后再同步。',
     account: '没找到这个登录对应的店铺。请确认导入的是这个店铺自己的商家后台登录。',
     verify: 'TikTok 要求拖一下滑块验证。打开这个店的商家后台拖完，过几分钟再更新。',
@@ -44,6 +46,8 @@ const TEXT: Record<Lang, Record<string, string>> = {
     never: '还没同步过',
   },
   en: {
+    ownerOffline: "The owner's computer is offline. Shop data lives there: ask the owner to open KLIPMILL and sign in, then try again.",
+    ownerOutdated: "KLIPMILL on the owner's computer needs an update before you can see this.",
     login: 'The Seller Center login has expired. Paste new cookies under Shops → Accounts, or log in to Seller Center, then sync again.',
     account: "No shop matches this login. Make sure the cookies come from this shop's own Seller Center.",
     verify: "TikTok wants a slider check. Open this shop's Seller Center, complete it, then update again in a few minutes.",
@@ -63,6 +67,8 @@ const TEXT: Record<Lang, Record<string, string>> = {
     never: 'Never synced',
   },
   vi: {
+    ownerOffline: 'Máy tính của chủ cửa hàng đang ngoại tuyến. Dữ liệu nằm trên máy đó, hãy nhờ chủ mở KLIPMILL và đăng nhập rồi thử lại.',
+    ownerOutdated: 'KLIPMILL trên máy của chủ cửa hàng cần cập nhật bản mới nhất thì mới xem được.',
     login: 'Đăng nhập Seller Center đã hết hạn. Dán cookie mới ở Cửa hàng → Tài khoản hoặc đăng nhập lại, rồi đồng bộ.',
     account: 'Không tìm thấy cửa hàng cho đăng nhập này. Hãy dùng cookie từ Seller Center của chính cửa hàng này.',
     verify: 'TikTok yêu cầu kéo thanh trượt xác minh. Mở Seller Center của cửa hàng này, kéo xong rồi cập nhật lại sau vài phút.',
@@ -90,6 +96,9 @@ function fill(template: string, params: Record<string, string | number>) {
 /** Kind of problem behind a raw error message from the sync. */
 export function syncErrorKind(raw: unknown) {
   const text = String((raw as Error)?.message ?? raw ?? '')
+  // 成员的电脑：数据要从店主电脑读
+  if (/店主的电脑不在线/.test(text)) return 'ownerOffline'
+  if (/店主电脑上的 KLIPMILL 要更新/.test(text)) return 'ownerOutdated'
   if (/LOGIN/.test(text)) return 'login'
   if (/NEEDS_VERIFY/.test(text)) return 'verify'
   if (/SELLER_ACCOUNT_NOT_FOUND/.test(text)) return 'account'

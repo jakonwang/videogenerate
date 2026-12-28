@@ -395,7 +395,7 @@ watch(selectedId, () => {
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(async () => {
   await loadList()
-  const [shopList, list] = await Promise.all([window.api.listingDrafts.shops().catch(() => []), window.api.productWatermark.listTemplates().catch(() => [])])
+  const [shopList, list] = await Promise.all([window.api.listingDrafts.shops().catch(() => []), window.api.productWatermark.listTemplates({ ownerComputer: true }).catch(() => [])])
   shops.value = shopList
   templates.value = Array.isArray(list) ? list : []
   if (local.value && !categoryKeyword.value) suggestKeyword()

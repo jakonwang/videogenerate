@@ -182,7 +182,6 @@
     "submitted": "Đã gửi, chủ shop duyệt xong sẽ tự đăng",
     "submitTitle": "Gửi chủ shop duyệt?",
     "submitText": "Tổng {count} mục. Chủ shop duyệt xong sẽ đăng theo nội dung bạn đã điền, xem kết quả ở đây.",
-    "webOnly": "Hãy dùng bản web để gửi chủ shop duyệt, việc đăng chạy trên máy tính của chủ shop",
     "approve": "Duyệt",
     "approveTitle": "Duyệt nội dung {name} đã gửi?",
     "approveText": "Duyệt xong sẽ chạy ngay một lần theo nội dung đã gửi, cần máy tính chủ shop trực tuyến.",

@@ -911,5 +911,9 @@ const media: Record<string, Spec> = {
   publish: { shop: { args: async (ctx, args) => { if (!await canPath(ctx.actor.memberId, args[0]?.path)) refuse('这个素材没有对你开放，刷新页面后再试') } }, profit: same },
 }
 
-export const TEAM_SCOPE_METHODS: Record<string, Record<string, Spec>> = { sellerInventory, storeProducts, storeEdits, productCodes, listingDrafts, tiktokPublisher, tiktokCreatorHub, tiktokGmvMax, mixStudio, media }
+/* ================================================================== 经营数据 */
+/** 设置里有飞书推送的地址和密钥，任何成员都不给 */
+const contentHub: Record<string, Spec> = { latestBriefs: { clean: (value) => ({ daily: value.daily, weekly: value.weekly }) } }
+
+export const TEAM_SCOPE_METHODS: Record<string, Record<string, Spec>> = { sellerInventory, storeProducts, storeEdits, productCodes, listingDrafts, tiktokPublisher, tiktokCreatorHub, tiktokGmvMax, mixStudio, media, contentHub }
 export type { Invoke }

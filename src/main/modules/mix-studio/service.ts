@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { ownerPublisher } from '../tiktok-publisher/ownerPublisher'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
@@ -65,6 +66,8 @@ async function readCreatives(): Promise<{ creatives: CreativeVideoLike[]; availa
 
 async function readPublishTasks(): Promise<PublishTaskLike[]> {
   try {
+    const owner = ownerPublisher()
+    if (owner) return (await owner.listTasks()) as PublishTaskLike[]
     const { creatokPublisherRepo } = await import('../tiktok-publisher/repo')
     return (await creatokPublisherRepo.list()) as PublishTaskLike[]
   } catch {
@@ -499,12 +502,12 @@ export const mixStudioService = {
 
   /** Creates publish-center drafts for rendered mix videos, tagged so their TikTok results link back automatically. */
   async sendToPublish(entryIds: string[]) {
-    const { creatokPublisherService } = await import('../tiktok-publisher/service')
+    const publisher = ownerPublisher() ?? (await import('../tiktok-publisher/service')).creatokPublisherService
     const links: Array<{ entryId: string; publishTaskId: string }> = []
     for (const id of entryIds) {
       const e = await mixLedger.get(id)
       if (!e) continue
-      const [draft] = await creatokPublisherService.createDraftsFromPaths({
+      const [draft] = await publisher.createDraftsFromPaths({
         paths: [e.outPath],
         defaults: {
           videoTitle: e.title.replace(/\s+/g, ' ').slice(0, 150),

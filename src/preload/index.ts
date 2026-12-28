@@ -200,7 +200,8 @@ const api = {
     ipcRenderer.invoke('fs:pickFiles', normalizeFilePickerOptions(opts)),
   pickDir: (opts: { title?: string }) => ipcRenderer.invoke('fs:pickDir', opts),
   productWatermark: {
-    listTemplates: () => ipcRenderer.invoke('productWatermark:listTemplates'),
+    /** ownerComputer：成员做上架时要店主电脑上的模板 */
+    listTemplates: (from?: { ownerComputer: true }) => ipcRenderer.invoke('productWatermark:listTemplates', from),
     saveTemplate: (payload: { filePath: string; name: string }) => ipcRenderer.invoke('productWatermark:saveTemplate', payload),
     renameTemplate: (payload: { id: string; name: string }) => ipcRenderer.invoke('productWatermark:renameTemplate', payload),
     deleteTemplate: (id: string) => ipcRenderer.invoke('productWatermark:deleteTemplate', id),
