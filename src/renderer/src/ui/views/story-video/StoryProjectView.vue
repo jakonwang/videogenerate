@@ -13,7 +13,7 @@ import { storyBusy } from '../../../../../shared/storyVideo'
 import StoryBoard from './StoryBoard.vue'
 import StoryFinal from './StoryFinal.vue'
 import StorySteps from './StorySteps.vue'
-import { byJob, jobLine, progressText, seconds, stageOf, sv } from './storyText'
+import { byJob, jobLine, kindText, progressText, seconds, stageOf, sv } from './storyText'
 import { useLineDrafts } from './useLineDrafts'
 import { useStoryJobs } from './useStoryJobs'
 
@@ -33,7 +33,7 @@ const costText = computed(() => { const cost = job.value && byJob(costs.value, j
 const desc = computed(() => {
   if (!job.value) return ''
   if (!isFinal.value) return jobLine(job.value)
-  return [sv(`kind.${job.value.kind}`), job.value.productName, job.value.finalSec ? seconds(Math.round(job.value.finalSec)) : '', costText.value].filter(Boolean).join(' · ')
+  return [job.value.series ? sv('series.episode', { n: job.value.series.no }) : '', kindText(job.value), job.value.productName, job.value.finalSec ? seconds(Math.round(job.value.finalSec)) : '', costText.value].filter(Boolean).join(' · ')
 })
 
 const toList = () => void router.push('/story')

@@ -1,9 +1,11 @@
-import type { StoryCast, StoryCheck, StoryHeard, StoryIdea, StoryKind, StoryLine, StoryShot, StoryTake, StoryVoice } from '../../../shared/storyVideo'
+import type { StoryCast, StoryCheck, StoryGenre, StoryHeard, StoryIdea, StoryKind, StoryLine, StoryShot, StoryTake, StoryVoice } from '../../../shared/storyVideo'
 
 /** 流程（service.ts）和引擎（engine.ts）之间的约定；测试时整个引擎换成假的 */
 
 export type StoryProduct = { id: string; name: string; /** 清楚的商品图，本机路径，最好的在前，最多 3 张 */ photos: string[]; /** 中文品类，例如 戒指 */ kindLabel?: string; /** 真实大小，毫米 */ sizeMm?: number }
-export type StoryBrief = { jobId: string; kind: StoryKind; voice: StoryVoice; language: string; wish?: string; product: StoryProduct; /** 每次真要花钱前问一下：返回 false 就别再花，抛 refused 的错误 */ mayGoOn?: () => boolean }
+/** 上一集：人物的图已经抄进这一条自己的文件夹。place 是开头那张图的英文说明，人物写成 p1、p2 */
+export type StoryLast = { no: number; name: string; title: string; cast: StoryCast[]; place: string; story: string[] }
+export type StoryBrief = { genre?: StoryGenre; last?: StoryLast; jobId: string; kind: StoryKind; voice: StoryVoice; language: string; wish?: string; product: StoryProduct; /** 每次真要花钱前问一下：返回 false 就别再花，抛 refused 的错误 */ mayGoOn?: () => boolean }
 /** ok=false 且 unsure：看了但说不准，不是不合格。平台没回答、余额或密钥不对要抛错，由流程决定再问还是停 */
 export type StoryVerdict = { ok: boolean; unsure?: true; problem?: string; /** 重画、重拍时加给出图词的英文要求 */ fix?: string }
 
@@ -29,9 +31,9 @@ export type StoryEngine = {
   /** 下载地址已经失效（403、404、410）的错误带 linkGone: true；其他错误会接着下载 */
   download: (url: string, path: string) => Promise<{ sec: number }>
   /** 听写成了、画面没看成时，抛的错误带上 heard。商品有没有变形；要开口的听写核对台词，不开口的不能有人说话 */
-  checkTake: (input: StoryBrief & { shot: StoryShot; path: string; imagePath: string }) => Promise<StoryVerdict & { heard?: StoryHeard[] }>
+  checkTake: (input: StoryBrief & { shot: StoryShot; cast?: StoryCast[]; path: string; imagePath: string }) => Promise<StoryVerdict & { heard?: StoryHeard[] }>
   /** 旁白配音、字幕、剪辑、响度，存成 outPath 和封面 */
   compose: (input: StoryBrief & { cast: StoryCast[]; shots: Array<{ shot: StoryShot; take: StoryTake }>; workDir: string; outPath: string; coverPath: string }) => Promise<{ sec: number }>
-  /** 成片总检查，四项都要给 */
+  /** 成片总检查；短剧多一项「看不看得懂」 */
   checkFinal: (input: StoryBrief & { cast: StoryCast[]; shots: Array<{ shot: StoryShot; take: StoryTake }>; path: string }) => Promise<StoryCheck[]>
 }

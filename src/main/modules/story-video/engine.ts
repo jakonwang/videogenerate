@@ -24,8 +24,8 @@ import { maybeSubmitted, MODEL_ORDER } from '../viral-shoot/engine'
 import { checkFinal, checkImage, checkTake } from './checks'
 import { compose } from './compose'
 import { askJson, deps, plainError, redact, viewsOf, withTemp } from './deps'
-import { foreignLine, lineSeconds, normalizeIdeas, normalizeScript } from './plan'
-import { castPrompt, firstPrompt, rewritePrompt, shotPrompt, thinkPrompt, translatePrompt, videoPrompt, WRITER, writePrompt } from './prompts'
+import { foreignLine, lineSeconds, normalizeIdeas, normalizeScript, type Script } from './plan'
+import { castPrompt, firstPrompt, reviewPrompt, rewritePrompt, shotPrompt, thinkPrompt, translatePrompt, videoPrompt, WRITER, writePrompt, CHECKER } from './prompts'
 import type { StoryBrief, StoryEngine, StoryProduct } from './types'
 
 /** 剧情创意真正调平台、调 ffmpeg 的部分。先后顺序和重试在 service.ts */
@@ -63,20 +63,62 @@ const think: StoryEngine['think'] = (input) => clean('点子没想成，请再�
   const ideas = [] as Awaited<ReturnType<StoryEngine['think']>>
   for (let i = 0; i < 2 && ideas.length < 3; i += 1) {
     const avoid = [...input.avoid, ...ideas.map((idea) => idea.title)]
-    ideas.push(...normalizeIdeas(await askJson(WRITER, [{ text: thinkPrompt({ ...input, avoid }) }, ...photos], { second: i > 0 && !ideas.length }), input.kind, avoid))
+    const raw = await askJson(WRITER, [{ text: thinkPrompt({ ...input, avoid }) }, ...photos], { eyes: i > 0 && !ideas.length ? WRITES : 'sharp', timeoutMs: 150_000 }).catch((error) => {
+      if (i) throw error
+      console.warn('[story-video] 点子没想成，换一个模型', redact(error))
+    })
+    ideas.push(...normalizeIdeas(raw, input.kind, avoid, input.genre))
   }
   if (ideas.length < 3) throw new Error('点子没想成，请再试一次')
   return ideas.slice(0, 3)
 }))
 
+/** 写剧本用它，想点子用 sharp：12-27 同一条手链四个模型比过，默认的常写成英文、漏声调、点子都是套路 */
+const WRITES = 'judge' as const
+
+/** 换一个模型、只给它看台词和画面，不给点子。返回要改的地方；没看成返回 null（不挡着往下做） */
+async function reviewScript(input: StoryBrief, script: Script): Promise<string[] | null> {
+  const raw = await askJson(CHECKER, [{ text: reviewPrompt({ ...input, ...script }) }], { eyes: 'sharp', timeoutMs: 90_000 }).catch((error) => void console.warn('[story-video] 剧本没看成', redact(error)))
+  const marks = ['clear', ...(input.voice === 'narrate' ? ['told'] : []), ...(script.shots.some((shot) => shot.part === 'reveal') ? ['surprise', 'needed', 'laugh', 'quiet'] : []), 'gripping', 'natural', 'filmable']
+  if (!raw || !marks.every((key) => typeof raw[key] === 'boolean')) return null
+  if (marks.every((key) => raw[key])) return []
+  const fixes = (Array.isArray(raw.fixes) ? raw.fixes : []).map((fix: unknown) => String(fix ?? '').trim().slice(0, 300)).filter(Boolean).slice(0, 4)
+  return fixes.length ? fixes : ['A viewer who sees it once does not understand it: say in the lines who, what, why and how it ends.']
+}
+
 const write: StoryEngine['write'] = (input) => clean('分镜没写成，请再试一次', () => withTemp(async (dir) => {
+  // 短剧写完要给「没看过的人」看一遍，说不清讲了什么就照意见改，最多改两次
+  const polish = async (raw: unknown, script: Script): Promise<Script> => {
+    if (input.kind !== 'drama') return script
+    let best = { raw, script, faults: 9 }
+    let next = best
+    for (let round = 0; round < 3; round += 1) {
+      const fixes = await reviewScript(input, next.script)
+      if (!fixes) return next.script === script ? script : best.script
+      if (!fixes.length) return next.script
+      if (fixes.length < best.faults) best = { ...next, faults: fixes.length }
+      if (round === 2 || input.mayGoOn?.() === false) break
+      console.warn('[story-video] 剧本看不太懂，照意见改', fixes.join(' | ').slice(0, 400))
+      const again = await askJson(WRITER, [...parts, { text: rewritePrompt(best.raw, fixes) }], { eyes: WRITES, timeoutMs: 180_000 }).catch((error) => void console.warn('[story-video] 没改成', redact(error)))
+      const made = again ? normalizeScript(again, input).script : undefined
+      if (!made) break
+      next = { raw: again, script: made, faults: 9 }
+    }
+    return best.script
+  }
   const parts = [{ text: writePrompt(input) }, ...(await viewsOf(input.product.photos, dir, 'product')).map((imagePath) => ({ imagePath }))]
-  const first = await askJson(WRITER, parts, { timeoutMs: 180_000 })
+  const first = await askJson(WRITER, parts, { eyes: WRITES, timeoutMs: 180_000 }).catch((error) => void console.warn('[story-video] 分镜没写成，换一个模型', redact(error)))
   const one = normalizeScript(first, input)
-  if (one.script) return one.script
+  if (one.script) return await polish(first, one.script)
   console.warn('[story-video] 分镜要重写', one.issues.join(' | ').slice(0, 400))
-  const two = normalizeScript(await askJson(WRITER, first ? [...parts, { text: rewritePrompt(first, one.issues) }] : parts, { second: !first, timeoutMs: 180_000 }), input)
-  if (two.script) return two.script
+  const second = await askJson(WRITER, first ? [...parts, { text: rewritePrompt(first, one.issues) }] : parts, { eyes: first ? WRITES : 'sharp', timeoutMs: 180_000 })
+  let [raw, two] = [second, normalizeScript(second, input)]
+  if (!two.script && raw && two.issues.length <= 3) {
+    // 只差一两处：再给一次机会，别让整件事白做
+    raw = await askJson(WRITER, [...parts, { text: rewritePrompt(raw, two.issues) }], { eyes: WRITES, timeoutMs: 180_000 }).catch(() => null)
+    if (raw) two = normalizeScript(raw, input)
+  }
+  if (two.script) return await polish(raw, two.script)
   console.warn('[story-video] 分镜还是不行', two.issues.join(' | ').slice(0, 400))
   throw new Error(two.issues.every((issue) => /too long/.test(issue)) ? '台词写得太长，一个镜头说不完，请再试一次' : '分镜没写成，请再试一次')
 }))

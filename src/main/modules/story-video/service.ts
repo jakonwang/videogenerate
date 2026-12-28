@@ -1,9 +1,9 @@
 import { isLocalizeLanguage } from '../../../shared/localize'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, rm } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, rm } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
-import { STORY_REF, storyBusy, storyTake, type StoryCheck, type StoryCreateInput, type StoryHeard, type StoryImage, type StoryJob, type StoryLine, type StoryLineEdit, type StoryTake, type StoryVideoApi } from '../../../shared/storyVideo'
+import { STORY_REF, isStoryGenre, storyBusy, storyCanGoOn, storySeriesId, storyTake, type StoryCheck, type StoryCreateInput, type StoryHeard, type StoryImage, type StoryJob, type StoryLine, type StoryLineEdit, type StoryTake, type StoryVideoApi } from '../../../shared/storyVideo'
 import { getAppPaths } from '../../lib/paths'
 import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 import { rememberJobMember, withJobMember } from '../../lib/teamMember'
@@ -12,7 +12,7 @@ import { withSpendOwner } from '../clone/spendLog'
 import { memoryLow } from '../ffmpeg/pool'
 import { Lane } from '../viral-shoot/lane'
 import { newHidden, storyJobStore, type StoryBefore, type StoryRecord } from './jobStore'
-import type { StoryBrief, StoryEngine, StoryVerdict } from './types'
+import type { StoryBrief, StoryEngine, StoryLast, StoryVerdict } from './types'
 
 /** 一次最多做几条、每张图最多花钱画几次、每个镜头自动最多买几条 */
 const PARALLEL = 2
@@ -531,7 +531,7 @@ async function judgeTake(run: Run, shotId: string, takeId: string, brief: StoryB
   const job = await get(run.id)
   const take = takeIn(job, shotId, takeId)!
   const shot = job.shots.find((item) => item.id === shotId)!
-  const verdict = await judge(run, () => engine!.checkTake({ ...brief, shot, path: take.path!, imagePath: job.images[shotId]!.lastPath ?? job.images[shotId]!.path! }))
+  const verdict = await judge(run, () => engine!.checkTake({ ...brief, shot, cast: job.cast, path: take.path!, imagePath: job.images[shotId]!.lastPath ?? job.images[shotId]!.path! }))
   await step(run, (item) => {
     const mine = takeIn(item, shotId, takeId)
     if (!mine) return
@@ -749,7 +749,7 @@ async function work(run: Run) {
   await mkdir(jobDir(run.id), { recursive: true })
   const product = await engine!.product(job.productId)
   check(run)
-  const brief: StoryBrief = { mayGoOn: () => alive(run), jobId: job.id, kind: job.kind, voice: job.voice, language: job.language, wish: job.wish, product }
+  const brief: StoryBrief = { mayGoOn: () => alive(run), jobId: job.id, kind: job.kind, voice: job.voice, language: job.language, wish: job.wish, product, ...(job.hidden.genre ? { genre: job.hidden.genre } : {}), ...(job.hidden.last ? { last: job.hidden.last } : {}) }
   if (job.status === 'thinking') return await think(run, brief)
   if (job.status === 'drawing') await drawBoard(run, brief)
   else if (job.status === 'shooting') await film(run, brief)
@@ -943,6 +943,31 @@ function beginRedraw(job: StoryRecord, shots: string[], note?: string, castId?: 
   job.working = shots.length ? [...shots] : [castId!]
 }
 
+/** 接着哪一集往下演：总是接这部剧最后做好的那集。前面还有没做完的先别开新的，集数会乱 */
+async function lastEpisode(from: string) {
+  const picked = await find(from)
+  const id = storySeriesId(picked)
+  const no = (job: StoryRecord) => job.series?.no ?? 1
+  const all = [...(await storyJobStore.read()).values()].filter((job) => storySeriesId(job) === id).sort((a, b) => no(b) - no(a))
+  const job = all[0]!
+  if (!storyCanGoOn(job)) throw new Error(job === picked ? '这条还没有拍好，不能拍续集' : `第 ${no(job)} 集还没做完，做完或删掉它再拍下一集`)
+  return { job, series: { id, no: no(job) + 1, name: job.series?.name ?? job.title ?? job.productName } }
+}
+
+/** 人物的图抄一份到新的一集：上一集删了也不影响 */
+async function keepCast(id: string, { job, series }: Awaited<ReturnType<typeof lastEpisode>>): Promise<StoryLast> {
+  await mkdir(jobDir(id), { recursive: true })
+  const cast = await Promise.all(job.cast.map(async (one) => {
+    const { path, problem: _problem, ...person } = structuredClone(one)
+    if (!path || !existsSync(path)) return person
+    const to = join(jobDir(id), `last_${one.id}.png`)
+    await copyFile(path, to)
+    return { ...person, path: to }
+  }))
+  const keys = (text: string) => job.cast.reduce((out, one, i) => out.replaceAll(`[${one.id}]`, `[p${i + 1}]`), text)
+  return { no: series.no, name: series.name, title: job.title ?? series.name, cast, place: keys(job.shots[0]!.imagePrompt), story: job.shots.map((shot) => [shot.scene, shot.line?.zh].filter(Boolean).join('：')) }
+}
+
 export const storyVideoService: StoryVideoApi = {
   async list() {
     await resume()
@@ -956,24 +981,30 @@ export const storyVideoService: StoryVideoApi = {
     return isLocalizeLanguage(language) ? language : 'vi'
   },
 
-  async create(input: StoryCreateInput) {
+  async create(raw: StoryCreateInput) {
+    // 续集：类型、声音、语言都跟着上一集，前后才是一部剧
+    const last = raw?.from ? await lastEpisode(String(raw.from)) : undefined
+    const input: StoryCreateInput = last ? { ...raw, kind: last.job.kind, voice: last.job.voice, language: isLocalizeLanguage(last.job.language) ? last.job.language : 'vi', genre: last.job.genre } : raw
     const kind = input?.kind
     const voice = input?.voice
+    const genre = kind === 'drama' && isStoryGenre(input.genre) ? input.genre : undefined
     if (!['drama', 'creative'].includes(kind) || !['speak', 'narrate', 'caption'].includes(voice)) throw new Error('先选好拍什么、声音怎么来')
     const productId = String(input.productId || '')
     if (!productId) throw new Error('先选一个商品')
     const wish = String(input.wish ?? '').trim().slice(0, 500) || undefined
     if (input.language !== undefined && !isLocalizeLanguage(input.language)) throw new Error('这个语言还不支持，换一个')
     const language = input.language ?? await storyVideoService.defaultLanguage()
-    return await once(`new:${JSON.stringify([kind, voice, productId, wish, language])}`, async () => {
+    return await once(`new:${JSON.stringify(last ? [last.series.id] : [kind, voice, productId, wish, language, genre])}`, async () => {
       // 连点两下：给刚开的那条，不再开一条
-      const twin = [...(await storyJobStore.read()).values()].find((job) => job.status === 'thinking' && deps.now() - job.createdAt < 3000 && job.kind === kind && job.voice === voice && job.productId === productId && job.wish === wish && job.language === language)
+      const twin = [...(await storyJobStore.read()).values()].find((job) => job.status === 'thinking' && deps.now() - job.createdAt < 3000 && job.kind === kind && job.voice === voice && job.productId === productId && job.wish === wish && job.language === language && job.series?.id === last?.series.id)
       if (twin) return view(twin)
+      if (last) await lastEpisode(last.job.id)
       const id = randomUUID()
       const maker = await useEngine()
       const product = await withSpendOwner({ job: refOf(id), product: productId, feature: 'story' }, () => maker.product(productId))
       const at = deps.now()
-      const job: StoryRecord = { id, kind, voice, productId, productName: product.name, ...(wish ? { wish } : {}), language, status: 'thinking', ideas: [], cast: [], shots: [], images: {}, takes: {}, usage: { images: 0, videos: 0 }, createdAt: at, updatedAt: at, hidden: newHidden() }
+      const before = last && await keepCast(id, last)
+      const job: StoryRecord = { id, ...(genre ? { genre } : {}), ...(last ? { series: last.series } : {}), kind, voice, productId, productName: product.name, ...(wish ? { wish } : {}), language, status: 'thinking', ideas: [], cast: [], shots: [], images: {}, takes: {}, usage: { images: 0, videos: 0 }, createdAt: at, updatedAt: at, hidden: { ...newHidden(), ...(genre ? { genre } : {}), ...(before ? { last: before } : {}) } }
       ;(await storyJobStore.read()).set(id, job)
       return await start(id, () => undefined)
     })
@@ -997,7 +1028,7 @@ export const storyVideoService: StoryVideoApi = {
     if (!idea) throw new Error('这个点子不在了，换一个')
     return await start(id, (item) => {
       dropBoard(item)
-      Object.assign(item, { status: 'drawing', ideaId, title: idea.title })
+      Object.assign(item, { status: 'drawing', ideaId, title: idea.title, ...(idea.genre ? { genre: idea.genre } : {}) })
     })
   }),
 
@@ -1021,7 +1052,7 @@ export const storyVideoService: StoryVideoApi = {
     for (const change of Array.isArray(edits) ? edits : []) {
       const shot = job.shots.find((item) => item.id === change?.shotId)
       if (!shot) throw new Error('这个镜头不在了，请重新打开')
-      const old: StoryLine = lines.get(shot.id) ?? shot.line ?? { mode: job.voice === 'narrate' ? 'narrate' : 'caption', text: '', zh: '' }
+      const old: StoryLine = lines.get(shot.id) ?? shot.line ?? { mode: job.voice === 'narrate' || (job.voice === 'speak' && job.kind === 'drama') ? 'narrate' : 'caption', text: '', zh: '' }
       const text = change.text === undefined ? old.text : String(change.text).trim().slice(0, 300)
       const zh = change.zh === undefined ? old.zh : String(change.zh).trim().slice(0, 300)
       if (text === old.text && zh === old.zh) continue
@@ -1180,7 +1211,10 @@ export const storyVideoService: StoryVideoApi = {
 
 /** 回到挑点子：这一版分镜不要了，花过的钱还记着 */
 function dropBoard(job: StoryRecord) {
-  Object.assign(job, { cast: [], shots: [], images: {}, takes: {}, hidden: newHidden() })
+  Object.assign(job, { cast: [], shots: [], images: {}, takes: {}, hidden: { ...newHidden(), ...(job.hidden.genre ? { genre: job.hidden.genre } : {}), ...(job.hidden.last ? { last: job.hidden.last } : {}) } })
+  // 点子没挑定之前，只认用户自己选的类型
+  if (job.hidden.genre) job.genre = job.hidden.genre
+  else delete job.genre
   for (const key of ['ideaId', 'title', 'finalPath', 'coverPath', 'finalSec', 'checks', 'error', 'resume', 'working'] as const) delete job[key]
 }
 

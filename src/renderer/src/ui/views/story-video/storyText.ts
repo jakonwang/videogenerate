@@ -39,8 +39,11 @@ export function progressText(job: StoryJob) {
 /** 正在做的走到第几格：拍完在剪的算第四格 */
 export const barOf = (job: StoryJob) => (job.status === 'thinking' ? 0 : job.status === 'drawing' || job.status === 'board' ? 1 : job.status === 'shooting' && filmedCount(job) < job.shots.length ? 2 : 3)
 
+/** 短剧 · 办公室；没分类的只写短剧 */
+export const kindText = (job: Pick<StoryJob, 'kind' | 'genre'>) => sv(`kind.${job.kind}`) + (job.genre ? ` · ${sv(`genre.${job.genre}`)}` : '')
+
 /** 短剧 · 雪花戒指 · 人物开口说越南语 */
-export const jobLine = (job: StoryJob) => [sv(`kind.${job.kind}`), job.productName, sv(`voiceIn.${job.voice}`, { language: languageName(job.language) })].join(' · ')
+export const jobLine = (job: StoryJob) => [kindText(job), job.productName, sv(`voiceIn.${job.voice}`, { language: languageName(job.language) })].join(' · ')
 
 /** 这句话是谁说的；给不出名字就写「人物」 */
 export function speakerOf(job: StoryJob, line: StoryLine) {

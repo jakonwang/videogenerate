@@ -8,17 +8,17 @@ import { thumbnailUrl } from '@/lib/localMedia'
 import { vNeed } from '@/lib/teamNeed'
 import { LOCALIZE_LANGUAGE_CODES, isLocalizeLanguage, type LocalizeLanguage } from '../../../../../shared/localize'
 import { shootKindOf } from '../../../../../shared/viralKinds'
-import type { StoryCreateInput, StoryKind, StoryVoice } from '../../../../../shared/storyVideo'
+import { STORY_GENRES, type StoryCreateInput, type StoryGenre, type StoryJob, type StoryKind, type StoryVoice } from '../../../../../shared/storyVideo'
 import StoryDialog from './StoryDialog.vue'
-import { languageName, sv } from './storyText'
+import { jobLine, languageName, sv } from './storyText'
 import type { StoryProduct } from './useStoryJobs'
 
-const props = defineProps<{ products: StoryProduct[]; busy: boolean }>()
+const props = defineProps<{ products: StoryProduct[]; busy: boolean; /** 拍续集：接着哪一集，这是第几集 */ from?: StoryJob; no?: number }>()
 const emit = defineEmits<{ close: []; create: [input: StoryCreateInput] }>()
 const { t } = useI18n()
 const KINDS = [{ key: 'drama', icon: Drama }, { key: 'creative', icon: Sparkles }] as const
 const VOICES: StoryVoice[] = ['speak', 'narrate', 'caption']
-const form = reactive<{ kind: StoryKind; voice: StoryVoice; language: LocalizeLanguage; productId: string; wish: string }>({ kind: 'drama', voice: 'speak', language: 'vi', productId: '', wish: '' })
+const form = reactive<{ kind: StoryKind; voice: StoryVoice; language: LocalizeLanguage; productId: string; wish: string; genre: StoryGenre | '' }>({ kind: 'drama', genre: '', voice: 'speak', language: 'vi', productId: '', wish: '' })
 const picking = ref(false)
 /** 选过的语言下次还用它；没选过就用店铺市场的 */
 const LANGUAGE_KEY = 'story-video-language'
@@ -48,12 +48,13 @@ function setVoice(voice: StoryVoice) {
 const product = computed(() => props.products.find((item) => item.id === form.productId))
 const photo = computed(() => { const p = product.value; return thumbnailUrl(p?.coverImagePath || p?.imageUrl || p?.image || p?.cover_url || p?.image_url, 48) })
 const productNote = computed(() => (product.value ? `${t(`aiManager.production.kinds.${shootKindOf(product.value as Parameters<typeof shootKindOf>[0])}`)} · ${sv('create.photos', { n: product.value.images?.length || (photo.value ? 1 : 0) })}` : ''))
-const submit = () => { if (form.productId && !props.busy) emit('create', { kind: form.kind, voice: form.voice, language: form.language, productId: form.productId, ...(form.wish.trim() ? { wish: form.wish.trim() } : {}) }) }
+const submit = () => { if (form.productId && !props.busy) emit('create', { ...(props.from ? { from: props.from.id, kind: props.from.kind, voice: props.from.voice } : { kind: form.kind, voice: form.voice, language: form.language, ...(form.kind === 'drama' && form.genre ? { genre: form.genre } : {}) }), productId: form.productId, ...(form.wish.trim() ? { wish: form.wish.trim() } : {}) }) }
 </script>
 
 <template>
-  <StoryDialog :title="sv('create.title')" :desc="sv('create.desc')" :icon="Drama" :busy="busy || picking" :dirty="Boolean(form.wish.trim())" testid="story-create-dialog" @close="emit('close')">
-    <div class="vg-field">
+  <StoryDialog :title="from ? sv('series.title', { n: no }) : sv('create.title')" :desc="from ? `${from.title || from.productName} · ${jobLine(from)}` : sv('create.desc')" :icon="Drama" :busy="busy || picking" :dirty="Boolean(form.wish.trim())" testid="story-create-dialog" @close="emit('close')">
+    <p v-if="from" class="vg-notice" data-testid="story-sequel-note">{{ sv('series.keep') }}</p>
+    <div v-if="!from" class="vg-field">
       <span id="story-kind" class="vg-field__label">{{ sv('create.kind') }}</span>
       <div class="sc__kinds" role="radiogroup" aria-labelledby="story-kind">
         <label v-for="item in KINDS" :key="item.key" class="sc__kind" :class="{ 'is-on': form.kind === item.key }" :data-testid="`story-kind-${item.key}`">
@@ -71,23 +72,30 @@ const submit = () => { if (form.productId && !props.busy) emit('create', { kind:
         <button type="button" class="vg-btn vg-btn--sm" data-testid="story-product" aria-haspopup="dialog" @click="picking = true">{{ sv(product ? 'create.changeProduct' : 'create.pickProduct') }}</button>
       </div>
     </div>
-    <label class="vg-field">
+    <label v-if="!from && form.kind === 'drama'" class="vg-field">
+      <span class="vg-field__label">{{ sv('create.genre') }}</span>
+      <select v-model="form.genre" class="vg-select" data-testid="story-genre">
+        <option value="">{{ sv('create.genreAny') }}</option>
+        <option v-for="genre in STORY_GENRES" :key="genre" :value="genre">{{ sv(`genre.${genre}`) }}</option>
+      </select>
+    </label>
+    <label v-if="!from" class="vg-field">
       <span class="vg-field__label">{{ sv('create.language') }}</span>
       <select class="vg-select" data-testid="story-language" :value="form.language" @change="setLanguage(($event.target as HTMLSelectElement).value)">
         <option v-for="code in LOCALIZE_LANGUAGE_CODES" :key="code" :value="code">{{ languageName(code) }}</option>
       </select>
       <span class="vg-field__hint">{{ sv('create.languageHint') }}</span>
     </label>
-    <div class="vg-field">
+    <div v-if="!from" class="vg-field">
       <span id="story-voice" class="vg-field__label">{{ sv('create.voice') }}</span>
       <div class="vg-seg" role="group" aria-labelledby="story-voice">
         <button v-for="voice in VOICES" :key="voice" type="button" class="vg-seg__btn" :class="{ 'is-active': form.voice === voice }" :aria-pressed="form.voice === voice" :data-testid="`story-voice-${voice}`" @click="setVoice(voice)">{{ sv(`voice.${voice}`) }}</button>
       </div>
-      <span class="vg-field__hint">{{ sv(`create.${form.voice}Hint`, { language: languageName(form.language) }) }}</span>
+      <span class="vg-field__hint">{{ sv(`create.${form.voice}Hint${form.kind === 'drama' && form.voice !== 'caption' ? 'Drama' : ''}`, { language: languageName(form.language) }) }}</span>
     </div>
     <label class="vg-field">
       <span class="vg-field__label">{{ sv('create.wish') }}</span>
-      <input v-model="form.wish" class="vg-input" maxlength="200" data-testid="story-wish" :placeholder="sv(`create.wish_${form.kind}`)" @keydown.enter="!$event.isComposing && submit()" />
+      <input v-model="form.wish" class="vg-input" maxlength="200" data-testid="story-wish" :placeholder="sv(from ? 'series.wish' : `create.wish_${form.kind}`)" @keydown.enter="!$event.isComposing && submit()" />
     </label>
     <template #foot><span>{{ sv('create.free') }}</span></template>
     <template #actions>

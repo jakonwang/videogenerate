@@ -16,7 +16,7 @@ watch(() => props.job.ideas.map((idea) => idea.id).join(), () => {
 const PARTS = ['hook', 'twist', 'product'] as const
 const size = (idea: StoryIdea) => [sv('ideas.shots', { n: idea.shots }), sv('ideas.about', { n: Math.round(idea.seconds) }), sv(idea.people ? 'ideas.people' : 'ideas.noPeople', { n: idea.people })].join(' · ')
 function price(idea: StoryIdea) {
-  const { images, videos, yuan } = storyIdeaEstimate(idea)
+  const { images, videos, yuan } = storyIdeaEstimate(idea, Boolean(props.job.series))
   return sv('ideas.cost', { images, videos, yuan: roughYuan(yuan) })
 }
 </script>
@@ -27,6 +27,7 @@ function price(idea: StoryIdea) {
       <label v-for="idea in job.ideas" :key="idea.id" class="si__card" :class="{ 'is-on': picked === idea.id }" data-testid="story-idea">
         <input v-model="picked" type="radio" name="story-idea" :value="idea.id" :disabled="Boolean(busy)" />
         <h3>{{ idea.title }}<CheckCircle2 v-if="picked === idea.id" :size="18" /></h3>
+        <span v-if="idea.genre" class="km-tag neutral si__genre">{{ sv(`genre.${idea.genre}`) }}</span>
         <dl>
           <div v-for="part in PARTS" :key="part"><dt>{{ sv(`ideas.${part}`) }}</dt><dd>{{ idea[part] }}</dd></div>
         </dl>
@@ -51,6 +52,7 @@ function price(idea: StoryIdea) {
 .si__card input { position: absolute; opacity: 0; pointer-events: none; }
 .si__card h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--km-text); overflow-wrap: anywhere; }
 .si__card h3 svg { flex: none; color: var(--km-brand-text); }
+.si__genre { align-self: flex-start; }
 .si__card dl { display: grid; gap: 8px; margin: 0; }
 .si__card dt { font-size: 12px; line-height: 18px; color: var(--km-muted); }
 .si__card dd { margin: 0; font-size: 13px; line-height: 20px; color: var(--km-body); overflow-wrap: anywhere; }

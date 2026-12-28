@@ -6,11 +6,11 @@ import type { VisionPart } from '../mix-pool/tagger'
 import { probeMedia } from '../ffmpeg/probe'
 import { grab } from '../viral-shoot/engine'
 import { askJson, deps, plainError, redact, viewsOf, withTemp, type StoryEyes } from './deps'
-import { audioOf, loudness, nearSilent, parseHeard, type Heard } from './hear'
-import { CHECKER, comparePrompt, framesPrompt, kindOf, picturePrompt } from './prompts'
-import { usedSpan } from './timeline'
+import { audioOf, cutAt, loudness, nearSilent, parseHeard, tighten, voicedSpan, type Heard } from './hear'
+import { CHECKER, comparePrompt, filmPrompt, framesPrompt, kindOf, picturePrompt } from './prompts'
+import { planClips, usedSpan } from './timeline'
 import type { StoryBrief, StoryProduct, StoryVerdict } from './types'
-import { LINE_MATCH, similarity } from './words'
+import { LINE_MATCH, similarity, speechSeconds, wrongWord } from './words'
 
 /** 0~1000 的左、上、右、下 */
 export type Box = [number, number, number, number]
@@ -29,6 +29,7 @@ function readBox(raw: any): Box | null | undefined {
   return sides.length === 4 && sides.every((n) => n === 0) ? null : boxOf(from) ?? undefined
 }
 
+const CJK = /[\u4e00-\u9fff]/
 const zh = (value: unknown, fallback: string) => {
   const text = String(value ?? '').trim().slice(0, 60)
   return /[\u4e00-\u9fff]/.test(text) ? text : fallback
@@ -81,23 +82,29 @@ const compare = (product: StoryProduct, photos: string[], crops: string[], video
 const SIZED = ['earring', 'necklace', 'bracelet', 'anklet', 'ring', 'phone_strap']
 
 /** 看一张图。bare：变身镜头的首帧，不能有商品 */
-async function checkPicture(input: StoryBrief & { shot: StoryShot; path: string; bare?: boolean }, photos: string[], dir: string): Promise<StoryVerdict> {
+async function checkPicture(input: StoryBrief & { shot: StoryShot; path: string; bare?: boolean; cast?: StoryCast[] }, photos: string[], dir: string): Promise<StoryVerdict> {
   const { shot, product } = input
   const name = input.bare ? 'first' : 'shot'
   const [view] = await viewsOf([input.path], dir, name, 1280)
   const wants = shot.product !== 'none' && !input.bare
+  const animals = input.cast?.filter((one) => one.animal && shot.cast.includes(one.id)).length ?? 0
+  // 猫狗的戏里主人只露一只手，那是要的
+  const owner = Boolean(input.cast?.some((one) => one.animal))
+  const humans = shot.cast.length - animals
   const whole = await sure<StoryVerdict & { box?: Box | null }>(async (_, eyes) => {
-    const raw = await askJson(CHECKER, [{ text: picturePrompt(product) }, ...[...photos, view!].map((imagePath) => ({ imagePath }))], { eyes })
-    if (![raw?.text, raw?.hands, raw?.broken, raw?.eyes].every((one) => typeof one === 'boolean') || !Number.isInteger(raw.people) || raw.people < 0) return null
+    const raw = await askJson(CHECKER, [{ text: picturePrompt(product, animals) }, ...[...photos, view!].map((imagePath) => ({ imagePath }))], { eyes })
+    if (![raw?.text, raw?.hands, raw?.broken, raw?.eyes].every((one) => typeof one === 'boolean') || !Number.isInteger(raw.people) || raw.people < 0 || !Number.isInteger(raw.strangers) || (animals && !Number.isInteger(raw.animals))) return null
     const box = readBox(raw.box)
     if (box === undefined || (wants && box && (!Number.isInteger(raw.copies) || (raw.mm !== null && !Number.isFinite(raw.mm))))) return null
     const bad = (problem: string, fix: string) => ({ ok: false, problem, fix })
     const people: number = raw.people
     if (raw.text) return bad('画面里有多余的字或水印', 'No text, letters, captions, logo or watermark anywhere in the picture.')
     if (raw.hands === true) return bad(zh(raw.zh, '手画坏了'), en(raw.fix, 'Every hand is normal, with five fingers, and belongs to a person.'))
+    if (raw.strangers > (owner && wants ? 2 : 0)) return bad('画面里多出了别人的手', 'No arm or hand reaches in from outside; every hand belongs to a person who is visible in the picture.')
     if (raw.broken === true) return bad(zh(raw.zh, '画面不对劲'), en(raw.fix, 'One single natural photo without anything impossible.'))
     if (shot.product === 'close' && raw.eyes === true) return bad('商品近景里不该露脸', 'Frame closer on the product, no eyes and no whole face in the picture.')
-    if ((shot.product === 'none' || shot.product === 'seen') && people !== shot.cast.length) return bad(`应该有 ${shot.cast.length} 个人，画了 ${people} 个`, shot.cast.length ? `Exactly ${shot.cast.length} ${shot.cast.length > 1 ? 'people' : 'person'} in the picture.` : 'No person with a face in the picture.')
+    if ((shot.product === 'none' || shot.product === 'seen') && people !== humans) return bad(`应该有 ${humans} 个人，画了 ${people} 个`, humans ? `Exactly ${humans} ${humans > 1 ? 'people' : 'person'} in the picture.` : 'No person with a face in the picture.')
+    if (animals && shot.product !== 'close' && raw.animals < animals) return bad('少画了一只动物', `All ${animals} animals of this shot must be in the picture.`)
     if (!wants) return { ok: true, box }
     if (!box) return bad('画面里看不到商品', 'The product must be in the picture, fully visible and sharp.')
     if (Number(raw.copies) > 1) return bad('商品画多了', 'Only one of the product in the picture.')
@@ -159,16 +166,21 @@ async function checkSound(input: StoryBrief & { shot: StoryShot; path: string },
   let got = await listen()
   if (line) {
     if (got.silent) return { ok: false, problem: '人物没有开口说话', fix: 'The person must speak the line aloud, clearly.' }
-    let match = got.missed ? 0 : similarity(got.lines.map((one) => one.text).join(' '), line.text)
+    const words = (one: Heard) => one.lines.map((item) => item.text).join(' ')
+    // 关键词说错的，再像也不算
+    const matchOf = (one: Heard) => (one.missed ? 0 : similarity(words(one), line.text) * (wrongWord(words(one), line.text) ? 0.5 : 1))
+    let match = matchOf(got)
     if (!got.missed && match < LINE_MATCH) {
       // 听写偶尔漏字：再听一遍，取像的那次
       const again = await listen()
-      const other = again.missed ? 0 : similarity(again.lines.map((one) => one.text).join(' '), line.text)
+      const other = matchOf(again)
       if (other > match) [got, match] = [again, other]
     }
     if (got.missed) return { ...missed(got.missed) }
-    const heard = got.lines
+    const heard = tighten(got.lines, await voicedSpan(input.path, sec))
+    const slip = wrongWord(words(got), line.text)
     if (match >= LINE_MATCH) return { ok: true, heard }
+    if (slip && similarity(words(got), line.text) >= LINE_MATCH) return { ok: false, heard, problem: `「${slip.want}」说成了「${slip.said}」，意思不对`, fix: `Say every word exactly; the word "${slip.want}" very clearly, not "${slip.said}".` }
     const said = heard.map((one) => one.text).join(' ').slice(0, 40)
     return { ok: false, heard, problem: said ? `台词没说对，听到的是「${said}」` : '人物没有开口说话', fix: 'The person must say exactly the given line, every word once, clearly, with nothing added.' }
   }
@@ -196,8 +208,13 @@ export const readSpots = async (path: string): Promise<Box[]> => {
   }
 }
 
-async function checkFrames(input: StoryBrief & { shot: StoryShot; path: string; imagePath: string }, span: { from: number; to: number }, dir: string): Promise<StoryVerdict> {
+const JUMP = 'One single take from one camera position: no cut, no other angle, no other background.'
+
+async function checkFrames(input: StoryBrief & { shot: StoryShot; cast?: StoryCast[]; path: string; imagePath: string }, span: { from: number; to: number }, dir: string): Promise<StoryVerdict> {
   const { shot } = input
+  // 换画面用程序量，不花钱；只看成片用得到的那一段
+  const cut = shot.product === 'morph' ? null : await cutAt(input.path, span.to)
+  if (cut !== null && cut > span.from) return { ok: false, problem: `第 ${cut.toFixed(1)} 秒突然换了画面`, fix: JUMP }
   const photos = await viewsOf(input.product.photos.slice(0, 2), dir, 'product', 800)
   const product = { ...input.product, photos }
   const end = span.to - 0.12
@@ -210,11 +227,13 @@ async function checkFrames(input: StoryBrief & { shot: StoryShot; path: string; 
   const parts: VisionPart[] = [{ text: framesPrompt(product, frames.length) }, ...[...photos, still!, ...small].map((imagePath) => ({ imagePath }))]
   const whole = await sure<StoryVerdict & { boxes?: Array<Box | null> }>(async (_, eyes) => {
     const raw = await askJson(CHECKER, parts, { eyes })
-    if (!raw || typeof raw.text !== 'boolean' || typeof raw.broken !== 'boolean' || !Array.isArray(raw.boxes)) return null
+    if (!raw || typeof raw.text !== 'boolean' || typeof raw.broken !== 'boolean' || typeof raw.jump !== 'boolean' || !Number.isInteger(raw.strangers) || !Array.isArray(raw.boxes)) return null
     const read = frames.map((_, i) => readBox(raw.boxes.find((one: any) => Number(one?.frame) === i + 1)))
     if (read.includes(undefined)) return null
     const boxes = read as Array<Box | null>
     if (raw.text) return { ok: false, problem: '视频里冒出了字或水印', fix: 'No subtitles, letters or watermark appear in any frame.' }
+    if (raw.strangers > (input.cast?.some((one) => one.animal) && shot.product !== 'none' ? 2 : 0) && shot.product !== 'morph') return { ok: false, problem: '视频里多出了别人的手', fix: 'No arm or hand enters the frame from outside, nobody else touches anything.' }
+    if (raw.jump && shot.product !== 'morph') return { ok: false, problem: '拍到一半换了画面', fix: JUMP }
     // 变身过程中间本来就会混在一起
     if (raw.broken && shot.product !== 'morph') return { ok: false, problem: zh(raw.zh, '视频画面坏了'), fix: en(raw.fix, 'Nothing melts, doubles or changes; every face and hand stays normal.') }
     const from = shot.product === 'morph' ? 2 : 0
@@ -230,7 +249,7 @@ async function checkFrames(input: StoryBrief & { shot: StoryShot; path: string; 
   return await compare(product, photos, crops, true, shot.product !== 'seen')
 }
 
-export async function checkTake(input: StoryBrief & { shot: StoryShot; path: string; imagePath: string }): Promise<StoryVerdict & { heard?: StoryHeard[] }> {
+export async function checkTake(input: StoryBrief & { shot: StoryShot; cast?: StoryCast[]; path: string; imagePath: string }): Promise<StoryVerdict & { heard?: StoryHeard[] }> {
   return await withTemp(async (dir) => {
     const { durationSec: sec } = await probeMedia(input.path)
     if (!(sec > 0.5)) return { ok: false, problem: '视频打不开或太短' }
@@ -243,7 +262,31 @@ export async function checkTake(input: StoryBrief & { shot: StoryShot; path: str
   }).catch((error) => { throw Object.assign(plainError(error, '没检查成'), error?.heard ? { heard: error.heard } : {}) })
 }
 
-/** 每个镜头拍完都放大比过、听写过，这里不再花钱重看：汇总还没定论的，加上成片本身放不放得出来 */
+/** 整条从头到尾看一遍：每镜头抽一两张，连着字幕给没看过的人看 */
+async function checkStory(input: StoryBrief & { cast: StoryCast[]; shots: Array<{ shot: StoryShot; take: StoryTake }>; path: string }): Promise<StoryCheck> {
+  const missedIt: StoryCheck = { key: 'story', state: 'look', note: '没检查成，请从头看一遍' }
+  return await withTemp(async (dir): Promise<StoryCheck> => {
+    const { durationSec } = await probeMedia(input.path)
+    // 成片里每个镜头从第几秒开始：按各自的长短比例估，误差不到半秒
+    const clips = planClips(input.shots.map(({ shot, take }) => ({ shot, sec: take.sec ?? shot.seconds, heard: take.heard, voiceSec: shot.line?.mode === 'narrate' ? speechSeconds(shot.line.text, input.language, true) * 0.85 : undefined })))
+    const scale = durationSec / clips.reduce((sum, clip) => sum + clip.len, 0)
+    const frames: string[] = []
+    for (const [i, clip] of clips.entries()) for (const share of clip.len > 3.2 ? [0.3, 0.8] : [0.55]) frames.push(await grab(input.path, Math.min(durationSec - 0.1, (clip.start + clip.len * share) * scale), join(dir, `film-${i}-${share}.jpg`), 540))
+    const parts: VisionPart[] = [{ text: filmPrompt(input, input.shots.map(({ shot }) => shot), input.cast) }, ...frames.map((imagePath) => ({ imagePath }))]
+    const faultsOf = async (eyes: StoryEyes) => {
+      const raw = await askJson(CHECKER, parts, { eyes, timeoutMs: 110_000 })
+      return Array.isArray(raw?.faults) ? (raw.faults as any[]).flatMap((one) => (CJK.test(String(one?.zh ?? '')) ? [{ shot: Number(one.shot), zh: String(one.zh).trim().slice(0, 60) }] : [])) : null
+    }
+    const first = await faultsOf('judge').catch(() => null) ?? await faultsOf('sharp')
+    if (!first) return missedIt
+    return first.length ? { key: 'story', state: 'look', note: first.slice(0, 2).map((one) => (one.shot >= 1 && one.shot <= input.shots.length ? `第 ${one.shot} 个镜头：${one.zh}` : one.zh)).join('；') } : { key: 'story', state: 'ok' }
+  }).catch((error) => {
+    console.warn('[story-video] 整条没看成', redact(error))
+    return missedIt
+  })
+}
+
+/** 每个镜头拍完都放大比过、听写过，这里只汇总还没定论的；短剧再整条看一遍 */
 export async function checkFinal(input: StoryBrief & { cast: StoryCast[]; shots: Array<{ shot: StoryShot; take: StoryTake }>; path: string }): Promise<StoryCheck[]> {
   const name = (at: number[]) => `第 ${at.map((i) => i + 1).join('、')} 个镜头`
   const where = (test: (item: { shot: StoryShot; take: StoryTake }) => boolean) => input.shots.flatMap((item, i) => (test(item) ? [i] : []))
@@ -260,5 +303,6 @@ export async function checkFinal(input: StoryBrief & { cast: StoryCast[]; shots:
       : changed.length ? { key: 'lines', state: 'look', note: `${name(changed)}的字幕和人物说的不一样` }
         : unheard.length ? { key: 'lines', state: 'look', note: `${name(unheard)}的台词没听成，请自己听一遍` } : { key: 'lines', state: 'ok' }
   const people: StoryCheck = input.cast.length ? { key: 'people', state: 'look', note: '软件认不准脸，请看看每个镜头是不是同一个人' } : { key: 'people', state: 'ok' }
-  return [product, lines, people, { key: 'aiLabel', state: 'ok' }]
+  const story = input.kind === 'drama' && media ? [await checkStory(input)] : []
+  return [...story, product, lines, people, { key: 'aiLabel', state: 'ok' }]
 }

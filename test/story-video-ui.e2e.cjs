@@ -41,7 +41,7 @@ const video = join(MOCK, '短剧2-前任的嘲笑.mp4')
 const ok = (id) => [{ id: `t-${id}`, status: 'ok', modelId: 'm', path: video, sec: 5, at: 1 }]
 const takes = Object.fromEntries(shots.map((item) => [item.id, ok(item.id)]))
 const some = (...ids) => Object.fromEntries(ids.map((id) => [id, ok(id)]))
-const checks = [{ key: 'product', state: 'ok', note: '戒指近景和商品图一致' }, { key: 'lines', state: 'ok', note: '3 句都听过，和台词一样' }, { key: 'people', state: 'look' }, { key: 'aiLabel', state: 'ok' }]
+const checks = [{ key: 'story', state: 'ok' }, { key: 'product', state: 'ok', note: '戒指近景和商品图一致' }, { key: 'lines', state: 'ok', note: '3 句都听过，和台词一样' }, { key: 'people', state: 'look' }, { key: 'aiLabel', state: 'ok' }]
 let clock = 100
 const job = (id, patch) => ({ id, kind: 'drama', voice: 'speak', productId: 'p1', productName: '雪花戒指 E-33', language: 'vi', status: 'board', ideas, ideaId: 'i1', title: '前任的嘲笑', cast, shots, images, takes: {}, usage: { images: 8, videos: 5 }, createdAt: clock--, updatedAt: 1, ...patch })
 const swan = { productId: 'p2', productName: '天鹅项链 D-22' }
@@ -52,14 +52,16 @@ const morph = [
 ]
 const morphImages = { m1: { status: 'ok', path: img('c1a'), tries: 1 }, m2: { status: 'ok', path: img('fly'), lastPath: img('lift2'), tries: 1 }, m3: { status: 'ok', path: img('lift2'), tries: 1 } }
 const long = 'Trời ơi, chị ơi cho em hỏi chiếc nhẫn bông tuyết lấp lánh này chị mua ở đâu mà đẹp quá vậy, em tìm khắp nơi suốt cả tháng nay mà không thấy cửa hàng nào có bán hết luôn á!'
+/** 猫店长拍了 3 集，第 3 集还在等你看；办公室一条 */
+const DONE_MORE = { 0: { genre: 'couple' }, 2: { genre: 'pets', title: '三十条鱼干' }, 4: { genre: 'office' }, 6: { genre: 'pets', title: '谁动了收银台', series: { id: 'd3', no: 2, name: '三十条鱼干' } } }
 const done = [['d2e', '前任的嘲笑', 0, 18], ['fly', '咖啡里的天鹅', 1, 11], ['d1d2', '丈夫外套里的首饰盒', 1, 24], ['frost', '雪花变戒指', 0, 9], ['d2a', '餐厅里的重逢', 0, 21], ['lift2', '杯子上的礼物', 1, 10], ['d1e', '她忘了的纪念日', 1, 22], ['ringworn', '下雪那天', 0, 8]]
-  .map(([cover, title, isSwan, finalSec], i) => job(`d${i + 1}`, { title, status: 'done', kind: finalSec > 12 ? 'drama' : 'creative', coverPath: img(cover), finalPath: video, finalSec, checks, takes, ...(isSwan ? swan : {}) }))
+  .map(([cover, title, isSwan, finalSec], i) => job(`d${i + 1}`, { title, status: 'done', kind: finalSec > 12 ? 'drama' : 'creative', coverPath: img(cover), finalPath: video, finalSec, checks, takes, ...(isSwan ? swan : {}), ...(DONE_MORE[i] ?? {}) }))
 const badTake = [{ id: 'x', status: 'bad', modelId: 'm', problem: '戒指少了一圈小钻', at: 1 }]
 const JOBS = [
   job('pick', { title: undefined, ideaId: undefined, status: 'pick', shots: [], cast: [], images: {} }),
   job('creative', { ...swan, kind: 'creative', voice: 'caption', title: '镜子里的天鹅', cast: [], shots: morph, images: morphImages }),
   job('board', {}),
-  job('review', { title: '等你看成片', status: 'review', coverPath: img('d2c'), finalPath: video, finalSec: 18, checks, takes }),
+  job('review', { title: '等你看成片', genre: 'pets', series: { id: 'd3', no: 3, name: '三十条鱼干' }, status: 'review', coverPath: img('d2c'), finalPath: video, finalSec: 18, checks, takes }),
   job('film', { ...swan, title: '老板送的礼物', status: 'shooting', takes: { ...some('s1', 's2'), s3: badTake, s4: [{ id: 'y', status: 'running', modelId: 'm', at: 1 }] } }),
   job('draw', { title: '冰块里的戒指', status: 'drawing', images: { s1: images.s1, s2: { ...images.s2, status: 'drawing' } } }),
   job('write', { title: '妈妈的快递', ideaId: 'i3', status: 'drawing', shots: [], cast: [], images: {} }),
@@ -208,7 +210,17 @@ async function main() {
     assert.equal(await by('story-failed').locator('article').count(), 0, '没做成的先收起')
     assert.ok((await by('story-running').innerText()).includes('拍视频 2/5'))
     assert.equal(await by('story-outcome').count(), 8)
+    // 同一部剧排在一起，从第 1 集往后
+    const order = await by('story-done').locator('article').evaluateAll((all) => all.map((el) => el.dataset.jobId))
+    assert.equal(order.indexOf('d7'), order.indexOf('d3') + 1, order.join())
+    assert.ok((await page.locator('[data-job-id="d3"] [data-testid="story-kind-line"]').innerText()).startsWith('第 1 集 · 短剧 · 猫狗'))
     await snap('1-list')
+    await by('story-group').selectOption('g:office')
+    assert.equal(await page.locator('.vg-page article').count(), 1, '按剧情类型看')
+    await by('story-group').selectOption('s:d3')
+    assert.equal(await page.locator('.vg-page article').count(), 3, '只看这部剧')
+    await page.screenshot({ path: join(out, '1d-list-series.png') })
+    await by('story-group').selectOption('')
     await by('story-failed-toggle').click()
     assert.equal(await by('story-failed').locator('article').count(), 2)
     await by('story-failed').scrollIntoViewIfNeeded()
@@ -230,6 +242,21 @@ async function main() {
     assert.deepEqual(await calls('remove'), [['remove', 'd1']])
     assert.equal(await by('story-done').locator('article').count(), 7)
 
+    /* ---------- 拍下一集 ---------- */
+    await page.locator('[data-job-id="d3"] [data-testid="story-done-more"]').click()
+    await by('story-next').click()
+    const next = by('story-create-dialog')
+    await next.waitFor()
+    assert.ok((await next.innerText()).includes('拍第 4 集'), '接最后一集，不是点的那一集')
+    assert.equal(await by('story-genre').count() + await by('story-language').count(), 0, '沿用的不用再选')
+    await by('story-product').click()
+    await page.locator('.product-dialog__panel').getByText('雪花戒指 E-33').first().click()
+    await snap('2b-next')
+    await by('story-think').click()
+    await next.waitFor({ state: 'detached' })
+    assert.deepEqual((await calls('create')).at(-1), ['create', { from: 'review', kind: 'drama', voice: 'speak', productId: 'p1' }])
+    await page.evaluate(() => { window.__story.jobs = window.__story.jobs.filter((job) => job.id !== 'new'); window.__story.calls = [] })
+
     /* ---------- 新建 ---------- */
     await by('story-create').click()
     const create = by('story-create-dialog')
@@ -238,7 +265,7 @@ async function main() {
     await by('story-product').click()
     await page.locator('.product-dialog__panel').getByText('雪花戒指 E-33').first().click()
     await create.getByText('戒指 · 1 张商品图').waitFor()
-    assert.equal(await by('story-voice-speak').getAttribute('aria-pressed'), 'true')
+    assert.equal(await by('story-voice-speak').getAttribute('aria-pressed'), 'true', '短剧默认人物开口说')
     await snap('2-create')
     await create.locator('input[type=radio]').first().focus()
     await page.keyboard.press('ArrowRight')
@@ -248,9 +275,10 @@ async function main() {
     await page.evaluate(() => { window.__story.delay = 300 })
     assert.equal(await by('story-language').inputValue(), 'vi', '默认店铺市场的语言')
     await by('story-language').selectOption('th')
+    await by('story-genre').selectOption('office')
     await by('story-think').dblclick()
     await create.waitFor({ state: 'detached' })
-    assert.deepEqual(await calls('create'), [['create', { kind: 'drama', voice: 'speak', language: 'th', productId: 'p1', wish: '被前任嘲笑' }]], '连点只建一条')
+    assert.deepEqual((await calls('create')).slice(1), [['create', { kind: 'drama', voice: 'speak', language: 'th', genre: 'office', productId: 'p1', wish: '被前任嘲笑' }]], '连点只建一条')
     assert.equal(await by('story-running').locator('[data-job-id="new"]').count(), 1)
 
     /* ---------- 挑点子 ---------- */

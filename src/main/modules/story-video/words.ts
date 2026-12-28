@@ -31,5 +31,28 @@ export function similarity(a: string, b: string): number {
   }
   return 1 - row[y.length]! / Math.max(x.length, y.length)
 }
+const spokenWords = (text: string) => text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+/**
+ * 整句像、关键的一个词却说成了别的：12-27「Vòng（手链）」说成「Váy（裙子）」照样过了，故事就讲不通。
+ * 只有声调不同、少一两个字、两个字母以内的语气词不算（听写常这样）。泰语不分词，看不了
+ */
+export function wrongWord(heard: string, text: string): { said: string; want: string } | null {
+  if (/[\u0e00-\u0e7f]/.test(text)) return null
+  const [said, want] = [spokenWords(heard), spokenWords(text)]
+  const off = (a: string, b: string) => 1 - similarity(a, b)
+  const cost = Array.from({ length: said.length + 1 }, (_, i) => Array.from({ length: want.length + 1 }, (_, j) => i + j))
+  for (let i = 1; i <= said.length; i += 1) for (let j = 1; j <= want.length; j += 1) cost[i]![j] = Math.min(cost[i - 1]![j]! + 0.75, cost[i]![j - 1]! + 0.75, cost[i - 1]![j - 1]! + off(said[i - 1]!, want[j - 1]!))
+  for (let i = said.length, j = want.length; i && j;) {
+    const pair = off(said[i - 1]!, want[j - 1]!)
+    if (Math.abs(cost[i]![j]! - cost[i - 1]![j - 1]! - pair) < 1e-9) {
+      // 数字念成词、读成数字都对
+      if (pair > 0.5 && Math.min(said[i - 1]!.length, want[j - 1]!.length) > 2 && !/\d/.test(said[i - 1]! + want[j - 1]!)) return { said: said[i - 1]!, want: want[j - 1]! }
+      i -= 1
+      j -= 1
+    } else if (Math.abs(cost[i]![j]! - cost[i - 1]![j]! - 0.75) < 1e-9) i -= 1
+    else j -= 1
+  }
+  return null
+}
 /** 真片子念对的都在 0.8 以上；中间漏一两个字也算 */
 export const LINE_MATCH = 0.7

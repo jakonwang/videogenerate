@@ -73,13 +73,17 @@
     "none": "Không có video ở trạng thái này",
     "empty": "Chưa có video kịch bản nào",
     "emptyText": "Chọn một sản phẩm, xem trước 3 ý tưởng. Bạn chọn và xem phân cảnh xong mới quay.",
-    "emptyGo": "Tạo câu chuyện đầu tiên"
+    "emptyGo": "Tạo câu chuyện đầu tiên",
+    "group": "Xem theo nhóm",
+    "groupAll": "Tất cả nhóm",
+    "groupGenre": "Kiểu chuyện",
+    "groupSeries": "Phim nhiều tập"
   },
   "create": {
     "title": "Tạo video kịch bản",
     "desc": "Chọn loại và sản phẩm, bạn sẽ có 3 ý tưởng trước.",
     "kind": "Muốn làm loại nào",
-    "drama": "15–25 giây, có nhân vật và bất ngờ, sản phẩm dẫn dắt câu chuyện",
+    "drama": "15–25 giây: chuyện mỗi lúc một căng, hóa ra tất cả là vì sản phẩm này",
     "creative": "8–12 giây, một hình ảnh cuốn hút biến thành sản phẩm",
     "product": "Sản phẩm",
     "noProduct": "Chọn một sản phẩm trước",
@@ -91,12 +95,16 @@
     "voice": "Cách kể",
     "speakHint": "{language}. Khi nhân vật nói, hệ thống tự kiểm tra lời nói có khớp lời thoại không.",
     "narrateHint": "{language}. Một giọng kể từ đầu đến cuối, người trong hình không nói.",
+    "narrateHintDrama": "{language}. Nhân vật chính kể từ đầu đến cuối, câu quan trọng do nhân vật tự nói.",
     "captionHint": "Phụ đề {language}, không có lời nói, khi đăng sẽ gắn nhạc hot tại địa phương.",
     "wish": "Bạn muốn câu chuyện thế nào (không bắt buộc)",
-    "wish_drama": "Ví dụ: bị người yêu cũ chê cười, chiếc nhẫn làm đảo ngược tình thế",
+    "wish_drama": "Ví dụ: sếp đập bàn mắng, hóa ra hai người đeo cùng một mẫu",
     "wish_creative": "Ví dụ: hình vẽ trên cà phê bay lên, biến thành dây chuyền",
     "free": "Bước này chỉ nghĩ ý tưởng, chưa vẽ ảnh, chưa quay video",
-    "go": "Nghĩ 3 ý tưởng"
+    "go": "Nghĩ 3 ý tưởng",
+    "genre": "Muốn kiểu chuyện nào",
+    "genreAny": "Kiểu nào cũng được, ba ý tưởng ba kiểu",
+    "speakHintDrama": "{language}. Nhân vật tự diễn câu chuyện nên đoạn hài rõ nhất, hệ thống tự kiểm tra lời nói có khớp lời thoại không. Nên dùng."
   },
   "ideas": {
     "title": "Chọn một ý tưởng",
@@ -200,6 +208,10 @@
     "save": "Lưu và dựng lại"
   },
   "check": {
+    "story_ok": "Câu chuyện dễ hiểu",
+    "story_look": "Nhờ bạn xem lại cả câu chuyện",
+    "story_bad": "Câu chuyện khó hiểu",
+    "storyNote": "Đã xem cả video, trước sau khớp nhau",
     "product_ok": "Kiểu dáng không đổi",
     "product_look": "Nhờ bạn xem kiểu dáng",
     "product_bad": "Kiểu dáng bị đổi",
@@ -230,5 +242,20 @@
     "cancel": "Hủy",
     "discard": "Nội dung bạn nhập chưa được lưu. Bỏ đi nhé?",
     "discardOk": "Bỏ đi"
+  },
+  "genre": {
+    "office": "Văn phòng",
+    "couple": "Vợ chồng, người yêu",
+    "friends": "Bạn bè",
+    "family": "Gia đình",
+    "pets": "Chó mèo"
+  },
+  "series": {
+    "episode": "Tập {n}",
+    "count": "{name} ({n} tập)",
+    "go": "Làm tập tiếp",
+    "title": "Làm tập {n}",
+    "keep": "Nhân vật, ngôn ngữ và cách nói giữ như tập trước, không cần vẽ lại nhân vật. Chọn một sản phẩm để nghĩ 3 ý tưởng mới.",
+    "wish": "Ví dụ: lần này đến lượt mèo đen gây chuyện"
   }
 }

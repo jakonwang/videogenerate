@@ -73,13 +73,17 @@
     "none": "No videos in this state",
     "empty": "No story videos yet",
     "emptyText": "Pick a product and get 3 ideas first. Filming only starts after you choose one and check the shots.",
-    "emptyGo": "Start the first story"
+    "emptyGo": "Start the first story",
+    "group": "Show by group",
+    "groupAll": "All groups",
+    "groupGenre": "Story kind",
+    "groupSeries": "Series"
   },
   "create": {
     "title": "New story video",
     "desc": "Choose a type and a product to get 3 ideas first.",
     "kind": "Type",
-    "drama": "15–25s, with characters and a twist driven by the product",
+    "drama": "15–25 s: trouble that keeps growing, and the product turns out to be the reason",
     "creative": "8–12s, one eye-catching image that turns into the product",
     "product": "Product",
     "noProduct": "Pick a product first",
@@ -91,12 +95,16 @@
     "voice": "Voice",
     "speakHint": "{language}. We check that what the characters say matches the script.",
     "narrateHint": "{language}. One voice tells the whole story; nobody on screen speaks.",
+    "narrateHintDrama": "{language}. The main character tells the story and one key line is spoken on screen.",
     "captionHint": "{language} captions, no talking. Local trending music is added when you publish.",
     "wish": "What story do you want? (optional)",
-    "wish_drama": "e.g. mocked by an ex, the ring turns it around",
+    "wish_drama": "e.g. the boss is furious, then both wear the same bracelet",
     "wish_creative": "e.g. latte art flies up and becomes a necklace",
     "free": "This step only thinks of ideas. Nothing is drawn or filmed.",
-    "go": "Get 3 ideas"
+    "go": "Get 3 ideas",
+    "genre": "Kind of story",
+    "genreAny": "Any: three ideas of three kinds",
+    "speakHintDrama": "{language}. The characters act the story out, so the joke lands best. We check that what they say matches the script. Recommended."
   },
   "ideas": {
     "title": "Pick an idea",
@@ -200,6 +208,10 @@
     "save": "Save and rebuild"
   },
   "check": {
+    "story_ok": "Story is easy to follow",
+    "story_look": "Please watch the whole story",
+    "story_bad": "Story is hard to follow",
+    "storyNote": "Watched from start to end, nothing contradicts",
     "product_ok": "Design unchanged",
     "product_look": "Please check the design",
     "product_bad": "Design changed",
@@ -230,5 +242,20 @@
     "cancel": "Cancel",
     "discard": "What you typed is not saved. Discard it?",
     "discardOk": "Discard"
+  },
+  "genre": {
+    "office": "Office",
+    "couple": "Couples",
+    "friends": "Friends",
+    "family": "Family",
+    "pets": "Cats and dogs"
+  },
+  "series": {
+    "episode": "Episode {n}",
+    "count": "{name} ({n} episodes)",
+    "go": "Next episode",
+    "title": "Make episode {n}",
+    "keep": "Characters, language and voice stay the same as in the last episode; no new portraits are drawn. Pick a product and get 3 new ideas.",
+    "wish": "e.g. this time the black cat is in trouble"
   }
 }

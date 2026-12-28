@@ -73,13 +73,17 @@
     "none": "Tiada video dalam status ini",
     "empty": "Belum ada video cerita",
     "emptyText": "Pilih produk, dapatkan 3 idea dahulu. Video hanya dirakam selepas anda pilih dan semak babak.",
-    "emptyGo": "Mulakan cerita pertama"
+    "emptyGo": "Mulakan cerita pertama",
+    "group": "Lihat ikut kumpulan",
+    "groupAll": "Semua kumpulan",
+    "groupGenre": "Jenis cerita",
+    "groupSeries": "Siri"
   },
   "create": {
     "title": "Video cerita baharu",
     "desc": "Pilih jenis dan produk untuk dapatkan 3 idea dahulu.",
     "kind": "Jenis video",
-    "drama": "15–25 saat, ada watak dan kejutan, produk gerakkan cerita",
+    "drama": "15–25 saat: masalah makin besar, rupa-rupanya semua kerana produk ini",
     "creative": "8–12 saat, satu imej memikat yang berubah jadi produk",
     "product": "Produk",
     "noProduct": "Pilih produk dahulu",
@@ -91,12 +95,16 @@
     "voice": "Cara bercerita",
     "speakHint": "{language}. Kata-kata watak disemak dengan skrip secara automatik.",
     "narrateHint": "{language}. Satu suara bercerita dari awal hingga akhir, watak tidak bercakap.",
+    "narrateHintDrama": "{language}. Watak utama bercerita dari awal hingga akhir, satu ayat penting diucapkan sendiri.",
     "captionHint": "Sari kata {language}, tiada suara. Muzik popular tempatan ditambah semasa siaran.",
     "wish": "Mahu cerita macam mana (pilihan)",
-    "wish_drama": "Contoh: diejek bekas kekasih, cincin mengubah keadaan",
+    "wish_drama": "Contoh: bos marah besar, rupa-rupanya gelang mereka sama",
     "wish_creative": "Contoh: seni latte terbang lalu jadi rantai leher",
     "free": "Langkah ini cari idea sahaja, belum lukis atau rakam",
-    "go": "Cari 3 idea"
+    "go": "Cari 3 idea",
+    "genre": "Jenis cerita",
+    "genreAny": "Apa-apa pun boleh, tiga idea tiga jenis",
+    "speakHintDrama": "{language}. Watak melakonkan sendiri cerita, jadi jenakanya paling jelas. Kata-kata disemak dengan skrip secara automatik. Disyorkan."
   },
   "ideas": {
     "title": "Pilih satu idea",
@@ -200,6 +208,10 @@
     "save": "Simpan dan gabung semula"
   },
   "check": {
+    "story_ok": "Cerita mudah difahami",
+    "story_look": "Sila tonton cerita dari awal",
+    "story_bad": "Cerita sukar difahami",
+    "storyNote": "Sudah ditonton penuh, jalan cerita bersambung",
     "product_ok": "Rekaan tidak berubah",
     "product_look": "Sila semak rekaan",
     "product_bad": "Rekaan berubah",
@@ -230,5 +242,20 @@
     "cancel": "Batal",
     "discard": "Isi yang ditaip belum disimpan. Buang?",
     "discardOk": "Buang"
+  },
+  "genre": {
+    "office": "Pejabat",
+    "couple": "Pasangan",
+    "friends": "Kawan",
+    "family": "Keluarga",
+    "pets": "Kucing dan anjing"
+  },
+  "series": {
+    "episode": "Episod {n}",
+    "count": "{name} ({n} episod)",
+    "go": "Buat episod seterusnya",
+    "title": "Buat episod {n}",
+    "keep": "Watak, bahasa dan cara bercakap kekal seperti episod lepas, watak tidak perlu dilukis semula. Pilih satu produk untuk dapatkan 3 idea baharu.",
+    "wish": "Contoh: kali ini kucing hitam buat hal"
   }
 }

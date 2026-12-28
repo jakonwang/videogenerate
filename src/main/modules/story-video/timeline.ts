@@ -2,7 +2,7 @@ import type { StoryHeard, StoryShot } from '../../../shared/storyVideo'
 
 /** 成片的时间安排：每条片子用哪一段、旁白几秒开始、字幕几秒到几秒。只算数，不碰文件 */
 
-export type ClipInput = { shot: Pick<StoryShot, 'seconds' | 'product' | 'line'>; sec: number; heard?: StoryHeard[]; /** 旁白配出来多长 */ voiceSec?: number }
+export type ClipInput = { shot: Pick<StoryShot, 'seconds' | 'product' | 'line' | 'part'>; sec: number; heard?: StoryHeard[]; /** 旁白配出来多长 */ voiceSec?: number }
 export type Clip = { from: number; /** 用原片几秒 */ use: number; speed: number; /** 在成片里占几秒；比原片长的定住最后一帧 */ len: number; start: number; tempo: number; volume: number }
 export type Caption = { from: number; to: number; text: string; shot: number }
 
@@ -11,19 +11,22 @@ const frames = (sec: number) => Math.max(1, Math.round(sec * FPS)) / FPS
 /** 旁白最多加快这么多，再快就不像人在讲 */
 const MAX_TEMPO = 1.12
 const VOICE_AT = 0.1
+/** 说完留一小口气就切：干等 1~2 秒就觉得怪（12-27 用户那条） */
+const BREATH = 0.3
+/** 最后一个镜头多留一会儿 */
+const ENDING = 0.9
 
 /** 一条片子用哪一段 */
 export function usedSpan({ shot, sec, heard, voiceSec }: ClipInput): { from: number; to: number } {
   const lines = shot.line?.mode === 'speak' ? heard ?? [] : []
   if (shot.product === 'morph') return { from: 0, to: sec }
   if (lines.length) {
-    // 固定 10 秒的模型可能过几秒才开口
-    const from = sec - shot.seconds > 1 ? Math.max(0, lines[0]!.from - 0.5) : 0
-    return { from, to: Math.min(sec, Math.max(from + shot.seconds, Math.max(...lines.map((line) => line.to)) + 0.35)) }
+    const from = Math.max(0, lines[0]!.from - 0.3)
+    return { from, to: Math.min(sec, Math.max(from + 1.5, Math.max(...lines.map((line) => line.to)) + BREATH + 0.1)) }
   }
   // 开口的却没听成：不知道话说到哪，整条都留
   if (shot.line?.mode === 'speak') return { from: 0, to: sec }
-  const need = Math.max(shot.seconds, voiceSec ? voiceSec / MAX_TEMPO + VOICE_AT + 0.15 : 0)
+  const need = Math.max(shot.seconds, voiceSec ? VOICE_AT + voiceSec + ENDING : 0)
   // 平台给的第一帧常是静止的，有多的就跳过一点
   const from = sec - need >= 0.3 ? 0.15 : 0
   return { from, to: Math.min(sec, from + need) }
@@ -31,16 +34,23 @@ export function usedSpan({ shot, sec, heard, voiceSec }: ClipInput): { from: num
 
 export function planClips(input: ClipInput[]): Clip[] {
   let start = 0
-  return input.map((item) => {
+  return input.map((item, i) => {
     const { shot, voiceSec = 0 } = item
-    const { from, to } = usedSpan(item)
+    const last = i === input.length - 1
+    const span = usedSpan(item)
+    const from = span.from
+    const speaks = shot.line?.mode === 'speak'
+    // 开头那个动作是钩子（撕照片、摔门），话说完动作还没做完就切，等于没拍
+    const hook = !i && !last && speaks && shot.part === 'story' ? Math.min(item.sec, from + shot.seconds) : 0
+    const to = last && speaks ? Math.min(item.sec, span.to + ENDING - BREATH) : Math.max(span.to, hook)
     const room = to - from
     // 变身要从头看到尾：太长就放快，最多两倍，还长就由它长
     const speed = shot.product === 'morph' ? Math.min(2, Math.max(1, room / Math.max(shot.seconds + 0.6, voiceSec + 0.25))) : 1
-    const base = shot.product === 'morph' || shot.line?.mode === 'speak' ? room / speed : Math.max(Math.min(shot.seconds, room), 0.5)
+    const base = shot.product === 'morph' || shot.line?.mode === 'speak' ? room / speed
+      : voiceSec ? Math.min(room, Math.max(1.6, VOICE_AT + voiceSec + (last ? ENDING : BREATH))) : Math.max(Math.min(shot.seconds, room), 0.5)
     const tempo = voiceSec ? Math.min(MAX_TEMPO, Math.max(1, voiceSec / Math.max(0.5, base - VOICE_AT - 0.15))) : 1
     const len = frames(Math.max(base, voiceSec ? voiceSec / tempo + VOICE_AT + 0.15 : 0))
-    const clip = { from, use: Math.min(room, len * speed), speed, len, start, tempo, volume: shot.line?.mode === 'narrate' ? 0.35 : shot.line?.mode === 'speak' ? 1 : 0.6 }
+    const clip = { from, use: Math.min(room, len * speed), speed, len, start, tempo, volume: shot.line?.mode === 'speak' ? 1 : shot.line?.mode === 'narrate' ? 0.12 : 0.6 }
     start = frames(start + len)
     return clip
   })

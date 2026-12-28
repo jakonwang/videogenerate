@@ -2,12 +2,12 @@
 /** 看成片：左边放片子，右边自动检查和每个镜头，底部通过 */
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { AlertTriangle, Captions, Check, CheckCircle2, Eye, FolderOpen, ImageOff, Inbox, LoaderCircle, RefreshCw, Send, Square, VideoOff } from 'lucide-vue-next'
+import { AlertTriangle, Captions, Clapperboard, Check, CheckCircle2, Eye, FolderOpen, ImageOff, Inbox, LoaderCircle, RefreshCw, Send, Square, VideoOff } from 'lucide-vue-next'
 import { askConfirm, notify } from '@/lib/askUser'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { canOpen } from '@/lib/teamAccess'
 import { vNeed } from '@/lib/teamNeed'
-import { STORY_VIDEO_YUAN_PER_SEC, storyBusy, storyTake, storyTakeSeconds, type StoryCheck, type StoryJob, type StoryLineEdit, type StoryShot } from '../../../../../shared/storyVideo'
+import { STORY_VIDEO_YUAN_PER_SEC, storyBusy, storyCanGoOn, storyTake, storyTakeSeconds, type StoryCheck, type StoryJob, type StoryLineEdit, type StoryShot } from '../../../../../shared/storyVideo'
 import StoryLinesDialog from './StoryLinesDialog.vue'
 import { productTag, progressText, roughYuan, seconds, speakerOf, sv } from './storyText'
 
@@ -95,6 +95,7 @@ const shownChecks = computed(() => (props.job.checks ?? []).filter((check) => ch
       <button v-if="working" type="button" class="vg-btn" data-testid="story-stop" :disabled="acting.has('stop')" @click="act('stop', () => api.stop(job.id))"><Square :size="14" />{{ sv('list.stop') }}</button>
       <button v-if="!working && job.shots.some((shot) => shot.line)" type="button" class="vg-btn" data-testid="story-lines" :disabled="busy" @click="linesOpen = true"><Captions :size="16" />{{ sv('final.lines') }}</button>
       <button v-if="job.finalPath" type="button" class="vg-btn" data-testid="story-folder" @click="showFolder"><FolderOpen :size="16" />{{ sv('final.folder') }}</button>
+      <button v-if="!working && storyCanGoOn(job)" v-need="['create','spendPoints']" type="button" class="vg-btn" data-testid="story-sequel" :disabled="busy" @click="router.push({ path: '/story', query: { next: job.id } })"><Clapperboard :size="16" />{{ sv('series.go') }}</button>
       <template v-if="approved">
         <button v-if="canOpen('/inbox')" type="button" class="vg-btn" data-testid="story-inbox" @click="router.push('/inbox')"><Inbox :size="16" />{{ sv('final.inbox') }}</button>
         <button v-if="canOpen('/publish')" type="button" class="vg-btn vg-btn--primary" data-testid="story-publish" @click="router.push('/publish')"><Send :size="16" />{{ sv('final.publish') }}</button>
@@ -116,8 +117,7 @@ const shownChecks = computed(() => (props.job.checks ?? []).filter((check) => ch
 .sf__sec { padding: 10px 16px 14px; }
 .sf__sec h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 24px; color: var(--km-text); }
 .sf__sec h2 small { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--km-muted); }
-.sf__checks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@container (max-width: 760px) { .sf__checks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sf__checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .sf__checks > div { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 12px 14px; border: 1px solid var(--km-line); border-radius: var(--km-radius-md); background: var(--km-raised); overflow-wrap: anywhere; }
 .sf__checks svg { flex: none; margin-top: 2px; color: var(--km-success); }
 .sf__checks .is-look svg { color: var(--km-warning); }

@@ -7,7 +7,7 @@ import { gate, setup, wait } from './story-video-fake'
 const fail = (text: string, extra: object = {}) => Object.assign(new Error(text), extra)
 
 async function main() {
-  const { root, service, bought, notes, calls, use, get, until, at, create, board, review, reset, no } = await setup()
+  const { root, service, bought, notes, calls, base, use, get, until, at, create, board, review, reset, no } = await setup()
   const dir = (id: string) => join(root, 'data', 'story-video', id)
 
   // ---- 从头到尾：短剧、创意各一条
@@ -34,6 +34,31 @@ async function main() {
     await service.remove(made.id)
     assert.deepEqual([(await service.list()).length, existsSync(dir(made.id)), readdirSync(join(root, 'data', 'db', 'story-video-jobs')).length], [0, false, 0])
   }
+
+  // ---- 续集：人物的图抄过来不重画，集数往后排；换点子、删掉上一集都不影响
+  let brief: any
+  use({ think: async (input) => { brief = input; return [{ id: 'i1', title: `第${input.last?.no ?? 1}集的事`, hook: '', twist: '', product: '', shots: 3, seconds: 9, people: 2, genre: 'office' }] }, write: async (input) => { brief = input; const made = await base.write(input); return input.last ? { ...made, cast: input.last.cast } : made } })
+  const one = await review()
+  assert.equal((await get(one)).genre, 'office', '挑了点子就归类')
+  await no(service.create({ kind: 'drama', voice: 'speak', productId: 'p2', from: await board() }), /还没有拍好/)
+  bought.cast = []
+  const two = (await service.create({ kind: 'creative', voice: 'caption', productId: 'p2', from: one })).id
+  let ep = await at(two, 'pick')
+  assert.deepEqual([ep.kind, ep.voice, ep.series, brief.last.cast.length, brief.last.story.length], ['drama', 'speak', { id: one, no: 2, name: '第1集的事' }, 2, 3])
+  await no(service.create({ kind: 'drama', voice: 'speak', productId: 'p2', from: one }), /第 2 集还没做完/)
+  await service.choose(two, 'i1')
+  await at(two, 'board')
+  await service.backToIdeas(two)
+  await service.choose(two, 'i1')
+  ep = await at(two, 'board')
+  assert.equal(bought.cast.length, 0, '老人物不花钱重画')
+  await service.remove(one)
+  assert.ok(ep.cast.every((item) => item.path!.startsWith(dir(two)) && existsSync(item.path!)))
+  await service.shoot(two)
+  await at(two, 'review')
+  ep = await at((await service.create({ kind: 'drama', voice: 'speak', productId: 'p1', from: two })).id, 'pick')
+  assert.deepEqual(ep.series, { id: one, no: 3, name: '第1集的事' }, '第 1 集删了还认得这部剧')
+  for (const item of await service.list()) await service.remove(item.id)
 
   // ---- 图：不合格最多画 3 次，留最后一张给用户看；没查成的不重画
   use({ checkImage: async ({ shot }) => (shot.id === 's1' ? { ok: false, problem: '手指多了', fix: 'five fingers' } : shot.id === 's2' ? { ok: false, unsure: true } : { ok: true }) })

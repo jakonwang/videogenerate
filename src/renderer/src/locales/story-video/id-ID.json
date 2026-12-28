@@ -73,13 +73,17 @@
     "none": "Tidak ada video dengan status ini",
     "empty": "Belum ada video cerita",
     "emptyText": "Pilih produk, dapatkan 3 ide dulu. Video baru dibuat setelah Anda memilih dan mengecek adegannya.",
-    "emptyGo": "Buat cerita pertama"
+    "emptyGo": "Buat cerita pertama",
+    "group": "Lihat per kelompok",
+    "groupAll": "Semua kelompok",
+    "groupGenre": "Jenis cerita",
+    "groupSeries": "Serial"
   },
   "create": {
     "title": "Video cerita baru",
     "desc": "Pilih jenis dan produk, lalu dapatkan 3 ide dulu.",
     "kind": "Jenis video",
-    "drama": "15–25 dtk, ada tokoh dan kejutan, produk menggerakkan cerita",
+    "drama": "15–25 detik: masalah makin besar, ternyata semua karena produk ini",
     "creative": "8–12 dtk, satu gambar memikat yang berubah jadi produk",
     "product": "Produk",
     "noProduct": "Pilih produk dulu",
@@ -91,12 +95,16 @@
     "voice": "Cara bercerita",
     "speakHint": "{language}. Ucapan tokoh otomatis dicocokkan dengan naskah.",
     "narrateHint": "{language}. Satu suara bercerita dari awal sampai akhir, tokoh di layar tidak berbicara.",
+    "narrateHintDrama": "{language}. Tokoh utama bercerita dari awal sampai akhir, satu kalimat penting diucapkan langsung.",
     "captionHint": "Teks {language}, tanpa suara. Musik populer lokal ditambahkan saat diposting.",
     "wish": "Mau cerita seperti apa (opsional)",
-    "wish_drama": "Contoh: diejek mantan, cincin membalikkan keadaan",
+    "wish_drama": "Contoh: bos marah besar, ternyata gelangnya kembar",
     "wish_creative": "Contoh: latte art terbang dan berubah jadi kalung",
     "free": "Langkah ini hanya mencari ide, belum membuat gambar atau video",
-    "go": "Cari 3 ide"
+    "go": "Cari 3 ide",
+    "genre": "Jenis cerita",
+    "genreAny": "Bebas, tiga ide dari tiga jenis",
+    "speakHintDrama": "{language}. Tokoh memerankan ceritanya sendiri sehingga lucunya paling terasa. Ucapan otomatis dicocokkan dengan naskah. Disarankan."
   },
   "ideas": {
     "title": "Pilih satu ide",
@@ -200,6 +208,10 @@
     "save": "Simpan dan susun ulang"
   },
   "check": {
+    "story_ok": "Cerita mudah dipahami",
+    "story_look": "Mohon tonton ceritanya dari awal",
+    "story_bad": "Cerita sulit dipahami",
+    "storyNote": "Sudah ditonton utuh, alurnya nyambung",
     "product_ok": "Model tidak berubah",
     "product_look": "Mohon cek modelnya",
     "product_bad": "Model berubah",
@@ -230,5 +242,20 @@
     "cancel": "Batal",
     "discard": "Isian Anda belum disimpan. Buang saja?",
     "discardOk": "Buang"
+  },
+  "genre": {
+    "office": "Kantor",
+    "couple": "Pasangan",
+    "friends": "Sahabat",
+    "family": "Keluarga",
+    "pets": "Kucing dan anjing"
+  },
+  "series": {
+    "episode": "Episode {n}",
+    "count": "{name} ({n} episode)",
+    "go": "Buat episode berikutnya",
+    "title": "Buat episode {n}",
+    "keep": "Tokoh, bahasa, dan cara bicara sama dengan episode sebelumnya, tokoh tidak perlu digambar lagi. Pilih produk untuk mendapat 3 ide baru.",
+    "wish": "Contoh: kali ini kucing hitam yang bikin masalah"
   }
 }

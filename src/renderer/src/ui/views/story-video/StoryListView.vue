@@ -5,7 +5,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, ChevronDown, Drama, Eye, FolderOpen, LoaderCircle, Play, Plus, RotateCcw, Search, Square, Trash2 } from 'lucide-vue-next'
+import { AlertTriangle, ChevronDown, Clapperboard, Drama, Eye, FolderOpen, LoaderCircle, Play, Plus, RotateCcw, Search, Square, Trash2 } from 'lucide-vue-next'
 import KmMenu from '../../components/km/KmMenu.vue'
 import KmPageHead from '../../components/km/KmPageHead.vue'
 import KmStatusFilter from '../../components/km/KmStatusFilter.vue'
@@ -16,10 +16,10 @@ import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { ut } from '@/lib/uiText'
 import { vNeed } from '@/lib/teamNeed'
 import type { ViralClipOutcome } from '../../../../../shared/viralShoot'
-import { storyBusy, type StoryCreateInput, type StoryJob } from '../../../../../shared/storyVideo'
+import { STORY_GENRES, storyBusy, storyCanGoOn, storySeriesId, type StoryCreateInput, type StoryJob } from '../../../../../shared/storyVideo'
 import StoryCreateDialog from './StoryCreateDialog.vue'
 import StoryIdeasDialog from './StoryIdeasDialog.vue'
-import { barOf, byJob, progressText, seconds, sv } from './storyText'
+import { barOf, byJob, kindText, progressText, seconds, sv } from './storyText'
 import { useStoryJobs } from './useStoryJobs'
 
 type FilterKey = 'all' | 'look' | 'running' | 'done' | 'failed'
@@ -37,20 +37,44 @@ const doneShown = ref(DONE_STEP)
 const failedOpen = ref(false)
 const reasonId = ref('')
 const createOpen = ref(false)
+/** 接着哪一集往下拍 */
+const nextId = ref(String(route.query.next || ''))
+/** 'g:办公室' 只看一类，'s:编号' 只看一部剧 */
+const group = ref('')
 const ideasId = ref(String(route.query.pick || ''))
 const preview = ref<{ path: string; title: string } | null>(null)
 const broken = reactive(new Set<string>())
 
 const nameOf = (job: StoryJob) => job.title || job.productName
+const seriesMap = computed(() => {
+  const map = new Map<string, StoryJob[]>()
+  for (const job of jobs.value) map.set(storySeriesId(job), [...(map.get(storySeriesId(job)) ?? []), job])
+  return map
+})
+const noOf = (job: StoryJob) => job.series?.no ?? 1
+const episodesOf = (job: StoryJob) => seriesMap.value.get(storySeriesId(job)) ?? [job]
+/** 第几集；没有续集的不写 */
+const episodeText = (job: StoryJob) => (job.series || episodesOf(job).length > 1 ? sv('series.episode', { n: noOf(job) }) : '')
+const genres = computed(() => STORY_GENRES.flatMap((genre) => { const n = jobs.value.filter((job) => job.genre === genre).length; return n ? [{ value: `g:${genre}`, text: `${sv(`genre.${genre}`)} (${n})` }] : [] }))
+const series = computed(() => [...seriesMap.value].flatMap(([id, list]) => { const next = list.find((job) => job.series); return next ? [{ value: `s:${id}`, text: sv('series.count', { name: next.series!.name, n: list.length }) }] : [] }))
+const inGroup = (job: StoryJob) => !group.value || group.value === `g:${job.genre}` || group.value === `s:${storySeriesId(job)}`
+// 那一类删光了就看全部，不留空白页
+watch([genres, series], () => { if (group.value && ![...genres.value, ...series.value].some((item) => item.value === group.value)) group.value = '' })
 const found = computed(() => {
   const word = keyword.value.trim().toLowerCase()
-  const list = word ? jobs.value.filter((job) => `${job.title ?? ''}\n${job.productName}`.toLowerCase().includes(word)) : jobs.value
+  const list = jobs.value.filter((job) => inGroup(job) && (!word || `${job.title ?? ''}\n${job.productName}\n${job.series?.name ?? ''}`.toLowerCase().includes(word)))
   return [...list].sort((a, b) => b.createdAt - a.createdAt)
 })
 const failed = computed(() => found.value.filter((job) => job.status === 'failed' || job.status === 'stopped'))
 const running = computed(() => found.value.filter((job) => storyBusy(job) && !failed.value.includes(job)).sort((a, b) => Number(Boolean(a.queued)) - Number(Boolean(b.queued)) || barOf(b) - barOf(a)))
 const look = computed(() => found.value.filter((job) => ['pick', 'board', 'review'].includes(job.status) && !storyBusy(job)))
-const done = computed(() => found.value.filter((job) => job.status === 'done' && !storyBusy(job)))
+/** 同一部剧放在一起，从第 1 集往后排；整部剧按最新一集排先后 */
+const done = computed(() => {
+  const list = found.value.filter((job) => job.status === 'done' && !storyBusy(job))
+  const newest = new Map<string, number>()
+  for (const job of list) newest.set(storySeriesId(job), Math.max(newest.get(storySeriesId(job)) ?? 0, job.createdAt))
+  return list.sort((a, b) => newest.get(storySeriesId(b))! - newest.get(storySeriesId(a))! || storySeriesId(a).localeCompare(storySeriesId(b)) || noOf(a) - noOf(b))
+})
 const filters = computed(() => [
   { key: 'all', label: sv('list.all'), count: found.value.length },
   { key: 'look', tone: 'pending' as const, label: sv('list.look'), count: look.value.length },
@@ -109,14 +133,24 @@ async function choose(ideaId: string) {
   if (await run('choose', () => api.choose(id, ideaId))) void router.push(`/story/${id}`)
 }
 
+/** 总是接最后做好的那一集 */
+const nextFrom = computed(() => { const job = jobs.value.find((item) => item.id === nextId.value); return job && [...episodesOf(job)].sort((a, b) => noOf(b) - noOf(a))[0] })
+function closeCreate() {
+  createOpen.value = false
+  nextId.value = ''
+  if (route.query.next) void router.replace('/story')
+}
+watch(nextFrom, (job) => { if (job && !createOpen.value) void openCreate() }, { immediate: true })
+
 async function openCreate() {
   createOpen.value = true
   if (!products.value.length) await loadProducts().catch((error) => notify(String((error as Error)?.message || error), 'error'))
 }
 async function create(input: StoryCreateInput) {
   if (!(await run('create', () => api.create(input)))) return
-  createOpen.value = false
+  closeCreate()
   keyword.value = ''
+  group.value = ''
   if (filter.value !== 'running') filter.value = 'all'
 }
 async function remove(job: StoryJob) {
@@ -132,6 +166,11 @@ const showFolder = (path: string) => void Promise.resolve(shellApi.showItemInFol
     </KmPageHead>
 
     <KmStatusFilter v-if="jobs.length" :model-value="filter" :items="filters" @update:model-value="filter = $event as FilterKey">
+      <select v-if="genres.length || series.length" v-model="group" class="vg-select sl__group" data-testid="story-group" :aria-label="sv('list.group')">
+        <option value="">{{ sv('list.groupAll') }}</option>
+        <optgroup v-if="genres.length" :label="sv('list.groupGenre')"><option v-for="item in genres" :key="item.value" :value="item.value">{{ item.text }}</option></optgroup>
+        <optgroup v-if="series.length" :label="sv('list.groupSeries')"><option v-for="item in series" :key="item.value" :value="item.value">{{ item.text }}</option></optgroup>
+      </select>
       <label class="vg-search"><Search :size="16" /><input v-model="keyword" class="vg-input" type="search" data-testid="story-search" :placeholder="sv('list.search')" :aria-label="sv('list.search')" /></label>
     </KmStatusFilter>
 
@@ -139,7 +178,7 @@ const showFolder = (path: string) => void Promise.resolve(shellApi.showItemInFol
       <section v-if="on('look') && look.length" class="vg-card sl__sec" data-testid="story-look">
         <h2>{{ sv('list.look') }}<span class="vg-count">{{ look.length }}</span></h2>
         <ViralJobRow v-for="job in look" :key="job.id" :name="nameOf(job)" :images="pictures(job, true)" :data-job-id="job.id" :data-status="job.status">
-          <template #state><span class="km-tag neutral">{{ sv(`kind.${job.kind}`) }}</span></template>
+          <template #state><span class="km-tag neutral">{{ [episodeText(job), kindText(job)].filter(Boolean).join(' · ') }}</span></template>
           <span class="sl__line vg-ellipsis" :title="`${job.productName} · ${lookText(job)}`">{{ lookText(job) }}</span>
           <template #actions>
             <button type="button" class="vg-btn vg-btn--sm" data-testid="story-open" @click="open(job)">{{ lookButton(job) }}</button>
@@ -153,7 +192,7 @@ const showFolder = (path: string) => void Promise.resolve(shellApi.showItemInFol
       <section v-if="on('running') && running.length" class="vg-card sl__sec" data-testid="story-running">
         <h2>{{ sv('list.running') }}<span class="vg-count">{{ running.length }}</span></h2>
         <ViralJobRow v-for="job in running" :key="job.id" :name="nameOf(job)" :images="pictures(job, true)" :data-job-id="job.id" :data-status="job.status">
-          <template #state><span class="km-tag neutral">{{ sv(`kind.${job.kind}`) }}</span><span class="sl__step" :class="{ 'is-wait': job.queued }">{{ progressText(job) }}</span></template>
+          <template #state><span class="km-tag neutral">{{ [episodeText(job), kindText(job)].filter(Boolean).join(' · ') }}</span><span class="sl__step" :class="{ 'is-wait': job.queued }">{{ progressText(job) }}</span></template>
           <ol class="sl__steps" :aria-label="progressText(job)"><li v-for="i in 4" :key="i" :class="{ 'is-done': i - 1 < barOf(job), 'is-now': i - 1 === barOf(job) && !job.queued }" /></ol>
           <template #actions>
             <button v-if="job.status !== 'thinking'" type="button" class="vg-icon-btn" :title="sv('list.view')" :aria-label="`${sv('list.view')} ${nameOf(job)}`" @click="open(job)"><Eye :size="16" /></button>
@@ -176,11 +215,12 @@ const showFolder = (path: string) => void Promise.resolve(shellApi.showItemInFol
             <strong class="vg-ellipsis" :title="nameOf(job)">{{ nameOf(job) }}</strong>
             <KmMenu sm up testid="story-done-more">
               <button type="button" @click="open(job)"><Eye :size="14" />{{ sv('list.view') }}</button>
+              <button v-if="storyCanGoOn(job)" v-need="['create','spendPoints']" type="button" data-testid="story-next" @click="nextId = job.id"><Clapperboard :size="14" />{{ sv('series.go') }}</button>
               <button v-if="job.finalPath" type="button" @click="showFolder(job.finalPath)"><FolderOpen :size="14" />{{ sv('final.folder') }}</button>
               <button v-need="['create','exportDelete']" type="button" class="danger" @click="remove(job)"><Trash2 :size="14" />{{ sv('list.remove') }}</button>
             </KmMenu>
           </div>
-          <small class="vg-ellipsis">{{ sv(`kind.${job.kind}`) }}<template v-if="job.finalSec"> · {{ seconds(Math.round(job.finalSec)) }}</template></small>
+          <small class="vg-ellipsis" data-testid="story-kind-line"><template v-if="episodeText(job)">{{ episodeText(job) }} · </template>{{ kindText(job) }}<template v-if="job.finalSec"> · {{ seconds(Math.round(job.finalSec)) }}</template></small>
           <small class="vg-ellipsis" :title="job.productName">{{ job.productName }}</small>
           <span class="sl__outcome"><span v-if="outcomeOf(job)" class="km-tag" :class="OUTCOME_TONE[outcomeOf(job)!]" data-testid="story-outcome">{{ ut(`k_vs_out_${outcomeOf(job)}`) }}</span></span>
         </article>
@@ -194,7 +234,7 @@ const showFolder = (path: string) => void Promise.resolve(shellApi.showItemInFol
       </button>
       <template v-if="failedShown">
         <ViralJobRow v-for="job in failed" :key="job.id" :name="nameOf(job)" :images="pictures(job, true)" :data-job-id="job.id" :data-status="job.status">
-          <template #state><span class="km-tag neutral">{{ sv(`kind.${job.kind}`) }}</span></template>
+          <template #state><span class="km-tag neutral">{{ [episodeText(job), kindText(job)].filter(Boolean).join(' · ') }}</span></template>
           <button type="button" class="sl__why" :class="{ 'is-open': reasonId === job.id }" :title="reason(job)" :aria-expanded="reasonId === job.id" @click="reasonId = reasonId === job.id ? '' : job.id">{{ reason(job) }}</button>
           <template #actions>
             <button v-need="['create','spendPoints']" type="button" class="vg-btn vg-btn--sm" data-testid="story-retry" :title="sv('list.retryHint')" :disabled="acting.has(`retry:${job.id}`)" @click="run(`retry:${job.id}`, () => api.retry(job.id))"><RotateCcw :size="14" />{{ sv('list.retry') }}</button>
@@ -222,12 +262,13 @@ const showFolder = (path: string) => void Promise.resolve(shellApi.showItemInFol
     </section>
   </div>
 
-  <StoryCreateDialog v-if="createOpen" :products="products" :busy="acting.has('create')" @close="createOpen = false" @create="create" />
+  <StoryCreateDialog v-if="createOpen" :key="nextId" :from="nextFrom" :no="nextFrom && noOf(nextFrom) + 1" :products="products" :busy="acting.has('create')" @close="closeCreate" @create="create" />
   <StoryIdeasDialog v-if="ideasJob" :job="ideasJob" :busy="ideasBusy" @close="closeIdeas" @more="more" @choose="choose" />
   <Teleport to="body"><VideoPreviewModal :open="Boolean(preview)" :src="preview ? localMediaUrl(preview.path) : null" :title="preview?.title" @close="preview = null" /></Teleport>
 </template>
 
 <style scoped>
+.sl__group { width: auto; max-width: 220px; }
 .sl__two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 14px; }
 .sl__sec { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 14px; }
 .sl__sec h2 { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; line-height: 24px; color: var(--km-text); }

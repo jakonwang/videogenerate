@@ -73,13 +73,17 @@
     "none": "没有这个状态的视频",
     "empty": "还没有剧情视频",
     "emptyText": "选一个商品，先给你想 3 个点子。挑好、看过分镜才拍视频。",
-    "emptyGo": "想第一个故事"
+    "emptyGo": "想第一个故事",
+    "group": "按分类看",
+    "groupAll": "全部分类",
+    "groupGenre": "剧情类型",
+    "groupSeries": "续集"
   },
   "create": {
     "title": "新建剧情创意",
     "desc": "选好类型和商品，先给你想 3 个点子。",
     "kind": "想做哪种",
-    "drama": "15～25 秒，有人物、有反转，商品推动剧情",
+    "drama": "15～25 秒，先出事、越闹越大，原来都是因为这件商品",
     "creative": "8～12 秒，一个让人停下来的画面，变成商品",
     "product": "商品",
     "noProduct": "先选一个商品",
@@ -91,12 +95,16 @@
     "voice": "怎么说话",
     "speakHint": "{language}。人物开口说时，会自动核对说的和台词是不是一样。",
     "narrateHint": "{language}。一个人从头讲到尾，画面里的人不开口。",
+    "narrateHintDrama": "{language}。主角从头讲到尾，关键的一句由人物自己说。",
     "captionHint": "{language}字幕，没有人说话，发布时配当地热门音乐。",
     "wish": "想要什么故事（可以不填）",
-    "wish_drama": "例如：被前任嘲笑，靠戒指反转",
+    "wish_drama": "例如：老板拍桌子骂人，原来两个人戴了同款",
     "wish_creative": "例如：咖啡拉花飞起来，变成项链",
     "free": "这一步只想点子，不画图、不拍视频",
-    "go": "想 3 个点子"
+    "go": "想 3 个点子",
+    "genre": "想要哪类剧情",
+    "genreAny": "都可以，三个点子各来一类",
+    "speakHintDrama": "{language}。人物自己把故事演出来，笑点最清楚，会自动核对说的和台词是不是一样。推荐。"
   },
   "ideas": {
     "title": "挑一个点子",
@@ -200,6 +208,10 @@
     "save": "存好，重新合成"
   },
   "check": {
+    "story_ok": "故事看得懂",
+    "story_look": "故事请你从头看一遍",
+    "story_bad": "故事看不懂",
+    "storyNote": "整条连着看过，没有前后对不上",
     "product_ok": "款式没变",
     "product_look": "款式请你看一眼",
     "product_bad": "款式变了",
@@ -230,5 +242,20 @@
     "cancel": "取消",
     "discard": "填的内容还没存，确定不要了吗？",
     "discardOk": "不要了"
+  },
+  "genre": {
+    "office": "办公室",
+    "couple": "夫妻情侣",
+    "friends": "闺蜜朋友",
+    "family": "家里人",
+    "pets": "猫狗"
+  },
+  "series": {
+    "episode": "第 {n} 集",
+    "count": "{name}（{n} 集）",
+    "go": "拍下一集",
+    "title": "拍第 {n} 集",
+    "keep": "人物、语言和说话方式沿用上一集，人物不用重画。选一件商品，接着想 3 个新点子。",
+    "wish": "例如：这次轮到黑猫闯祸"
   }
 }

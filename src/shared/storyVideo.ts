@@ -6,10 +6,11 @@
 import type { LocalizeLanguage } from './localize'
 
 export type StoryKind = 'drama' | 'creative'
-/** 人物开口说 / 旁白讲故事 / 只上字幕 */
+/** 人物开口说 / 旁白讲故事（短剧里关键的一句由人物说）/ 只上字幕 */
 export type StoryVoice = 'speak' | 'narrate' | 'caption'
 
 export type StoryIdea = {
+  genre?: StoryGenre
   id: string
   /** 中文 */
   title: string
@@ -31,6 +32,8 @@ export type StoryCast = {
   prompt: string
   /** 旁白和配音选男声女声 */
   gender: 'female' | 'male'
+  /** 猫狗当主角：英文叫法 cat、dog；是人就没有 */
+  animal?: string
   path?: string
   problem?: string
 }
@@ -50,6 +53,8 @@ export type StoryProductUse = 'none' | 'seen' | 'close' | 'morph'
 
 export type StoryShot = {
   id: string
+  /** 短剧分两段：前面纯剧情，后面同一个地方揭底，原因就是商品（12-28 加，旧片子没有） */
+  part?: 'story' | 'reveal'
   /** 中文，这个镜头发生什么 */
   scene: string
   /** 出现的人物 */
@@ -92,7 +97,8 @@ export type StoryTake = {
   at: number
 }
 
-export type StoryCheck = { key: 'product' | 'lines' | 'people' | 'aiLabel'; state: 'ok' | 'look' | 'bad'; note?: string }
+/** story：短剧整条看不看得懂（12-27 加，旧片子没有） */
+export type StoryCheck = { key: 'story' | 'product' | 'lines' | 'people' | 'aiLabel'; state: 'ok' | 'look' | 'bad'; note?: string }
 
 export type StoryStatus =
   /** 想点子 */
@@ -111,9 +117,18 @@ export type StoryStatus =
   | 'done'
   | 'failed' | 'stopped'
 
+/** 剧情按谁和谁的事来分 */
+export const STORY_GENRES = ['office', 'couple', 'friends', 'family', 'pets'] as const
+export type StoryGenre = (typeof STORY_GENRES)[number]
+export const isStoryGenre = (value: unknown): value is StoryGenre => STORY_GENRES.includes(value as StoryGenre)
+
 export type StoryJob = {
   id: string
   kind: StoryKind
+  /** 剧情类型，挑了点子才定；以前的片子没有 */
+  genre?: StoryGenre
+  /** 续集才有。id 是第 1 集的编号，name 是第 1 集的名字（第 1 集删了也还认得） */
+  series?: { id: string; no: number; name: string }
   voice: StoryVoice
   productId: string
   productName: string
@@ -146,7 +161,7 @@ export type StoryJob = {
   updatedAt: number
 }
 
-export type StoryCreateInput = { kind: StoryKind; voice: StoryVoice; productId: string; wish?: string; /** 成片语言；不给就用店铺市场的语言 */ language?: LocalizeLanguage }
+export type StoryCreateInput = { /** 短剧想要哪类剧情；不给就让 AI 三个点子各来一类 */ genre?: StoryGenre; /** 拍续集：接着这条往下演，人物、语言、说话方式都沿用它的 */ from?: string; kind: StoryKind; voice: StoryVoice; productId: string; wish?: string; /** 成片语言；不给就用店铺市场的语言 */ language?: LocalizeLanguage }
 /** 改台词：改了中文没改原文，就由 AI 重新翻译成片语言；改了原文就重新配中文 */
 export type StoryLineEdit = { shotId: string; text?: string; zh?: string }
 
@@ -177,6 +192,11 @@ export type StoryVideoApi = {
   costs: () => Promise<Record<string, { yuan: number; unpriced: number; est: boolean }> | null>
 }
 
+/** 同一部剧的编号：第 1 集就是它自己 */
+export const storySeriesId = (job: Pick<StoryJob, 'id' | 'series'>) => job.series?.id ?? job.id
+/** 有完整成片的短剧才能往下拍 */
+export const storyCanGoOn = (job: Pick<StoryJob, 'kind' | 'status' | 'shots' | 'cast'>) => job.kind === 'drama' && (job.status === 'review' || job.status === 'done') && job.shots.length > 0 && job.cast.length > 0
+
 export const STORY_REF = 'story:'
 /** 小扳手 12-27 试拍的单价，只用来预估；真实花费看账本 */
 export const STORY_IMAGE_YUAN = 0.12
@@ -185,9 +205,9 @@ export const STORY_VIDEO_YUAN_PER_SEC = 0.06
 /** 拍的时候比成片多要一点，掐头去尾；平台最少 3 秒 */
 export const storyTakeSeconds = (shot: Pick<StoryShot, 'seconds'>) => Math.min(15, Math.max(3, Math.ceil(shot.seconds + 0.4)))
 
-/** 挑点子时的预估：人物各一张，镜头各一张 */
-export function storyIdeaEstimate(idea: Pick<StoryIdea, 'shots' | 'seconds' | 'people'>) {
-  const images = idea.shots + idea.people
+/** 挑点子时的预估：人物各一张，镜头各一张；续集的人物沿用，不用再画 */
+export function storyIdeaEstimate(idea: Pick<StoryIdea, 'shots' | 'seconds' | 'people'>, sequel = false) {
+  const images = idea.shots + (sequel ? 0 : idea.people)
   return { images, videos: idea.shots, yuan: images * STORY_IMAGE_YUAN + (idea.seconds + idea.shots) * STORY_VIDEO_YUAN_PER_SEC }
 }
 /** 开拍前的预估：只算还没有合格片段的镜头 */

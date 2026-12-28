@@ -61,6 +61,47 @@ export async function loudness(path: string): Promise<{ mean: number; max: numbe
   } })
   return found
 }
+/** 真正有声音的头和尾：听写给的时间常从 0 算起，照它剪会留一段干等 */
+export async function voicedSpan(path: string, sec: number): Promise<{ from: number; to: number }> {
+  const quiet: Array<{ from: number; to: number }> = []
+  await runFfmpeg({ args: ['-hide_banner', '-i', path, '-vn', '-af', 'silencedetect=n=-32dB:d=0.25', '-f', 'null', '-'], onStderr: (line) => {
+    for (const [, key, value] of line.matchAll(/silence_(start|end): (-?[\d.]+)/g)) {
+      if (key === 'start') quiet.push({ from: Math.max(0, Number(value)), to: sec })
+      else if (quiet.length) quiet.at(-1)!.to = Number(value)
+    }
+  } })
+  const [first, last] = [quiet[0], quiet.at(-1)]
+  const span = { from: first && first.from < 0.05 ? first.to : 0, to: last && last.to >= sec - 0.1 ? last.from : sec }
+  return span.to - span.from > 0.3 ? span : { from: 0, to: sec }
+}
+export function tighten(lines: StoryHeard[], span: { from: number; to: number }): StoryHeard[] {
+  return lines.map((line, i) => {
+    const from = i === 0 ? Math.max(line.from, span.from) : line.from
+    const to = i === lines.length - 1 ? Math.min(line.to, span.to) : line.to
+    return to - from >= 0.3 ? { ...line, from, to } : line
+  })
+}
+
+/** 有人说话那几段的响度（LUFS，停顿不算在内）；太安静、量不出返回 null */
+export async function speechLevel(path: string): Promise<number | null> {
+  let level = NaN
+  await runFfmpeg({ args: ['-hide_banner', '-nostats', '-i', path, '-vn', '-af', 'ebur128', '-f', 'null', '-'], onStderr: (line) => {
+    for (const [, value] of line.matchAll(/\bI:\s+(-?[\d.]+) LUFS/g)) level = Number(value)
+  } })
+  return Number.isFinite(level) && level > -50 ? level : null
+}
+
+/** 一镜到底的片子中途换了画面（12-27 手链近景跳成另一个角度）：返回第几秒，没有返回 null */
+export async function cutAt(path: string, sec: number): Promise<number | null> {
+  let at: number | null = null
+  await runFfmpeg({ args: ['-hide_banner', '-nostats', '-i', path, '-an', '-vf', `scale=270:-2,select='gt(scene,${CUT})',showinfo`, '-f', 'null', '-'], onStderr: (line) => {
+    const time = Number(/pts_time:([\d.]+)/.exec(line)?.[1])
+    if (at === null && time > 0.2 && time < sec - 0.05) at = time
+  } })
+  return at
+}
+const CUT = 0.3
+
 /** 12-27 的片子：安静的房间平均 -60 ~ -44，有人说话 -28 ~ -25 */
 export const nearSilent = (volume: { mean: number; max: number } | null) => !volume || volume.mean < -42 || volume.max < -25
 

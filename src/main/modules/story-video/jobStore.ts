@@ -1,6 +1,7 @@
 import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { StoryImage, StoryJob, StoryLine } from '../../../shared/storyVideo'
+import type { StoryGenre, StoryImage, StoryJob, StoryLine } from '../../../shared/storyVideo'
+import type { StoryLast } from './types'
 import { getAppPaths } from '../../lib/paths'
 import { readJsonFile, writeJsonFile } from '../../lib/storeJson'
 
@@ -9,6 +10,10 @@ export type StoryAttempt = { path: string; lastPath?: string; /** 画好了，�
 
 /** 流程自己记的账，不给页面。slot 是 cast:编号 或 shot:编号 */
 export type StoryHidden = {
+  /** 续集：上一集是谁、演了什么。换点子、重写都要留着 */
+  last?: StoryLast
+  /** 新建时用户自己选的剧情类型 */
+  genre?: StoryGenre
   attempts: Record<string, StoryAttempt>
   tries: Record<string, number>
   /** 上一次为什么没画成 */
