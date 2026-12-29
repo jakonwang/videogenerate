@@ -195,6 +195,9 @@
 .ai-defaults__select { flex: 0 1 340px; width: 340px; min-width: 0; }
 .ai-defaults__quality { flex: 0 0 120px; width: 120px; }
 .ai-defaults__hint { font-size: 12px; color: var(--km-muted); }
+.ai-defaults__hint.is-warning { color: var(--km-warning); }
+/* 紧跟上一行的从属设置 */
+.ai-defaults__row--sub { border-top: 0; padding-top: 0; }
 .ai-viral { padding: 10px 0 0; border-top: 1px solid var(--km-line); }
 .ai-viral__head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 32px; font-size: 13px; color: var(--km-text); }
 .ai-viral__head .vg-btn { margin-left: auto; }

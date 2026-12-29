@@ -235,6 +235,18 @@ async function main() {
   assert.equal(await balance(), 88)
   await (await post('ai666', '/v1/chat/completions', { model: 'gemini-2.5-flash-image', messages: [] })).json()
   assert.equal(await balance(), 86)
+  // 首选平台（GRS.AI 这里回 404）没答成：自动换后台设的备用，带备用平台自己的 Key，不扣点
+  const saveManaged = (backup: { platform: 'ai666'; model: string } | null) =>
+    app.repo.upsertConfig({ key: MANAGED_SETTINGS_KEY, value: { ...managed, capabilities: { ...managed.capabilities, chat: { platform: 'grsai', model: 'gpt-6.2-sol', backup } } }, scope: 'private', description: '', updatedBy: null, now: Date.now() })
+  saveManaged({ platform: 'ai666', model: 'gpt-4.1-mini' })
+  res = await post('grsai', '/v1/chat/completions', { model: 'gpt-6.2-sol', messages: [] })
+  assert.equal(res.status, 200)
+  assert.equal(((await res.json()) as any).choices[0].message.content, 'hello')
+  assert.equal(decodeURIComponent(res.headers.get('x-klipmill-chat-served-by') || ''), 'ai666|gpt-4.1-mini')
+  assert.equal(seen.at(-1)!.auth, 'Bearer sk-REAL-VE-KEY')
+  assert.equal(JSON.parse(seen.at(-1)!.body).model, 'gpt-4.1-mini')
+  saveManaged(null)
+  assert.equal((await post('grsai', '/v1/chat/completions', { model: 'gpt-6.2-sol', messages: [] })).status, 404, '没设备用时照原来的报错')
   res = await post('ai666', '/v1/chat/completions', { model: 'gpt-4o-mini', stream: true, messages: [] })
   assert.match(String(res.headers.get('content-type')), /event-stream/)
   const streamed = await res.text()

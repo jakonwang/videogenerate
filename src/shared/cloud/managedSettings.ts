@@ -28,7 +28,8 @@ export type ManagedSoftwareSettings = {
      * viral：爆款复刻画首图用哪两个模型、哪些算高难度（规则见 src/shared/viralImageModels.ts）。
      */
     image: { platform: ImagePlatformProfile; model: string; quality: 'low' | 'medium' | 'high'; replaceModel: string; viral: ViralImageModelSettings }
-    chat: { platform: ChatPlatformProfile; model: string }
+    /** backup：首选没答成时云端自动换的平台和模型（services/cloud/src/chatFailover.ts），null = 不用备用 */
+    chat: { platform: ChatPlatformProfile; model: string; backup?: { platform: ChatPlatformProfile; model: string } | null }
   }
   qiniu: { accessKey: string; secretKey: string; bucket: string; domain: string; uploadHost: string; prefix: string }
   /** 批量换景「保真」用的腾讯云数据万象抠图，只在服务器使用，不下发 */
@@ -88,7 +89,7 @@ export function createDefaultManagedSettings(): ManagedSoftwareSettings {
     capabilities: {
       video: { platform: 'grsai', model: '', modelSwitches: {}, defaultModelId: '' },
       image: { platform: 'grsai', model: '', quality: 'high', replaceModel: '', viral: cleanViralImageModels(undefined) },
-      chat: { platform: 'grsai', model: '' },
+      chat: { platform: 'grsai', model: '', backup: null },
     },
     qiniu: { accessKey: '', secretKey: '', bucket: '', domain: '', uploadHost: '', prefix: '' },
     matting: { secretId: '', secretKey: '', bucket: '', region: '', type: 'AIPicMatting' },
@@ -115,6 +116,8 @@ export function normalizeManagedSettings(input: unknown): ManagedSoftwareSetting
   const videoPlatform = VIDEO_PLATFORMS.includes(cap.video?.platform) ? cap.video.platform : base.capabilities.video.platform
   const imagePlatform = IMAGE_PLATFORMS.includes(cap.image?.platform) ? cap.image.platform : base.capabilities.image.platform
   const chatPlatform = CHAT_PLATFORMS.includes(cap.chat?.platform) ? cap.chat.platform : base.capabilities.chat.platform
+  const chatBackupModel = str(cap.chat?.backup?.model, 120)
+  const chatBackup = chatBackupModel && CHAT_PLATFORMS.includes(cap.chat.backup.platform) ? { platform: cap.chat.backup.platform as ChatPlatformProfile, model: chatBackupModel } : null
   const quality = ['low', 'medium', 'high'].includes(cap.image?.quality) ? cap.image.quality : 'high'
   const q = src.qiniu ?? ({} as any)
   const m = src.matting ?? ({} as any)
@@ -132,7 +135,7 @@ export function normalizeManagedSettings(input: unknown): ManagedSoftwareSetting
         defaultModelId: findVideoModelSpec(cap.video?.defaultModelId)?.id ?? '',
       },
       image: { platform: imagePlatform, model: str(cap.image?.model, 120), quality, replaceModel: str(cap.image?.replaceModel, 120), viral: cleanViralImageModels(cap.image?.viral) },
-      chat: { platform: chatPlatform, model: str(cap.chat?.model, 120) },
+      chat: { platform: chatPlatform, model: str(cap.chat?.model, 120), backup: chatBackup },
     },
     qiniu: {
       accessKey: str(q.accessKey),

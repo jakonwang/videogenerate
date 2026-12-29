@@ -1,5 +1,6 @@
 import type { CloudDb } from './db'
 import { badRequest, CloudError } from './security'
+import { chatPlatformAccess, createChatFailover } from './chatFailover'
 import { currentTeamActor } from './teamContext'
 import { memberShare, takeMemberCall } from './memberQuota'
 import type { ManagedSoftwareSettings } from '../../../src/shared/cloud/managedSettings'
@@ -11,7 +12,6 @@ import { AI_MAX_IMAGES, AI_MAX_PROMPT_CHARS } from '../../../src/shared/cloud/ai
  * 每次调用都校验会员、按账号限流，并按天记录用量（以后计费 / 对账用）。
  */
 
-const DEFAULT_BASE_URL: Partial<Record<string, string>> = { grsai: 'https://grsaiapi.com' }
 const DEFAULT_CHAT_MODEL = 'gpt-4.1-mini'
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -35,6 +35,7 @@ export function createAiService(deps: {
 }) {
   const { db, now } = deps
   const fetchImpl = deps.fetchImpl ?? fetch
+  const failover = createChatFailover({ readManagedSettings: deps.readManagedSettings, fetchImpl: deps.fetchImpl, now })
   const recent = new Map<string, number[]>()
 
   const day = (at: number) => new Date(at).toISOString().slice(0, 10)
@@ -85,10 +86,23 @@ export function createAiService(deps: {
     const settings = deps.readManagedSettings()
     if (!settings.enabled) throw new CloudError('NO_ENTITLEMENT', '管理员还没有配置 AI 服务，请联系客服', 503)
     const platform = settings.capabilities.chat.platform
-    const credential = settings.platforms[platform]
-    const baseUrl = (credential?.baseUrl || DEFAULT_BASE_URL[platform] || '').replace(/\/+$/, '')
-    if (!credential?.apiKey || !baseUrl) throw new CloudError('NO_ENTITLEMENT', '管理员还没有配置对话模型的平台密钥，请联系客服', 503)
-    return { baseUrl, apiKey: credential.apiKey, model: settings.capabilities.chat.model || DEFAULT_CHAT_MODEL }
+    const access = chatPlatformAccess(settings, platform)
+    if (!access) throw new CloudError('NO_ENTITLEMENT', '管理员还没有配置对话模型的平台密钥，请联系客服', 503)
+    return { ...access, platform, model: settings.capabilities.chat.model || DEFAULT_CHAT_MODEL }
+  }
+
+  /** 发给后台设的对话模型；没答成就换备用的平台和模型 */
+  async function askChat(route: ReturnType<typeof chatRoute>, payload: Record<string, unknown>, timeoutMs: number): Promise<{ res: Response; model: string }> {
+    const body = JSON.stringify({ model: route.model, stream: false, ...payload })
+    const sendPrimary = (signal: AbortSignal) =>
+      fetchImpl(`${route.baseUrl}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${route.apiKey}`, 'x-api-key': route.apiKey },
+        body,
+        signal,
+      })
+    const served = await failover.send({ primary: { platform: route.platform, model: route.model }, body, sendPrimary, timeoutMs })
+    return served ? { res: served.response, model: served.model } : { res: await sendPrimary(AbortSignal.timeout(timeoutMs)), model: route.model }
   }
 
   async function chat(userId: string, input: AiChatRequest): Promise<AiChatResponse> {
@@ -109,25 +123,18 @@ export function createAiService(deps: {
 
     let ok = false
     try {
-      const res = await fetchImpl(`${route.baseUrl}/v1/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${route.apiKey}`, 'x-api-key': route.apiKey },
-        body: JSON.stringify({
-          model: route.model,
-          stream: false,
-          temperature: 0.4,
-          messages: [
-            ...(system ? [{ role: 'system', content: system }] : []),
-            {
-              role: 'user',
-              content: images.length
-                ? [{ type: 'text', text: prompt }, ...images.map((url) => ({ type: 'image_url', image_url: { url } }))]
-                : prompt,
-            },
-          ],
-        }),
-        signal: AbortSignal.timeout(120_000),
-      })
+      const { res, model } = await askChat(route, {
+        temperature: 0.4,
+        messages: [
+          ...(system ? [{ role: 'system', content: system }] : []),
+          {
+            role: 'user',
+            content: images.length
+              ? [{ type: 'text', text: prompt }, ...images.map((url) => ({ type: 'image_url', image_url: { url } }))]
+              : prompt,
+          },
+        ],
+      }, 120_000)
       const text = await res.text()
       if (!res.ok) {
         console.warn('[cloud-ai] provider error', res.status, text.slice(0, 300))
@@ -144,7 +151,7 @@ export function createAiService(deps: {
       content = content.replace(/^```[a-z]*\n?|```$/gim, '').trim()
       if (!content) throw new CloudError('INTERNAL', 'AI 没有返回内容，请重试', 502)
       ok = true
-      return { content, model: route.model }
+      return { content, model }
     } catch (error) {
       if (error instanceof CloudError) throw error
       throw new CloudError('INTERNAL', `AI 服务连接失败：${(error as Error).message}`, 502)
@@ -156,17 +163,10 @@ export function createAiService(deps: {
   /** 云端内部的看图检查（批量换景质检）：不占用户的 AI 次数 */
   async function inspect(prompt: string, images: Buffer[]): Promise<string> {
     const route = chatRoute()
-    const res = await fetchImpl(`${route.baseUrl}/v1/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${route.apiKey}`, 'x-api-key': route.apiKey },
-      body: JSON.stringify({
-        model: route.model,
-        stream: false,
-        temperature: 0,
-        messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, ...images.map((image) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image.toString('base64')}` } }))] }],
-      }),
-      signal: AbortSignal.timeout(60_000),
-    })
+    const { res } = await askChat(route, {
+      temperature: 0,
+      messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, ...images.map((image) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${image.toString('base64')}` } }))] }],
+    }, 60_000)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const message = ((await res.json()) as any)?.choices?.[0]?.message?.content
     return Array.isArray(message) ? message.map((part: any) => part?.text || '').join('') : String(message ?? '')

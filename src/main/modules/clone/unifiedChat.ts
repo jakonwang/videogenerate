@@ -1,4 +1,4 @@
-import { chatPlatformOf, GRSAI_CHEAP_MODELS, noteChatSpend } from './chatModels'
+import { chatPlatformOf, chatServedBy, GRSAI_CHEAP_MODELS, noteChatSpend } from './chatModels'
 import { cleanAiText, extractModelMessageContent } from './aiResponse'
 import { resolveApifoxHubCredentials } from './apifoxProfile'
 import { tryOwnChat } from './ownAiRoute'
@@ -179,7 +179,8 @@ async function generateGrsChatCompletion(input: {
     model = next
     ;({ res, text } = await ask(model))
   }
-  if (res.ok) noteChatSpend(model, input.system || 'chat', text, input.images.length)
+  const served = chatServedBy(res, model, 'grsai')
+  if (res.ok) noteChatSpend(served.model, input.system || 'chat', text, input.images.length, served.platform)
   if (!res.ok) {
     if (isUpstreamBusy(res.status, text)) {
       throw new Error(`AI 服务现在太忙（模型 ${model}，HTTP ${res.status}），已自动重试 ${busyRetryDelaysMs.length} 次仍未成功，请过一两分钟再试。上游说明：${upstreamErrorMessage(text)}`)
@@ -188,7 +189,7 @@ async function generateGrsChatCompletion(input: {
   }
   return {
     provider: 'grsai' as const,
-    model,
+    model: served.model,
     endpointStyle: 'openai_chat',
     baseUrl: host,
     content: parseChatContent('openai_chat', text),
@@ -347,10 +348,11 @@ export async function generateChatCompletion(input: {
       throw new Error(`${HUB_LABEL} AI 请求失败（模型 ${model}，HTTP ${res.status}）：${upstreamErrorMessage(text)}`)
     }
 
-    noteChatSpend(model, input.system || 'chat', text, images.length, chatPlatformOf(url))
+    const served = chatServedBy(res, model, chatPlatformOf(url))
+    noteChatSpend(served.model, input.system || 'chat', text, images.length, served.platform)
     return {
       provider: 'apifox_hub',
-      model,
+      model: served.model,
       endpointStyle: cfg.chatEndpointStyle,
       baseUrl: cfg.baseUrl,
       content: parseChatContent(cfg.chatEndpointStyle, text),

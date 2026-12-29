@@ -1,4 +1,4 @@
-import { chatPlatformOf, noteChatSpend } from './chatModels'
+import { chatPlatformOf, chatServedBy, noteChatSpend } from './chatModels'
 import { tryOwnChat, type OwnChatInput } from './ownAiRoute'
 
 type ChatPart = { type?: string; text?: string; image_url?: { url?: string } }
@@ -56,9 +56,9 @@ export async function fetchChat(url: string, init: { headers: Record<string, str
 /** 记账用一份副本读，原来的返回照常给调用的地方 */
 function noteReply(res: Response, body: string, input: OwnChatInput | null, platform: string) {
   try {
-    const model = String(JSON.parse(body).model || '')
+    const served = chatServedBy(res, String(JSON.parse(body).model || ''), platform)
     const images = input ? input.images.length : body.split('"image_url":{').length - 1
-    void res.clone().text().then((raw) => noteChatSpend(model, input?.system || 'chat', raw, images, platform)).catch(() => undefined)
+    void res.clone().text().then((raw) => noteChatSpend(served.model, input?.system || 'chat', raw, images, served.platform)).catch(() => undefined)
   } catch {
     // 记不上不影响干活
   }

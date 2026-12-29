@@ -216,31 +216,34 @@ export function PlatformSection({ form, setForm }: { form: ManagedSoftwareSettin
 
 /* ------------------------------------------------------------------ 默认模型 */
 
-/** 「模型 · 平台」一个下拉选完；清单外的模型选「自定义模型名」后在右边填 */
+/** 「模型 · 平台」一个下拉选完；清单外的模型选「自定义模型名」后在右边填。传了 none 就可以不选，也没有「平台默认模型」 */
 function ModelPicker({
   form,
   options,
   platforms,
-  value,
+  value: picked,
   onChange,
+  none,
 }: {
   form: ManagedSoftwareSettings
   options: ModelOption[]
   platforms: PlatformProfile[]
-  value: { platform: PlatformProfile; model: string }
+  value: { platform: PlatformProfile; model: string } | null
   onChange: (next: { platform: PlatformProfile; model: string }) => void
+  none?: { label: string; onPick: () => void }
 }) {
+  const value = picked ?? { platform: platforms[0], model: '' }
   // 只有「刚选了自定义、还没填名字」需要记状态；其余全由当前值推出来（空模型 = 平台默认模型）
   const [pickedCustom, setPickedCustom] = useState(false)
   const listed = !value.model || options.some((item) => item.platform === value.platform && item.model === value.model)
-  const custom = pickedCustom || !listed
-  const selectValue = custom ? `${value.platform}|${CUSTOM}` : `${value.platform}|${value.model}`
+  const custom = Boolean(picked) && (pickedCustom || !listed)
+  const selectValue = none && !custom && !value.model ? '' : custom ? `${value.platform}|${CUSTOM}` : `${value.platform}|${value.model}`
   const groups: ModelSelectGroup[] = platforms.map((platform) => ({
     key: platform,
     title: PLATFORM_DISPLAY_NAMES[platform],
     ready: Boolean(form.platforms[platform as ManagedPlatformKey]?.apiKey),
     items: [
-      { value: `${platform}|`, label: '平台默认模型', kind: 'default' as const },
+      ...(none ? [] : [{ value: `${platform}|`, label: '平台默认模型', kind: 'default' as const }]),
       ...options.filter((item) => item.platform === platform).map((item) => ({ value: `${platform}|${item.model}`, label: item.label, meta: item.model })),
       { value: `${platform}|${CUSTOM}`, label: '自定义模型名', kind: 'custom' as const },
     ],
@@ -251,7 +254,13 @@ function ModelPicker({
         className="ai-defaults__select"
         groups={groups}
         value={selectValue}
+        emptyItem={none ? { value: '', label: none.label, kind: 'default' } : undefined}
         onChange={(next) => {
+          if (!next) {
+            setPickedCustom(false)
+            none?.onPick()
+            return
+          }
           const [platform, model] = next.split('|') as [PlatformProfile, string]
           if (model === CUSTOM) {
             setPickedCustom(true)
@@ -369,6 +378,43 @@ function ViralImageRows({ form, value, onChange }: { form: ManagedSoftwareSettin
   )
 }
 
+type ChatSettings = ManagedSoftwareSettings['capabilities']['chat']
+
+/** 对话没答成时自动换到这个平台和模型；切换在服务器上做，规则见 services/cloud/src/chatFailover.ts */
+function ChatBackupRow({ form, chat, onChange }: { form: ManagedSoftwareSettings; chat: ChatSettings; onChange: (backup: ChatSettings['backup']) => void }) {
+  const backup = chat.backup ?? null
+  const problem = !backup
+    ? ''
+    : !backup.model
+      ? '填上模型名才会生效'
+      : !form.platforms[backup.platform].apiKey
+        ? `${PLATFORM_DISPLAY_NAMES[backup.platform]} 还没填 Key，备用不会生效`
+        : backup.platform === chat.platform && backup.model === chat.model
+          ? '和首选一样，等于没有备用，请换一个'
+          : ''
+  const samePlatform = Boolean(backup?.model) && backup?.platform === chat.platform
+  return (
+    <div className="ai-defaults__row ai-defaults__row--sub">
+      <span className="ai-defaults__label">失败时换成</span>
+      <ModelPicker
+        form={form}
+        options={CHAT_MODEL_OPTIONS}
+        platforms={['xibapi', 'gaorui', 'ai666', 'grsai']}
+        value={backup}
+        none={{ label: '不用备用', onPick: () => onChange(null) }}
+        onChange={onChange}
+      />
+      {problem ? (
+        <span className="ai-defaults__hint is-warning" role="status">{problem}</span>
+      ) : (
+        <span className="ai-defaults__hint">
+          {!backup ? '首选失败就直接报错；建议选另一个平台' : samePlatform ? '同一个平台，出问题会一起失败' : '首选没答成就自动换'}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function DefaultModelsSection({ form, setForm }: { form: ManagedSoftwareSettings; setForm: SetForm }) {
   const caps = form.capabilities
   const setCap = <K extends keyof ManagedSoftwareSettings['capabilities']>(key: K, patch: Partial<ManagedSoftwareSettings['capabilities'][K]>) =>
@@ -435,6 +481,7 @@ export function DefaultModelsSection({ form, setForm }: { form: ManagedSoftwareS
           onChange={(next) => setCap('chat', { platform: next.platform as typeof caps.chat.platform, model: next.model })}
         />
         </div>
+        <ChatBackupRow form={form} chat={caps.chat} onChange={(backup) => setCap('chat', { backup })} />
 
         <div className="ai-defaults__row">
         <span className="ai-defaults__label">AI 复刻视频</span>

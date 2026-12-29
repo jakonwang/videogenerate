@@ -62,6 +62,14 @@ function chatTokens(raw: string): { input?: number; output?: number; cached?: nu
   }
 }
 
+/** 云端换了备用模型时，返回头里写着实际是谁答的（services/cloud/src/chatFailover.ts） */
+export function chatServedBy(res: Response, model: string, platform: string) {
+  let raw = ''
+  try { raw = decodeURIComponent(res.headers?.get?.('x-klipmill-chat-served-by') || '') } catch { /* 认不出就按原来的记 */ }
+  const [servedPlatform, ...rest] = raw.split('|')
+  return rest.length ? { platform: servedPlatform, model: rest.join('|') } : { platform, model }
+}
+
 /** 对话发给了哪个平台：看网址；认不出的写网址，好让人认得 */
 export function chatPlatformOf(url: string) {
   if (/grsai/i.test(url)) return 'grsai'

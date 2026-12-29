@@ -11,6 +11,7 @@ import {
 import type { BillingService } from './billing'
 import type { CloudDb } from './db'
 import { CloudError } from './security'
+import { CHAT_SERVED_BY_HEADER, createChatFailover } from './chatFailover'
 import { withTeamActor } from './teamContext'
 import { memberShare, takeMemberCall } from './memberQuota'
 import { TEAM_MEMBER_HEADER } from '../../../src/shared/cloud/billing'
@@ -372,6 +373,7 @@ export function createAiProxy(deps: {
 }) {
   const { db } = deps
   const doFetch = deps.fetchImpl ?? fetch
+  const failover = createChatFailover({ readManagedSettings: deps.readManagedSettings, fetchImpl: deps.fetchImpl, now: deps.now })
   const maxBody = deps.maxBodyBytes ?? MAX_PROXY_BODY_BYTES
 
   db.exec(`
@@ -569,6 +571,15 @@ export function createAiProxy(deps: {
       if (decision.kind === 'free' || decision.kind === 'owner') {
         if (decision.kind === 'free' && decision.metered) countMetered(identity.userId, decision.metered, actor?.memberId)
         const pending = findPendingTask(identity.userId, platform, `${url.pathname}${url.search} ${body.length && body.length < 64 * 1024 ? body.toString('utf8') : ''}`)
+        // 普通对话没答成：换后台设的备用平台和模型
+        if (!pending && platform !== 'tikhub' && decision.kind === 'free' && decision.metered === 'chat' && plainPath(rest) === '/v1/chat/completions') {
+          const served = await failover.send({ primary: { platform, model }, body: body.toString('utf8'), sendPrimary: (signal) => doFetch(target, { ...init, signal }), signal: abort.signal })
+          if (served) {
+            if (served.usedBackup) res.setHeader(CHAT_SERVED_BY_HEADER, encodeURIComponent(`${served.platform}|${served.model}`))
+            await pipeResponse(res, served.response)
+            return true
+          }
+        }
         const upstreamRes = await doFetch(target, init)
         if (!pending) {
           await pipeResponse(res, upstreamRes)
