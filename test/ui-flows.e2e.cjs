@@ -90,7 +90,7 @@ async function main() {
     assert.ok(visibleTools >= 2 && visibleTools < 11, 'search narrows the tool list')
     await page.locator('[data-testid="tool-video-batch-watermark"]').click()
     await page.waitForSelector('[data-testid="video-watermark"]')
-    assert.equal((await page.locator('.vg-nav__item.is-active .vg-nav__label').innerText()).trim(), '工具箱')
+    assert.equal((await page.locator('.vg-nav__item.is-active .vg-nav__label').innerText()).trim(), '更多工具')
     await page.locator('[data-testid="watermark-text"]').fill('Lumi 品牌')
     await page.waitForSelector('.wm__mark', { timeout: 10000 })
     await page.screenshot({ path: join(shots, 'flow-watermark-preview.png') })

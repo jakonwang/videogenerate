@@ -1,7 +1,7 @@
 /**
  * 网页版的商品管理（电脑在线时）：电脑端「商品管理」整个页面在网页上原样显示。
  *
- * - 店铺商品、改商品、批量做图、上架草稿、款号、发布计划：经电脑代办交给电脑执行（店铺登录和数据在电脑上）。
+ * - 店铺商品、改商品、换图和只做图、上架草稿、款号、发布计划：经电脑代办交给电脑执行（店铺登录和数据在电脑上）。
  * - 上新（白底图 → 出图、文案、视频）照旧在服务器引擎上建任务；记录里同时列出电脑上建的任务，看和处理时交给各自那边。
  * - 选图 / 拖图 / 表格：先传到云端，电脑执行前自动下载；导出的表格和图经云端下载。
  * - 打开店铺后台只能在电脑上。
@@ -121,7 +121,7 @@ const storeEdits = {
   },
 } satisfies Partial<Edits>
 
-/* ------------------------------------------------------------------ 批量做图 */
+/* ------------------------------------------------------------------ 换图和只做图 */
 
 const brandTemplates = {
   create: async (input: Parameters<Brand['create']>[0]) => onDesktop<Awaited<ReturnType<Brand['create']>>>('brandTemplates', 'create', [await uploadDropped(input)]),
@@ -150,7 +150,7 @@ const rememberPc = (job: Job | null) => {
   return job
 }
 const jobCall =
-  <K extends 'retry' | 'skip' | 'setPaused' | 'pick' | 'rerenderLong'>(method: K) =>
+  <K extends 'retry' | 'skip' | 'setPaused' | 'pick' | 'rerenderLong' | 'approveImages'>(method: K) =>
   (input: Parameters<Launch[K]>[0]) =>
     (desktopJobs.has(input.jobId) ? onPc : onServer)<Awaited<ReturnType<Launch[K]>>>(method, [input])
 
@@ -174,6 +174,7 @@ const productLaunch = {
   setPaused: jobCall('setPaused'),
   pick: jobCall('pick'),
   rerenderLong: jobCall('rerenderLong'),
+  approveImages: jobCall('approveImages'),
 } satisfies Partial<Launch>
 
 /* ------------------------------------------------------------------ 装到页面上 */
@@ -187,10 +188,11 @@ function forPart(ns: Parameters<typeof proxyFor>[0], own: object) {
 export default {
   ...launch,
   productLaunch,
-  // 批量做图在电脑上做，要用电脑上的商品 id；上新在服务器上做，用服务器里的
+  // 换图和只做图在电脑上做，要用电脑上的商品 id；上新在服务器上做，用服务器里的
   products: { list: () => (/[?&]pane=brand\b/.test(location.hash) ? onDesktop<unknown[]>('products', 'list', []) : launch.products.list()) },
   storeProducts: forPart('storeProducts', storeProducts),
   storeEdits: forPart('storeEdits', storeEdits),
+  imageResults: proxyFor('imageResults'),
   brandTemplates: forPart('brandTemplates', brandTemplates),
   listingDrafts: forPart('listingDrafts', listingDrafts),
   productCodes: productCodesPart(),

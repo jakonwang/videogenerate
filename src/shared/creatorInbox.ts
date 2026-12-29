@@ -45,6 +45,8 @@ export type InboxConversation = {
   autoRepliedAt?: number
   /** 达人最后一条消息的时间（算「等你回」多久） */
   creatorAt?: number
+  /** 有一条点了发送、但没看到消息出现的回复（还没核对清楚） */
+  unsureAt?: number
   updatedAt: number
 }
 
@@ -61,6 +63,8 @@ export type InboxMessage = {
   zh?: string
   /** 我们这边由软件发的：手动回复 / 自动回复 */
   by?: 'app' | 'auto'
+  /** unsure：点了发送但没确认发出去；lost：核对过，平台上没有这条，可以重发 */
+  state?: 'unsure' | 'lost'
 }
 
 export type InboxFilter = 'all' | 'unread' | 'unreply' | 'archived'
@@ -74,13 +78,19 @@ export type InboxPage = {
   syncedAt?: number
   /** 平台标的没回总数（列表只读了最近的一部分会话） */
   platformUnreply?: number
+  /** 平台上还有更早的会话没读进来 */
+  more?: boolean
 }
+
+export type InboxDeal = { title: string; thumb?: string; commission: number; more: number; at: number }
 
 export type InboxThread = {
   conversation: InboxConversation
   messages: InboxMessage[]
   /** 这次是从平台读的（false = 只有本地存的） */
   fresh: boolean
+  /** 这次谈的货：最近一次发成功的邀约里的第一个商品 */
+  deal?: InboxDeal
 }
 
 export type InboxSuggestion = {
@@ -163,7 +173,7 @@ const RULES: Array<{ category: InboxCategory; test: RegExp }> = [
   { category: 'offsite', test: /(zalo|微信|wechat|vx[:：]?|weixin|whats\s?app|telegram|\btg\b|\bline id\b|messenger|\bfb\b|facebook|sđt|số điện thoại|加个?微|加我|扫码|(?:\+?84|0)\d{8,10}\b)/i },
   { category: 'sample', test: /(mẫu|sample|样品|gửi (mẫu|hàng)|xin mẫu|yc mẫu|yêu cầu mẫu|request sample|free sample|ตัวอย่าง|sampel)/i },
   { category: 'commission', test: /(hoa hồng|commission|佣金|bao nhiêu %|%\s*(hoa hồng|hh)|\bhh\b|ค่าคอม|komisi)/i },
-  { category: 'no', test: /(không (nhận|hợp tác|quan tâm)|kín lịch|bận|từ chối|xin lỗi.*không|no thanks|not interested|sorry.*(can't|cannot)|不需要|不感兴趣|没时间|ไม่สนใจ)/i },
+  { category: 'no', test: /(không (nhận(?!\s*được)|hợp tác|quan tâm)|kín lịch|bận|từ chối|xin lỗi.*không|no thanks|not interested|sorry.*(can't|cannot)|不需要|不感兴趣|没时间|ไม่สนใจ)/i },
   { category: 'yes', test: /^(ok|oke|okie|okay|dạ|vâng|được|đc|yes|sure|có|ừ|nhận|đồng ý|好的|可以|ได้)\b|(đồng ý hợp tác|em nhận|mình nhận|i'?m interested|interested|quan tâm)/i },
 ]
 
@@ -239,8 +249,19 @@ export function inboxView(rows: InboxConversation[], query: InboxQuery): InboxPa
     if (q && !`${row.handle} ${row.nickname || ''} ${row.lastText} ${row.lastZh || ''}`.toLowerCase().includes(q)) continue
     out.push(row)
   }
-  out.sort((a, b) => b.lastAt - a.lastAt)
+  // 「没回」：等得最久的在前；拉去站外、已经拒绝的放最后
+  const low = (row: InboxConversation) => Number(row.category === 'offsite' || row.category === 'no')
+  if (filter === 'unreply') out.sort((a, b) => low(a) - low(b) || (a.creatorAt || a.lastAt) - (b.creatorAt || b.lastAt))
+  else out.sort((a, b) => b.lastAt - a.lastAt)
   return { rows: out.slice(0, Math.max(1, Math.min(1000, query.limit || 300))), counts, categories }
+}
+
+/** 回完这位该看谁：接着往下，到底了从头找跳过的；都回完了就没有 */
+export function nextWaiting<T extends { conversationId: string }>(before: T[], fresh: T[], doneId: string): T | undefined {
+  const left = fresh.filter((row) => row.conversationId !== doneId)
+  const at = before.findIndex((row) => row.conversationId === doneId)
+  if (at >= 0) for (const row of before.slice(at + 1)) { const hit = left.find((item) => item.conversationId === row.conversationId); if (hit) return hit }
+  return left[0]
 }
 
 /** 砍价、投诉、退款退货、要更高佣金、要付费合作这类话（越南语先去掉声调再比） */
@@ -253,6 +274,47 @@ const OWNER_WORDS = [
 ]
 const foldWords = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').normalize('NFC')
 
+/** 话里有砍价、投诉、没收到货、要加佣金这类要你定的事 */
+export const mentionsOwnerMatter = (...texts: Array<string | undefined>) => {
+  const text = foldWords(texts.filter(Boolean).join('\n'))
+  return OWNER_WORDS.some((test) => test.test(text))
+}
+
+/** 等了多久没回：超过 24 小时算太久（标红） */
+export const INBOX_LATE_MS = 24 * 3_600_000
+
+/** 达人看不懂的中文：对方不说中文、日文，话里又有成句的中文 */
+export function chineseFor(text: string, lang: string) {
+  if (lang === 'zh' || lang === 'ja') return false
+  const han = (String(text).match(/\p{Script=Han}/gu) || []).length
+  const letters = (String(text).match(/\p{L}/gu) || []).length
+  return han >= 2 && han / Math.max(1, letters) > 0.2
+}
+
+const sameLine = (a: string, b: string) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
+const SENT_NEAR_MS = 10 * 60_000
+/**
+ * 软件发的回复先在本地记一条（编号 km- 开头），平台上读到同一句就合成一条，不显示两遍。
+ * 一条只认领一条；gone = 已经合掉的本地编号。
+ */
+export function mergeSent(rows: InboxMessage[]): { rows: InboxMessage[]; gone: string[] } {
+  const mine = rows.filter((row) => row.messageId.startsWith('km-')).sort((a, b) => Number(a.state === 'lost') - Number(b.state === 'lost') || a.at - b.at)
+  if (!mine.length) return { rows, gone: [] }
+  const taken = new Set<string>()
+  const gone = new Set<string>()
+  const patch = new Map<string, InboxMessage>()
+  for (const row of mine) {
+    const match = rows
+      .filter((item) => !item.messageId.startsWith('km-') && item.fromMe && !item.by && !taken.has(item.messageId) && Math.abs(item.at - row.at) < SENT_NEAR_MS && sameLine(item.text, row.text))
+      .sort((a, b) => Math.abs(a.at - row.at) - Math.abs(b.at - row.at))[0]
+    if (!match) continue
+    taken.add(match.messageId)
+    gone.add(row.messageId)
+    patch.set(match.messageId, { ...match, by: row.by, zh: row.zh || match.zh })
+  }
+  return { rows: rows.filter((row) => !gone.has(row.messageId)).map((row) => patch.get(row.messageId) || row), gone: [...gone] }
+}
+
 /**
  * 这条要不要留给你回。只有分类清楚（要样品、问佣金多少、说好的）、话里又没有上面那些内容的才算常见问题；
  * 拒绝、拉去站外、分不清的，一律留给你。
@@ -261,8 +323,7 @@ export function replyNeedsOwner(row: Pick<InboxConversation, 'category' | 'categ
   if (!row.category || !(INBOX_AUTO_CATEGORIES as readonly string[]).includes(row.category)) return true
   // 只按关键词分的可能不准；分完又来了新消息的要重新看
   if ((row.categoryBy !== 'ai' && row.categoryBy !== 'user') || row.classifiedAt !== row.creatorAt) return true
-  const text = foldWords([row.lastText, row.lastZh || '', ...unanswered].join('\n'))
-  return OWNER_WORDS.some((test) => test.test(text))
+  return mentionsOwnerMatter(row.lastText, row.lastZh, ...unanswered)
 }
 
 /** 上次回他之后，他说的每一句（带翻译） */

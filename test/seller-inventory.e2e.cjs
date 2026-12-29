@@ -1,5 +1,5 @@
 /**
- * Opens 销售与库存 in the built Electron app with two seeded shops and checks the KPIs, the to-do
+ * Opens 库存补货 in the built Electron app with two seeded shops and checks the KPIs, the to-do
  * list, merged SKUs, the daily matrix, SKU mapping, a stock count, and that a sync without a
  * seller-center login reports the login problem instead of failing silently.
  * Usage: VG_LICENSE_MODE=off npx electron-vite build && node test/seller-inventory.e2e.cjs [screenshotDir]
@@ -37,10 +37,8 @@ async function main() {
     await page.setViewportSize({ width: 1480, height: 960 }).catch(() => undefined)
     await page.waitForLoadState('domcontentloaded')
 
-    // 销售与库存 is a tab at the top of 店铺管理 (it moved out of the toolbox).
-    await page.evaluate(() => { window.location.hash = '#/shops' })
-    await page.locator('header').getByText('销售与库存', { exact: true }).first().click()
-    await page.waitForFunction(() => window.location.hash.includes('/plugins/seller-inventory'))
+    // 库存补货（原「销售与库存」）：地址没变，菜单在「商品管理」里
+    await page.evaluate(() => { window.location.hash = '#/plugins/seller-inventory' })
 
     const kpi = page.locator('[data-testid="si-kpi"]')
     await kpi.waitFor({ state: 'visible' })
@@ -84,7 +82,7 @@ async function main() {
     await page.locator('[data-testid="si-tab-overview"]').click()
     await table.getByText('B-21', { exact: true }).waitFor()
 
-    // Stock count for A-67 replaces the platform stock with the user's own number.
+    // A stock count is shown next to the platform stock; alerts keep following the platform.
     await page.locator('[data-testid="si-tab-stock"]').click()
     await page.locator('[data-testid="si-move-code"]').fill('A-67')
     await page.locator('[data-testid="si-move-qty"]').fill('500')
@@ -93,8 +91,33 @@ async function main() {
     await page.screenshot({ path: join(shots, '04-stock.png'), fullPage: true })
     await page.locator('[data-testid="si-tab-overview"]').click()
     const a67After = await table.locator('tr', { hasText: 'A-67' }).first().innerText()
-    assert.match(a67After, /500/)
-    assert.match(a67After, /正常/)
+    assert.match(a67After, /自己记的 500/)
+    assert.match(a67After, /快断货|该补货|已售罄/, 'the platform stock still decides the status')
+    await page.locator('[data-testid="si-edit-platform"]').first().waitFor()
+    assert.match(await page.locator('[data-testid="si-amount-scope"]').innerText(), /没扣退款/)
+    await page.screenshot({ path: join(shots, '04b-stock-diff.png'), fullPage: true })
+
+    // Links from other pages: ?shop= / ?filter= / ?q= / ?tab=, also while the page is already open; other parameters stay.
+    const goto = (query) => page.evaluate((next) => { const path = window.location.hash.split('?')[0]; window.location.hash = `${path}?${next}` }, query)
+    const shopNow = () => page.locator('[data-testid="si-shop"]').inputValue()
+    await goto('filter=out&keep=1')
+    await page.waitForFunction(() => /\?keep=1$/.test(window.location.hash))
+    assert.equal(await page.locator('[data-testid="si-filter"]').inputValue(), 'out')
+    const shopIds = await page.locator('[data-testid="si-shop"] option').evaluateAll((list) => list.map((item) => item.value).filter(Boolean))
+    await goto(`shop=${shopIds[0]}`)
+    await page.waitForFunction((id) => document.querySelector('[data-testid="si-shop"]').value === id, shopIds[0])
+    // Searching for a SKU without naming a shop looks in all shops once and keeps the remembered shop.
+    await goto('q=A-67')
+    await table.locator('tr', { hasText: 'A-67' }).first().waitFor()
+    assert.equal(await shopNow(), '')
+    assert.equal(await page.evaluate(() => localStorage.getItem('creatorHub.currentShop')), shopIds[0])
+    assert.equal(await page.locator('[data-testid="si-filter"]').inputValue(), 'all')
+    await goto('shop=not-there')
+    await page.waitForFunction(() => document.querySelector('[data-testid="si-shop"]').value === '')
+    await goto('tab=mapping')
+    await page.locator('[data-testid="si-mapping"]').waitFor()
+    await goto('filter=all')
+    await page.locator('[data-testid="si-table"]').waitFor()
 
     // A sync without a seller-center login must say so.
     await page.locator('[data-testid="si-sync"]').click()
@@ -108,14 +131,14 @@ async function main() {
     await cookieDialog.waitFor({ state: 'visible' })
     const cookieText = await cookieDialog.innerText()
     assert.match(cookieText, /seller-vn\.tiktok\.com/)
-    assert.match(cookieText, /销售与库存/)
+    assert.match(cookieText, /库存补货/)
     await page.screenshot({ path: join(shots, '06-cookie-dialog.png') })
     await cookieDialog.locator('.vg-dialog__head .vg-icon-btn').click()
     await page.locator('[data-testid="si-tab-settings"]').click()
     assert.match(await page.locator('[data-testid="si-settings"]').innerText(), /和「达人管理」共用/)
 
-    // 店铺 in the sidebar: a business card per shop, then the shop's daily page.
-    await page.locator('body').getByText('店铺', { exact: true }).first().click()
+    // 店铺: a business card per shop, then the shop's daily page.
+    await page.evaluate(() => { window.location.hash = '#/shops' })
     await page.waitForFunction(() => window.location.hash.includes('/shops'))
     const totals = page.locator('[data-testid="shops-totals"]')
     await totals.waitFor()
@@ -202,13 +225,32 @@ async function main() {
     const shopCard = await shopsPage.locator('[data-testid="shop-card-shop-a"]').innerText()
     assert.match(shopCard, /ARUA VN/)
     assert.match(shopCard, /达人管理/)
-    assert.match(shopCard, /销售与库存/)
+    assert.match(shopCard, /库存补货/)
     assert.match(shopCard, /上次同步失败/, 'the failed sales sync shows on the shop card')
     assert.match(shopCard, /登录失效/, 'a seller-center login failure marks the shared login expired')
     await shopsPage.locator('[data-testid="shop-cookie-shop-a"]').click()
     await page.locator('[data-testid="creator-hub-cookie-dialog"]').waitFor({ state: 'visible' })
     await page.locator('[data-testid="creator-hub-cookie-dialog"] .vg-dialog__head .vg-icon-btn').click()
     await page.screenshot({ path: join(shots, '07-shops.png'), fullPage: true })
+
+    // 店铺账号和各店是两页：旧地址跳过去，账号页没有经营内容
+    assert.ok((await page.evaluate(() => location.hash)).endsWith('/shops/accounts'))
+    assert.equal(await page.locator('[data-testid="shops-totals"]').count(), 0)
+
+    // 直播搬到「经营数据 → 直播」：旧地址落到自己的直播号，两块能来回切
+    await page.evaluate(() => { window.location.hash = '#/shops?tab=live' })
+    await page.locator('[data-testid="live-sessions"]').waitFor()
+    assert.ok((await page.evaluate(() => location.hash)).includes('/insights-live?view=accounts'))
+    await page.screenshot({ path: join(shots, '11-live-accounts.png') })
+    await page.locator('[data-testid="live-view-all"]').click()
+    await page.locator('[data-testid="live-sessions"]').waitFor({ state: 'detached' })
+    await page.locator('[data-testid="live-board"] .vg-empty, [data-testid="live-board-styles"]').first().waitFor()
+    await page.screenshot({ path: join(shots, '12-live-all.png') })
+    // 「没填进价」点过来：滚到真实盈利，参数用完去掉
+    await page.evaluate(() => { window.location.hash = '#/shops?focus=profit' })
+    await page.locator('[data-testid="shops-totals"]').waitFor()
+    await page.waitForFunction(() => location.hash.endsWith('/shops'))
+    assert.equal(await page.locator('[data-testid="shops-accounts"]').count(), 0)
 
     assert.deepEqual(errors, [])
     console.log(`seller-inventory e2e: ok (screenshots in ${shots})`)

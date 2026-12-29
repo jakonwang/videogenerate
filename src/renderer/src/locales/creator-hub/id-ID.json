@@ -5,7 +5,7 @@
   "allShops": "Semua toko ({count})",
   "noShopNotice": "Belum ada toko. Impor cookie toko terlebih dahulu, lalu sinkronkan sampelnya.",
   "tabs": {
-    "fulfillment": "Pemenuhan",
+    "fulfillment": "Rasio posting",
     "samples": "Sampel",
     "costs": "Biaya sampel",
     "shops": "Toko",
@@ -13,7 +13,11 @@
     "discover": "Cari kreator",
     "videos": "Video",
     "creators": "Kreator",
-    "orders": "Pesanan"
+    "orders": "Pesanan",
+    "today": "Hari ini",
+    "find": "Cari kreator",
+    "sampling": "Sampel",
+    "effect": "Buku kreator"
   },
   "actions": {
     "back": "Kembali ke plugin",
@@ -68,17 +72,19 @@
     "rename": "Ganti nama",
     "remove": "Hapus toko",
     "removeTitle": "Hapus toko",
-    "removeConfirm": "Menghapus \"{name}\" akan menghapus login, sampel, pustaka kreator, tag dan catatan, kontak, video, pesanan, dan hasilnya dari aplikasi ini. Tidak dapat dibatalkan. Penjualan & Stok memakai login yang sama sehingga perlu ditambahkan lagi. Data di TikTok tidak berubah.",
+    "removeConfirm": "Menghapus \"{name}\" akan menghapus login, sampel, pustaka kreator, tag dan catatan, kontak, video, pesanan, dan hasilnya dari aplikasi ini. Tidak dapat dibatalkan. Stok & restok memakai login yang sama sehingga perlu ditambahkan lagi. Data di TikTok tidak berubah.",
     "backend": {
       "affiliate": "Via Affiliate Center",
       "seller": "Via Seller Center"
     },
-    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works"
+    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works",
+    "goAccounts": "Kelola di akun toko",
+    "manage": "Kelola"
   },
   "cookie": {
     "addTitle": "Tambah toko",
     "updateTitle": "Perbarui cookie untuk \"{name}\"",
-    "subtitle": "Impor cookie login toko. Aplikasi memeriksa toko pemiliknya sebelum menyimpan. Login yang sama dipakai oleh Pusat Kreator dan Penjualan & Stok, jadi sekali diperbarui keduanya ikut diperbarui.",
+    "subtitle": "Impor cookie login toko. Aplikasi memeriksa toko pemiliknya sebelum menyimpan. Login yang sama dipakai oleh Pusat Kreator dan Stok & restok, jadi sekali diperbarui keduanya ikut diperbarui.",
     "step1": "Pasang ekstensi Cookie-Editor di Chrome dan masuk ke Seller Center (seller-vn.tiktok.com) atau Affiliate Center (affiliate.tiktok.com) toko ini di Chrome. Keduanya memakai login yang sama.",
     "step2": "Di halaman Seller Center atau Affiliate Center, buka Cookie-Editor, klik Export dan pilih JSON (tersalin ke clipboard).",
     "step3": "Tempel di bawah, atau pilih file .json hasil ekspor.",
@@ -120,10 +126,13 @@
     "noCost": "Biaya belum diisi",
     "override": "Kustom",
     "sub": {
-      "review": "Review",
-      "ship": "Shipping & nudges",
-      "effect": "Results",
-      "records": "All records"
+      "review": "Menunggu review",
+      "ship": "Menunggu kirim",
+      "effect": "Hasil",
+      "records": "Semua catatan",
+      "nudge": "Ingatkan video",
+      "fulfillment": "Rasio posting",
+      "costs": "Modal sampel"
     },
     "todo": {
       "pending": "To review",
@@ -174,22 +183,35 @@
       "costAbout": "sample cost about {cost}",
       "clearPick": "Clear",
       "dlgTitle": "Review sample requests",
-      "started": "Processing {n} requests. See progress in Outreach.",
+      "started": "Processing {n} requests. See progress in Pesan.",
       "taskName": "Approve {a} reject {r}",
       "keepCol": "Left for you",
       "reasonLabel": "Reason",
       "rejectNote": "A rejected creator cannot request this product again for 30 days.",
-      "shipNote": "Ship the {n} approved samples within 7 days (Shipping & nudges counts down).",
+      "shipNote": "Ship the {n} approved samples within 7 days (Menunggu kirim counts down).",
       "leftToday": "{n} more can be approved today under your rules.",
       "batchNote": "The platform takes at most {max} per call; this runs in {n} batches.",
       "checkAfter": "Each batch is checked after it runs. Slider checks pause for you to solve.",
-      "over7": "Over 7 days"
+      "over7": "Over 7 days",
+      "dropped": "Filter berubah: {n} pilihan yang tidak terlihat dihapus",
+      "suggestTip": "Hanya memproses {n} yang tampil di filter saat ini",
+      "approveList": "Akan disetujui",
+      "rejectList": "Akan ditolak",
+      "listHint": "Hapus centang untuk melewatinya kali ini",
+      "flagged": "{n} tidak disarankan untuk disetujui, periksa dulu",
+      "applyAt": "Diajukan {date}",
+      "avgPlays": "Rata-rata {n}",
+      "colOne": "Modal sampel ini",
+      "colPlays": "Median tayangan",
+      "gmvHidden": "Tidak ada data",
+      "startedStay": "Mulai memproses {n} sampel. Halaman ini diperbarui otomatis"
     },
     "verdictTab": {
       "all": "Pending",
       "approve": "Approve",
       "reject": "Reject",
-      "review": "Needs you"
+      "review": "Needs you",
+      "any": "Semua"
     },
     "verdict": {
       "approve": "Approve",
@@ -207,7 +229,8 @@
       "costMissing": "Sample cost missing",
       "dailyMax": "Daily limit of {max} reached",
       "cannotApprove": "The platform cannot approve this now",
-      "levelC": "Level C, needs your review"
+      "levelC": "Level C, needs your review",
+      "noVideoPosted": "Terlewat {n} kali, tetapi sudah posting {posted} kali"
     },
     "rejectReason": {
       "1": "Creator does not meet requirements",
@@ -224,7 +247,7 @@
       "platformOnWarn": "The platform auto approval is also on. Only one should run, so the app will not auto review.",
       "title": "Auto review rules",
       "whoTitle": "Who qualifies",
-      "whoHint": "All checked conditions must hold",
+      "whoHint": "Semua syarat yang dicentang harus terpenuhi. Kreator lama yang lebih sering posting daripada lalai diserahkan kepada Anda, tidak otomatis ditolak",
       "followersMin": {
         "pre": "At least",
         "post": "followers"
@@ -256,7 +279,7 @@
         "suggest": "Only mark as suggested"
       },
       "passHint": {
-        "approve": "Logged under Outreach",
+        "approve": "Logged under Pesan",
         "suggest": "The app will not approve for you"
       },
       "failTitle": "When it does not",
@@ -317,12 +340,17 @@
       "today": "today",
       "autoNext": "Auto reminder {n} on {when}",
       "dueNext": "Due {when}",
-      "sent": "Queued {n} reminder messages. See progress in Outreach.",
+      "sent": "Queued {n} reminder messages. See progress in Pesan.",
       "dayN": "day {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Remind",
       "nudgeN": "Message {n}",
-      "deadlineOnArrival": "Mulai saat diterima"
+      "deadlineOnArrival": "Mulai saat diterima",
+      "postedWait": "Diposting {date}, menunggu pembaruan platform",
+      "awaitingNote": "Data video platform terlambat satu atau dua hari. Setelah sinkronisasi, sampel yang videonya sudah ditemukan otomatis pindah ke \"Video posted\".",
+      "queued": "Dalam antrean",
+      "queuedNext": "Pengingat dalam antrean; dihitung setelah terkirim",
+      "sentStay": "{n} pesan pengingat masuk antrean, dikirim satu per satu"
     },
     "nudge": {
       "savedOn": "Auto reminders are on",
@@ -336,8 +364,8 @@
       "firstPost": "days after arrival, send:",
       "secondPre": "If still none",
       "secondPost": "days later, send once more:",
-      "autoNote": "Uses the DM pace and quota. Skips people messaged today or with 5 unanswered messages.",
-      "sendNote": "One DM task per product, same pace and quota as DMs. People messaged today are skipped.",
+      "autoNote": "Status diperbarui dulu dan yang sudah posting dilewati. Dikirim pukul 09.00–21.00 waktu setempat toko. Melewati yang sudah dikirimi pesan hari ini atau 5 pesan tanpa balasan.",
+      "sendNote": "Status diperbarui dulu dan yang sudah posting dilewati. Dikirim pukul 09.00–21.00 waktu setempat toko; hanya yang benar-benar terkirim yang dihitung. Yang sudah dikirimi pesan hari ini dilewati.",
       "footTip": "Slider checks pause for you to solve",
       "turnOff": "Turn off",
       "empty": "The message cannot be empty"
@@ -377,7 +405,7 @@
       "noteNoSale": "posted, no sales",
       "noteNoSaleYet": "posted, no sales yet",
       "toList": "Add to list",
-      "ruleNote": "Kirim lagi: sudah posting, ada penjualan, dan untung (jika biaya belum lengkap, penjualan minimal 5x biaya sampel). Berhenti: 2 sampel atau lebih tanpa video, atau 3 video atau lebih tanpa penjualan. Laba memakai pembukuan yang sama dengan Ringkasan.",
+      "ruleNote": "Kirim lagi: sudah posting, ada penjualan, dan untung (jika biaya belum lengkap, penjualan minimal 5x biaya sampel). Berhenti: 2 sampel atau lebih tanpa video, atau 3 video atau lebih tanpa penjualan. Laba memakai pembukuan yang sama dengan Modal dan hasil.",
       "noCostYet": "No sample costs yet",
       "videosN": " ({n})",
       "wastedHintNoCost": "No video or no sales",
@@ -391,24 +419,56 @@
     },
     "retry": "Coba lagi",
     "noShipping": "Ongkir belum diisi",
-    "costMissingN": "{n} tanpa biaya",
-    "costMissingHint": "{n} belum ada biaya dan tidak masuk total di atas."
+    "costMissingN": "{n} sampel tanpa biaya",
+    "costMissingHint": "{n} sampel belum ada biaya dan tidak masuk total di atas.",
+    "record": {
+      "col": "Riwayat di toko",
+      "line": "Kirim {s} · Posting {f}",
+      "lineShop": "Toko ini: kirim {s} · posting {f}",
+      "earn": "Laba {n}",
+      "lose": "Rugi {n}",
+      "gmv": "Penjualan {n}",
+      "noSale": "Belum ada penjualan",
+      "first": "Pertama kali minta sampel",
+      "none": "Belum pernah dikirimi sampel",
+      "failed": "Tidak terbaca",
+      "failedTip": "Riwayat tidak terbaca; peninjauan tetap bisa dilakukan",
+      "tip": "Di toko ini: {s} sampel dikirim, {f} sudah posting, {o} lewat tenggat tanpa video",
+      "tipNet": "90 hari terakhir: penjualan {gmv}, laba {net}",
+      "tipNoNet": "90 hari terakhir: penjualan {gmv}. Biaya belum lengkap, laba belum bisa dihitung",
+      "tipGmv": "90 hari terakhir: penjualan {gmv}"
+    },
+    "line": {
+      "unit": "sampel",
+      "working": "Sedang diproses",
+      "progress": "Lihat progres",
+      "sorted": "Yang segera berakhir di atas",
+      "expiring": "Batal otomatis dalam 2 hari",
+      "shipFirst": "sampel, paling cepat {days} hari lagi",
+      "late": "sampel, {n} lebih dari 7 hari",
+      "sent": "Terkirim",
+      "posted": "Sudah posting",
+      "overdue": "Lewat batas",
+      "spent": "Biaya sampel",
+      "missing": "Modal belum diisi",
+      "missingOf": "sampel ({n} produk)"
+    }
   },
   "fulfillment": {
-    "overallRate": "Pemenuhan keseluruhan",
+    "overallRate": "Rasio posting keseluruhan",
     "creators": "Kreator",
     "shipped": "Sampel dikirim",
     "fulfilled": "Terpenuhi",
     "overdue": "Terlambat",
     "pending": "Dalam periode",
     "sampleCost": "Total biaya sampel",
-    "rule": "Cara hitung: sampel yang dikirim dianggap terpenuhi setelah kreator memposting video atau LIVE terkait. Tenggat mengikuti platform; jika tidak ada, diperkirakan = tanggal pengajuan + {buffer} hari pengiriman + {window} hari untuk posting. Tingkat = terpenuhi / (terpenuhi + terlambat). Sampel yang belum jatuh tempo, masih dikirim, atau batal sebelum tiba tidak dihitung.",
+    "rule": "Cara hitung: sampel yang dikirim dianggap terpenuhi setelah kreator memposting video atau LIVE terkait. Tenggat mengikuti platform; jika tidak ada, diperkirakan = tanggal pengajuan + {buffer} hari pengiriman + {window} hari untuk posting. Rasio posting = terpenuhi / (terpenuhi + terlambat). Sampel yang belum jatuh tempo, masih dikirim, atau batal sebelum tiba tidak dihitung.",
     "windowDays": "Periode posting (hari)",
     "bufferDays": "Buffer pengiriman (hari)",
     "search": "Cari kreator",
     "onlyDue": "Hanya kreator dengan sampel melewati tenggat",
     "emptyTitle": "Belum ada kreator untuk dinilai",
-    "colRate": "Pemenuhan",
+    "colRate": "Rasio posting",
     "colShipped": "Dikirim",
     "colFulfilled": "Terpenuhi",
     "colOverdue": "Terlambat",
@@ -416,14 +476,23 @@
     "colCost": "Biaya sampel",
     "colLastApplied": "Pengajuan terakhir",
     "notDue": "Belum jatuh tempo",
-    "missingCost": "{count} tanpa biaya",
-    "missingCostHint": "Produk ini belum ada biaya dan tidak masuk total"
+    "missingCost": "{count} sampel tanpa biaya",
+    "missingCostHint": "Produk ini belum ada biaya dan tidak masuk total",
+    "rateHint": "Rasio posting = sudah posting ÷ (sudah posting + lewat tenggat); yang belum jatuh tempo tidak dihitung"
+  },
+  "costInput": {
+    "unread": "Angka ini tidak terbaca, tulis seperti {sample}",
+    "lowUsual": "Jauh lebih rendah dari produk lain (biasanya {money}).",
+    "lowPrice": "Jauh di bawah harga jual ({money}).",
+    "lowZeros": "Apakah kurang beberapa angka 0?",
+    "again": "Kalau sudah benar, simpan sekali lagi.",
+    "confirm": "Sudah benar, simpan"
   },
   "costs": {
     "search": "Cari nama atau ID produk",
     "onlyMissing": "Hanya produk tanpa biaya",
     "missing": "{count} produk terkirim tanpa biaya",
-    "hint": "Masukkan biaya dan ongkir satu sampel per produk (mata uang toko). Berlaku untuk semua sampel produk tersebut; satu sampel bisa diubah di Sampel.",
+    "hint": "Masukkan biaya dan ongkir satu sampel per produk (mata uang toko). Berlaku untuk semua sampel produk tersebut; satu sampel bisa diubah di Sampel. Harga modal dipakai bersama: ubah di sini, halaman iklan, kreator, dan stok untuk model yang sama ikut berubah.",
     "emptyTitle": "Belum ada produk",
     "colSamples": "Pengajuan",
     "colShipped": "Dikirim",
@@ -450,7 +519,7 @@
     "cookieImported": "\"{name}\" ditambahkan, menyinkronkan data",
     "cookieMerged": "\"{name}\" sudah ada, cookie-nya diperbarui",
     "costSaved": "Biaya disimpan",
-    "settingsSaved": "Aturan pemenuhan disimpan",
+    "settingsSaved": "Pengaturan disimpan",
     "syncedAll": "\"{name}\" tersinkron: {samples} sampel, {creators} kreator, {videos} video, {orders} pesanan",
     "syncedPartly": "\"{name}\" tersinkron, tetapi bagian ini gagal: {stages}. Coba lagi nanti.",
     "profileSaved": "Disimpan",
@@ -542,7 +611,14 @@
     "noHistory": "Belum ada kerja sama dengan toko ini (atau data belum disinkronkan).",
     "noSamples": "Tidak ada sampel",
     "noShopVideos": "Tidak ada video dengan produk toko ini dalam periode",
-    "profileTitle": "Tag dan catatan"
+    "profileTitle": "Tag dan catatan",
+    "fulfillTitle": "Pemenuhan",
+    "weSent": "Kami kirim",
+    "posted": "Sudah posting",
+    "overdue": "Lewat batas",
+    "pieces": "{n}",
+    "editProfile": "Ubah kontak dan tag",
+    "notSaved": "Belum disimpan. Beri bintang untuk menyimpan"
   },
   "contact": {
     "title": "Kontak",
@@ -634,7 +710,11 @@
     "AI_TIMEOUT": "AI terlalu lama menjawab. Coba lagi.",
     "SAMPLE_NOT_FOUND": "Catatan sampel ini tidak ditemukan. Sinkronkan lalu cek lagi.",
     "SPARK_UNKNOWN": "Catatan kode otorisasi ini tidak ada lagi. Muat ulang lalu cek lagi.",
-    "SYNC_TRUNCATED": "Data terlalu banyak: hanya {detail} baris yang terbaca. Kurangi jumlah hari lalu sinkronkan lagi"
+    "SPARK_NO_ADS": "Toko ini belum terhubung ke akun iklan TikTok. Hubungkan lagi di Iklan.",
+    "SPARK_NO_TOOL": "Izin iklan saat ini tidak bisa menambahkan video dengan kode. Hubungkan lagi lalu coba.",
+    "SPARK_REFUSED": "TikTok tidak menerima kode ini: {detail}",
+    "SYNC_TRUNCATED": "Data terlalu banyak: hanya {detail} baris yang terbaca. Kurangi jumlah hari lalu sinkronkan lagi",
+    "SYNC_SHORT": "Di platform ada sekitar {all} baris, tetapi kali ini hanya {got} yang terbaca, jadi data lama tetap dipakai. Sinkronkan lagi nanti."
   },
   "sync": {
     "stage": {
@@ -646,36 +726,24 @@
     "rangeTitle": "Rentang sinkronisasi",
     "rangeHint": "Jumlah hari yang diambil per sinkronisasi. Statistik kreator dan video mencakup hari penuh hingga kemarin lusa; pesanan memakai tanggal pesanan. Makin banyak hari, makin lambat sinkronisasi.",
     "analyticsDays": "Kreator dan video (hari)",
-    "orderDays": "Pesanan (hari)"
+    "orderDays": "Pesanan (hari)",
+    "autoTitle": "Sinkronkan otomatis setiap hari",
+    "autoHour": "Waktu setempat toko",
+    "autoHint": "Selama aplikasi terbuka, sampel, kreator, video, dan pesanan diperbarui sekali sehari pada jam ini. Ini sakelar yang sama dengan di Manajer AI.",
+    "autoNone": "Sakelar ini tidak terbaca. Perbarui aplikasi di komputer ke versi terbaru lalu coba lagi."
   },
   "overview": {
     "emptyTitle": "Belum ada data toko",
     "window": "Periode {start} sampai {end}",
-    "noAnalytics": "Data kreator dan video belum disinkronkan. Sinkronkan toko dulu.",
     "gmv": "GMV kreator",
     "commission": "Est. komisi",
-    "orders": "Pesanan",
-    "refunds": "Refund",
-    "content": "Video / LIVE",
-    "creators": "Kreator yang berjualan / posting",
-    "todoTitle": "Yang harus dikerjakan",
-    "todoReview": "Sampel menunggu ditinjau",
-    "todoReviewHint": "Setujui di backend, atau tinjau di Sampel",
-    "todoOverdue": "Sampel terlambat",
-    "todoOverdueHint": "Sudah dikirim dan lewat tenggat tanpa konten",
-    "todoAwaiting": "Menunggu konten",
-    "todoAwaitingHint": "Sudah dikirim, masih dalam masa posting",
-    "todoCost": "Produk terkirim tanpa biaya",
-    "todoCostHint": "Diperlukan agar biaya sampel dan ROI lengkap",
-    "todoShops": "Toko yang perlu perhatian",
     "funnelTitle": "Funnel sampel",
     "funnelApplications": "Pengajuan",
     "funnelShipped": "Dikirim",
     "funnelFulfilled": "Terpenuhi",
     "funnelWithSales": "Ada penjualan",
     "funnelHint": "Ada penjualan: sampel terpenuhi di mana kreator yang sama menjual produk yang sama dalam rentang sinkronisasi pesanan.",
-    "fulfillmentRate": "Pemenuhan {rate}",
-    "byShop": "Per toko"
+    "fulfillmentRate": "Rasio posting {rate}"
   },
   "videos": {
     "count": "Video",
@@ -736,6 +804,8 @@
     "actualCommission": "Komisi aktual",
     "adsCommission": "Komisi iklan toko",
     "refunded": "Pesanan refund",
+    "cancelled": "Pesanan dibatalkan",
+    "rule": "Pesanan dihitung per nomor pesanan. Jumlah pesanan, penjualan, dan komisi tidak termasuk pesanan batal dan yang diretur penuh. Pesanan refund sebagian ({n}) dihitung harga penuh; halaman Modal dan hasil akan mengurangi bagian yang direfund.",
     "viewOrders": "Pesanan",
     "viewCreators": "Per kreator",
     "search": "Cari ID pesanan, kreator, atau produk",
@@ -750,7 +820,8 @@
     "state": {
       "unsettled": "Belum diselesaikan",
       "settled": "Diselesaikan",
-      "refunded": "Direfund"
+      "refunded": "Direfund",
+      "cancelled": "Dibatalkan"
     },
     "windowHint": "Dipesan dalam {days} hari terakhir",
     "emptyTitle": "Belum ada data pesanan",
@@ -761,13 +832,72 @@
     "colState": "Status",
     "colCommissionTotal": "Komisi"
   },
+  "reach": {
+    "title": "Hubungi {n} kreator",
+    "keep": "Tetap diingat jika ditutup",
+    "col": {
+      "who": "Kreator",
+      "views": "Median tayangan",
+      "way": "Cara"
+    },
+    "way": {
+      "invite": "Undang",
+      "message": "Kirim pesan",
+      "old": "Pesan soal produk ini",
+      "oldOff": "Tidak kali ini",
+      "skip": "Dilewati: {why}"
+    },
+    "rest": "{n} lagi",
+    "oldToo": "{n} pernah bekerja sama: dikirimi pesan soal produk ini",
+    "stock": "Stok {n}",
+    "sold": "{n} pesanan dalam 28 hari",
+    "creators": "{n} kreator menjual dalam 30 hari",
+    "sampleCost": "Sekitar {money} per sampel",
+    "back": {
+      "noCost": "Modal belum diisi",
+      "few": "Balik modal belum bisa dihitung",
+      "losing": "Tidak untung per pesanan"
+    },
+    "breakEven": "Balik modal setelah {n} pesanan",
+    "change": "Ganti / tambah",
+    "changeOne": "Ganti",
+    "pick": "Pilih produk",
+    "useThis": "Pakai ini",
+    "why": "Alasan untuk menerima",
+    "reason": {
+      "sold": "{n} pesanan dalam 28 hari",
+      "soldFew": "Pesanan sedikit, tidak disebut",
+      "sample": "Sampel gratis",
+      "praise": "Sebut video terbaru mereka",
+      "praiseOld": "Sebut video terbaru di pesan"
+    },
+    "text": "Isi pesan",
+    "partInvite": "Undang {n}",
+    "partOld": "Pesan {n}",
+    "sees": "Kreator akan melihat",
+    "meaning": "Arti: ",
+    "autoTemplate": "Ditulis otomatis",
+    "left": {
+      "invite": "Hari ini bisa undang {n} lagi",
+      "message": "Hari ini bisa kirim {n} pesan lagi",
+      "today": "{n} orang ini selesai hari ini"
+    },
+    "needProduct": "Pilih produk dulu karena pesan menyebut produk dan komisi",
+    "followOn": "Tanya lagi setelah {d} hari tanpa balasan, maks {n} kali",
+    "stay": "Dikirim di latar belakang, Anda tetap di halaman ini",
+    "send": "Kirim ke {n}",
+    "sent": "{n} kreator masuk antrean",
+    "seeProgress": "Lihat progres",
+    "multiOld": "Pesan untuk yang pernah bekerja sama"
+  },
   "outreach": {
-    "tab": "Outreach",
+    "tab": "Pesan",
     "sub": {
-      "tasks": "Tasks",
-      "inbox": "Messages",
-      "effect": "Results",
-      "groups": "Invitation groups"
+      "unreply": "Belum dibalas",
+      "inbox": "Semua chat",
+      "tasks": "Progres kirim",
+      "groups": "Grup undangan",
+      "effect": "Hasil undangan"
     },
     "kind": {
       "invite": "Invite",
@@ -791,7 +921,8 @@
       "verify": "Needs check",
       "done": "Done",
       "stopped": "Stopped",
-      "queued": "Queued"
+      "queued": "Queued",
+      "waiting": "Menunggu"
     },
     "itemStatus": {
       "queued": "Queued",
@@ -806,10 +937,18 @@
       "verify": "The platform wants a slider check",
       "login": "Shop login expired. Update the cookie, then resume",
       "quota": "The platform's invite quota for today is used up",
+      "quotaWait": "Kuota platform penuh; akan dicoba lagi otomatis",
+      "samplesOld": "Status sampel belum bisa diperbarui, jadi belum dikirim; dicoba lagi otomatis dalam 30 menit",
+      "offline": "Tidak ada koneksi internet; akan dicoba lagi otomatis",
+      "unavailable": "Platform menolak beberapa kreator berturut-turut, kemungkinan karena produknya. Periksa produk, lalu lanjutkan",
       "failures": "Stopped after 3 failures in a row",
-      "dailyLimit": "Today's limit is reached; continues after midnight",
+      "dailyLimit": "Batas hari ini sudah tercapai; akan lanjut otomatis",
       "shopMissing": "The shop was removed",
-      "window": "Outside the sending window; starts automatically"
+      "window": "Outside the sending window; starts automatically",
+      "trialLow": "Terlalu sedikit orang percobaan yang masuk, jadi dihentikan",
+      "trialCheck": "Tidak bisa terhubung ke platform untuk memeriksa percobaan; akan dicoba lagi",
+      "waitTrial": "Menunggu toko lain mencoba 1 orang dulu",
+      "repeatRefused": "Platform tidak mengizinkan undangan ulang ke mitra lama, jadi diganti pesan"
     },
     "skip": {
       "invited90d": "Invited in the last 90 days",
@@ -822,7 +961,11 @@
       "accepted": "Already accepted",
       "sampled": "Already requested a sample",
       "talked": "Chatted after the invitation",
-      "groupFull": "No room in the groups"
+      "groupFull": "No room in the groups",
+      "conflict": "Tidak ditambahkan platform; mungkin sudah diundang untuk produk yang sama",
+      "taskMax": "Maksimal 2.000 orang sekali kirim; kirim lain kali",
+      "posted": "Sudah posting video",
+      "refused": "Platform tidak mengizinkan undangan lagi, diganti pesan"
     },
     "bar": {
       "selected": "{count} selected",
@@ -833,7 +976,6 @@
       "message": "Send DM",
       "invite": "Invite",
       "more": "More",
-      "oneShop": "Pick one shop at the top first; outreach goes from one shop at a time",
       "limit": "At most {count} at a time"
     },
     "marks": {
@@ -891,9 +1033,13 @@
       "statGroups": "Groups",
       "groupsHint": "Up to 50 per group; group names get ①②③ added",
       "pace": "{batch} per batch, about {gap} s apart; {left} left today for this shop; about {time}",
+      "paceShort": "{batch} orang per batch, jeda sekitar {gap} detik",
+      "spread": "Hari ini {today} orang, sisanya {rest} orang maksimal {perDay} per hari, selesai sekitar {date}. Selama aplikasi terbuka, pengiriman lanjut otomatis",
+      "spreadFrom": "Mulai {start}, maksimal {perDay} orang per hari, selesai sekitar {date}. Selama aplikasi terbuka, pengiriman lanjut otomatis",
+      "taskMax": "Maksimal {max} orang sekali kirim. {count} orang lainnya belum dikirim; pilih lagi nanti",
       "adjust": "Adjust",
       "noneLeft": "Everyone selected would be skipped; nothing to send",
-      "background": "Track progress in Outreach → Tasks. You can close this window and keep working",
+      "background": "Track progress in Pesan → Tasks. You can close this window and keep working",
       "defaultTemplate": "Invite default",
       "sampleReview": "Sample requests",
       "reviewManual": "Review manually",
@@ -906,6 +1052,7 @@
       "content": "Message",
       "contentHint": "You can use each creator's name. The platform allows 5 messages before a reply",
       "pace": "About {gap} s per creator; {left} left today for this shop; about {time}",
+      "paceShort": "Jeda sekitar {gap} detik per orang",
       "start": "Start sending ({count})",
       "how": "The app opens each creator's page in this shop's backend and sends the message from the chat, just like you would"
     },
@@ -930,19 +1077,33 @@
       "colStatus": "Status",
       "colNext": "Next",
       "colCreated": "Created",
-      "progress": "{done}/{total}",
+      "progress": "Terkirim {done} dari {total}",
+      "progressDone": "Selesai {done} dari {total}",
       "nextIn": "in {seconds} s",
-      "nextTomorrow": "Tomorrow",
+      "nextToday": "hari ini {time}",
+      "nextTomorrow": "besok {time}",
+      "nextSoon": "Sebentar lagi",
+      "nextResume": "Lanjut {time}",
+      "nextRetry": "Coba lagi {time}",
+      "shopLocal": "{time} (waktu toko)",
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",
       "stopConfirm": "Stop this task? Anything not sent yet won't be sent.",
+      "stopConfirmFollow": "Hentikan undangan ini? Yang belum terkirim tidak akan dikirim, dan tindak lanjut otomatisnya ikut berhenti.",
+      "stopConfirmFollowTask": "Hentikan tindak lanjut ini? Yang belum terkirim tidak akan dikirim, dan tindak lanjut otomatis undangan itu dimatikan.",
       "retry": "Retry failed",
       "remove": "Delete record",
       "removeConfirm": "Delete this task's record? Anything already sent stays sent.",
+      "removeConfirmFollow": "Hapus catatan undangan ini? Yang sudah terkirim tidak ditarik, dan tidak ada lagi tindak lanjut otomatis.",
+      "removeConfirmFollowTask": "Hapus catatan tindak lanjut ini? Yang sudah terkirim tidak ditarik, dan tindak lanjut otomatis undangan itu dimatikan.",
       "detail": "Details",
       "platformSkipped": "The platform says {count} were already invited or in conflict and were not added",
       "groups": "Invitation groups",
+      "groupsCount": "{n} grup undangan",
+      "expand": "Tampilkan semua",
+      "collapse": "Ciutkan",
+      "skipWhy": "Alasan dilewati",
       "all": "All",
       "more": "{count} more, show more",
       "verifyTitle": "{shop}: the platform wants a slider check",
@@ -1009,7 +1170,71 @@
       "nProducts": "{n} products",
       "nGroups": "{n} groups",
       "incomplete": "Biaya belum lengkap",
-      "incompleteHint": "Ada produk tanpa biaya, jadi laba bersih hanya batas atas. Lengkapi biaya untuk menghitung hasilnya."
+      "incompleteHint": "Ada produk tanpa biaya, jadi laba bersih hanya batas atas. Lengkapi biaya untuk menghitung hasilnya.",
+      "per100": "{n} dari tiap 100 orang",
+      "per100Reply": "{n} dari 100 merespons",
+      "ofResponded": "{rate} dari yang merespons",
+      "ofShipped": "{rate} dari penerima sampel",
+      "ofPosted": "{rate} dari yang memposting video",
+      "fewPeople": "Hanya {n} orang, terlalu sedikit",
+      "fitTitle": "Apakah pilihan orangnya tepat",
+      "fitNone": "Hanya untuk undangan sejak versi ini",
+      "msgTitle": "Pesan mana yang lebih baik",
+      "where": "Setelah dikirim, orang berhenti di mana",
+      "groupsAt": "Data undangan per {time}, diperbarui tiap pagi",
+      "emptyDays": "Tidak ada undangan dalam {n} hari terakhir",
+      "colStrong": "Porsi sangat cocok",
+      "colStage": "Tersendat di",
+      "colText": "Pesan",
+      "step": {
+        "creators": "Diundang",
+        "responded": "Merespons",
+        "shipped": "Sampel dikirim",
+        "posted": "Memposting video",
+        "sold": "Ada penjualan"
+      },
+      "view": {
+        "flow": "Proses",
+        "money": "Biaya dan hasil"
+      },
+      "go": {
+        "find": "Cari yang sangat cocok",
+        "tasks": "Lihat progres pengiriman",
+        "ship": "Kirim sampel",
+        "post": "Ingatkan soal video",
+        "money": "Lihat biaya dan hasil"
+      },
+      "diag": {
+        "ok": "Semua langkah normal",
+        "okDesc": "Lanjutkan cara ini dan cari lebih banyak yang sangat cocok.",
+        "few": "Terlalu sedikit orang, belum bisa disimpulkan",
+        "fewDesc": "Capai 100 orang agar jelas di langkah mana mereka berhenti.",
+        "early": "Baru dikirim, tunggu dulu",
+        "earlyDesc": "Respons butuh beberapa hari; dari sampel ke video dua sampai tiga minggu.",
+        "respond": "Masalah di langkah pertama: terlalu sedikit yang merespons",
+        "respondDesc": "Ganti pilihan orang dulu, lalu ubah pesannya.",
+        "respondTimes": "Ganti pilihan orang dulu, lalu ubah pesannya. “Sangat cocok” merespons {times} kali lipat dari “Kurang cocok”.",
+        "ship": "Masalah di pengiriman sampel: sudah merespons, sampel belum dikirim",
+        "shipDesc": "Tinjau permintaan dan kirim; platform membatalkan yang terlalu lama.",
+        "post": "Masalah di video: sudah dapat sampel, sedikit yang memposting",
+        "postDesc": "Ingatkan yang sudah menerima, dan kurangi kirim ke yang tidak pernah memposting.",
+        "sell": "Masalah di langkah terakhir: video tidak menghasilkan penjualan",
+        "sellDesc": "Undang dengan produk yang mudah laku; lihat mana yang terjual."
+      },
+      "stage": {
+        "ok": "Normal",
+        "few": "Terlalu sedikit",
+        "early": "Baru dikirim",
+        "respond": "Sedikit respons",
+        "ship": "Sampel belum dikirim",
+        "post": "Dapat sampel, tanpa video",
+        "sell": "Posting tanpa penjualan"
+      },
+      "days": {
+        "label": "Undangan yang dikirim dalam",
+        "recent": "{n} hari terakhir",
+        "all": "Semua waktu"
+      }
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Task not found; it may have been deleted.",
@@ -1047,6 +1272,8 @@
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending",
       "OUTREACH_PAGE_OFFLINE": "Tidak ada koneksi, halaman platform tidak terbuka. Coba lagi saat online.",
       "API_QUOTA": "Kuota undangan hari ini habis. Lanjutkan besok.",
+      "API_UNAVAILABLE": "Platform menyatakan kreator atau produk ini belum bisa diundang saat ini.",
+      "OUTREACH_NO_REPLY": "Platform terlalu lama merespons. Coba lagi beberapa menit lagi.",
       "OUTREACH_RETRY_NONE": "Ini mungkin sudah terkirim, jadi tidak dikirim ulang otomatis. Cek dulu di platform."
     },
     "created": "Started: {count} creators queued",
@@ -1085,6 +1312,7 @@
     "follow": {
       "title": "Auto follow-up",
       "hint": "Message creators who have not accepted after a few days, up to 2 rounds",
+      "switchHint": "Menghentikan undangan atau menghapus tugas tindak lanjut juga mematikan ini",
       "afterInvite": "After the invitation",
       "afterFirst": "After follow-up 1",
       "days": "Days",
@@ -1253,16 +1481,104 @@
       "productsNote": "Up to {max} products per group. Creators who accepted see the new products and commission.",
       "productsStart": "Apply {n} changes - {groups} groups",
       "tooNew": "{n} of the selected groups are less than {days} days old and will be left alone this time (creators need time to see the invitation). Set the days to 0 to clean them now."
+    },
+    "fit": {
+      "strong": "Sangat cocok",
+      "maybe": "Bisa dicoba",
+      "weak": "Kurang cocok"
+    },
+    "trial": {
+      "people": "{n} orang",
+      "dropWeak": "Hapus {n} yang kurang cocok",
+      "title": "Cara mengirim",
+      "trial": "Coba {n} orang dulu, lalu kirim sisanya",
+      "recommended": "Disarankan",
+      "trialDesc": "Kirim satu grup untuk melihat apakah platform menerimanya; masalah hanya mengenai {n} orang ini",
+      "all": "Kirim ke semua sekarang",
+      "allDesc": "Kirim ke {n} orang sesuai batas harian, tanpa pengecekan di tengah",
+      "stepSend": "Kirim 1 grup percobaan berisi {n} orang",
+      "stepSendBest": "{n} orang paling cocok lebih dulu",
+      "stepSendFirst": "{n} orang teratas di daftar lebih dulu",
+      "stepCheck": "Periksa di platform setelah terkirim",
+      "stepCheckDesc": "Lihat apakah {n} orang ini benar-benar masuk grup",
+      "stepRest": "{pass} orang atau lebih masuk: {rest} sisanya dikirim otomatis",
+      "stepStop": "Kurang dari {pass} orang: berhenti",
+      "stepStopDesc": "Anda diberi tahu di “Hari ini”, sisanya tidak dikirim",
+      "waitYou": "Menunggu Anda",
+      "days": "Sekitar {n} hari",
+      "followOn": "Tindak lanjut otomatis: aktif",
+      "followOff": "Tindak lanjut otomatis: nonaktif",
+      "more": "Pengaturan lainnya",
+      "start": "Coba {n} orang dulu",
+      "sendRest": "Tetap kirim ke {n} sisanya",
+      "openMessage": "Lihat pesan penggantinya",
+      "state": {
+        "sending": "Sedang mencoba {size} orang",
+        "passed": "Percobaan: {n}/{size} masuk, normal",
+        "failed": "Hanya {n} dari {size} orang percobaan yang masuk; sisanya tidak dikirim"
+      }
+    },
+    "repeat": {
+      "title": "Kirim produk baru ke kreator lama",
+      "sub": "Hanya yang pernah bekerja sama dan menghasilkan penjualan",
+      "empty": "Belum ada kreator lama dengan penjualan",
+      "emptyDesc": "Sinkronkan data; kreator muncul di sini setelah ada penjualan.",
+      "noProduct": "Belum pilih produk, orang dari toko ini tidak dikirim",
+      "pick": "Pilih produk",
+      "change": "Ganti produk",
+      "use": "Pakai ini",
+      "who": "Siapa",
+      "filter": {
+        "orders": "{n}+ pesanan",
+        "recent": "Posting dalam {n} hari terakhir",
+        "same": "Pernah menjual sejenis",
+        "sameOf": "Pernah menjual: {kinds}",
+        "noVideo": "Lewati yang tidak memposting"
+      },
+      "all": "Pilih semua yang sesuai",
+      "matched": "{n} orang sesuai",
+      "orders": "Pesanan",
+      "how": "Cara menghubungi",
+      "followers": "{n} pengikut",
+      "nobody": "Tidak ada yang sesuai; coba hapus satu filter",
+      "way": {
+        "pickFirst": "Pilih produk untuk toko ini",
+        "expired": "Login toko kedaluwarsa, tidak dikirim",
+        "invited": "Sudah diundang untuk ini, ganti pesan",
+        "message": "Kirim pesan",
+        "invite": "Undang"
+      },
+      "kind": {
+        "earring": "Anting",
+        "necklace": "Kalung",
+        "bracelet": "Gelang",
+        "otherJewelry": "Perhiasan lain"
+      },
+      "firstTitle": "Pertama kali: mulai dari 1 orang",
+      "firstDesc": "Belum diuji apakah platform mengizinkan undangan ulang ke mitra lama. Jika berhasil, {n} lainnya menyusul; jika tidak, semuanya diganti pesan tentang produk baru.",
+      "firstOnly": "Belum diuji apakah platform mengizinkan undangan ulang ke mitra lama. Jika tidak, diganti pesan tentang produk baru.",
+      "noInvite": "Platform tidak mengizinkan undangan ulang ke mitra lama, jadi semua dikirimi pesan tentang produk baru.",
+      "texts": "Lihat teks yang akan dikirim",
+      "text": {
+        "invite": "Teks undangan",
+        "message": "Teks saat diganti pesan"
+      },
+      "startFirst": "Kirim ke 1 orang dulu",
+      "foot": "{list}, masing-masing dengan akunnya",
+      "footShop": "{shop} {n} orang",
+      "footNone": "Pilih produk dan orang untuk mengirim",
+      "created": "Sudah dijadwalkan, lihat progres di Tugas",
+      "net90": "Laba bersih 90 hari"
     }
   },
   "find": {
     "src": {
       "market": "Creator marketplace",
-      "marketDesc": "All TikTok creators, live from the platform",
-      "my": "My creators",
-      "myDesc": "Applied for samples, collaborated, sold or contacted",
-      "library": "Creator library",
-      "libraryDesc": "Your saved lists and imports"
+      "marketDesc": "Mencari kreator langsung di TikTok, tidak mengirim apa pun",
+      "my": "Pernah bekerja sama",
+      "myDesc": "Pernah minta sampel, bekerja sama, menjual, atau dihubungi",
+      "library": "Daftar",
+      "libraryDesc": "Daftar yang disimpan dan diimpor"
     },
     "live": "LIVE",
     "live2": "Live",
@@ -1273,7 +1589,7 @@
     "clearCategory": "Clear categories",
     "followers": "Followers",
     "units": "Units sold",
-    "gmv30": "30-day GMV",
+    "gmv30": "Penjualan 30 hari",
     "avgViews": "Avg views",
     "engagement": "Engagement",
     "audience": "Audience",
@@ -1300,15 +1616,17 @@
     "tplSaved": "Template \"{name}\" saved",
     "exclude": "Skip",
     "ex": {
-      "contacted": "Contacted by this shop in {days} days",
+      "contacted": "Dihubungi toko ini dalam {days} hari",
       "contactedOff": "Show contacted ones too",
       "contactedLabel": "Skip recently contacted",
-      "contactedHint": "Invited or messaged from KLIPMILL",
+      "contactedHint": "Sudah diundang atau dikirimi pesan dari KLIPMILL, atau sedang dalam antrean undangan",
       "platformInvited": "Invited in 90 days (platform)",
       "platformInvitedHint": "The platform shows this shop invited them in the last 90 days, from any tool",
-      "connected": "Already working with us",
+      "connected": "Pernah bekerja sama dengan toko ini",
       "connectedHint": "Applied for our samples or collaborated with this shop",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "otherShop": "Dihubungi toko lain dalam {days} hari",
+      "otherShopHint": "Toko Anda yang lain sudah mengundang atau mengirim pesan dari KLIPMILL"
     },
     "exNote": "Skipped creators are hidden and never selected",
     "reset": "Clear",
@@ -1335,7 +1653,9 @@
       "followers": "Followers",
       "avgViews": "Avg views",
       "engagement": "Engagement",
-      "relevance": "Relevance"
+      "relevance": "Relevance",
+      "fit": "Cocok menjual perhiasan",
+      "fulfillment": "Pemenuhan"
     },
     "emptyTitle": "No matching creators",
     "emptyDesc": "Try another keyword or loosen the filters.",
@@ -1357,14 +1677,16 @@
         "units": "Units sold",
         "avgViews": "Avg views",
         "engagement": "Engagement",
-        "followers": "Followers"
+        "followers": "Followers",
+        "fit": "Cocok menjual perhiasan",
+        "fulfillment": "Pemenuhan tertinggi dulu"
       },
       "byFilter": "Current filters: ",
       "autoSkip": "Auto-skip: ",
       "noRules": "nobody",
       "reads": "About {reads} platform reads (20 each)",
       "about": "{time}",
-      "quotaNote": "Pick as many as you like. The platform limits new invites per day, so sending is spread over several days automatically.",
+      "quotaNote": "Pilih sebanyak yang Anda mau. Undangan otomatis dibagi beberapa hari sesuai batas harian. Sekali kirim maksimal 2.000 orang; sisanya kirim lain kali.",
       "reading": "{pages} reads done",
       "progress": "{picked} picked, {excluded} skipped",
       "left": "{time} left",
@@ -1409,7 +1731,8 @@
         "sources": "Source",
         "tags": "Tags & notes",
         "score": "Score",
-        "orders": "Jumlah pesanan"
+        "orders": "Jumlah pesanan",
+        "fulfillment": "Pemenuhan platform"
       },
       "rel": {
         "samples": "{count} samples",
@@ -1527,15 +1850,125 @@
       "waitingShow": "Show them",
       "waitingRemind": "Remind all"
     },
-    "splitNote": "TikTok hanya memberi sekitar 1.300 kreator per pencarian, jadi dipecah menjadi {n} pencarian lebih sempit"
+    "splitNote": "TikTok hanya memberi sekitar 1.300 kreator per pencarian, jadi dipecah menjadi {n} pencarian lebih sempit",
+    "repeatOpen": "Kirim produk baru ke kreator lama",
+    "goodsLabel": "Produk yang dijual",
+    "goods": {
+      "earring": "Anting",
+      "necklace": "Kalung",
+      "bracelet": "Gelang",
+      "otherJewelry": "Perhiasan lain"
+    },
+    "fit": {
+      "col": "Cocok menjual perhiasan?",
+      "strong": "Sangat cocok",
+      "maybe": "Bisa dicoba",
+      "weak": "Kurang cocok",
+      "sum": "{loaded} dibaca, {strong} sangat cocok, {maybe} bisa dicoba",
+      "first": "Yang cocok di depan, buka halaman berikutnya untuk membaca lagi",
+      "goOn": "Buka halaman berikutnya untuk membaca lagi",
+      "pickStrong": "Pilih {n} yang sangat cocok",
+      "allStrong": "Semuanya sangat cocok",
+      "why": {
+        "sales": "Pernah menjual {kinds}, {orders} pesanan untuk {shop}",
+        "salesPlain": "{orders} pesanan untuk {shop}",
+        "sold": "{hits} dari {total} video menjual {kinds}",
+        "soldLive": "{hits} dari {total} video menjual {kinds}, tetapi terutama lewat LIVE",
+        "jewelry": "Pernah menjual {kinds}, belum yang Anda pilih",
+        "style": "Menjual {categories}, belum terlihat menjual perhiasan",
+        "live": "Menjual barang lain lewat LIVE, belum ada video perhiasan",
+        "other": "Menjual {categories}, tidak terkait perhiasan",
+        "otherPlain": "Menjual barang yang tidak terkait perhiasan",
+        "unknown": "Platform tidak memberi video dan kategori"
+      }
+    },
+    "colSold": "Dijual di video terbaru",
+    "colSellBy": "Menjual lewat",
+    "colShops": "Dengan toko kita",
+    "noVideos": "Platform tidak memberi video",
+    "noProducts": "Video tanpa produk",
+    "plays": "{n} tayangan",
+    "notPublic": "Tidak dipublikasikan",
+    "sellBy": {
+      "video": "Video",
+      "live": "LIVE",
+      "both": "Video dan LIVE"
+    },
+    "link": {
+      "orders": "{shop}: {n} pesanan",
+      "worked": "Pernah bekerja sama dengan {shop}",
+      "invited": "{shop} mengundang {days} hari lalu",
+      "invitedToday": "{shop} mengundang hari ini",
+      "messaged": "{shop} mengirim pesan {days} hari lalu",
+      "messagedToday": "{shop} mengirim pesan hari ini"
+    },
+    "catPick": {
+      "search": "Cari kategori",
+      "selling": "Yang Anda jual",
+      "near": "Sering menjual perhiasan juga",
+      "other": "Lainnya",
+      "picked": "{n} dipilih",
+      "none": "Kategori tidak ditemukan",
+      "subs": "Subkategori {name}",
+      "all": "Semua {name}",
+      "loading": "Memuat subkategori",
+      "noSubs": "Subkategori tidak tersedia, Anda bisa memilih semua",
+      "multi": "Bisa pilih beberapa",
+      "done": "Selesai"
+    },
+    "rate": {
+      "col": "Pemenuhan",
+      "tip": "Pemenuhan sampel dari platform: seberapa sering kreator memposting tepat waktu setelah menerima sampel. Tanpa angka berarti platform tidak memberi data, bukan 0",
+      "unknown": "Tidak ada data",
+      "ours": "Kirim {n}, posting {m}",
+      "none": "Belum kirim sampel",
+      "any": "Semua pemenuhan",
+      "min": "Pemenuhan {n}%+ atau tanpa data",
+      "only": "Hanya pemenuhan {n}%+",
+      "hidden": "{known} ada datanya, {n} di bawah batas disembunyikan"
+    },
+    "resort": "Ada orang baru, urutkan ulang",
+    "useShop": "Cari sebagai toko",
+    "postedDays": "{n} hari lalu",
+    "postedToday": "Hari ini",
+    "unitsN": "{n} terjual",
+    "avgOf": "Rata-rata {n}",
+    "colViews": "Tayangan",
+    "viewsTip": "Atas median, bawah rata-rata",
+    "even": {
+      "by": "Berdasarkan “{title}”",
+      "noShip": "Ongkir belum diisi, jadi belum dihitung"
+    }
   },
   "inbox": {
+    "oldestFirst": "Paling lama menunggu di atas",
+    "autoWrite": "Siapkan balasan otomatis",
+    "autoWriteHint": "Membuka chat yang belum dibalas menyiapkan satu saran per pesan dan memakai poin. Hanya terkirim saat Anda klik kirim.",
+    "autoFailed": "Saran gagal dibuat. Klik “AI suggestion” untuk coba lagi, atau tulis sendiri.",
+    "asking": "Mereka bertanya: ",
+    "about": "Membalas pesan kita: ",
+    "needYou": "Perlu Anda cek",
+    "means": "Artinya: ",
+    "writeMine": "Tulis sendiri",
+    "sendNext": "Kirim dan buka berikutnya",
+    "allDone": "Terbalas, tidak ada yang menunggu lagi",
+    "suggesting": "Menulis…",
+    "views": "Median tayangan",
+    "engagement": "Interaksi",
+    "ourOrders": "Order di toko",
+    "sellBy": "Jual lewat",
+    "women": "Fans wanita",
+    "fans": "{n} pengikut",
+    "tlInvite": "Undangan dikirim",
+    "deal": "Produk yang dibahas",
+    "dealRate": "Komisi {n}%",
+    "dealMore": "{n} lainnya",
     "refresh": "Refresh now",
     "syncing": "Reading new messages…",
     "neverSynced": "Not read yet",
     "justSynced": "Synced just now",
     "syncedAgo": "Synced {n} min ago",
-    "platformUnreply": "{n} not replied on the platform",
+    "platformUnreply": "{n} belum dibalas di platform",
     "search": "Search creators or messages…",
     "filter": {
       "all": "All",
@@ -1571,8 +2004,8 @@
     "byAuto": "Auto-reply · ",
     "byApp": "Sent from app · ",
     "aiTitle": "AI suggested reply",
-    "another": "Another",
-    "useIt": "Use this",
+    "another": "Tulis versi lain",
+    "useIt": "Ubah dulu",
     "placeholder": "Write your reply. It is translated into the creator's language before sending…",
     "willSend": "Will send ({lang}): ",
     "suggest": "AI suggestion",
@@ -1584,8 +2017,8 @@
     "pick": "Pick a conversation on the left",
     "followers": "Followers",
     "gmv30": "GMV 30d",
-    "rate": "Fulfillment",
-    "samplesWithUs": "Samples from us",
+    "rate": "Rasio posting",
+    "samplesWithUs": "Sampel",
     "todo": "To do",
     "noTodo": "Nothing to handle",
     "pendingSample": "Sample request pending",
@@ -1595,7 +2028,7 @@
       "review": "Needs your look"
     },
     "sampleStarted": "Started handling {n} sample requests",
-    "history": "History",
+    "history": "Progres dengan kita",
     "tlSample": "Requested sample: {title}",
     "tlVideo": "Posted a video",
     "tlOrders": "Brought {n} orders",
@@ -1622,7 +2055,7 @@
       "isOff": "Off",
       "hint": "Only the types turned on below are answered. Templates are translated into the creator's language when sent. You can use {name}, {commission} and {product}.",
       "note": {
-        "sample": "Says we will review soon, or tells them how to request",
+        "sample": "Belum mengajukan: diberi tahu caranya; sudah disetujui atau dikirim: dibalas sesuai progres sebenarnya",
         "commission": "Answers with the invitation's commission",
         "yes": "Off by default: better to reply yourself"
       },
@@ -1633,16 +2066,18 @@
       "dailyPre": "Daily max",
       "dailyPost": "({n} today)",
       "windowPre": "Only in this time window (shop local time)",
-      "archiveRejected": "Archive conversations where the creator clearly declined",
+      "archiveRejected": "Arsipkan otomatis obrolan yang jelas ditolak kreator",
       "watch": "When not on the message page, check every 5 min in the background and show a notice",
       "foot": "Auto-replies are sent through the Seller Center chat page, just like manual ones, and marked \"Auto-reply\"",
       "save": "Save",
-      "saved": "Auto-reply settings saved"
+      "saved": "Auto-reply settings saved",
+      "readFirst": "Sebelum mengirim, seluruh obrolan dibaca dulu sehingga di platform terlihat sudah dibaca. Kalau ragu, tidak dikirim dan diserahkan kepada Anda.",
+      "archiveNote": "Hanya yang dinilai AI sebagai penolakan; tebakan dari kata kunci tidak diarsipkan"
     },
     "toast": {
-      "title": "{n} creators replied",
-      "open": "Reply",
-      "more": "and {n} more"
+      "title": "{n} kreator membalas Anda",
+      "open": "Lihat",
+      "more": "dan {n} lainnya"
     },
     "card": {
       "title": "To reply",
@@ -1652,7 +2087,7 @@
       "unsynced": "Counts start after you open Messages"
     },
     "errors": {
-      "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_NO_CONVERSATION": "Sudah dicari sampai obrolan lama, tetapi obrolan ini tetap tidak ditemukan. Bisa dilihat di Seller Center",
       "INBOX_COVERED": "Jendela pop-up platform menutupi halaman chat. Buka backend, tutup pop-up itu, lalu coba lagi",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
@@ -1669,19 +2104,35 @@
       "INBOX_NO_SEND_BUTTON": "Pesan belum terkirim, balaslah dari kotak masuk",
       "INBOX_TYPE_FAILED": "Pesan belum terkirim, balaslah dari kotak masuk",
       "INBOX_NOT_SENT": "Pesan belum terkirim, balaslah dari kotak masuk",
-      "INBOX_BAD_CATEGORY": "Unknown type"
-    }
+      "INBOX_BAD_CATEGORY": "Unknown type",
+      "INBOX_CHECK_FIRST": "Pesan sebelumnya belum pasti terkirim atau tidak, periksa lagi satu menit lagi",
+      "INBOX_ALREADY_SENT": "Pesan ini ternyata sudah terkirim, jadi tidak dikirim ulang",
+      "INBOX_CHINESE_TEXT": "Ini bahasa Mandarin dan kreator tidak bisa membacanya; terjemahkan dulu"
+    },
+    "platformUnreplyRead": "Di platform ada {n} yang belum dibalas, di sini terbaca {m}",
+    "more": "Baca obrolan lebih lama",
+    "moreBusy": "Sedang membaca obrolan yang lebih lama, bisa lebih dari satu menit…",
+    "moreDone": "{n} obrolan lagi terbaca",
+    "moreNone": "Tidak ada obrolan yang lebih lama",
+    "stateUnsure": "Belum pasti",
+    "stateLost": "Tidak terkirim",
+    "check": "Periksa",
+    "refill": "Isi lagi ke kotak teks",
+    "refillConfirm": "Kotak teks berisi teks lain. Ganti dengan pesan ini?",
+    "sentUnsure": "Tombol kirim sudah diklik tetapi pesan tidak terlihat, belum pasti terkirim atau tidak",
+    "checkedUnsure": "Pesan ini belum terlihat, periksa lagi satu menit lagi",
+    "checkedLost": "Sudah diperiksa: pesan tidak terkirim, bisa dikirim ulang",
+    "checkedSent": "Sudah diperiksa: pesan sudah terkirim"
   },
   "ledger": {
     "view": {
-      "lists": "Daftar",
       "board": "Papan tahap",
-      "rules": "Aturan level"
+      "rules": "Aturan level",
+      "back": "Kembali ke daftar"
     },
     "search": "Cari kreator",
     "listPick": "Daftar",
     "allCreators": "Daftar: semua kreator",
-    "refresh": "Muat ulang",
     "loading": "Menghitung tiap kreator…",
     "smartTitle": "Daftar otomatis (harian)",
     "myTitle": "Daftar saya",
@@ -1690,7 +2141,7 @@
     "smart": {
       "sold30": "Terjual 30 hari terakhir",
       "repeat": "Daftar ulang",
-      "roi3": "Sampel balik modal (laba ≥ 3× sampel)",
+      "roi3": "Sampel balik modal",
       "noVideo": "Sampel tanpa video",
       "repliedNoDeal": "Membalas, belum kerja sama",
       "bigNoSale": "Pengikut banyak, nihil"
@@ -1706,11 +2157,6 @@
     "noBlocked": "Tidak diblokir",
     "headMeta": "{count} orang · diperbarui {time}",
     "todayNew": "{n} baru hari ini",
-    "stat": {
-      "gmv": "Penjualan dari mereka",
-      "cost": "Modal produk dan biaya platform",
-      "invest": "Total biaya (sampel, komisi, iklan)"
-    },
     "times": "{n}x",
     "pcs": "{n}",
     "pcsSample": "{n} sampel",
@@ -1722,7 +2168,16 @@
       "commission": "Komisi",
       "gmv": "Penjualan",
       "net": "Laba bersih",
-      "level": "Level"
+      "level": "Level",
+      "levelWhy": "Tingkat dan alasan",
+      "sampleSpend": "Biaya sampel",
+      "goodsCost": "Modal produk",
+      "ads": "Iklan",
+      "back": "Kembali per 1 biaya",
+      "lastVideo": "Video terakhir",
+      "next": "Langkah berikut",
+      "sent": "Sampel terkirim",
+      "posted": "Sampel dengan video"
     },
     "stage": {
       "todo": "Belum dihubungi",
@@ -1739,13 +2194,13 @@
     "blockHintTip": "Saran aturan: beberapa kali ambil sampel tanpa video, pertimbangkan blokir (tidak otomatis)",
     "costMissing": "Modal belum lengkap, laba asli lebih rendah",
     "costMissingCount": "{n} kreator modalnya belum lengkap",
-    "netRule": "Laba bersih = penjualan − modal − biaya platform − sampel − komisi − iklan, sama dengan Ringkasan",
+    "netRule": "Laba bersih = penjualan − modal − biaya platform − sampel − komisi − iklan, sama dengan Modal dan hasil",
     "emptyTitle": "Daftar ini masih kosong",
     "emptyDesc": "Setelah toko disinkronkan, dihitung otomatis dari sampel, video, dan pesanan",
     "invite": "Kirim undangan",
     "message": "Kirim pesan",
     "addRepeat": "Tambah ke daftar ulang",
-    "addToList": "Tambah ke daftar lain…",
+    "addToList": "Tambah ke daftar",
     "oneShop": "Pilih kreator dari satu toko saja",
     "repeatAdded": "{count} orang ditambahkan ke daftar ulang",
     "repeatRemoved": "{count} orang dihapus dari daftar ulang",
@@ -1845,7 +2300,7 @@
       "rate": "Komisi {rate}",
       "noVideoYet": "dikirim, belum ada video",
       "advice": "Saran",
-      "costNote": "Angka sama dengan Ringkasan dan daftar; iklan dihitung hanya jika cocok dengan videonya",
+      "costNote": "Angka sama dengan Modal dan hasil dan daftar; iklan dihitung hanya jika cocok dengan videonya",
       "profile": "Profil kreator",
       "inviteNew": "Undang untuk produk baru",
       "inRepeat": "Sudah di daftar ulang",
@@ -1887,9 +2342,101 @@
       "saved": "Aturan level disimpan"
     },
     "samplesAll": "Total {n} sampel dikirim",
-    "samplesIn": "termasuk {n} sampel"
+    "samplesIn": "termasuk {n} sampel",
+    "fixed": {
+      "all": "Semua kreator",
+      "blocked": "Diblokir"
+    },
+    "sum": {
+      "gmv": "Penjualan"
+    },
+    "people": "{n} orang",
+    "unpick": "Batal pilih",
+    "already": "Mereka sudah ada di daftar ini",
+    "why": {
+      "up": "Naik: {text}",
+      "down": "Turun: {text}",
+      "lost": "30 hari hanya terjual {n}, kurang dari {need}",
+      "manual": "Anda tentukan sendiri",
+      "gmv": "terjual {n} dalam 30 hari",
+      "roi": "untung {n} kali biaya sampel",
+      "noVideo": "{n} sampel lewat batas tanpa video",
+      "decay": "{n} hari tanpa pesanan",
+      "sold": "pernah unggah video dan ada pesanan",
+      "keep": "biaya belum lengkap, tingkat lama dipertahankan",
+      "score": "berdasarkan skor kreator",
+      "below": "video dan penjualan belum cukup"
+    },
+    "pick": {
+      "all": "Semua",
+      "earn": "Untung",
+      "quiet": "Berhenti posting",
+      "lose": "Rugi",
+      "unsure": "Belum pasti"
+    },
+    "pickTip": {
+      "all": "Semua orang di daftar ini",
+      "earn": "Modal lengkap dan hasilnya untung",
+      "quiet": "Pernah menjual, tetapi 14+ hari tanpa video baru",
+      "lose": "Laba bersih negatif",
+      "unsure": "Ada modal produk yang belum diisi, laba hanya batas atas"
+    },
+    "levelAny": "Semua level",
+    "manageLists": "Kelola daftar saya",
+    "blockHintShort": "Sebaiknya blokir",
+    "line": {
+      "orders": "Pesanan",
+      "orderUnit": "pesanan",
+      "ordersAll": "Total sejauh ini {n} pesanan",
+      "samples": "Sampel",
+      "missing": "penjualan belum ada modal",
+      "noSample": "Belum dikirim",
+      "noVideo": "Belum ada",
+      "notFilled": "Belum diisi",
+      "daysAgo": "{n} hari lalu",
+      "today": "Hari ini",
+      "spent": "Biaya {money}"
+    },
+    "act": {
+      "askCode": "Minta kode iklan",
+      "newStyle": "Ajak jual model baru",
+      "otherShop": "Undang ke {shop}",
+      "comeBack": "Minta video lagi",
+      "fillCost": "Isi modal",
+      "stopAds": "Hentikan iklan",
+      "nudgeVideo": "Ingatkan video",
+      "tryOther": "Coba produk lain",
+      "drop": "Berhenti kirim",
+      "followUp": "Tindak lanjuti",
+      "invite": "Undang"
+    },
+    "actTip": {
+      "askCode": "Ada video layak diiklankan tanpa kode. Minta di halaman Video",
+      "newStyle": "Penjualan stabil. Tawarkan model baru lebih dulu",
+      "otherShop": "Laku di toko ini, toko lain belum menghubungi",
+      "comeBack": "Pernah menjual, tetapi lama tidak posting",
+      "fillCost": "Tanpa modal, untung rugi tidak bisa dihitung",
+      "stopAds": "Iklan rugi. Periksa dan hentikan di halaman iklan; tidak dihentikan dari sini",
+      "nudgeVideo": "Sampel sampai, belum ada video. Ingatkan dari halaman sampel",
+      "tryOther": "Sudah posting tapi tidak terjual. Undang dengan produk lain",
+      "drop": "Berkali-kali ambil sampel tanpa video. Buka untuk memblokir",
+      "followUp": "Percakapan terhenti. Kirim pesan",
+      "invite": "Belum dihubungi. Kirim undangan"
+    }
   },
   "spark": {
+    "apply": "Tambahkan ke akun iklan",
+    "applyAgain": "Coba lagi",
+    "applyTip": "Menambahkan kode ke akun iklan TikTok toko ini, tanpa mengubah anggaran atau membuat iklan baru",
+    "applied": "Sudah ditambahkan ke akun iklan TikTok",
+    "applyFailed": "Gagal ditambahkan",
+    "inAds": "Ada di akun iklan",
+    "inAdsUntil": "Ada di akun iklan · berakhir {date}",
+    "savedTo": "Kode disimpan untuk video tanggal {date}",
+    "savedPlain": "Kode disimpan",
+    "noVideo": "Tidak ada video yang menunggu kode ini. Tempel di halaman Video.",
+    "auto": "Tambahkan kode ke akun iklan otomatis",
+    "autoConfirm": "Saat kreator mengirim kode, aplikasi langsung menambahkannya ke akun iklan TikTok toko itu. Anggaran tidak berubah dan tidak ada iklan baru, tetapi kampanye GMV MAX yang berjalan bisa memakai video ini. Kode lama harus ditambahkan sendiri. Aktifkan?",
     "col": "Spark code",
     "all": "All",
     "worth": "Worth ads",
@@ -2027,5 +2574,228 @@
     "title": "Belum disimpan",
     "text": "Jika ditutup, isi yang baru dimasukkan akan hilang.",
     "ok": "Tutup tanpa menyimpan"
+  },
+  "dataTime": {
+    "at": "Data per {time}",
+    "stale": "{stages} belum diperbarui, masih data {date}",
+    "staleUnknown": "{stages} belum diperbarui",
+    "never": "Belum pernah disinkronkan",
+    "neverShops": "{names} belum pernah disinkronkan"
+  },
+  "effect": {
+    "creators": "Daftar kreator",
+    "money": "Modal dan hasil",
+    "videos": "Video",
+    "orders": "Pesanan afiliasi"
+  },
+  "today": {
+    "title": "Tugas hari ini",
+    "hint": "Hilang setelah selesai",
+    "unit": {
+      "review": "-",
+      "ship": "-",
+      "reply": "-",
+      "nudge": "-",
+      "stopped": "-",
+      "login": "-"
+    },
+    "time": {
+      "soon": "kurang dari 1 jam",
+      "hours": "{n} jam",
+      "days": "{n} hari"
+    },
+    "day": {
+      "today": "hari ini {time}",
+      "tomorrow": "besok {time}"
+    },
+    "done": {
+      "title": "Selesai hari ini: ",
+      "review": "tinjau sampel {n}",
+      "reply": "balas pesan {n}",
+      "nudge": "ingatkan video {n}"
+    },
+    "review": {
+      "title": "Sampel menunggu ditinjau",
+      "go": "Tinjau",
+      "expiring": "{n} berakhir hari ini",
+      "first": "paling cepat {time} lagi",
+      "over": "{n} lewat batas, platform bisa membatalkan kapan saja"
+    },
+    "ship": {
+      "title": "Menunggu dikirim",
+      "go": "Kirim",
+      "first": "Paling mendesak: sisa {time}",
+      "late": "Yang paling mendesak sudah lewat batas kirim"
+    },
+    "reply": {
+      "title": "Kreator menunggu balasan",
+      "go": "Balas",
+      "first": "Menunggu paling lama {time}",
+      "none": "Pesan terakhir mereka belum dibalas"
+    },
+    "nudge": {
+      "title": "Bisa diingatkan soal video",
+      "go": "Ingatkan",
+      "sub": "Barang tiba 7 hari atau lebih, belum ada video, diingatkan kurang dari 2 kali"
+    },
+    "stopped": {
+      "title": "Undangan berhenti",
+      "any": "Pengiriman berhenti",
+      "go": "Lihat alasan",
+      "left": "{n} orang belum dikirimi"
+    },
+    "login": {
+      "title": "Login toko kedaluwarsa",
+      "go": "Perbarui login",
+      "sub": "Tidak bisa sinkron dan tidak menerima pesan baru"
+    },
+    "unknown": {
+      "title": "Belum tahu tugas hari ini",
+      "samples": "{names} belum pernah sinkron sampel",
+      "inbox": "{names} belum pernah membaca pesan",
+      "openInbox": "Baca pesan"
+    },
+    "clear": {
+      "title": "Semua tugas hari ini selesai",
+      "desc": "Permintaan dan pesan baru muncul di sini otomatis.",
+      "tomorrow": "Besok ada {n} yang bisa diingatkan soal video.",
+      "go": "Cari kreator baru"
+    },
+    "shops": {
+      "title": "{n} toko",
+      "review": "Ditinjau",
+      "ship": "Dikirim",
+      "reply": "Belum dibalas",
+      "nudge": "Bisa diingatkan",
+      "gmv": "Penjualan 30 hari",
+      "unknown": "Belum terbaca, bukan 0",
+      "title30": "{n} toko, 30 hari terakhir",
+      "colGmv": "Penjualan",
+      "sellers": "Kreator dengan order",
+      "total": "Total",
+      "own": "Akun sendiri {money}"
+    },
+    "auto": {
+      "title": "Dikerjakan otomatis",
+      "hint": "Tidak perlu diurus",
+      "invite": "Kirim undangan",
+      "message": "Kirim pesan",
+      "follow": "Tindak lanjut otomatis",
+      "sync": "Sinkron otomatis",
+      "used": "Hari ini {used} / {limit} orang",
+      "leftToday": ", sisa {n} orang lanjut hari ini",
+      "leftLater": ", sisa {n} orang lanjut hari berikutnya",
+      "followSub": "Mulai {time}, sekitar {n} orang",
+      "none": "Tidak ada undangan atau pesan yang sedang dikirim"
+    },
+    "book": {
+      "title": "30 hari terakhir",
+      "go": "Lihat rincian",
+      "gmv": "Penjualan (setelah refund)"
+    },
+    "pick": {
+      "title": "Orang terbaik untuk dihubungi hari ini",
+      "all": "Hubungi {n} orang",
+      "allHint": "Orang baru dapat undangan, mitra lama dapat pesan; Anda cek dulu sebelum kirim",
+      "back": "Dulu laris, sekarang berhenti",
+      "cross": "Laris di satu toko, belum diajak toko lain",
+      "fresh": "Orang baru yang menjual barang serupa",
+      "people": "{n} orang",
+      "more": "Lihat {n} lagi",
+      "sold": "{n} order",
+      "fromShop": "{shop} {n} order",
+      "quiet": "Tanpa video",
+      "lastVideo": "Video terakhir",
+      "plays": "Median tayangan",
+      "counting": "Memilih orang, pertama kali butuh beberapa detik…",
+      "none": {
+        "back": "Yang laris masih terus posting",
+        "cross": "Belum ada yang cocok",
+        "fresh": "Belum ada di daftar; coba cari kreator sekali"
+      }
+    }
+  },
+  "multi": {
+    "title": {
+      "message": "Kirim pesan ke {n} kreator",
+      "invite": "Undang {n} kreator"
+    },
+    "sub": "Terbagi di {n} toko, tiap toko mengirim dengan akunnya sendiri",
+    "andMore": "{names} dan lainnya, total {n} orang",
+    "skipped": "Lewati {names}: {why}",
+    "expired": "Login kedaluwarsa, kirim setelah diperbarui",
+    "spread": "Hari ini {today} orang, {rest} orang di hari berikutnya",
+    "noProducts": "Toko ini belum pernah memilih produk, klik “Kirim toko ini saja”",
+    "products": "Memakai {n} produk pilihan terakhir, komisi {rate}",
+    "single": "Kirim toko ini saja",
+    "state": {
+      "wait": "Memeriksa",
+      "send": "Kirim {n} orang",
+      "sent": "Terjadwal",
+      "expired": "Kali ini tidak dikirim",
+      "noProducts": "Kali ini tidak dikirim",
+      "nobody": "Tidak ada yang bisa dikirimi",
+      "failed": "Gagal dibaca"
+    },
+    "content": "Isi pesan",
+    "template": "Pilih templat",
+    "chinese": "Lihat arti dalam bahasa Mandarin",
+    "mixed": "Toko-toko ini berada di negara berbeda. Pastikan kreator memahami bahasa ini.",
+    "foot": "Dikirim {from}–{to} waktu toko",
+    "footInvite": "Dikirim {from}–{to} waktu toko · berlaku 30 hari, sampel gratis, tanpa tindak lanjut otomatis",
+    "send": "Kirim ke {n} orang"
+  },
+  "cat": {
+    "600001": "Perlengkapan rumah",
+    "600024": "Peralatan dapur",
+    "600154": "Tekstil rumah",
+    "600942": "Peralatan elektronik rumah",
+    "601152": "Pakaian wanita dan pakaian dalam",
+    "601303": "Busana muslim",
+    "601352": "Sepatu",
+    "601450": "Kecantikan dan perawatan diri",
+    "601739": "Ponsel dan elektronik",
+    "601755": "Komputer dan peralatan kantor",
+    "602118": "Perlengkapan hewan peliharaan",
+    "602284": "Ibu dan bayi",
+    "603014": "Olahraga dan luar ruangan",
+    "604206": "Mainan dan hobi",
+    "604453": "Furnitur",
+    "604579": "Alat dan perkakas",
+    "604968": "Perbaikan rumah",
+    "605196": "Mobil dan motor",
+    "605248": "Aksesori fesyen",
+    "700437": "Makanan dan minuman",
+    "700645": "Kesehatan",
+    "802184": "Busana anak",
+    "824328": "Pakaian pria dan pakaian dalam",
+    "824584": "Tas dan koper",
+    "834312": "Produk virtual",
+    "951432": "Koleksi",
+    "953224": "Perhiasan mewah"
+  },
+  "catSub": {
+    "costume": "Perhiasan (anting, kalung, gelang)",
+    "hair": "Aksesori rambut",
+    "wigs": "Wig dan sambungan rambut",
+    "watches": "Jam tangan",
+    "eyewear": "Kacamata",
+    "clothes": "Aksesori pakaian",
+    "wedding": "Aksesori pernikahan",
+    "silver": "Perhiasan perak",
+    "gold": "Perhiasan emas",
+    "platinum": "Platinum dan emas karat",
+    "pearl": "Mutiara",
+    "crystal": "Kristal",
+    "diamond": "Berlian",
+    "jade": "Giok",
+    "amber": "Amber",
+    "gems": "Batu permata"
+  },
+  "own": {
+    "tag": "Akun sendiri",
+    "mark": "Ini akun saya sendiri",
+    "hint": "Tidak disarankan atau diperingkat; penjualannya tetap masuk total",
+    "line": "Ada {n} akun sendiri, penjualan {money}, tidak diperingkat"
   }
 }

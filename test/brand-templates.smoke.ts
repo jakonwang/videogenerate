@@ -91,10 +91,11 @@ async function main() {
     const applied: any[] = []
     setBrandTemplatesTestDependencies({
       credentials: async () => ({}),
+      sleep: async () => undefined,
       brandName: async () => 'Từ bộ nhớ',
       chat: async ({ prompt }) => {
         if (/warranty \/ exchange policy/.test(prompt)) return { content: 'Đổi mới trong 7 ngày' }
-        if (/Image 1 is the real product/.test(prompt)) return { content: JSON.stringify({ 'cover:burgundy': { same: true, box: [500, 300, 800, 600] }, macro: { same: false, note: '花瓣少一片' } }) }
+        if (/Image 1 is the real product/.test(prompt)) return { content: JSON.stringify({ 'cover:burgundy': { same: true, box: [500, 300, 800, 600] }, macro: { same: false, note: '花瓣少一片' }, wear: { same: true } }) }
         return { content: JSON.stringify(ANALYSIS) }
       },
       image: async ({ prompt, imagePaths, outputPath }) => {
@@ -121,7 +122,14 @@ async function main() {
     await service.idle()
     let items = (await service.state()).items
     assert.equal(items.length, 2)
-    const one = items.find((item) => item.draftId === 'd1')!
+    let one = items.find((item) => item.draftId === 'd1')!
+    // 没过核对、没核对成的都拦下，不排版；人点头了才放进去
+    assert.deepEqual([one.held, one.ready], [['cover:stone', 'hold', 'macro'], true])
+    assert.deepEqual(one.outputs.filter((output) => output.kind === 'main').map((output) => output.key), ['cover:burgundy'])
+    assert.match(one.shots.hold.note!, /没核对上/)
+    await assert.rejects(service.setCover({ id: one.id, key: 'cover:stone' }), /没过核对/)
+    for (const key of one.held) one = await service.acceptShot({ id: one.id, key })
+    assert.deepEqual(one.held, [])
     assert.equal(one.giftBox, false, 'gift box needs a photo')
     assert.equal(one.status, 'partial')
     assert.equal(one.shots.wear.error, '出图平台忙')
@@ -215,7 +223,7 @@ async function main() {
     const lacking = new Set<string>()
     setBrandTemplatesTestDependencies({
       credentials: async () => ({}),
-      chat: async ({ prompt }) => ({ content: /Image 1 is the real product/.test(prompt) ? '{}' : JSON.stringify(ANALYSIS) }),
+      chat: async ({ prompt }) => ({ content: /Image 1 is the real product/.test(prompt) ? JSON.stringify(Object.fromEntries(['cover:stone', 'cover:sage', 'wear'].map((key) => [key, { same: true }]))) : JSON.stringify(ANALYSIS) }),
       image: async ({ outputPath }) => {
         await mkdir(path.dirname(outputPath), { recursive: true })
         await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#f2ede6' } }).png().toFile(outputPath)

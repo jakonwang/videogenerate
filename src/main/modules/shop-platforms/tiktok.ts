@@ -1,4 +1,4 @@
-/** TikTok Shop 插头：读商品、补资料都走「店铺管理」里登录好的商家后台会话。 */
+/** TikTok Shop 插头：读商品、补资料都走「店铺账号」里登录好的商家后台会话。 */
 import { INFO_KEYS, type InfoKey, type InfoPartial, type InfoValues, type RemovedRow } from '../../../shared/storeEdits'
 import type { StoreImage, StoreProductInput, StoreProductStatus } from '../../../shared/storeProducts'
 import type { SiPlatformSku } from '../../../shared/sellerInventory'

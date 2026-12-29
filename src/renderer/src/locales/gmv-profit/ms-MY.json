@@ -49,7 +49,7 @@
   "fillCost": "Isi kos",
   "edit": "Edit",
   "cancel": "Batal",
-  "note": "Margin sudah ditolak kos belian, penghantaran, gudang, komisen platform dan kreator serta kerugian pulangan; kos lalai kedai digunakan untuk produk tanpa kos sendiri.",
+  "note": "Margin sudah ditolak kos belian, penghantaran, gudang, komisen platform dan kreator serta kerugian pulangan; kos lalai kedai digunakan untuk produk tanpa kos sendiri. Kos seunit dikongsi: ubah di sini, halaman iklan, pencipta dan stok untuk gaya yang sama turut berubah.",
   "storeDrawerTitle": "Kos lalai kedai",
   "storeDrawerHint": "Produk tanpa kos sendiri guna angka ini.",
   "noStores": "Belum ada data kedai, segerakkan dahulu.",

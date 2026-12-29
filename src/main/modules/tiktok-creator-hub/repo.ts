@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { isMainThread } from 'node:worker_threads'
 import { getAppPaths } from '../../lib/paths'
 import { idRestorer, looksRounded, looseId } from '../../../shared/bigId'
+import { isDeadOrder } from '../../../shared/creatorMoney'
 import { sellerInventoryDatabase } from '../seller-inventory/repo'
 import { openReadonly } from '../tiktok-gmv-max/settlementBreakEven'
 import {
@@ -22,6 +23,7 @@ import {
   type CreatorHubShop,
   type CreatorHubSyncJob,
 } from '../../../shared/creatorHub'
+import { linkVideosToSamples } from '../../../shared/creatorHubAnalytics'
 import type { CreatorHubList } from '../../../shared/creatorHubFind'
 
 type Statement = { run(...params: unknown[]): unknown; get(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] }
@@ -56,7 +58,7 @@ CREATE INDEX IF NOT EXISTS idx_ch_creator_perf_shop ON ch_creator_perf(shop_id, 
 CREATE INDEX IF NOT EXISTS idx_ch_orders_shop_created ON ch_orders(shop_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_ch_profiles_shop ON ch_creator_profiles(shop_id, creator_id);
 CREATE INDEX IF NOT EXISTS idx_ch_sync_jobs_shop ON ch_sync_jobs(shop_id, started_at DESC);
-CREATE TABLE IF NOT EXISTS ch_order_index (id TEXT NOT NULL UNIQUE, shop_id TEXT NOT NULL, created_at INTEGER NOT NULL, synced_at INTEGER NOT NULL, order_id TEXT NOT NULL, sku_id TEXT NOT NULL, product_id TEXT, creator_id TEXT NOT NULL, handle TEXT NOT NULL, handle_key TEXT NOT NULL, nickname TEXT NOT NULL, content TEXT NOT NULL, state TEXT NOT NULL, settled INTEGER NOT NULL, amount REAL NOT NULL, est REAL NOT NULL, actual REAL, ads REAL NOT NULL, loose INTEGER NOT NULL, search TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ch_order_index (id TEXT NOT NULL UNIQUE, shop_id TEXT NOT NULL, created_at INTEGER NOT NULL, synced_at INTEGER NOT NULL, order_id TEXT NOT NULL, sku_id TEXT NOT NULL, product_id TEXT, creator_id TEXT NOT NULL, handle TEXT NOT NULL, handle_key TEXT NOT NULL, nickname TEXT NOT NULL, content TEXT NOT NULL, state TEXT NOT NULL, settled INTEGER NOT NULL, amount REAL NOT NULL, est REAL NOT NULL, actual REAL, ads REAL NOT NULL, loose INTEGER NOT NULL, search TEXT NOT NULL, dead INTEGER);
 CREATE INDEX IF NOT EXISTS idx_ch_order_index_created ON ch_order_index(created_at DESC, id);
 CREATE INDEX IF NOT EXISTS idx_ch_order_index_shop ON ch_order_index(shop_id, created_at DESC, id);
 `
@@ -191,6 +193,7 @@ let indexProgress: { done: number; total: number } | null = null
 let onIndexProgress: ((value: typeof indexProgress) => void) | null = null
 const showProgress = (value: typeof indexProgress) => { indexProgress = value; onIndexProgress?.(value) }
 const INDEX_BATCH = 150
+const DEAD_BATCH = 500
 /** 两批之间：主线程让一下界面；后台线程多歇一会儿，让主线程存东西时排得上 */
 const rest = () => (isMainThread ? pause() : new Promise<void>((resolve) => setTimeout(resolve, 10)))
 type IndexRunner = { build(): Promise<number>; retryLoose(): Promise<void> }
@@ -203,8 +206,8 @@ export function setOrderIndexProgress(value: typeof indexProgress) { indexProgre
 
 function writeOrderIndex(ids: string[]) {
   const read = db().prepare('SELECT payload FROM ch_orders WHERE id IN (SELECT value FROM json_each(?))')
-  const write = db().prepare(`INSERT OR REPLACE INTO ch_order_index (id, shop_id, created_at, synced_at, order_id, sku_id, product_id, creator_id, handle, handle_key, nickname, content, state, settled, amount, est, actual, ads, loose, search)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+  const write = db().prepare(`INSERT OR REPLACE INTO ch_order_index (id, shop_id, created_at, synced_at, order_id, sku_id, product_id, creator_id, handle, handle_key, nickname, content, state, settled, amount, est, actual, ads, loose, search, dead)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
   // 编号对照先备好，别在拿着写锁的时候建
   orderRestorers()
   transaction(() => {
@@ -217,13 +220,37 @@ function writeOrderIndex(ids: string[]) {
         String(row.contentType ?? ''), row.refundQuantity > 0 || row.returnQuantity > 0 ? 'refunded' : row.settledAt ? 'settled' : 'unsettled', row.settledAt ? 1 : 0,
         Number(row.amount) || 0, Number(row.estCommission) || 0, row.actualCommission ?? null, Number(row.estAdsCommission) || 0, loose ? 1 : 0,
         `${row.orderId} ${row.creatorHandle} ${row.creatorNickname} ${row.productTitle || ''} ${row.productId || ''}`.toLowerCase(),
+        isDeadOrder(row) ? 1 : 0,
       )
     }
   })
 }
 
+/** 5.0.292 以前的索引没有「取消」这一列：先加上。空着 = 还没算；旧版软件写进来的行也是空着，下次打开再补 */
+function ensureDeadColumn() {
+  const has = () => (db().prepare('PRAGMA table_info(ch_order_index)').all() as Array<{ name: string }>).some((column) => column.name === 'dead')
+  if (has()) return
+  try { db().exec('ALTER TABLE ch_order_index ADD COLUMN dead INTEGER') } catch (error) { if (!has()) throw error }
+}
+
+/** 只补「取消」这一列，不重建整行（几万单几秒就好） */
+async function fillDead() {
+  const rows = (db().prepare('SELECT id FROM ch_order_index WHERE dead IS NULL ORDER BY created_at DESC').all() as Array<{ id: string }>).map((row) => row.id)
+  if (!rows.length) return
+  const read = db().prepare("SELECT id, json_extract(payload, '$.settlementStatus') AS settlementStatus, json_extract(payload, '$.actualCommissionBase') AS actualCommissionBase FROM ch_orders WHERE id IN (SELECT value FROM json_each(?))")
+  const write = db().prepare('UPDATE ch_order_index SET dead = ? WHERE id = ?')
+  for (let at = 0; at < rows.length; at += DEAD_BATCH) {
+    showProgress({ done: at, total: rows.length })
+    if (at) await rest()
+    transaction(() => {
+      for (const row of read.all(JSON.stringify(rows.slice(at, at + DEAD_BATCH))) as Array<{ id: string; settlementStatus: number; actualCommissionBase?: number }>) write.run(isDeadOrder(row) ? 1 : 0, row.id)
+    })
+  }
+}
+
 async function buildOrderIndex() {
   try {
+    ensureDeadColumn()
     while (orderIndexVersion !== orderVersion) {
       const version = orderVersion
       // 先查出来再小批删：一条语句扫完整张表会一直占着写锁
@@ -238,6 +265,7 @@ async function buildOrderIndex() {
         if (at) await rest()
         writeOrderIndex(missing.slice(at, at + INDEX_BATCH))
       }
+      await fillDead()
       orderIndexVersion = version
     }
   } finally { if (indexProgress) showProgress(null) }
@@ -281,12 +309,20 @@ export const orderIndexJobs = {
   retryLoose: retryLooseOrders,
 }
 
+/** 没取消的单 */
+const ALIVE = 'COALESCE(dead, 0) = 0'
+/** 按订单号数：一个订单买了几样有几行，只算一单 */
+const countOrders = (when: string) => `COUNT(DISTINCT CASE WHEN ${when} THEN COALESCE(NULLIF(order_id, ''), id) END)`
+const sumAlive = (column: string) => `COALESCE(SUM(CASE WHEN ${ALIVE} THEN ${column} END), 0)`
+
 function orderWhere(filter: OrderFilter) {
   const where = ['created_at >= ?']
   const params: unknown[] = [filter.since || 0]
   if (filter.shopId) { where.push('shop_id = ?'); params.push(filter.shopId) }
   if (filter.content && filter.content !== 'all') { where.push('content = ?'); params.push(filter.content) }
-  if (filter.state && filter.state !== 'all') { where.push('state = ?'); params.push(filter.state) }
+  // 取消的单只归「已取消」，不再算进待结算、有退款
+  if (filter.state === 'cancelled') where.push('dead = 1')
+  else if (filter.state && filter.state !== 'all') { where.push(`state = ? AND ${ALIVE}`); params.push(filter.state) }
   const q = String(filter.q || '').trim().toLowerCase()
   if (q) { where.push('instr(search, ?) > 0'); params.push(q) }
   return { sql: where.join(' AND '), params }
@@ -294,6 +330,19 @@ function orderWhere(filter: OrderFilter) {
 
 type SoldPair = { shopId: string; creatorId: string; productId: string }
 let soldCache: { key: string; rows: SoldPair[] } | null = null
+
+/** 平台改样品状态会晚几天：到货等视频的，先和本机的视频记录对一遍，查到了就带上发视频的时间 */
+function withPosted(samples: CreatorHubSample[], shopId?: string): CreatorHubSample[] {
+  const waiting = new Set(samples.filter((sample) => sample.stage === 'awaiting_content').map((sample) => sample.creatorId))
+  if (!waiting.size) return samples
+  const videos = creatorHubRepo.videosBy([...waiting], shopId)
+  if (!videos.length) return samples
+  const times = new Map(videos.map((video) => [video.id, video.postedAt]))
+  const posted = new Map<string, number>()
+  for (const [videoId, sampleId] of linkVideosToSamples(videos, samples)) posted.set(sampleId, Math.min(posted.get(sampleId) ?? Infinity, times.get(videoId)!))
+  for (const sample of samples) if (sample.stage === 'awaiting_content') sample.postedAt = posted.get(sample.id)
+  return samples
+}
 
 export const creatorHubRepo = {
   /** 这个库变过没有：值一样就是没变，算好的结果可以接着用 */
@@ -341,7 +390,7 @@ export const creatorHubRepo = {
     const rows = shopId
       ? db().prepare('SELECT payload FROM ch_samples WHERE shop_id = ? ORDER BY created_at DESC').all(shopId)
       : db().prepare('SELECT payload FROM ch_samples ORDER BY created_at DESC').all()
-    return rows.map((row) => parse<CreatorHubSample>(row))
+    return withPosted(rows.map((row) => parse<CreatorHubSample>(row)), shopId)
   },
   /** Upserts synced rows, keeping local fields (cost override, note, first seen). */
   upsertSamples(rows: Array<Omit<CreatorHubSample, 'firstSeenAt' | 'costOverride' | 'note' | 'stageSince'> & { stageSince?: number }>) {
@@ -354,7 +403,7 @@ export const creatorHubRepo = {
         const previous = existing ? parse<CreatorHubSample>(existing) : undefined
         // 状态变了就记下变的时间（估到货时间用）；第一次见到的不知道什么时候进的这个状态
         const stageSince = row.stageSince ?? (!previous ? undefined : previous.status === row.status ? previous.stageSince : row.syncedAt)
-        const next: CreatorHubSample = { ...row, stageSince, firstSeenAt: previous?.firstSeenAt || row.syncedAt, costOverride: previous?.costOverride, note: previous?.note }
+        const next: CreatorHubSample = { ...row, postedAt: undefined, stageSince, firstSeenAt: previous?.firstSeenAt || row.syncedAt, costOverride: previous?.costOverride, note: previous?.note }
         write.run(next.id, next.shopId, next.creatorId, next.productId, next.status, next.createdAt, next.syncedAt, JSON.stringify(next))
       }
     })
@@ -400,6 +449,12 @@ export const creatorHubRepo = {
       : db().prepare('SELECT payload FROM ch_videos ORDER BY posted_at DESC').all()
     return rows.map((row) => parse<CreatorHubVideo>(row))
   },
+  /** 这几位达人的视频（老数据里没有编号的也带上，按账号对） */
+  videosBy(creatorIds: string[], shopId?: string): CreatorHubVideo[] {
+    const sql = "SELECT payload FROM ch_videos WHERE (creator_id = '' OR creator_id IN (SELECT value FROM json_each(?)))"
+    const ids = JSON.stringify(creatorIds)
+    return (shopId ? db().prepare(`${sql} AND shop_id = ?`).all(ids, shopId) : db().prepare(sql).all(ids)).map((row) => parse<CreatorHubVideo>(row))
+  },
   replaceCreatorPerf(shopId: string, rows: CreatorHubCreatorPerf[]) {
     transaction(() => {
       db().prepare('DELETE FROM ch_creator_perf WHERE shop_id = ?').run(shopId)
@@ -434,11 +489,19 @@ export const creatorHubRepo = {
   warmOrderIndex() { return orderIndexReady() },
   /** 正在建索引就给进度，没在建是 null */
   orderIndexProgress() { return orderIndexing ? indexProgress || { done: 0, total: 0 } : null },
-  /** 按店分开的合计（币种不同的店由界面换算后再加） */
+  /** 订单列表一共几行（取消的也在列表里；一单几样就是几行），翻页用 */
+  async orderRows(filter: OrderFilter): Promise<number> {
+    await orderIndexReady()
+    const { sql, params } = orderWhere(filter)
+    return Number((db().prepare(`SELECT COUNT(*) AS n FROM ch_order_index WHERE ${sql}`).get(...params) as { n: number }).n)
+  },
+  /** 按店分开的合计（币种不同的店由界面换算后再加）。取消单不算进订单数、成交和佣金；整单都取消才算一个取消单。
+      部分退款的单按原价算，没减掉退的部分（投入回报那边按 keptRatio 减） */
   async orderTotals(filter: OrderFilter): Promise<CreatorHubOrderTotals[]> {
     await orderIndexReady()
     const { sql, params } = orderWhere(filter)
-    return db().prepare(`SELECT shop_id AS shopId, COUNT(*) AS orders, SUM(amount) AS amount, SUM(est) AS estCommission, COALESCE(SUM(actual), 0) AS actualCommission, SUM(ads) AS adsCommission, SUM(state = 'refunded') AS refunded, SUM(settled) AS settled FROM ch_order_index WHERE ${sql} GROUP BY shop_id ORDER BY shop_id`).all(...params).map((row) => ({ ...(row as CreatorHubOrderTotals) }))
+    return db().prepare(`SELECT shop_id AS shopId, ${countOrders(ALIVE)} AS orders, ${countOrders('1')} - ${countOrders(ALIVE)} AS cancelled, ${sumAlive('amount')} AS amount, ${sumAlive('est')} AS estCommission, ${sumAlive('actual')} AS actualCommission, ${sumAlive('ads')} AS adsCommission,
+      ${countOrders(`${ALIVE} AND state = 'refunded'`)} AS refunded, ${countOrders(`${ALIVE} AND settled = 1`)} AS settled FROM ch_order_index WHERE ${sql} GROUP BY shop_id ORDER BY shop_id`).all(...params).map((row) => ({ ...(row as CreatorHubOrderTotals) }))
   },
   async hasOrders(shopId: string | undefined, since: number): Promise<boolean> {
     await orderIndexReady()
@@ -455,18 +518,18 @@ export const creatorHubRepo = {
       FROM (SELECT id, created_at, order_id, sku_id, product_id, creator_id FROM ch_order_index WHERE ${sql} ORDER BY created_at DESC, id LIMIT ? OFFSET ?) p JOIN ch_orders o ON o.id = p.id ORDER BY p.created_at DESC, p.id`).all(...params, limit, offset) as Array<{ payload: string; orderId: string; skuId: string; productId: string | null; creatorId: string }>
     return rows.map((row) => ({ ...parse<CreatorHubOrder>(row), orderId: row.orderId, skuId: row.skuId, productId: row.productId ?? undefined, creatorId: row.creatorId }))
   },
-  /** 按达人合计，成交额高的在前；名字用最近一单上的 */
+  /** 按达人合计，成交额高的在前；名字用最近一单上的。取消单不算，只有取消单的达人不列 */
   async orderCreators(filter: OrderFilter): Promise<CreatorHubOrderCreator[]> {
     await orderIndexReady()
     const { sql, params } = orderWhere(filter)
-    return (db().prepare(`SELECT shop_id || ':' || CASE WHEN creator_id <> '' THEN creator_id ELSE handle END AS key, shop_id AS shopId, handle, nickname, MAX(created_at) AS lastAt, COUNT(*) AS orders, SUM(amount) AS amount, SUM(COALESCE(actual, est)) AS commission,
-      SUM(state = 'refunded') AS refunded, SUM(content = 'video') AS video, SUM(content = 'live') AS live FROM ch_order_index WHERE ${sql} GROUP BY 1 ORDER BY amount DESC, lastAt DESC, key`).all(...params) as Array<CreatorHubOrderCreator & { lastAt: number }>).map(({ lastAt: _lastAt, ...row }) => row)
+    return (db().prepare(`SELECT shop_id || ':' || CASE WHEN creator_id <> '' THEN creator_id ELSE handle END AS key, shop_id AS shopId, handle, nickname, MAX(created_at) AS lastAt, ${countOrders('1')} AS orders, SUM(amount) AS amount, SUM(COALESCE(actual, est)) AS commission,
+      ${countOrders("state = 'refunded'")} AS refunded, ${countOrders("content = 'video'")} AS video, ${countOrders("content = 'live'")} AS live FROM ch_order_index WHERE ${sql} AND ${ALIVE} GROUP BY 1 ORDER BY amount DESC, lastAt DESC, key`).all(...params) as Array<CreatorHubOrderCreator & { lastAt: number }>).map(({ lastAt: _lastAt, ...row }) => row)
   },
-  /** 一位达人在这个店的全部订单合计（编号或账号对得上都算） */
+  /** 一位达人在这个店的全部订单合计（编号或账号对得上都算；取消单不算） */
   async creatorOrderTotals(shopId: string, creatorIds: string[], handle: string) {
     await orderIndexReady()
-    const row = db().prepare(`SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS amount, COALESCE(SUM(COALESCE(actual, est)), 0) AS commission, COALESCE(SUM(state = 'refunded'), 0) AS refunded, MAX(created_at) AS lastAt
-      FROM ch_order_index WHERE shop_id = ? AND (creator_id IN (SELECT value FROM json_each(?)) OR (? <> '' AND handle_key = ?))`).get(shopId, JSON.stringify(creatorIds.filter(Boolean)), handle, handle) as { count: number; amount: number; commission: number; refunded: number; lastAt: number | null }
+    const row = db().prepare(`SELECT ${countOrders('1')} AS count, COALESCE(SUM(amount), 0) AS amount, COALESCE(SUM(COALESCE(actual, est)), 0) AS commission, ${countOrders("state = 'refunded'")} AS refunded, MAX(created_at) AS lastAt
+      FROM ch_order_index WHERE shop_id = ? AND ${ALIVE} AND (creator_id IN (SELECT value FROM json_each(?)) OR (? <> '' AND handle_key = ?))`).get(shopId, JSON.stringify(creatorIds.filter(Boolean)), handle, handle) as { count: number; amount: number; commission: number; refunded: number; lastAt: number | null }
     return { count: row.count, amount: row.amount, commission: row.commission, refunded: row.refunded, lastAt: row.lastAt ?? undefined }
   },
   /** 这些达人带成了哪些商品（取消、退掉的单不算），寄样漏斗的「已出单」用 */
@@ -475,10 +538,14 @@ export const creatorHubRepo = {
     const key = `${orderVersion}|${shopId || ''}|${Math.floor(since / 3_600_000)}|${creatorIds.length}`
     if (soldCache?.key === key) return soldCache.rows
     const { sql, params } = orderWhere({ shopId, since })
-    const rows = db().prepare(`SELECT DISTINCT i.shop_id AS shopId, i.creator_id AS creatorId, i.product_id AS productId FROM (SELECT id, shop_id, creator_id, product_id FROM ch_order_index WHERE ${sql} AND product_id IS NOT NULL AND creator_id IN (SELECT value FROM json_each(?))) i JOIN ch_orders o ON o.id = i.id
-      WHERE NOT (COALESCE(json_extract(o.payload, '$.settlementStatus'), 0) = 303 AND COALESCE(json_extract(o.payload, '$.actualCommissionBase'), 0) <= 0)`).all(...params, JSON.stringify([...new Set(creatorIds)])) as SoldPair[]
+    const rows = db().prepare(`SELECT DISTINCT shop_id AS shopId, creator_id AS creatorId, product_id AS productId FROM ch_order_index WHERE ${sql} AND ${ALIVE} AND product_id IS NOT NULL AND creator_id IN (SELECT value FROM json_each(?))`).all(...params, JSON.stringify([...new Set(creatorIds)])) as SoldPair[]
     soldCache = { key, rows }
     return rows
+  },
+  /** 这几款各有多少达人卖出过（取消的单不算） */
+  async productSellers(shopId: string, since: number, productIds: string[]): Promise<Map<string, number>> {
+    await orderIndexReady()
+    return new Map((db().prepare(`SELECT product_id AS p, COUNT(DISTINCT CASE WHEN creator_id <> '' THEN creator_id ELSE handle_key END) AS n FROM ch_order_index WHERE shop_id = ? AND created_at >= ? AND ${ALIVE} AND product_id IN (SELECT value FROM json_each(?)) GROUP BY product_id`).all(shopId, since, JSON.stringify(productIds)) as Array<{ p: string; n: number }>).map((row) => [row.p, Number(row.n)]))
   },
   /** 只要每单从哪个渠道来：不还原编号，拿去对的时候两边都用 looseId */
   orderChannels(shopId: string, since: number, until: number): Array<{ orderId: string; skuId: string; contentType: string }> {

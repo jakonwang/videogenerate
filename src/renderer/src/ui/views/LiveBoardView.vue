@@ -1,17 +1,33 @@
 <script setup lang="ts">
-/** 经营数据 → 直播：达人直播和自己直播各卖了多少，今天该推哪几款，有什么不对劲。 */
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+/** 经营数据 → 直播：全部直播（达人和自己各卖了多少、今天该推哪几款、有什么不对劲）/ 自己的直播号（每一场、时段、按款号，原来在「店铺」里）。 */
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Radio, RefreshCcw } from 'lucide-vue-next'
-import type { LiveBoard, LiveBoardAdvice, LiveBoardAlert, LiveBoardClue } from '../../../../shared/liveBoard'
+import { useRoute, useRouter } from 'vue-router'
+import { AlertTriangle, ChevronRight, Radio, RefreshCcw } from 'lucide-vue-next'
+import type { LiveBoard, LiveBoardAdvice, LiveBoardAlert, LiveBoardClue, LiveBoardStyle } from '../../../../shared/liveBoard'
 import { usePageLoader } from '@/lib/pageCache'
+import { can, canOpen } from '@/lib/teamAccess'
 import KmPageHead from '../components/km/KmPageHead.vue'
 import UiSkeleton from '../components/UiSkeleton.vue'
+import LiveSessionsPanel from './shops/LiveSessionsPanel.vue'
 import { change, fmtChange, fmtMoneyIn, fmtNumber, fmtPercent } from './shops/shopFormat'
 
 const TOP = 8
 const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const { loading, run } = usePageLoader()
+/** 两块内容各看各的权限：成员可能只有一块；直播账号的登录在电脑上，网页版没有 */
+const canAll = can('tiktokGmvMax.getLiveBoard')
+const canAccounts = Boolean(window.api.liveAccounts) && can('liveAccounts.overview')
+type View = 'all' | 'accounts'
+const viewOf = (value: unknown): View => (canAccounts && (value === 'accounts' || !canAll) ? 'accounts' : 'all')
+const view = ref<View>(viewOf(route.query.view))
+function show(next: View) {
+  view.value = next
+  void router.replace({ query: next === 'accounts' ? { view: next } : {} })
+}
+watch(() => [route.path, route.query.view], ([path, value]) => { if (path === '/insights-live') view.value = viewOf(value) })
 const days = ref<7 | 30>(7)
 const board = shallowRef<LiveBoard | null>(null)
 const ready = ref(false)
@@ -28,8 +44,7 @@ async function load() {
     error.value = reason instanceof Error ? reason.message : String(reason)
   }
 }
-onMounted(load)
-watch(days, load)
+watch([view, days], ([next]) => { if (next === 'all') void load() }, { immediate: true })
 
 const money = (value: number) => fmtMoneyIn(value, locale.value, board.value?.currency, true)
 const percent = (value: number | null) => (value === null ? t('liveBoard.unclear') : fmtPercent(value, locale.value))
@@ -51,6 +66,15 @@ const styles = computed(() => (allStyles.value ? board.value?.styles : board.val
 const alerts = computed(() => (allAlerts.value ? board.value?.alerts : board.value?.alerts.slice(0, 3)) ?? [])
 const TONE: Record<LiveBoardAdvice, string> = { push: 'success', unknownProfit: 'neutral', noStock: 'warning', cancelHigh: 'warning', noProfit: 'danger', few: 'neutral', watch: 'neutral' }
 
+/** 看到问题直接去处理：缺货看这款的商品，没填进价去「店铺」的真实盈利里填 */
+const canGoods = Boolean(window.api.storeProducts) && canOpen('/launch')
+const canCost = can('sellerInventory.getRealProfit') && canOpen('/shops')
+function fixLink(item: LiveBoardStyle) {
+  if (item.advice === 'noStock' && item.code && canGoods) return { path: '/launch', query: { q: item.code } }
+  if (item.advice === 'unknownProfit' && canCost) return { path: '/shops', query: { focus: 'profit' } }
+  return null
+}
+
 /** 取消集中在哪；看不出就说看不出 */
 function clueText(clue: LiveBoardClue | null) {
   if (!clue) return t('liveBoard.clue.none')
@@ -67,13 +91,22 @@ function alertText(item: LiveBoardAlert) {
 
 <template>
   <main class="vg-scope vg-page lb" data-testid="live-board">
-    <KmPageHead :icon="Radio" :title="t('liveBoard.title')" :desc="board ? t('liveBoard.range', { from: board.from, to: board.through }) : undefined">
-      <div class="vg-seg">
+    <KmPageHead :icon="Radio" :title="t('liveBoard.title')" :desc="view === 'all' && board ? t('liveBoard.range', { from: board.from, to: board.through }) : undefined">
+      <div v-if="view === 'all'" class="vg-seg">
         <button v-for="value in ([7, 30] as const)" :key="value" type="button" class="vg-seg__btn" :class="{ 'is-active': days === value }" :data-testid="`live-board-${value}`" @click="days = value">{{ t('liveBoard.days', { count: value }) }}</button>
       </div>
-      <button type="button" class="vg-btn km-icon-btn" :disabled="loading" :title="t('liveBoard.refresh')" :aria-label="t('liveBoard.refresh')" @click="load"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
+      <button v-if="view === 'all'" type="button" class="vg-btn km-icon-btn" :disabled="loading" :title="t('liveBoard.refresh')" :aria-label="t('liveBoard.refresh')" @click="load"><RefreshCcw :size="15" :class="{ 'vg-spin': loading }" /></button>
     </KmPageHead>
 
+    <div v-if="canAccounts" class="lb__views">
+      <div v-if="canAll" class="vg-seg vg-seg--sm">
+        <button v-for="item in (['all', 'accounts'] as const)" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': view === item }" :data-testid="`live-view-${item}`" @click="show(item)">{{ t(`liveBoard.view.${item}`) }}</button>
+      </div>
+      <small>{{ t(`liveBoard.viewNote.${view}`) }}</small>
+    </div>
+
+    <LiveSessionsPanel v-if="view === 'accounts'" @accounts="router.push('/shops/accounts')" />
+    <template v-else>
     <div v-if="error" class="vg-notice vg-notice--danger">{{ error }}</div>
     <template v-if="!ready && !error">
       <UiSkeleton variant="kpis" :count="4" />
@@ -114,7 +147,10 @@ function alertText(item: LiveBoardAlert) {
             <tbody>
               <tr v-for="item in styles" :key="item.key">
                 <td><div class="lb__style"><img v-if="item.image" :src="item.image" alt="" loading="lazy" /><span v-else class="lb__noimg" /><div><b v-if="item.code">{{ item.code }}</b><span :title="item.name">{{ item.name }}</span></div></div></td>
-                <td><span class="km-tag" :class="TONE[item.advice]">{{ t(`liveBoard.advice.${item.advice}`) }}</span></td>
+                <td>
+                  <RouterLink v-if="fixLink(item)" class="km-tag lb__fix" :class="TONE[item.advice]" :to="fixLink(item)!" :title="t(`liveBoard.fix.${item.advice}`)" :data-testid="`live-fix-${item.advice}`">{{ t(`liveBoard.advice.${item.advice}`) }}<ChevronRight :size="12" /></RouterLink>
+                  <span v-else class="km-tag" :class="TONE[item.advice]">{{ t(`liveBoard.advice.${item.advice}`) }}</span>
+                </td>
                 <td class="num">{{ money(item.gmv) }}</td>
                 <td class="num">{{ fmtNumber(item.units, locale) }}</td>
                 <td class="num">{{ percent(item.cancelRate) }}<small v-if="item.clue" class="lb__clue" :title="clueText(item.clue)">{{ clueText(item.clue) }}</small></td>
@@ -155,11 +191,16 @@ function alertText(item: LiveBoardAlert) {
         <button v-if="board.rooms.length > TOP" type="button" class="vg-link" @click="allRooms = !allRooms">{{ allRooms ? t('liveBoard.less') : t('liveBoard.all', { count: board.rooms.length }) }}</button>
       </section>
     </template>
+    </template>
   </main>
 </template>
 
 <style scoped>
 .lb__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.lb__views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lb__views small { color: var(--km-muted); font-size: 12px; }
+.lb__fix { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; }
+.lb__fix:hover { text-decoration: underline; }
 .lb__block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .lb__block > .vg-link, .vg-card > .vg-link { align-self: flex-start; }
 .lb__alerts { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; padding: 0; list-style: none; }

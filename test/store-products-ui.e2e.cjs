@@ -25,7 +25,7 @@ async function main() {
   const errors = []
   let app
   try {
-    app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: repo, env })
+    app = await electron.launch({ args: ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', process.env.VG_E2E_MAIN || '.'], cwd: repo, env })
     // 等窗口出来再换，不然会和程序自己的注册撞上
     const page = await app.firstWindow()
     await app.evaluate(({ ipcMain }) => {
@@ -68,7 +68,8 @@ async function main() {
       assert.ok(ms < limit, `${name} 用了 ${ms} ms，超过 ${limit} ms`)
     }
 
-    assert.deepEqual((await page.locator('.app-shell aside a, .app-shell aside button, .app-shell nav a, .app-shell nav button').allInnerTexts()).map((text) => text.trim().split('\n')[0]).filter((text) => ['店铺管理', '商品管理', '经营数据', '数据选品', '我的款式', '素材管理', '拆图换景', '智能出片', '批量混剪', '视频发布'].includes(text)).slice(0, 10), ['店铺管理', '商品管理', '经营数据', '数据选品', '我的款式', '素材管理', '拆图换景', '智能出片', '批量混剪', '视频发布'])
+    await page.locator('.app-shell').getByText('视频发布', { exact: true }).first().waitFor({ timeout: 40000 })
+    assert.deepEqual((await page.locator('.app-shell aside a, .app-shell aside button, .app-shell nav a, .app-shell nav button').allInnerTexts()).map((text) => text.trim().split('\n')[0]).filter((text) => ['经营数据', '商品管理', '达人管理', '广告投放', '数据选品', '我的款式', '素材管理', '拆图换景', '智能出片', '批量混剪', '视频发布'].includes(text)).slice(0, 11), ['经营数据', '商品管理', '达人管理', '广告投放', '数据选品', '我的款式', '素材管理', '拆图换景', '智能出片', '批量混剪', '视频发布'])
 
     // 侧边栏的「商品管理」就是店铺商品
     await page.evaluate(() => { window.location.hash = '#/launch' })
@@ -235,10 +236,14 @@ async function main() {
     await id('identity-back').click()
     await id('goods-row').first().waitFor()
 
-    // 带去换图：在售、资料齐的进品牌模板
+    // 换图：右边直接选风格；没填品牌资料先去填；要用别的模板就带去「只做图」
     await id('goods-row').first().hover()
     await page.screenshot({ path: join(shots, '10-hover.png') })
     await id('goods-row').first().getByRole('button', { name: '换图' }).click()
+    await id('look-picker').waitFor()
+    await id('goods-kit').waitFor()
+    await page.screenshot({ path: join(shots, '11-swap.png') })
+    await id('goods-templates').click()
     await page.locator('[data-testid="brand-templates"] .brt__picks li').waitFor()
     await page.screenshot({ path: join(shots, '11-brand.png') })
 
@@ -281,8 +286,8 @@ async function main() {
     await broken.locator('[data-testid="rec-retry"]').click()
     await page.waitForTimeout(200)
     assert.equal(await app.evaluate(() => globalThis.__retry), 'e1')
-    page.once('dialog', (dialog) => dialog.accept())
     await id('rec-batch').filter({ hasText: 'YIWU' }).filter({ hasText: '补资料 · 1 ' }).locator('[data-testid="rec-restore"]').click()
+    await page.locator('[data-testid="ask-dialog"] button[type="submit"]').click()
     await page.getByText(/已提交恢复 1 个商品/).waitFor()
     assert.deepEqual(await app.evaluate(() => globalThis.__restore), { batchId: 'e2' })
 
@@ -526,7 +531,8 @@ async function main() {
     await id('product-analysis').waitFor()
     await page.waitForTimeout(800)
     await page.screenshot({ path: join(shots, '12-analysis.png') })
-    await id('launch-new').click()
+    await id('launch-flow').click()
+    await id('launch-1688').click()
     await page.getByText('粘贴 1688 商品链接').first().waitFor()
     await page.screenshot({ path: join(shots, '13-new.png') })
 

@@ -136,7 +136,7 @@ const areaOff = computed(() => state.value && !state.value.settings.areas['creat
           </div>
         </div>
         <p v-else class="vg-muted aim-cr__none">{{ t('aiManager.creators.noNew') }}</p>
-        <button type="button" class="vg-link aim-cr__more" @click="openHub('ledger')">{{ t('aiManager.creators.openLedger') }} <ArrowRight :size="13" /></button>
+        <button type="button" class="vg-link aim-cr__more" @click="openHub('creators')">{{ t('aiManager.creators.openLedger') }} <ArrowRight :size="13" /></button>
       </div>
     </div>
 

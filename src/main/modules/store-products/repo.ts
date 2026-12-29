@@ -3,6 +3,7 @@
  * 款号、近 28 天数据是算出来写进同一行的（见 service.ts 的 reindex），查询时不用再算。
  */
 import { normalizeProductCode } from '../../../shared/productCode'
+import { SI_ORDER_STATUS } from '../../../shared/sellerInventory'
 import { storeProductId, type ShopPlatformId } from '../../../shared/shopPlatform'
 import {
   foldText,
@@ -75,6 +76,7 @@ function where(query: StoreQuery, shops: string[], filter = true) {
   if (query.shopKey) { parts.push('shop_key = ?'); params.push(query.shopKey) }
   for (const word of foldText(query.q).split(/\s+/).filter(Boolean).slice(0, 8)) { parts.push("search LIKE ? ESCAPE '\\'"); params.push(like(word)) }
   if (filter && query.filter && query.filter !== 'all') parts.push(FILTER_SQL[query.filter])
+  if (query.keys) { parts.push("(shop_key || ':' || product_id) IN (SELECT value FROM json_each(?))"); params.push(JSON.stringify(query.keys.map(String).slice(0, 5000))) }
   return { sql: parts.join(' AND '), params }
 }
 
@@ -228,7 +230,7 @@ export const storeProductsRepo = {
     const found = remember('styles', query, shops, () => {
       const { sql, params } = where(query, shops)
       // 没有筛选、没有搜索时不用先挑商品
-      const narrowed = Boolean(query.platform || query.shopKey || foldText(query.q) || (query.filter && query.filter !== 'all'))
+      const narrowed = Boolean(query.platform || query.shopKey || query.keys || foldText(query.q) || (query.filter && query.filter !== 'all'))
       const own = `p.shop_key IN (${shops.map(() => '?').join(',') || "''"})`
       const from = `FROM si_product_codes c JOIN si_products p ON p.id = c.product_key WHERE ${narrowed ? `c.code IN (SELECT code FROM si_product_codes WHERE product_key IN (SELECT id FROM si_products WHERE ${sql})) AND ` : ''}${own}`
       const all = [...(narrowed ? params : []), ...shops]
@@ -296,7 +298,21 @@ export const storeProductsRepo = {
   /** 近 N 天每个商品看过的人和订单；只有读到过商品卡数据的店才有 */
   metrics(shopKey: string, from: string) {
     const rows = db().prepare("SELECT product_id, SUM(viewers) AS views, SUM(json_extract(payload, '$.skuOrders')) AS sold FROM si_product_cards WHERE shop_key = ? AND date >= ? GROUP BY product_id").all(shopKey, from) as Array<{ product_id: string; views: number; sold: number }>
-    return new Map(rows.map((item) => [item.product_id, { views: Number(item.views) || 0, sold: Number(item.sold) || 0 }]))
+    const found = new Map(rows.map((item) => [item.product_id, { views: Number(item.views) || 0, sold: Number(item.sold) || 0 }]))
+    // 商品卡数据里的单数只有从商品卡下的单；直播、达人、广告卖出去的在订单里，两边取多的（订单没同步的店照旧）
+    if (!found.size) return found
+    const productOf = new Map((db().prepare("SELECT sku_id, json_extract(payload, '$.productId') AS product_id FROM si_platform_skus WHERE shop_key = ?").all(shopKey) as Array<{ sku_id: string; product_id: string | number | null }>).map((item) => [item.sku_id, String(item.product_id ?? '')]))
+    const orders = new Map<string, Set<string>>()
+    // 两张表在 SQL 里连着查要好几秒，分开读再对上只要 0.1 秒
+    for (const line of db().prepare(`SELECT DISTINCT sku_id, order_id FROM si_order_lines WHERE shop_key = ? AND date >= ? AND status NOT IN (${SI_ORDER_STATUS.unpaid}, ${SI_ORDER_STATUS.cancelled})`).all(shopKey, from) as Array<{ sku_id: string; order_id: string }>) {
+      const productId = productOf.get(line.sku_id)
+      if (productId) orders.set(productId, (orders.get(productId) || new Set()).add(line.order_id))
+    }
+    for (const [productId, ids] of orders) {
+      const hit = found.get(productId)
+      found.set(productId, { views: hit?.views || 0, sold: Math.max(hit?.sold || 0, ids.size) })
+    }
+    return found
   },
   cardsVersion(): string {
     const value = db().prepare('SELECT COUNT(*) AS n, MAX(fetched_at) AS at FROM si_product_card_fetch').get() as { n: number; at: number }

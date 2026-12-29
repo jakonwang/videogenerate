@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 样品效果：每个达人一笔账（寄了几个、成本、发了几个视频、带来多少 GMV、样品 ROI），最后给建议。
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { AlertTriangle, BarChart3, ListPlus, Package, RefreshCw, Search, Trash2, TrendingUp, Video } from 'lucide-vue-next'
+import { computed, onActivated, onBeforeUnmount, ref, watch } from 'vue'
+import { AlertTriangle, BarChart3, ListPlus, RefreshCw, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { usePageLoader } from '@/lib/pageCache'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -9,6 +9,7 @@ import type { SampleAdvice, SampleEffectPage } from '../../../../../shared/creat
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
 import ChSaveListDialog from './ChSaveListDialog.vue'
+import ChStatLine, { type StatItem } from './ChStatLine.vue'
 import { initialOf, creatorHubError, formatCount, formatMoney, formatMoneyShort, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
 type Tone = 'success' | 'error' | 'info'
@@ -41,6 +42,8 @@ let timer: ReturnType<typeof setTimeout> | null = null
 watch(() => props.shopId, () => { page.value = null; picked.value = new Set(); void load() }, { immediate: true })
 watch(() => props.tick, () => { if (!timer) timer = setTimeout(() => { timer = null; void load() }, 1500) })
 onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
+let shownOnce = false
+onActivated(() => { if (shownOnce) void load(); shownOnce = true })
 watch([advice, query], () => { pageNo.value = 1 })
 
 const key = (row: { shopId: string; creatorId: string }) => `${row.shopId}:${row.creatorId}`
@@ -61,6 +64,18 @@ const earned = computed(() => {
   const known = rows.value.filter((row) => row.net != null)
   const sum = sumMoney(known, (row) => row.net || 0, (row) => row.shopId, props.shops)
   return { known: known.length, unsure: rows.value.length - known.length, net: sum.value, text: formatMoneyShort(sum.value, sum.currency) }
+})
+const stats = computed<StatItem[]>(() => {
+  const all = summary.value
+  if (!all) return []
+  return [
+    { key: 'shipped', label: t('creatorHub.samples.effect.shipped'), value: formatCount(all.shipped), sub: t('creatorHub.samples.effect.creators', { n: formatCount(all.creators) }) },
+    { key: 'cost', label: t('creatorHub.samples.colCost'), value: all.cost ? total((row) => row.cost) : t('creatorHub.samples.noCost'), sub: all.cost && all.costMissing ? t('creatorHub.samples.costMissingN', { n: all.costMissing }) : undefined },
+    { key: 'rate', label: t('creatorHub.fulfillment.colRate'), value: formatPercent(all.fulfilledRate, 0), sub: t('creatorHub.samples.effect.videosN', { n: formatCount(all.fulfilled) }), title: t('creatorHub.fulfillment.rateHint') },
+    { key: 'gmv', label: t('creatorHub.samples.effect.gmv'), value: total((row) => row.gmv) },
+    { key: 'net', label: t('creatorHub.samples.effect.colNet90'), value: earned.value.known ? earned.value.text : '–', tone: earned.value.known && earned.value.net < 0 ? 'bad' : undefined, sub: !earned.value.known ? t('creatorHub.samples.effect.roiNone') : earned.value.unsure ? t('creatorHub.samples.effect.netUnsure', { n: earned.value.unsure }) : undefined },
+    { key: 'wasted', label: t('creatorHub.samples.effect.wasted'), value: formatCount(all.wasted), tone: all.wasted ? 'warn' : undefined, sub: `${t('creatorHub.samples.effect.people')} · ${all.wastedCost ? t('creatorHub.samples.effect.wastedHint', { cost: total((row) => (row.advice === 'stop' || (row.fulfilled === 0 && row.overdue > 0) ? row.cost : 0)) }) : t('creatorHub.samples.effect.wastedHintNoCost')}` },
+  ]
 })
 const adviceTone: Record<SampleAdvice, string> = { again: 'vg-pill--green', stop: 'vg-pill--red', wait: '' }
 function adviceNote(row: SampleEffectPage['rows'][number]) {
@@ -104,39 +119,19 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-sample-effect">
-    <div class="cg-quota">
-      <div class="cg-q">
-        <small><Package :size="13" />{{ t('creatorHub.samples.effect.shipped') }}</small>
-        <b class="vg-num">{{ summary ? formatCount(summary.shipped) : '–' }}<span> {{ t('creatorHub.samples.effect.creators', { n: formatCount(summary?.creators || 0) }) }}</span></b>
-        <p>{{ summary?.cost ? t('creatorHub.samples.effect.cost', { cost: total((row) => row.cost) }) : t('creatorHub.samples.effect.noCostYet') }}<template v-if="summary?.cost && summary.costMissing"> · {{ t('creatorHub.samples.costMissingN', { n: summary.costMissing }) }}</template></p>
+    <div class="km-filterrow">
+      <slot name="nav" />
+      <div class="km-filter" role="group">
+        <button v-for="item in (['all', 'again', 'stop', 'wait'] as const)" :key="item" type="button" class="km-filter__item" :class="{ 'is-on': advice === item, 'is-zero': !page?.counts[item] }" @click="advice = item">{{ t(`creatorHub.samples.effect.tab.${item}`) }}<b>{{ formatCount(page?.counts[item] || 0) }}</b></button>
       </div>
-      <div class="cg-q">
-        <small><Video :size="13" />{{ t('creatorHub.samples.effect.fulfilled') }}</small>
-        <b class="vg-num">{{ formatPercent(summary?.fulfilledRate, 0) }}<span>{{ t('creatorHub.samples.effect.videosN', { n: formatCount(summary?.fulfilled || 0) }) }}</span></b>
-        <div class="cg-meter"><u :style="{ width: `${Math.round((summary?.fulfilledRate || 0) * 100)}%` }" /></div>
-      </div>
-      <div class="cg-q">
-        <small><TrendingUp :size="13" />{{ t('creatorHub.samples.effect.gmv') }}</small>
-        <b class="vg-num">{{ total((row) => row.gmv) }}</b>
-        <p v-if="summary"><span :style="earned.known && earned.net < 0 ? { color: 'var(--km-danger)' } : {}">{{ earned.known ? t('creatorHub.samples.effect.net', { n: earned.text }) : t('creatorHub.samples.effect.roiNone') }}</span><template v-if="earned.known && earned.unsure"> · {{ t('creatorHub.samples.effect.netUnsure', { n: earned.unsure }) }}</template></p>
-      </div>
-      <div class="cg-q" :class="{ 'is-warn': (summary?.wasted || 0) > 0 }">
-        <small><Trash2 :size="13" />{{ t('creatorHub.samples.effect.wasted') }}</small>
-        <b class="vg-num">{{ formatCount(summary?.wasted || 0) }}<span> {{ t('creatorHub.samples.effect.people') }}</span></b>
-        <p>{{ summary?.wastedCost ? t('creatorHub.samples.effect.wastedHint', { cost: total((row) => (row.advice === 'stop' || (row.fulfilled === 0 && row.overdue > 0) ? row.cost : 0)) }) : t('creatorHub.samples.effect.wastedHintNoCost') }}</p>
+      <div class="km-filterrow__right">
+        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.effect.search')" /></label>
+        <button type="button" class="vg-btn vg-btn--soft" :disabled="!page?.counts.again" @click="pickAgain"><ListPlus :size="14" />{{ t('creatorHub.samples.effect.saveAgain', { n: page?.counts.again || 0 }) }}</button>
       </div>
     </div>
+    <ChStatLine v-if="summary" :items="stats" />
 
     <section class="vg-card vg-card--flush cg-card">
-      <div class="cg-fbar">
-        <div class="vg-seg vg-seg--sm">
-          <button v-for="item in (['all', 'again', 'stop', 'wait'] as const)" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': advice === item }" @click="advice = item">
-            {{ t(`creatorHub.samples.effect.tab.${item}`) }}<em class="cg-n">{{ formatCount(page?.counts[item] || 0) }}</em>
-          </button>
-        </div>
-        <label class="vg-search" style="margin-left: auto; width: 220px"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.effect.search')" /></label>
-        <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="!page?.counts.again" @click="pickAgain"><ListPlus :size="13" />{{ t('creatorHub.samples.effect.saveAgain', { n: page?.counts.again || 0 }) }}</button>
-      </div>
       <div v-if="failed && !page" class="vg-empty" role="alert">
         <span class="vg-empty__icon"><AlertTriangle :size="26" /></span>
         <h3>{{ failed }}</h3>

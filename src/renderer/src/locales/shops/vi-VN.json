@@ -145,8 +145,8 @@
       "vsPrev": "so với {n} ngày trước"
     }
   },
-  "title": "Quản lý cửa hàng",
-  "subtitle": "Quản lý đăng nhập của mọi cửa hàng TikTok Shop ở một nơi. Cùng một đăng nhập dùng cho Quản lý nhà sáng tạo và Bán hàng & Tồn kho; cập nhật ở đây một lần là cả hai đều dùng.",
+  "title": "Tài khoản shop",
+  "subtitle": "Quản lý đăng nhập của mọi cửa hàng TikTok Shop ở một nơi. Cùng một đăng nhập dùng cho Quản lý nhà sáng tạo và Tồn kho & nhập hàng; cập nhật ở đây một lần là cả hai đều dùng.",
   "add": "Thêm cửa hàng",
   "emptyTitle": "Chưa có cửa hàng",
   "emptyDesc": "Bấm \"Thêm cửa hàng\" và dán cookie đăng nhập xuất từ Seller Center hoặc Trung tâm liên kết.",
@@ -155,7 +155,7 @@
   "cookieExpires": "Cookie hết hạn",
   "lastVerified": "Kiểm tra lần cuối",
   "useCreatorHub": "Quản lý nhà sáng tạo",
-  "useSales": "Bán hàng & Tồn kho",
+  "useSales": "Tồn kho & nhập hàng",
   "lastSync": "Đồng bộ: {time}",
   "syncFailed": "Lần đồng bộ trước thất bại",
   "updateCookie": "Cập nhật cookie",
@@ -171,7 +171,7 @@
   "removeConfirm": "Xóa \"{name}\"? Đăng nhập và dữ liệu Quản lý nhà sáng tạo của cửa hàng sẽ bị xóa; cần nhập lại cookie để dùng.",
   "added": "Đã thêm {name}",
   "updated": "Đã cập nhật đăng nhập của {name}",
-  "sharedHint": "Cookie chỉ được mã hóa và lưu trên máy này, không tải lên. Khi đăng nhập hết hạn, Quản lý nhà sáng tạo và Bán hàng & Tồn kho đều báo; hãy cập nhật ở đây.",
+  "sharedHint": "Cookie chỉ được mã hóa và lưu trên máy này, không tải lên. Khi đăng nhập hết hạn, Quản lý nhà sáng tạo và Tồn kho & nhập hàng đều báo; hãy cập nhật ở đây.",
   "hubTitle": "Cửa hàng",
   "hubSubtitle": "Xem nhanh tình hình kinh doanh mỗi ngày của từng cửa hàng; mở cửa hàng để xem xu hướng, lưu lượng, nguồn doanh thu và sản phẩm. Đồng bộ chỉ đọc từ Seller Center.",
   "syncAll": "Đồng bộ tất cả",
@@ -239,7 +239,7 @@
   "calendar": "Lịch GMV theo ngày",
   "topSkus": "Sản phẩm bán chạy",
   "stockSummary": "Hết hàng {out} · Cần nhập {reorder}",
-  "openSales": "Mở Bán hàng & Tồn kho",
+  "openSales": "Mở Tồn kho & nhập hàng",
   "dailyTable": "Chi tiết theo ngày",
   "todayTag": "hôm nay",
   "analysisTitle": "Phân tích kinh doanh",
@@ -706,11 +706,13 @@
       "rough": "{n} ngày không có dữ liệu từng đơn, ước theo doanh thu ngày.",
       "stray": "Tài khoản quảng cáo “{name}” đã chi {amount} nhưng không khớp cửa hàng nào, chưa trừ.",
       "adsExtra": "Khoản trừ quảng cáo thường cao hơn chi phí (thuế…). Cửa hàng này chưa tính được nên chưa trừ.",
-      "unknownMoney": "Có {n} bản ghi đối soát loại lạ ({types}, tổng {amount}), chưa tính vào."
+      "unknownMoney": "Có {n} bản ghi đối soát loại lạ ({types}, tổng {amount}), chưa tính vào.",
+      "adsGo": "Xem ủy quyền quảng cáo"
     },
     "adsExtra": "QC trừ thêm",
     "adsExtraNote": "Hơn chi phí {rate} (thuế…)",
     "adsExtraUnknown": "Chưa tính được",
     "adsExtraNone": "Không có khoản trừ quảng cáo"
-  }
+  },
+  "syncCreators": "Đồng bộ dữ liệu nhà sáng tạo"
 }

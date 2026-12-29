@@ -4,12 +4,12 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
-import { buildLaunchCopyPrompt, findBannedWords, launchCostEstimate, launchSummary, nextStage, normalizeLaunchOptions, parseLaunchCopy, videoReferenceImages } from '../src/shared/productLaunch'
+import { buildLaunchCopyPrompt, findBannedWords, launchCostEstimate, launchSummary, nextStage, normalizeLaunchJob, normalizeLaunchOptions, parseLaunchCopy, videoReferenceImages } from '../src/shared/productLaunch'
 
 async function main() {
   // ---- 纯函数
-  assert.deepEqual(normalizeLaunchOptions({ videoCount: 99, titleCount: 0 }), { images: true, copy: true, videos: true, videoCount: 5, titleCount: 1, videoEngine: 'creative', detail: true, pickRefs: false })
-  assert.deepEqual(launchSummary({ itemCount: 2, markets: 2, options: normalizeLaunchOptions({ titleCount: 2, videoCount: 3 }) }), { products: 2, images: 10, details: 4, titles: 8, videos: 6, longImages: 4 })
+  assert.deepEqual(normalizeLaunchOptions({ videoCount: 99, titleCount: 0 }), { images: true, copy: true, videos: true, videoCount: 5, titleCount: 1, videoEngine: 'creative', detail: true, pickRefs: false, autoApprove: false })
+  assert.deepEqual(launchSummary({ itemCount: 2, markets: 2, options: normalizeLaunchOptions({ titleCount: 2, videoCount: 3 }) }), { products: 2, images: 12, details: 4, titles: 8, videos: 6, longImages: 4 })
   assert.deepEqual(parseLaunchCopy('```json\n{"titles":["A  b","C","D"],"description":"• x"}\n```', 2), { titles: ['A b', 'C'], description: '• x' })
   assert.throws(() => parseLaunchCopy('sorry', 2), /格式/)
   assert.match(buildLaunchCopyPrompt({ market: 'TH', productName: '包', category: 'bag', titleCount: 2 }), /Thai \(th-TH\)/)
@@ -20,15 +20,18 @@ async function main() {
   assert.deepEqual(findBannedWords('Túi xách TỐT NHẤT, cam kết 100% chính hãng', 'VN'), ['100%', 'tốt nhất', 'cam kết 100%'])
   assert.deepEqual(findBannedWords('bestow a bestseller', 'US'), [])
   assert.deepEqual(findBannedWords('กระเป๋าดีที่สุด', 'TH'), ['ดีที่สุด'])
-  assert.deepEqual(launchCostEstimate({ products: 2, options: normalizeLaunchOptions({ videoCount: 3 }), imagePoints: [2, 4] }), { imageCalls: 18, videoCalls: 0, min: 36, max: 72 })
-  assert.deepEqual(launchCostEstimate({ products: 1, options: normalizeLaunchOptions({ images: false, videos: false }), imagePoints: [] }), { imageCalls: 0, videoCalls: 0, min: null, max: null })
+  assert.deepEqual(launchCostEstimate({ products: 2, options: normalizeLaunchOptions({ videoCount: 3 }), imagePoints: [2, 4] }), { imageCalls: 18, maxImageCalls: 42, videoCalls: 0, min: 36, max: 168 })
+  assert.deepEqual(launchCostEstimate({ products: 2, classic: true, options: normalizeLaunchOptions({ videoCount: 3 }), imagePoints: [2, 4] }), { imageCalls: 18, maxImageCalls: 18, videoCalls: 0, min: 36, max: 72 })
+  assert.deepEqual(launchCostEstimate({ products: 1, options: normalizeLaunchOptions({ images: false, videos: false }), imagePoints: [] }), { imageCalls: 0, maxImageCalls: 0, videoCalls: 0, min: null, max: null })
 
   // ---- 流水线
   const root = await mkdtemp(path.join(os.tmpdir(), 'videogen-product-launch-'))
   process.env.VIDEOGENERATE_DATA_DIR = root
   configureAppPathRuntime({ dataDir: root, userDataDir: root })
   try {
-    const { productLaunchService, setProductLaunchTestDependencies } = await import('../src/main/modules/product-launch/service')
+    const { configureProductLaunch, productLaunchService, setProductLaunchTestDependencies } = await import('../src/main/modules/product-launch/service')
+    // 这里测旧的做图（服务器上还在用）；新的做图在 product-launch-images.smoke.ts
+    configureProductLaunch({ brandImages: false })
     const white = path.join(root, '托特包.png')
     await writeFile(white, Buffer.from('89504e470d0a1a0a', 'hex'))
 
@@ -200,7 +203,7 @@ async function main() {
     assert.equal(lp.videos[1].error, '视频模型超时')
     assert.equal(lp.stages.review.status, 'done')
     assert.ok(inboxSyncs > syncsBefore)
-    assert.deepEqual(launchCostEstimate({ products: 1, options: normalizeLaunchOptions({ videoCount: 2, videoEngine: 'livePhoto' }), imagePoints: [2], videoPoints: [10] }), { imageCalls: 8, videoCalls: 2, min: 36, max: 36 })
+    assert.deepEqual(launchCostEstimate({ products: 1, options: normalizeLaunchOptions({ videoCount: 2, videoEngine: 'livePhoto' }), imagePoints: [2], videoPoints: [10] }), { imageCalls: 8, maxImageCalls: 20, videoCalls: 2, min: 36, max: 60 })
 
     assert.equal((await productLaunchService.list()).length, 6)
 
@@ -208,7 +211,6 @@ async function main() {
     setProductLaunchTestDependencies(base)
 
     // 服务器引擎：只开放图生视频；成片「进审核」换成引擎同步
-    const { configureProductLaunch } = await import('../src/main/modules/product-launch/service')
     assert.deepEqual((await productLaunchService.info()).videoEngines, ['creative', 'livePhoto'])
     let engineSyncs = 0
     configureProductLaunch({ videoEngines: ['livePhoto'], syncInbox: async () => { engineSyncs += 1 }, publish: false })
@@ -242,7 +244,7 @@ async function main() {
 /** 挑图 → 详情长图 → 审核后自动发（商品和视频平台全是假的，不碰真账号） */
 async function launchPublishFlow(ctx: any) {
   const { productLaunchService, setProductLaunchTestDependencies, base, livePhotoState, livePhotoCalls } = ctx
-  const { setLaunchPublishTestDependencies, resetLaunchPublishTestState } = await import('../src/main/modules/product-launch/publish')
+  const { setLaunchPublishTestDependencies, resetLaunchPublishTestState, planLaunchPublish } = await import('../src/main/modules/product-launch/publish')
   const jpg = (name: string) => path.resolve('docs/mockups/product-launch-v3/img', `${name}.jpg`)
   const pool = ['p12', 'p5', 'p7', 'p14', 'p17'].map(jpg)
   const detail = { headline: 'Lắc tay cỏ bốn lá đỏ', subline: 'Mạ vàng 18K · Không gỉ', points: [{ title: 'Không đen', text: 'Thép titan' }, { title: 'Dây điều chỉnh', text: '15–20 cm' }], specs: [{ label: 'Chất liệu', value: 'Thép titan 316L' }], care: 'Tránh nước hoa' }
@@ -265,7 +267,7 @@ async function launchPublishFlow(ctx: any) {
   let submitResult = 'published'
   const accounts: any[] = [{ uid: 'u1', dailyLimit: 3, minGapMinutes: 120, activeStartHour: 9, activeEndHour: 23 }, { uid: 'u2', dailyLimit: 3, minGapMinutes: 120, activeStartHour: 9, activeEndHour: 23 }]
   const submitted: string[] = []
-  const checksOf = (draft: any) => [{ key: 'category', ok: Boolean(draft.category), blocking: true }, { key: 'attributes', ok: draft.attributes.every((attr: any) => !attr.required || attr.value), blocking: true }]
+  const checksOf = (draft: any) => [{ key: 'title', ok: Boolean(draft.title), blocking: true }, { key: 'category', ok: Boolean(draft.category), blocking: true }, { key: 'attributes', ok: draft.attributes.every((attr: any) => !attr.required || attr.value), blocking: true }]
   setLaunchPublishTestDependencies({
     now: () => fakeNow,
     chat: async ({ prompt }: any) => (/Categories:/.test(prompt) ? '{"pick": 1}' : '{"a1": "o1"}'),
@@ -277,6 +279,7 @@ async function launchPublishFlow(ctx: any) {
       },
       get: async (id: string) => (drafts.has(id) ? { ...drafts.get(id), checks: checksOf(drafts.get(id)) } : null),
       update: async ({ id, patch }: any) => Object.assign(drafts.get(id), patch),
+      addImages: async ({ id, paths }: any) => drafts.get(id).descriptionImages.push(...paths),
       publish: async ({ ids, shopKeys, mode }: any) => {
         for (const id of ids) drafts.get(id).publishes = shopKeys.map((shopKey: string) => ({ shopKey, status: 'done', mode, tiktokProductId: 'tp1' }))
       },
@@ -438,6 +441,74 @@ async function launchPublishFlow(ctx: any) {
   item = (await productLaunchService.get(job.id))!.items[0]
   assert.match(item.publish.posts[0].error, /已经暂停/)
   assert.equal(accounts[0].paused, true)
+
+  // 标题详情出错后跳过：照样建草稿（标题空着，等人补），长图不能打勾；补写以后填进同一个草稿
+  setProductLaunchTestDependencies({
+    ...base,
+    chat: async (input: any) => {
+      if (copyBroken) throw new Error('fetch failed')
+      copyImages.push(...input.images)
+      return { content: JSON.stringify({ titles: ['Lắc tay nữ mặt dâu tây và hoa cúc xinh xắn'], description: '• Dây mảnh, dễ phối đồ hằng ngày', detail }) }
+    },
+    listing: { createOrUpdate: async (payload: any) => ({ ...payload, id: 'listing-3' }), generate: async () => ({ generationStatus: 'done', listingImages: pool.map((filePath) => ({ filePath })) }) },
+  })
+  let copyBroken = true
+  const copyImages: any[] = []
+  productStatus = 'live'
+  const before = drafts.size
+  const skipped = await productLaunchService.create({ markets: ['VN'], options: { videos: false }, publishMode: 'afterReview', targets: { VN: { shopKey: 'shop-vn', shopName: 'LUMÉE JEWELRY', accounts: [] } }, items: [{ source: 'upload', imagePath: pool[0], name: 'C-31' }] })
+  await productLaunchService.idle()
+  item = (await productLaunchService.get(skipped.id))!.items[0]
+  assert.equal(item.stages.copy.status, 'failed')
+  await productLaunchService.skip({ jobId: skipped.id, itemId: item.id, stage: 'copy' })
+  await productLaunchService.idle()
+  await productLaunchService.publishRound()
+  current = (await productLaunchService.get(skipped.id))!
+  item = current.items[0]
+  assert.equal(item.stages.detail.status, 'skipped')
+  assert.equal(drafts.size, before + 1)
+  const blank = [...drafts.values()].at(-1)
+  assert.equal(blank.title, '')
+  assert.equal(blank.sourceTitle, 'C-31')
+  assert.equal(item.publish.listings[0].status, 'missing')
+  assert.match(item.publish.listings[0].error, /缺标题/)
+  assert.notEqual(current.status, 'done')
+  assert.equal(blank.publishes.length, 0)
+  copyBroken = false
+  await productLaunchService.retry({ jobId: skipped.id, itemId: item.id, stage: 'copy' })
+  await productLaunchService.idle()
+  await productLaunchService.publishRound()
+  await productLaunchService.publishRound()
+  item = (await productLaunchService.get(skipped.id))!.items[0]
+  assert.equal(drafts.size, before + 1)
+  assert.match(blank.title, /dâu tây/)
+  assert.equal(item.stages.detail.status, 'done')
+  assert.ok(blank.descriptionImages.length >= 2, 'long image slices added to the same draft')
+  // 发给 AI 的图先缩小，不发原图
+  for (const image of copyImages) {
+    const meta = await (await import('sharp')).default(Buffer.from(image.base64, 'base64')).metadata()
+    assert.ok(Math.max(meta.width!, meta.height!) <= 1024)
+  }
+
+  // 提交被平台退回后重跑：用原来那份草稿，不另建
+  const good = blank.publishes
+  blank.publishes = []
+  await productLaunchService.retry({ jobId: skipped.id, itemId: item.id, stage: 'publish' })
+  await productLaunchService.idle()
+  assert.equal(drafts.size, before + 1)
+  const plan2 = planLaunchPublish(current, { ...item, publish: { listings: [{ ...item.publish.listings[0], status: 'failed', error: '比例不正确' }], posts: [] } })
+  assert.equal(plan2.listings[0].draftId, blank.id)
+  assert.equal(plan2.listings[0].status, 'creating')
+  assert.equal(plan2.listings[0].error, undefined)
+  blank.publishes = good
+  await productLaunchService.remove(skipped.id)
+
+  // 店铺没上成：不能写「已完成」；以前存成完成的旧记录打开后也改回出错
+  const brokenItem = { ...item, publish: { listings: [{ market: 'VN', shopKey: 's', shopName: 's', status: 'failed', error: '没上成', at: 1 }], posts: [] }, stages: { ...item.stages, publish: { status: 'done', updatedAt: 1 } } }
+  const old = normalizeLaunchJob({ ...current, items: [brokenItem] } as any)
+  assert.equal(old.items[0].stages.publish.status, 'failed')
+  assert.equal(old.items[0].stages.publish.error, '没上成')
+  assert.equal(normalizeLaunchJob({ ...current, items: [{ ...brokenItem, publish: item.publish }] } as any).items[0].stages.publish.status, 'done')
 
   // 恢复账号后能接着发，成功一次清零
   submitResult = 'published'

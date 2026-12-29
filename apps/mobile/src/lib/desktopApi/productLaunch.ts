@@ -23,9 +23,9 @@ const engine = <T>(ns: string, method: string, args: unknown[]) => cloud.relay.c
 async function create(input: CreateInput) {
   const items = await Promise.all(
     (input?.items ?? []).map(async (item) => {
-      const path = String(item.imagePath || '')
-      if (!path || path.startsWith('cloudfile:')) return item
-      return { ...item, imagePath: cloudFileRef(await cloudFileIdOf(path), fileNameOf(path)) }
+      const upload = async (path: string) => (!path || path.startsWith('cloudfile:') ? path : cloudFileRef(await cloudFileIdOf(path), fileNameOf(path)))
+      const imagePaths = item.imagePaths?.length ? await Promise.all(item.imagePaths.map(upload)) : undefined
+      return { ...item, ...(item.imagePath ? { imagePath: imagePaths?.[item.imagePaths!.indexOf(item.imagePath)] || (await upload(item.imagePath)) } : {}), ...(imagePaths ? { imagePaths } : {}) }
     }),
   )
   return engine<Awaited<ReturnType<ProductLaunch['create']>>>('productLaunch', 'create', [{ ...input, items }])
@@ -48,7 +48,7 @@ async function get(id: string) {
 /** 这个页面打开期间替换的 window.api 部分（productLaunch 其余方法原样交给服务器引擎） */
 export default {
   // 网页上只有服务器引擎，固定只有图生视频（不必等引擎启动，也不受会员状态影响）
-  productLaunch: { create, get, info: async () => ({ videoEngines: ['livePhoto' as const] }) } satisfies Partial<ProductLaunch>,
+  productLaunch: { create, get, info: async () => ({ videoEngines: ['livePhoto' as const] }), /** 服务器上没有按款分组和照实拍图画的那套做图：页面照这个用旧的 */ groupPhotos: undefined } satisfies Partial<ProductLaunch>,
   products: { list: () => engine<unknown[]>('products', 'list', []) },
   pickFiles,
   getPathForFile,

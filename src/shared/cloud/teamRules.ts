@@ -465,12 +465,13 @@ const RULES: Record<string, Table> = {
     stop: edit(PRODUCTS, '停止批量改商品', S),
     ...all({ ...view(PRODUCTS, EXPORT, S), log: '导出商品表' }, 'exportSheet exportSheetFile'),
   },
+  'imageResults:': all(view(PRODUCTS, S), 'advice looks'),
   'brandTemplates:': {
-    state: view(MAKING, S),
+    ...all(view(MAKING, S), 'state get'),
     ...all(view(PRODUCTS, S), 'liveShops liveProducts'),
     ...all(edit(MAKING, '改品牌模板'), 'saveKit createTemplate removeTemplate'),
     ...all(edit(MAKING, 'AI 批量做图', SPEND, S), 'create confirmLineup retry addCover'),
-    ...all(edit(MAKING, '改批量做图', S), 'setCover updateCopy recompose'),
+    ...all(edit(MAKING, '改批量做图', S), 'setCover updateCopy recompose acceptShot skipShot'),
     applyToDraft: edit(PRODUCTS, '做好的图放进上架草稿', S),
     swapLive: edit(PRODUCTS, '换在售商品图片', EDIT_PRODUCTS, S),
     restoreLive: edit(PRODUCTS, '恢复商品原图', EDIT_PRODUCTS, S),
@@ -506,6 +507,9 @@ const RULES: Record<string, Table> = {
     skip: edit(MAKING, '跳过一键上新步骤', LAUNCH_STEP, S),
     setPaused: edit(MAKING, '暂停或继续一键上新', LAUNCH_STEP, S),
     pick: edit(MAKING, '一键上新挑图', LAUNCH_STEP, S),
+    approveImages: edit(MAKING, '一键上新看过图、接着上架', LAUNCH_STEP, S),
+    // 结果里有店里同款的店铺和标题
+    groupPhotos: edit(MAKING, '', SPEND, S),
     rerenderLong: edit(MAKING, '重排上新长图', S),
     remove: edit(MAKING, '删除一键上新记录', can('publishOut', 'editShopProducts'), S),
     publishNow: edit(MAKING, '马上发布一键上新', can('publishOut', 'editShopProducts'), S),
@@ -570,16 +574,16 @@ const RULES: Record<string, Table> = {
   'plugin:tiktokCreatorHub:': {
     // 店铺登录、已登录的后台窗口、自动审样品 / 自动催 / 自动回复
     ...all(OWNER, `importCookies verifyShop renameShop removeShop openBackend openCreatorBackend outreachOpenVerify outreachOpenChat
-      saveSamplesRules saveSamplesNudge saveInboxAutoSettings`),
+      saveSamplesRules saveSamplesNudge saveInboxAutoSettings sparkApply saveSparkAuto`),
     listShops: view(SHOP_PICKERS, S),
     cnyRates: view(ANY, S),
-    ...all(view(CREATORS, S), 'getSettings outreachSettings listTemplates'),
-    ...all(view(CREATORS), 'orderIndexProgress competitorCreators importFileText'),
+    ...all(view(CREATORS, S), 'getSettings getAutoSync outreachSettings listTemplates'),
+    ...all(view(CREATORS), 'orderIndexProgress competitorCreators importFileText ownAccounts'),
     ...all(view(CREATORS, S), `poolRows poolRowsText poolSummary getSyncProgress listSyncJobs marketPickProgress marketPickResult importProgress platformQuota
-      listContacts listPool outreachPlan outreachList outreachDetail outreachMarks outreachProducts outreachConversations
-      groupsSummary groupsList groupsPreview fillPlan inboxList inboxThread inboxAutoSettings inboxSummary levelRules`),
+      listContacts listPool outreachPlan outreachToday outreachList outreachDetail outreachMarks outreachProducts outreachConversations
+      groupsSummary groupsList groupsPreview fillPlan marketMeta inboxList inboxThread inboxAutoSettings inboxSummary levelRules`),
     ...all(view(CREATORS, SP), `listVideos listVideosText listLists listOrders ordersPage listCrm getOverview listSamples listCosts sampleCosts getFulfillment listMyCreators listMyCreatorsText getCreatorDetail
-      outreachFunnel samplesReview samplesRules samplesRulesPreview samplesShip samplesEffect creatorMoney creatorMoneyRows creatorMoneyMap
+      outreachFunnel outreachProductFacts creatorPicks repeatCandidates samplesReview samplesRules samplesRulesPreview samplesShip samplesEffect creatorMoney creatorMoneyRows creatorMoneyMap
       ledgerList ledgerListPacked ledgerDetail previewLevelRules sparkList`),
     ...all(edit(CREATORS, '同步达人数据', SP), 'syncSamples syncShop'),
     ...all(edit(CREATORS, '同步达人数据', S), 'groupsSync samplesRefresh'),
@@ -587,7 +591,8 @@ const RULES: Record<string, Table> = {
     fetchContacts: edit(CREATORS, '查达人联系方式', S),
     // 下面标了 S 的设置、模板是全部店共用的，只看部分店铺的不能改
     saveSettings: edit(CREATORS, '改达人统计口径', S),
-    ...all(edit(CREATORS, '改达人资料', S), 'saveToLibrary saveProfile setPoolStar saveContact logContact setRepeat setLevel'),
+    saveAutoSync: OWNER,
+    ...all(edit(CREATORS, '改达人资料', S), 'saveToLibrary saveProfile setPoolStar saveContact logContact setRepeat setLevel setOwnAccount'),
     removePool: edit(CREATORS, '从达人库移除', S),
     ...all(edit(CREATORS, '改达人名单', S), 'createList renameList removeList setListMembers saveFilterList'),
     saveLevelRules: edit(CREATORS, '改达人分级规则', S),
@@ -597,14 +602,15 @@ const RULES: Record<string, Table> = {
     exportCreators: { ...view(CREATORS, EXPORT), log: '导出达人表' },
     // 真的会发到平台上
     outreachCreate: edit(CREATORS, '发达人邀约或私信', CONTACT, S),
-    ...all(edit(CREATORS, '继续发达人消息', CONTACT, S), 'outreachResume outreachRetry outreachVerified'),
+    repeatStart: edit(CREATORS, '给老达人发新品', CONTACT, S),
+    ...all(edit(CREATORS, '继续发达人消息', CONTACT, S), 'outreachResume outreachRetry outreachVerified outreachFollow'),
     ...all(edit(CREATORS, '停止发达人消息', CONTACT, S), 'outreachPause outreachStop outreachRemove'),
     outreachSaveSettings: edit(CREATORS, '改达人发送速度', CONTACT, S),
     ...all(edit(CREATORS, '改达人邀约组', CONTACT, S), 'groupsStart fillStart'),
     samplesStart: edit(CREATORS, '批样品申请', CONTACT, SP),
     samplesNudge: edit(CREATORS, '催达人发视频', CONTACT, SP),
     inboxSend: edit(CREATORS, '回复达人私信', CONTACT, S),
-    ...all(edit(CREATORS, '', SPEND, S), 'inboxSuggest inboxTranslate outreachRewrite'),
+    ...all(edit(CREATORS, '', SPEND, S), 'inboxSuggest inboxTranslate outreachRewrite outreachChinese'),
     ...all(edit(CREATORS, '整理达人私信', S), 'inboxSetCategory inboxArchive'),
     ...all(edit(CREATORS, '改视频授权码', S), 'sparkRequested sparkSetCode'),
   },

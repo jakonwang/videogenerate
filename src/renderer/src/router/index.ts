@@ -184,6 +184,12 @@ const router = createRouter({
           name: "shops",
           component: () => import("@/ui/views/ShopsView.vue"),
         },
+        // 店铺账号：和「各店」同一个页面，按地址显示账号那一半（要写在 shops/:shopKey 前面）
+        {
+          path: "shops/accounts",
+          name: "shop-accounts",
+          component: () => import("@/ui/views/ShopsView.vue"),
+        },
         {
           path: "shops/:shopKey",
           name: "shop-detail",

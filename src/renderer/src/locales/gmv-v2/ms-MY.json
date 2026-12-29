@@ -715,6 +715,12 @@
   },
   "filters": {
     "type": "Jenis kempen",
-    "clear": "Kosongkan penapis"
+    "clear": "Kosongkan penapis",
+    "focusCampaigns": "Hanya {count} kempen yang anda buka dipaparkan. Penapis tersimpan belum digunakan.",
+    "focusProducts": "Hanya model ini dipaparkan ({count} pautan produk). Penapis tersimpan belum digunakan.",
+    "focusNoCampaigns": "Kempen ini tidak ditemui, mungkin telah dipadam atau belum disegerakkan.",
+    "focusNoProducts": "Tiada data iklan produk ini, mungkin tidak diiklankan atau belum disegerakkan.",
+    "showAllCampaigns": "Lihat semua kempen",
+    "showAllProducts": "Lihat semua produk"
   }
 }

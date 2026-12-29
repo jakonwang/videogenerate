@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { askConfirm } from '@/lib/askUser'
+import { isOwner } from '@/lib/teamAccess'
 import { recallPage, usePageLoader } from '@/lib/pageCache'
-import { ClipboardPaste, Clapperboard, Clock, Copy, ExternalLink, Eye, Info, KeyRound, Package, RefreshCw, Search, ShoppingBag, TrendingUp, Timer, Zap } from 'lucide-vue-next'
+import { ClipboardPaste, Clapperboard, Clock, Copy, ExternalLink, Info, KeyRound, RefreshCw, Search, Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolRow, CreatorHubShop, CreatorHubVideo } from '../../../../../shared/creatorHub'
 import type { SparkRecord } from '../../../../../shared/creatorLedger'
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
-import { isLongValue, creatorHubError, formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+import ChStatLine, { type StatItem } from './ChStatLine.vue'
+import { creatorHubError, formatCount, formatDate, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 import { useRowBatches } from './creatorHubRows'
 
 type VideoRow = CreatorHubVideo & { sampleId?: string }
 type SortKey = 'gmv' | 'orders' | 'views' | 'gpm' | 'finishRate' | 'postedAt' | 'commission'
 
-const props = defineProps<{ videos: VideoRow[]; loading?: boolean; shops: CreatorHubShop[]; showShop: boolean; shopId?: string; sparkTick?: number }>()
+const props = defineProps<{ videos: VideoRow[]; loading?: boolean; shops: CreatorHubShop[]; showShop: boolean; shopId?: string; sparkTick?: number; /** 从达人账过来：只看这位达人值得投的 */ preset?: { q: string; token: number } | null }>()
 const emit = defineEmits<{ spark: [rows: CreatorHubPoolRow[], videos: Array<{ videoId: string; creatorId: string }>]; notify: [text: string, tone: 'success' | 'error' | 'info'] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
@@ -25,6 +28,9 @@ const sparks = shallowRef<Map<string, SparkRecord>>(new Map())
 const worth = shallowRef<Set<string>>(new Set())
 const picked = ref<Set<string>>(new Set())
 const sparkLoader = usePageLoader()
+/** 收到码自动填到 TikTok 广告后台 */
+const sparkAuto = ref(false)
+const applying = ref('')
 let sparkShown = ''
 async function loadSpark() {
   const shopId = props.shopId
@@ -34,6 +40,7 @@ async function loadSpark() {
     await sparkLoader.run(key, () => api.sparkList(shopId), (out) => {
       sparks.value = new Map(out.records.map((item) => [item.videoId, item]))
       worth.value = new Set(out.worth)
+      sparkAuto.value = Boolean(out.auto)
       sparkShown = key
     })
   } catch { /* 没有记录 */ }
@@ -75,6 +82,24 @@ async function copyCode(record: SparkRecord, go = false) {
     emit('notify', creatorHubError(error, t), 'error')
   }
 }
+const offSpark = window.api.tiktokCreatorHub.onSparkChanged?.(() => void loadSpark())
+onBeforeUnmount(() => offSpark?.())
+async function applySpark(record: SparkRecord) {
+  if (applying.value) return
+  applying.value = record.videoId
+  try {
+    await api.sparkApply({ videoId: record.videoId })
+    emit('notify', t('creatorHub.spark.applied'), 'success')
+  } catch (error) { emit('notify', creatorHubError(error, t), 'error') } finally {
+    applying.value = ''
+    await loadSpark()
+  }
+}
+async function toggleSparkAuto() {
+  const on = !sparkAuto.value
+  if (on && !(await askConfirm(t('creatorHub.spark.autoConfirm')))) return
+  try { sparkAuto.value = await api.saveSparkAuto(on) } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
+}
 async function pasteCode(video: VideoRow) {
   try {
     const text = await navigator.clipboard.readText()
@@ -89,6 +114,7 @@ async function pasteCode(video: VideoRow) {
 }
 
 const filters = reactive({ q: '', onlySample: false, onlySales: false })
+watch(() => props.preset?.token, () => { if (!props.preset) return; filters.q = props.preset.q; sparkView.value = 'worth' }, { immediate: true })
 const sortKey = ref<SortKey>('gmv')
 const page = ref(1)
 const pageSize = ref(20)
@@ -133,6 +159,19 @@ const summary = computed(() => {
   }
 })
 
+const stats = computed<StatItem[]>(() => {
+  const all = summary.value
+  const cash = (sum: { value: number; currency: string }) => formatMoney(sum.value, sum.currency)
+  return [
+    { key: 'videos', label: t('creatorHub.videos.count'), value: formatCount(all.videos) },
+    { key: 'gmv', label: t('creatorHub.videos.gmv'), value: cash(all.money) },
+    { key: 'orders', label: t('creatorHub.videos.orders'), value: formatCount(all.orders) },
+    { key: 'views', label: t('creatorHub.videos.views'), value: formatCount(all.views) },
+    { key: 'gpm', label: t('creatorHub.videos.gpmFinish'), value: `${formatMoney(all.gpm, all.money.currency)} / ${formatPercent(all.finishRate)}` },
+    { key: 'sample', label: t('creatorHub.videos.sampleVideos'), value: formatCount(all.sampleVideos), sub: cash(all.sampleMoney) },
+  ]
+})
+
 function openVideo(video: VideoRow) {
   const handle = video.creatorHandle || 'tiktok'
   void window.api.shell.openExternal(`https://www.tiktok.com/@${encodeURIComponent(handle)}/video/${encodeURIComponent(video.itemId)}`)
@@ -141,16 +180,8 @@ function openVideo(video: VideoRow) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-videos">
-    <div class="vg-stats ch-stats">
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Clapperboard :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.count') }}</span><span class="vg-stat__value">{{ formatCount(summary.videos) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gmv') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(summary.money.value, summary.money.currency)) }">{{ formatMoney(summary.money.value, summary.money.currency) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><ShoppingBag :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.orders') }}</span><span class="vg-stat__value">{{ formatCount(summary.orders) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Eye :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.views') }}</span><span class="vg-stat__value">{{ formatCount(summary.views) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Timer :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.gpmFinish') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(summary.gpm, summary.money.currency)) }">{{ formatMoney(summary.gpm, summary.money.currency) }}<small>{{ formatPercent(summary.finishRate) }}</small></span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><Package :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.videos.sampleVideos') }}</span><span class="vg-stat__value">{{ formatCount(summary.sampleVideos) }}<small>{{ formatMoney(summary.sampleMoney.value, summary.sampleMoney.currency) }}</small></span></div></div>
-    </div>
-
     <div class="km-filterrow">
+      <slot name="nav" />
       <div class="km-filter" role="group" data-testid="creator-hub-spark-filter">
         <button type="button" class="km-filter__item" :class="{ 'is-on': sparkView === 'all' }" @click="sparkView = 'all'">{{ t('creatorHub.spark.all') }}</button>
         <button type="button" class="km-filter__item" :class="{ 'is-on': sparkView === 'worth', 'is-zero': !sparkCounts.worth }" :title="t('creatorHub.spark.worthRule')" @click="sparkView = 'worth'">{{ t('creatorHub.spark.worth') }}<b>{{ sparkCounts.worth }}</b></button>
@@ -158,6 +189,7 @@ function openVideo(video: VideoRow) {
         <button type="button" class="km-filter__item done" :class="{ 'is-on': sparkView === 'got', 'is-zero': !sparkCounts.got }" @click="sparkView = 'got'">{{ t('creatorHub.spark.got') }}<b>{{ sparkCounts.got }}</b></button>
       </div>
       <div class="km-filterrow__right">
+        <label v-if="isOwner()" class="vg-switch" :class="{ 'is-on': sparkAuto }" :title="t('creatorHub.spark.applyTip')" data-testid="creator-hub-spark-auto" @click.prevent="toggleSparkAuto"><span class="vg-switch__track" />{{ t('creatorHub.spark.auto') }}</label>
         <label class="vg-switch" :class="{ 'is-on': filters.onlySample }" @click.prevent="filters.onlySample = !filters.onlySample"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySample') }}</label>
         <label class="vg-switch" :class="{ 'is-on': filters.onlySales }" @click.prevent="filters.onlySales = !filters.onlySales"><span class="vg-switch__track" />{{ t('creatorHub.videos.onlySales') }}</label>
         <select v-model="sortKey" class="vg-select" :aria-label="t('creatorHub.videos.sortBy')">
@@ -175,8 +207,7 @@ function openVideo(video: VideoRow) {
         </div>
       </div>
     </div>
-    <p v-if="sparkView === 'worth'" class="vg-muted ch-small">{{ t('creatorHub.spark.worthRule') }}</p>
-    <p v-else-if="summary.window" class="vg-muted ch-small">{{ t('creatorHub.overview.window', { start: formatDate(summary.window.start), end: formatDate(summary.window.end - 1) }) }}</p>
+    <ChStatLine :items="stats"><template v-if="sparkView === 'worth'">{{ t('creatorHub.spark.worthRule') }}</template><template v-else-if="summary.window">{{ t('creatorHub.overview.window', { start: formatDate(summary.window.start), end: formatDate(summary.window.end - 1) }) }}</template></ChStatLine>
 
     <section class="vg-card vg-card--flush">
       <div v-if="!videos.length && loading" class="cf-loading"><RefreshCw :size="16" class="vg-spin" />{{ t('creatorHub.common.loading') }}</div>
@@ -236,7 +267,9 @@ function openVideo(video: VideoRow) {
                 <td class="ch-nowrap">
                   <template v-if="sparks.get(video.id)?.status === 'got'">
                     <button class="cs-code" :title="sparks.get(video.id)?.code" @click="copyCode(sparks.get(video.id)!)"><KeyRound :size="12" /><span>{{ sparks.get(video.id)?.code }}</span><Copy :size="12" /></button>
-                    <span class="cs-sub">{{ t('creatorHub.spark.gotAt', { date: formatDate(sparks.get(video.id)?.codeAt) }) }}</span>
+                    <span v-if="sparks.get(video.id)?.ads?.state === 'ok'" class="cs-sub">{{ t('creatorHub.spark.inAdsUntil', { date: formatDate(sparks.get(video.id)?.expireAt) }) }}</span>
+                    <span v-else-if="sparks.get(video.id)?.ads" class="cs-sub ci-err" :title="creatorHubError(sparks.get(video.id)?.ads?.error, t)">{{ t('creatorHub.spark.applyFailed') }}</span>
+                    <span v-else class="cs-sub">{{ t('creatorHub.spark.gotAt', { date: formatDate(sparks.get(video.id)?.codeAt) }) }}</span>
                   </template>
                   <template v-else-if="sparks.get(video.id)?.status === 'requested'">
                     <span class="cs-wait"><Clock :size="12" />{{ t('creatorHub.spark.waiting', { n: daysSince(sparks.get(video.id)?.requestedAt) }) }}</span>
@@ -245,7 +278,9 @@ function openVideo(video: VideoRow) {
                   <span v-else class="vg-muted">{{ t('creatorHub.spark.none') }}</span>
                 </td>
                 <td class="ch-nowrap">
-                  <button v-if="sparks.get(video.id)?.status === 'got'" class="vg-btn vg-btn--sm" :title="t('creatorHub.spark.goTip')" @click="copyCode(sparks.get(video.id)!, true)"><Zap :size="13" />{{ t('creatorHub.spark.go') }}</button>
+                  <button v-if="sparks.get(video.id)?.status === 'got' && sparks.get(video.id)?.ads?.state === 'ok'" class="vg-btn vg-btn--sm" disabled>{{ t('creatorHub.spark.inAds') }}</button>
+                  <button v-else-if="sparks.get(video.id)?.status === 'got' && isOwner()" class="vg-btn vg-btn--sm" :disabled="Boolean(applying)" :title="t('creatorHub.spark.applyTip')" data-testid="creator-hub-spark-apply" @click="applySpark(sparks.get(video.id)!)"><RefreshCw v-if="applying === video.id" :size="13" class="vg-spin" /><Zap v-else :size="13" />{{ sparks.get(video.id)?.ads ? t('creatorHub.spark.applyAgain') : t('creatorHub.spark.apply') }}</button>
+                  <button v-else-if="sparks.get(video.id)?.status === 'got'" class="vg-btn vg-btn--sm" :title="t('creatorHub.spark.goTip')" @click="copyCode(sparks.get(video.id)!, true)"><Zap :size="13" />{{ t('creatorHub.spark.go') }}</button>
                   <button v-else-if="sparks.get(video.id)?.status === 'requested'" class="vg-btn vg-btn--sm" :disabled="!video.creatorId" @click="requestSpark([video])">{{ t('creatorHub.spark.nudge') }}</button>
                   <button v-else class="vg-btn vg-btn--sm" :disabled="!video.creatorId" data-testid="creator-hub-spark-request" @click="requestSpark([video])"><KeyRound :size="13" />{{ t('creatorHub.spark.request') }}</button>
                   <button v-if="sparks.get(video.id)?.status !== 'got'" class="vg-icon-btn" :title="t('creatorHub.spark.paste')" @click="pasteCode(video)"><ClipboardPaste :size="14" /></button>

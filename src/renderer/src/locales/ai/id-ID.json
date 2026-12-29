@@ -41,12 +41,20 @@
       "listings": "Listing",
       "shops": "Toko",
       "creators": "Kreator",
-      "inventory": "Penjualan & Stok",
+      "inventory": "Stok & restok",
       "gmv": "GMV MAX",
-      "overview": "Ringkasan"
+      "overview": "Ringkasan",
+      "stores": "Per toko",
+      "shopAccounts": "Akun toko",
+      "goods": "Produk toko",
+      "launchNew": "Produk baru",
+      "launchProgress": "Progres",
+      "goodsAnalysis": "Analisis"
     },
     "library": "Aset",
-    "launch": "Kelola Produk"
+    "launch": "Kelola Produk",
+    "creators": "Kreator",
+    "ads": "Iklan"
   },
   "tools": {
     "title": "Kotak Alat",
@@ -105,7 +113,7 @@
         "desc": "Buat judul, poin jual, dan gambar, lalu ekspor sheet listing"
       },
       "seller-inventory": {
-        "name": "Penjualan & Inventaris",
+        "name": "Stok & restok",
         "desc": "Penjualan harian, peringatan stok, dan produk terlaris lintas toko per SKU"
       },
       "tiktok-creator-hub": {
@@ -791,7 +799,11 @@
     "platformSub": "Riset produk · Video · Remix · Publikasi · Iklan · semua dalam satu tempat",
     "slogan": "Video viral,",
     "slogan2": "lebih cepat dan mudah!",
-    "heroTags": { "clone": "Tiru video viral", "mix": "Remix massal", "publish": "Publikasi otomatis" },
+    "heroTags": {
+      "clone": "Tiru video viral",
+      "mix": "Remix massal",
+      "publish": "Publikasi otomatis"
+    },
     "kpiNotConnected": "Belum terhubung",
     "toolVideo": "Buat video",
     "briefUpdated": "Diperbarui hari ini {time}",
@@ -894,7 +906,7 @@
       "lastDays": "{count} hari",
       "refresh": "Muat ulang",
       "totalGmv": "Total GMV",
-      "totalGmvHint": "GMV iklan + GMV kreator",
+      "totalGmvHint": "Penjualan seluruh toko dari seller center: LIVE, video, dan kartu produk",
       "previous": "Sblm. {value}",
       "trend": "Tren bisnis",
       "trendEmpty": "Hubungkan akun iklan GMV MAX untuk melihat tren harian di sini",
@@ -923,7 +935,13 @@
       "more": "Detail lainnya",
       "moreHint": "Saran AI, alasan ulang, publikasi, dan ulasan mingguan",
       "times": "{value}x",
-      "perContent": "{value} / video"
+      "perContent": "{value} / video",
+      "yesterday": "Kemarin",
+      "partAds": "Dari iklan",
+      "partAdsHint": "Penjualan yang dihitung untuk iklan, bagian dari total; pesanan yang sama bisa juga dari kreator",
+      "partCreators": "Dari kreator",
+      "partCreatorsHint": "Penjualan dari LIVE dan video kreator, bagian dari total",
+      "basis": "Semua angka sampai kemarin. Total adalah penjualan seluruh toko dari seller center, termasuk pesanan yang kemudian dibatalkan. Iklan dan kreator adalah bagiannya dan bisa tumpang tindih, jangan dijumlahkan."
     }
   },
   "watermark": {

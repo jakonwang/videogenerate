@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Bot, Check, ChevronLeft, CircleAlert, Clock, Inbox, LoaderCircle, Package, WifiOff, X } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Bot, Check, ChevronLeft, CircleAlert, Clock, Inbox, Languages, LoaderCircle, Package, WifiOff, X } from 'lucide-vue-next'
 import type { AiManagerCreatorShop, AiManagerInboxItem, AiManagerProposal, AiManagerSampleItem, AiManagerState } from '@shared/aiManager'
+import { isChineseReply } from '@/lib/replyText'
 import { toast } from '@/lib/toast'
 
 /**
@@ -13,8 +14,10 @@ type ManagerApi = {
   aiManagerApprove: (id: string) => Promise<unknown>
   aiManagerSkip: (id: string) => Promise<unknown>
   aiManagerCreatorSample: (input: { shopId: string; applyId: string; action: 'approve' | 'reject' }) => Promise<unknown>
-  aiManagerCreatorReply: (input: { shopId: string; conversationId: string; text: string; zh?: string }) => Promise<unknown>
+  aiManagerCreatorReply: (input: { shopId: string; conversationId: string; text: string; zh?: string; lang?: string }) => Promise<unknown>
 }
+type InboxApi = { inboxTranslate: (input: { shopId: string; conversationId: string; text: string }) => Promise<{ lang: string; text: string }> }
+const inboxApi = () => (window as unknown as { api?: { tiktokCreatorHub?: InboxApi } }).api?.tiktokCreatorHub
 const api = () => (window as unknown as { api?: { contentHub?: ManagerApi } }).api?.contentHub
 
 const state = ref<AiManagerState | null>(null)
@@ -45,6 +48,21 @@ const left = (at: number) => { const h = Math.max(0, Math.round((at - Date.now()
 const initial = (handle: string) => (handle || '?').slice(0, 1).toUpperCase()
 const doneText = (result: unknown) => ((result as { queued?: boolean })?.queued ? '已排队，电脑开机后执行' : '已交给电脑去做')
 
+const REPLY_ERRORS: Array<[RegExp, string]> = [
+  [/INBOX_CHINESE_TEXT/, '这是中文，达人看不懂；先翻译再发'],
+  [/INBOX_CHECK_FIRST/, '上一条还没确认发没发出去，过一分钟再试'],
+  [/INBOX_ALREADY_SENT/, '这句其实已经发出去了，没有重发'],
+  [/INBOX_NO_CONVERSATION/, '电脑上没找到这个会话，请在电脑上看'],
+  [/INBOX_TRANSLATE_FAILED/, '翻译失败，再点一次试试'],
+  [/INBOX_SEND_UNSURE/, '点了发送，还不确定发出去没有，请在电脑上看一眼'],
+  [/INBOX_/, '没发成，请在电脑上的收件箱里看一下'],
+  [/LOGIN_EXPIRED/, '店铺登录过期了，请在电脑上重新登录'],
+]
+function errorText(error: unknown) {
+  const message = (error as Error)?.message || '没成功，请稍后再试'
+  return REPLY_ERRORS.find(([test]) => test.test(message))?.[1] || message
+}
+
 async function act(key: string, run: () => Promise<unknown>) {
   if (busy.value) return
   busy.value = key
@@ -52,7 +70,7 @@ async function act(key: string, run: () => Promise<unknown>) {
     toast(doneText(await run()))
     await load()
   } catch (error) {
-    toast((error as Error)?.message || '没成功，请稍后再试')
+    toast(errorText(error))
   } finally {
     busy.value = ''
   }
@@ -91,21 +109,64 @@ const shown = ref(new Set<string>())
 /* 回消息 */
 const chat = ref<AiManagerInboxItem | null>(null)
 const replyText = ref('')
+/** 打开这条消息时是哪家店（刷新后店铺顺序可能变） */
+const chatShopId = ref('')
+/** 翻好的那句：zh 是当时写的中文，改了字就作废 */
+const translated = ref<{ zh: string; text: string; lang: string } | null>(null)
+const translating = ref(false)
+const TRANSLATE_OFFLINE = '电脑没开，翻译不了。可以直接用越南语写，或等电脑上线'
+const translateError = ref('')
+watch(replyText, (value) => {
+  translateError.value = ''
+  if (translated.value && translated.value.zh !== value.trim()) translated.value = null
+})
 const replyDraft = computed(() => approvals.value.find((item) => item.tool === 'creator_reply')?.chats?.find((entry) => entry.id === chat.value?.conversationId))
 function openChat(item: AiManagerInboxItem) {
   chat.value = item
+  chatShopId.value = shop.value?.shopId || ''
+  translateSeq += 1
+  translating.value = false
+  translated.value = null
+  translateError.value = ''
   const draft = approvals.value.find((entry) => entry.tool === 'creator_reply')?.chats?.find((entry) => entry.id === item.conversationId)
   replyText.value = draft?.reply || ''
 }
+const needTranslate = computed(() => !translated.value && isChineseReply(replyText.value))
+let translateSeq = 0
+async function translateReply() {
+  const item = chat.value
+  const zh = replyText.value.trim()
+  if (!item || !zh) return
+  const mine = ++translateSeq
+  // 翻的时候换了人、改了字：结果不要
+  const still = () => mine === translateSeq && chat.value?.conversationId === item.conversationId && replyText.value.trim() === zh
+  translating.value = true
+  translateError.value = ''
+  try {
+    const target = inboxApi()
+    if (!target) throw Object.assign(new Error(TRANSLATE_OFFLINE), { code: 'DESKTOP_OFFLINE' })
+    const result = await target.inboxTranslate({ shopId: chatShopId.value, conversationId: item.conversationId, text: zh })
+    if (!still()) return
+    // 翻回来还是中文（对方不说中文）：不能拿去发
+    if (!result?.text?.trim() || isChineseReply(result.text, result.lang)) throw new Error('INBOX_TRANSLATE_FAILED')
+    translated.value = { zh, text: result.text.trim(), lang: result.lang }
+  } catch (error) {
+    if (still()) translateError.value = (error as { code?: string })?.code === 'DESKTOP_OFFLINE' ? TRANSLATE_OFFLINE : errorText(error)
+  } finally {
+    if (mine === translateSeq) translating.value = false
+  }
+}
 function sendReply() {
   const item = chat.value
-  const target = shop.value
-  const text = replyText.value.trim()
-  if (!item || !target || !text) return
-  const zh = replyDraft.value && replyDraft.value.reply === text ? replyDraft.value.replyZh : undefined
+  const shopId = chatShopId.value
+  const ready = translated.value
+  const text = ready?.text || replyText.value.trim()
+  if (!item || !shopId || !text) return
+  if (isChineseReply(text, ready?.lang)) { void translateReply(); return }
+  const zh = ready ? ready.zh : replyDraft.value && replyDraft.value.reply === text ? replyDraft.value.replyZh : undefined
   void act(`reply:${item.conversationId}`, async () => {
-    const result = await api()!.aiManagerCreatorReply({ shopId: target.shopId, conversationId: item.conversationId, text, zh })
-    chat.value = null
+    const result = await api()!.aiManagerCreatorReply({ shopId, conversationId: item.conversationId, text, zh, lang: ready?.lang })
+    if (chat.value?.conversationId === item.conversationId) chat.value = null
     return result
   })
 }
@@ -177,6 +238,7 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
           <div><b>{{ sample.productTitle }}</b><small>申请 {{ ago(sample.appliedAt) }}前<template v-if="sample.cost"> · 样品成本 {{ money(sample.cost, shop.currency) }}</template></small></div>
         </div>
         <div class="cd__grid">
+          <div>平台履约率<b :class="{ bad: sample.platformRate != null && sample.platformRate < 0.5 }">{{ sample.platformRate != null ? `${Math.round(sample.platformRate * 100)}%` : '没读到' }}</b></div>
           <div>以前寄样<b>{{ sample.shipped }} 次</b></div>
           <div>发了视频<b :class="{ bad: sample.shipped > 0 && sample.videos === 0 }">{{ sample.videos }} 条</b></div>
           <div>带来成交<b>{{ money(sample.gmv, shop.currency) }}</b></div>
@@ -199,11 +261,14 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
       <div class="cd__sheet-bd">
         <div class="cd__bubble">{{ chat.lastText }}<small v-if="chat.lastZh">中文：{{ chat.lastZh }}</small></div>
         <label class="cd__label">{{ replyDraft ? '店长写的回复 · 可以改' : '你的回复' }}</label>
-        <textarea v-model="replyText" class="m-input cd__ta" rows="4" placeholder="写回复…"></textarea>
+        <textarea v-model="replyText" class="m-input cd__ta" rows="4" placeholder="写回复，可以写中文" data-testid="mobile-reply-text"></textarea>
         <small v-if="replyDraft && replyText === replyDraft.reply && replyDraft.replyZh" class="cd__zh">中文：{{ replyDraft.replyZh }}</small>
         <p v-if="replyClaude" class="cd__claude" :class="{ hold: replyClaude.verdict === 'hold' }"><b>{{ claudeText(replyClaude) }}</b>{{ replyClaude.why }}</p>
-        <button type="button" class="m-btn m-btn--primary cd__send" :disabled="!!busy || !replyText.trim()" @click="sendReply">发送</button>
-        <p class="cd__next">要看整段聊天，在电脑上打开达人中心收件箱</p>
+        <div v-if="translated" class="cd__bubble" data-testid="mobile-reply-translated"><span><b>达人会看到：</b>{{ translated.text }}</span><small>中文原文：{{ translated.zh }}</small></div>
+        <p v-if="translateError" class="cd__off" role="alert"><CircleAlert :size="14" />{{ translateError }}</p>
+        <button v-if="needTranslate" type="button" class="m-btn m-btn--primary cd__send" :disabled="!!busy || translating" data-testid="mobile-reply-translate" @click="translateReply"><LoaderCircle v-if="translating" :size="16" class="spin" /><Languages v-else :size="16" />{{ translating ? '正在翻译…' : '翻译看看' }}</button>
+        <button v-else type="button" class="m-btn m-btn--primary cd__send" :disabled="!!busy || !replyText.trim()" data-testid="mobile-reply-send" @click="sendReply">发送</button>
+        <p class="cd__next">要看整段聊天，在电脑上打开「达人管理 → 消息」</p>
       </div>
     </div>
   </section>
@@ -211,7 +276,7 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
 
 <style scoped>
 .cd { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-.cd__off { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--m-amber) 12%, transparent); color: var(--m-amber); font-size: 12.5px; }
+.cd__off { margin: 0; display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--m-amber) 12%, transparent); color: var(--m-amber); font-size: 12.5px; }
 .cd__shops { display: flex; gap: 6px; overflow-x: auto; }
 .cd__shops button { flex: none; height: 30px; padding: 0 12px; border: 1px solid var(--theme-border); border-radius: 15px; background: var(--theme-panel); color: var(--theme-text-muted); font-size: 12.5px; }
 .cd__shops button.is-active { border-color: var(--m-accent); color: var(--theme-text); }
@@ -275,7 +340,7 @@ const TOOL_ICON: Record<string, string> = { creator_samples: '样', creator_invi
 .cd__bubble { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--theme-border); border-radius: 12px; font-size: 13.5px; line-height: 1.5; }
 .cd__bubble small, .cd__zh { font-size: 12px; color: var(--theme-text-muted); }
 .cd__label { font-size: 12px; color: var(--theme-text-muted); }
-.cd__ta { width: 100%; font-size: 14px; }
+.cd__ta { width: 100%; height: auto; min-height: 104px; padding-top: 10px; font-size: 14px; }
 .spin { animation: cd-spin 1s linear infinite; }
 @keyframes cd-spin { to { transform: rotate(360deg); } }
 </style>

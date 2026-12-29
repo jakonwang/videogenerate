@@ -28,6 +28,7 @@ import { REMOTE_CLOSE_ONLY, closeOnlyRemote, remoteRefused, type AiManagerSettin
 import { AI_MANAGER_DIGEST_ID, offlineState, type AiManagerDecision, type AiManagerDecisionKind, type AiManagerDigest } from '@shared/cloud/aiManagerSync'
 import { watch } from 'vue'
 import { radarWeb } from './radarWeb'
+import { CHINESE_REPLY_REFUSED, isChineseReply } from './replyText'
 
 /**
  * 网页版的 window.api.contentHub：电脑端的工作台、审核收件箱、经营数据页面原样复用，
@@ -189,6 +190,13 @@ function managerCall(relay: Record<string, (...args: unknown[]) => unknown>, met
   }
 }
 
+/** lang：翻译时电脑告诉的达人语言，没有就按越南语查 */
+type ReplyInput = { shopId: string; conversationId: string; text: string; zh?: string; lang?: string }
+function sendCreatorReply(relay: Record<string, (...args: unknown[]) => unknown>, { shopId, conversationId, text, zh }: ReplyInput) {
+  const creator = { shopId, conversationId, text, zh }
+  return managerCall(relay, 'aiManagerCreatorReply', () => queueManagerDecision('creatorReply', { title: '回复达人', creator }))(creator)
+}
+
 const OFFLINE_ONLY_DESKTOP = '电脑不在线：问店长、复盘要等电脑上的 KLIPMILL 开着才能用'
 
 export function installContentHubApi() {
@@ -231,7 +239,11 @@ export function installContentHubApi() {
     aiManagerApprove: managerCall(relay, 'aiManagerApprove', (id, options) => queueManagerDecision('approve', { target: String(id), options: (options || undefined) as AiManagerDecision['options'] })),
     // 手机上审样品、回消息：电脑在线直接做，不在线排队（电脑上线后执行）
     aiManagerCreatorSample: managerCall(relay, 'aiManagerCreatorSample', (input) => { const item = (input || {}) as { shopId: string; applyId: string; action: 'approve' | 'reject' }; return queueManagerDecision('creatorSample', { title: item.action === 'reject' ? '拒绝样品申请' : '通过样品申请', creator: { shopId: item.shopId, applyId: item.applyId, action: item.action } }) }),
-    aiManagerCreatorReply: managerCall(relay, 'aiManagerCreatorReply', (input) => { const item = (input || {}) as { shopId: string; conversationId: string; text: string; zh?: string }; return queueManagerDecision('creatorReply', { title: '回复达人', creator: { shopId: item.shopId, conversationId: item.conversationId, text: item.text, zh: item.zh } }) }),
+    aiManagerCreatorReply: async (input: ReplyInput) => {
+      // 中文达人看不懂：不管电脑在不在线、是不是旧版，都不发也不排队
+      if (isChineseReply(String(input?.text || ''), input?.lang)) throw new Error(CHINESE_REPLY_REFUSED)
+      return await sendCreatorReply(relay, input)
+    },
     aiManagerApproveAll: managerCall(relay, 'aiManagerApproveAll', async (ids) => {
       // 记下点的时候看到的那几条：电脑上线后只批准这些
       const state = await managerOfflineState()

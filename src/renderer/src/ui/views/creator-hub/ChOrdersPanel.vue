@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
-import { AlertCircle, CheckCircle2, Coins, Receipt, RefreshCw, RotateCcw, Search, ShoppingBag, TrendingUp } from 'lucide-vue-next'
+import { AlertCircle, Receipt, RefreshCw, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { recallPage, usePageLoader } from '@/lib/pageCache'
 import type { CreatorHubOrder, CreatorHubOrdersPage, CreatorHubOrderTotals, CreatorHubShop } from '../../../../../shared/creatorHub'
+import { isDeadOrder } from '../../../../../shared/creatorMoney'
 import ChIndexHint from './ChIndexHint.vue'
 import ChPager from './ChPager.vue'
-import { isLongValue, creatorHubError, formatCount, formatDateTime, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
+import ChStatLine, { type StatItem } from './ChStatLine.vue'
+import { creatorHubError, formatCount, formatDateTime, formatMoney, formatPercent, shopMoney, sumMoney } from './creatorHubFormat'
 
 // 几万单在主进程里筛选、加总、分页，这里只拿当前页
 const props = defineProps<{ shopId?: string; reloadToken?: number; shops: CreatorHubShop[]; showShop: boolean; windowDays: number }>()
@@ -53,21 +55,35 @@ watch([() => props.shopId, search, () => filters.content, () => filters.state, v
 watch([() => props.shopId, () => props.reloadToken, search, () => filters.content, () => filters.state, view, page, pageSize], () => void load(), { immediate: true })
 
 function stateOf(order: CreatorHubOrder) {
+  if (isDeadOrder(order)) return 'cancelled'
   if (order.refundQuantity > 0 || order.returnQuantity > 0) return 'refunded'
   return order.settledAt ? 'settled' : 'unsettled'
 }
 const totals = computed<CreatorHubOrderTotals[]>(() => data.value?.totals || [])
-const summary = computed(() => ({ orders: totals.value.reduce((sum, row) => sum + row.orders, 0), refunded: totals.value.reduce((sum, row) => sum + row.refunded, 0) }))
+const summary = computed(() => ({ orders: totals.value.reduce((sum, row) => sum + row.orders, 0), cancelled: totals.value.reduce((sum, row) => sum + (row.cancelled || 0), 0), refunded: totals.value.reduce((sum, row) => sum + row.refunded, 0) }))
 // 汇总金额：店铺同一个币种用当地币种，混了币种换成人民币；明细行用自己店的币种
 const money = computed(() => {
   const sum = (pick: (row: CreatorHubOrderTotals) => number) => sumMoney(totals.value, pick, (row) => row.shopId, props.shops)
   return { amount: sum((row) => row.amount), estCommission: sum((row) => row.estCommission), actualCommission: sum((row) => row.actualCommission), adsCommission: sum((row) => row.adsCommission) }
 })
 const rowMoney = (value: number, shopId: string) => formatMoney(value, shopMoney(props.shops, shopId))
+const stats = computed<StatItem[]>(() => {
+  const cash = (sum: { value: number; currency: string }) => formatMoney(sum.value, sum.currency)
+  const all = summary.value
+  return [
+    { key: 'orders', label: t('creatorHub.orders.count'), value: formatCount(all.orders) },
+    { key: 'amount', label: t('creatorHub.orders.amount'), value: cash(money.value.amount) },
+    { key: 'est', label: t('creatorHub.orders.estCommission'), value: cash(money.value.estCommission) },
+    { key: 'actual', label: t('creatorHub.orders.actualCommission'), value: cash(money.value.actualCommission) },
+    { key: 'ads', label: t('creatorHub.orders.adsCommission'), value: cash(money.value.adsCommission) },
+    { key: 'cancelled', label: t('creatorHub.orders.cancelled'), value: formatCount(all.cancelled), sub: formatPercent(all.orders + all.cancelled ? all.cancelled / (all.orders + all.cancelled) : undefined) },
+  ]
+})
 const pagedOrders = computed(() => data.value?.orders || [])
 const pagedCreators = computed(() => data.value?.creators || [])
 
 function stateTone(state: string) {
+  if (state === 'cancelled') return ''
   return state === 'settled' ? 'vg-pill--green' : state === 'refunded' ? 'vg-pill--red' : 'vg-pill--amber'
 }
 </script>
@@ -75,23 +91,12 @@ function stateTone(state: string) {
 <template>
   <div class="vg-stack" data-testid="creator-hub-orders">
     <ChIndexHint :waiting="!data && !error" />
-    <!-- 还没读到就别显示 0，免得以为没订单 -->
-    <div v-if="!data" class="vg-stats ch-stats"><div v-for="n in 6" :key="n" class="vg-stat"><span class="vg-skeleton" style="height: 38px; width: 100%" /></div></div>
-    <div v-else class="vg-stats ch-stats">
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><ShoppingBag :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.count') }}</span><span class="vg-stat__value">{{ formatCount(summary.orders) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><TrendingUp :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.amount') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(money.amount.value, money.amount.currency)) }">{{ formatMoney(money.amount.value, money.amount.currency) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Coins :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.estCommission') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(money.estCommission.value, money.estCommission.currency)) }">{{ formatMoney(money.estCommission.value, money.estCommission.currency) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><CheckCircle2 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.actualCommission') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(money.actualCommission.value, money.actualCommission.currency)) }">{{ formatMoney(money.actualCommission.value, money.actualCommission.currency) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Receipt :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.adsCommission') }}</span><span class="vg-stat__value" :class="{ 'is-long': isLongValue(formatMoney(money.adsCommission.value, money.adsCommission.currency)) }">{{ formatMoney(money.adsCommission.value, money.adsCommission.currency) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--red"><RotateCcw :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.orders.refunded') }}</span><span class="vg-stat__value">{{ formatCount(summary.refunded) }}<small>{{ formatPercent(summary.orders ? summary.refunded / summary.orders : undefined) }}</small></span></div></div>
-    </div>
-
     <div class="km-filterrow">
+      <slot name="nav" />
       <div class="vg-seg vg-seg--sm">
         <button class="vg-seg__btn" :class="{ 'is-active': view === 'orders' }" @click="view = 'orders'">{{ t('creatorHub.orders.viewOrders') }}</button>
         <button class="vg-seg__btn" :class="{ 'is-active': view === 'creators' }" @click="view = 'creators'">{{ t('creatorHub.orders.viewCreators') }}</button>
       </div>
-      <span class="vg-muted ch-small-inline">{{ t('creatorHub.orders.windowHint', { days: windowDays }) }}</span>
       <div class="km-filterrow__right">
         <select v-model="filters.content" class="vg-select" :aria-label="t('creatorHub.orders.colContent')">
           <option value="all">{{ t('creatorHub.orders.allContent') }}</option>
@@ -105,6 +110,7 @@ function stateTone(state: string) {
           <option value="unsettled">{{ t('creatorHub.orders.state.unsettled') }}</option>
           <option value="settled">{{ t('creatorHub.orders.state.settled') }}</option>
           <option value="refunded">{{ t('creatorHub.orders.state.refunded') }}</option>
+          <option value="cancelled">{{ t('creatorHub.orders.state.cancelled') }}</option>
         </select>
         <div class="vg-search">
           <Search :size="15" />
@@ -112,6 +118,10 @@ function stateTone(state: string) {
         </div>
       </div>
     </div>
+
+    <!-- 还没读到就别显示 0，免得以为没订单 -->
+    <ChStatLine v-if="data" :items="stats">{{ t('creatorHub.orders.windowHint', { days: windowDays }) }}</ChStatLine>
+    <p v-if="data" class="vg-muted ch-small">{{ t('creatorHub.orders.rule', { n: formatCount(summary.refunded) }) }}</p>
 
     <section class="vg-card vg-card--flush">
       <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><AlertCircle :size="16" /><span>{{ t('creatorHub.common.loadFailed') }}：{{ error }}</span><button class="vg-link" @click="load">{{ t('creatorHub.common.retry') }}</button></div>
@@ -146,11 +156,11 @@ function stateTone(state: string) {
                 <td><div class="vg-list__main"><span class="vg-list__title">{{ order.creatorNickname || order.creatorHandle || '-' }}</span><span class="vg-list__sub">@{{ order.creatorHandle }}</span></div></td>
                 <td v-if="showShop" class="vg-muted">{{ shopNames.get(order.shopId) || '-' }}</td>
                 <td><span class="vg-chip">{{ t(`creatorHub.orders.content.${order.contentType}`) }}</span></td>
-                <td class="num ch-nowrap">{{ rowMoney(order.amount, order.shopId) }}<small v-if="order.quantity > 1" class="vg-muted"> x{{ order.quantity }}</small></td>
+                <td class="num ch-nowrap" :class="{ 'vg-muted': stateOf(order) === 'cancelled' }">{{ rowMoney(order.amount, order.shopId) }}<small v-if="order.quantity > 1" class="vg-muted"> x{{ order.quantity }}</small></td>
                 <td class="num">{{ formatPercent(order.standardRate) }}</td>
-                <td class="num">{{ rowMoney(order.estCommission, order.shopId) }}</td>
+                <td class="num" :class="{ 'vg-muted': stateOf(order) === 'cancelled' }">{{ rowMoney(order.estCommission, order.shopId) }}</td>
                 <td class="num">{{ order.actualCommission != null ? rowMoney(order.actualCommission, order.shopId) : '-' }}</td>
-                <td class="num">{{ rowMoney(order.estAdsCommission, order.shopId) }}</td>
+                <td class="num" :class="{ 'vg-muted': stateOf(order) === 'cancelled' }">{{ rowMoney(order.estAdsCommission, order.shopId) }}</td>
                 <td><span class="vg-pill vg-pill--dot" :class="stateTone(stateOf(order))">{{ t(`creatorHub.orders.state.${stateOf(order)}`) }}</span></td>
               </tr>
               <tr v-if="!pagedOrders.length"><td :colspan="showShop ? 11 : 10" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>

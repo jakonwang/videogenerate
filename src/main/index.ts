@@ -69,6 +69,7 @@ import { registerProductLaunchIpc } from './ipc/registerProductLaunchIpc'
 import { registerListingDraftsIpc } from './ipc/registerListingDraftsIpc'
 import { registerHiddenPagesIpc } from './ipc/registerHiddenPagesIpc'
 import { registerStoreEditsIpc } from './ipc/registerStoreEditsIpc'
+import { registerImageResultsIpc } from './ipc/registerImageResultsIpc'
 import { registerStoreProductsIpc } from './ipc/registerStoreProductsIpc'
 import { registerBrandTemplatesIpc } from './ipc/registerBrandTemplatesIpc'
 import { registerProductResearchIpc } from './ipc/registerProductResearchIpc'
@@ -1016,6 +1017,7 @@ function wireIpc() {
   registerListingDraftsIpc(ipcMain)
   registerStoreProductsIpc(ipcMain)
   registerStoreEditsIpc(ipcMain)
+  registerImageResultsIpc(ipcMain)
   registerHiddenPagesIpc(ipcMain)
   registerBrandTemplatesIpc(ipcMain)
   registerProductResearchIpc(ipcMain)
@@ -1139,6 +1141,8 @@ app.whenReady().then(async () => {
         whenAutomationAllowed(() => productImageMaterialsService.initialize())
         await ensureWebApiServer()
         // 上次没做完的：店主在用才接着跑，成员登录时先放着
+        // 以前几处填得不一样的进价，升级后统一一次
+        whenAutomationAllowed(() => void import('./modules/money/costSync').then((mod) => mod.alignOldCosts()).catch((error) => console.warn('[cost-sync] 旧进价没统一成', error)))
         whenAutomationAllowed(async () => {
           // 一个接不上，不能连累后面的
           await cloneService.resumePendingRemoteStoryboardVideosOnStartup().catch((error) => console.error('[clone] startup resume failed', error))

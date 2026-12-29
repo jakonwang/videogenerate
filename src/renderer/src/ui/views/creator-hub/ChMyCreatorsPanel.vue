@@ -1,19 +1,21 @@
 <script setup lang="ts">
 // 我的达人：和本店有过往来的人（申请过样品、合作过、带过货、被我们邀约 / 私信过），一眼看出每个人走到哪一步。
 import { computed, ref, watch } from 'vue'
-import { Download, Eye, MessageCircle, MessageSquare, Package, RotateCcw, ScanSearch, Search, Send, ShoppingBag, UserRoundCheck, Video, WandSparkles } from 'lucide-vue-next'
+import { Download, Eye, MessageCircle, MessageSquare, Package, RotateCcw, ScanSearch, Send, ShoppingBag, UserRoundCheck, Video, WandSparkles } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_MY_SEGMENTS, inMySegment, type CreatorHubMyRow, type CreatorHubMySegment } from '../../../../../shared/creatorHubFind'
 import { OUTREACH_TASK_MAX, type OutreachMark } from '../../../../../shared/creatorOutreach'
 import { brokenAvatars } from './brokenAvatars'
+import { useOwnAccounts } from './ownAccounts'
 import ChPager from './ChPager.vue'
 import ChExportDialog from './ChExportDialog.vue'
-import { initialOf, formatCount, formatDate, formatMoney, formatMoneyShort, shopMoney } from './creatorHubFormat'
+import ChRateCell from './ChRateCell.vue'
+import { poolRowOf, initialOf, formatCount, formatDate, formatMoney, formatMoneyShort, shopMoney } from './creatorHubFormat'
 import type { CreatorMoneyMap } from '../../../../../shared/creatorMoney'
 import { useMoneyDays } from './creatorMoneyDays'
 
-const props = defineProps<{ rows: CreatorHubMyRow[]; shops: CreatorHubShop[]; showShop: boolean; marks?: Record<string, OutreachMark>; loading?: boolean }>()
+const props = defineProps<{ rows: CreatorHubMyRow[]; shops: CreatorHubShop[]; showShop: boolean; marks?: Record<string, OutreachMark>; loading?: boolean; /** 搜索框在页头右侧 */ q: string }>()
 const emit = defineEmits<{
   detail: [row: CreatorHubMyRow]
   similar: [row: CreatorHubMyRow]
@@ -24,7 +26,6 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const segment = ref<CreatorHubMySegment>('all')
-const q = ref('')
 const page = ref(1)
 const pageSize = ref(50)
 const selected = ref<Set<string>>(new Set())
@@ -33,15 +34,14 @@ const now = Date.now()
 
 const counts = computed(() => Object.fromEntries(CREATOR_HUB_MY_SEGMENTS.map((key) => [key, props.rows.filter((row) => inMySegment(row, key, now)).length])) as Record<CreatorHubMySegment, number>)
 const filtered = computed(() => {
-  const text = q.value.trim().toLowerCase()
+  const text = props.q.trim().toLowerCase()
   return props.rows.filter((row) => inMySegment(row, segment.value, now) && (!text || `${row.creatorHandle} ${row.creatorNickname} ${row.tags.join(' ')} ${row.note || ''}`.toLowerCase().includes(text)))
 })
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const selectedRows = computed(() => props.rows.filter((row) => selected.value.has(row.key)))
 const allOnPage = computed(() => paged.value.length > 0 && paged.value.every((row) => selected.value.has(row.key)))
 const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, item.name])))
-const oneShop = computed(() => new Set(selectedRows.value.map((row) => row.shopId)).size === 1)
-watch([segment, q], () => { page.value = 1 })
+watch([segment, () => props.q], () => { page.value = 1 })
 
 function toggleRow(key: string) {
   const next = new Set(selected.value)
@@ -57,18 +57,17 @@ function togglePage() {
 }
 /** 邀约 / 私信弹窗用的是达人广场的行格式：把用得到的字段补上 */
 function toPool(row: CreatorHubMyRow): CreatorHubPoolRow {
-  return {
+  return poolRowOf({
     id: row.key, shopId: row.shopId, creatorId: row.creatorId, handle: row.creatorHandle, nickname: row.creatorNickname, avatar: row.creatorAvatar,
-    followers: row.followers, categories: [], unitsSold: 0, avgViews: 0, topAges: [], risingStar: false, invitedIn90d: false, collaborated: row.journey.sample || row.journey.order,
-    blockedByShop: false, topVideos: [], starred: false, sources: [], firstSeenAt: 0, lastSeenAt: 0,
-    score: row.score, tier: row.tier, parts: { sales: 0, content: 0, account: 0, history: 0 }, tags: row.tags, note: row.note, blocked: row.blocked,
-    ourSamples: row.samplesShipped, ourGmv: row.gmv,
-  } as unknown as CreatorHubPoolRow
+    followers: row.followers, collaborated: row.journey.sample || row.journey.order, score: row.score, tier: row.tier, tags: row.tags, note: row.note, blocked: row.blocked,
+    ourSamples: row.samplesShipped, ourFulfilled: row.fulfilled, ourOverdue: row.overdue, ourGmv: row.gmv, platformFulfillmentRate: row.platformFulfillmentRate,
+  })
 }
+defineExpose({ clearSelection: () => { selected.value = new Set() } })
+const { isOwn } = useOwnAccounts()
 function outreach(kind: 'invite' | 'message', list = selectedRows.value) {
   const rows = list.filter((row) => row.creatorHandle).slice(0, OUTREACH_TASK_MAX).map(toPool)
   if (!rows.length) return
-  if (new Set(rows.map((row) => row.shopId)).size > 1) { emit('notify', t('creatorHub.outreach.bar.oneShop'), 'info'); return }
   if (kind === 'invite') emit('invite', rows)
   else emit('message', rows)
 }
@@ -106,10 +105,6 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
     <section class="vg-card vg-card--flush">
       <div class="cf-fbox">
         <div class="cf-frow">
-          <label class="vg-search" style="width: 230px">
-            <Search :size="15" />
-            <input v-model="q" class="vg-input" :placeholder="t('creatorHub.find.my.search')" />
-          </label>
           <div class="cf-seg">
             <button v-for="key in CREATOR_HUB_MY_SEGMENTS" :key="key" type="button" class="cf-chip" :class="{ 'is-on': segment === key }" @click="segment = key">{{ t(`creatorHub.find.my.seg.${key}`) }} <em>{{ formatCount(counts[key]) }}</em></button>
           </div>
@@ -129,6 +124,7 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
                 <th>{{ t('creatorHub.samples.colCreator') }}</th>
                 <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
                 <th>{{ t('creatorHub.find.my.journey') }}</th>
+                <th :title="t('creatorHub.find.rate.tip')">{{ t('creatorHub.find.rate.col') }}</th>
                 <th class="num">{{ t('creatorHub.find.my.samples') }}</th>
                 <th class="num">{{ t('creatorHub.find.my.videos') }}</th>
                 <th class="num">{{ t('creatorHub.money.gmvDays', { n: book?.days || days }) }}</th>
@@ -146,7 +142,7 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
                     <img v-if="row.creatorAvatar && !brokenAvatars.has(row.creatorAvatar)" class="vg-avatar" :src="row.creatorAvatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.creatorAvatar)" />
                     <span v-else class="vg-avatar">{{ initialOf(row.creatorNickname || row.creatorHandle) }}</span>
                     <span class="vg-list__main">
-                      <span class="vg-list__title">{{ row.creatorNickname || row.creatorHandle || row.creatorId }}</span>
+                      <span class="vg-list__title">{{ row.creatorNickname || row.creatorHandle || row.creatorId }}<span v-if="isOwn({ creatorId: row.creatorId, handle: row.creatorHandle })" class="km-tag neutral cf-own" :title="t('creatorHub.own.hint')">{{ t('creatorHub.own.tag') }}</span></span>
                       <span class="vg-list__sub"><template v-if="row.creatorHandle">@{{ row.creatorHandle }}</template><template v-if="row.followers"> · {{ t('creatorHub.find.my.fans', { count: formatCount(row.followers) }) }}</template></span>
                     </span>
                   </button>
@@ -160,6 +156,7 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
                     </template>
                   </span>
                 </td>
+                <td><ChRateCell :rate="row.platformFulfillmentRate" :samples="row.samplesShipped" :posted="row.fulfilled" /></td>
                 <td class="num">{{ row.samplesShipped }}</td>
                 <td class="num">{{ row.videos + row.lives }}</td>
                 <td class="num">{{ moneyOf(row)?.gmv ? money(row, moneyOf(row)!.gmv) : '—' }}</td>
@@ -171,7 +168,7 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
                 <td><div class="vg-row ch-tags"><span v-for="tag in row.tags.slice(0, 2)" :key="tag" class="vg-chip">{{ tag }}</span><span v-if="row.replied" class="vg-pill vg-pill--green">{{ t('creatorHub.find.my.replied') }}</span></div></td>
                 <td class="ch-nowrap"><button class="vg-icon-btn" :title="t('creatorHub.find.similar.button')" :aria-label="t('creatorHub.find.similar.button')" data-testid="creator-hub-my-similar" @click="emit('similar', row)"><ScanSearch :size="14" /></button><button class="vg-icon-btn" :title="t('creatorHub.discover.detail')" @click="emit('detail', row)"><Eye :size="14" /></button></td>
               </tr>
-              <tr v-if="!paged.length"><td :colspan="showShop ? 11 : 10" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
+              <tr v-if="!paged.length"><td :colspan="showShop ? 12 : 11" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -183,8 +180,8 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
         <button class="vg-link vg-link--muted" @click="selected = new Set()">{{ t('creatorHub.outreach.bar.clear') }}</button>
         <div class="co-bar__actions">
           <button class="vg-btn vg-btn--sm vg-btn--outline" @click="exportOpen = true"><Download :size="13" />{{ t('creatorHub.find.export.open') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="!oneShop" @click="outreach('message')"><MessageSquare :size="13" />{{ t('creatorHub.outreach.bar.message') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!oneShop" @click="outreach('invite')"><Send :size="13" />{{ t('creatorHub.outreach.bar.invite') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--soft" @click="outreach('message')"><MessageSquare :size="13" />{{ t('creatorHub.outreach.bar.message') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--primary" @click="outreach('invite')"><Send :size="13" />{{ t('creatorHub.outreach.bar.invite') }}</button>
         </div>
       </div>
     </section>

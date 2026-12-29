@@ -41,12 +41,20 @@
       "listings": "상품 등록",
       "shops": "상점",
       "creators": "크리에이터",
-      "inventory": "판매·재고",
+      "inventory": "재고·보충",
       "gmv": "GMV MAX",
-      "overview": "개요"
+      "overview": "개요",
+      "stores": "매장별",
+      "shopAccounts": "매장 계정",
+      "goods": "매장 상품",
+      "launchNew": "신상품 등록",
+      "launchProgress": "진행 상황",
+      "goodsAnalysis": "상품 분석"
     },
     "library": "자산",
-    "launch": "상품 관리"
+    "launch": "상품 관리",
+    "creators": "크리에이터 관리",
+    "ads": "광고"
   },
   "tools": {
     "title": "도구 상자",
@@ -105,7 +113,7 @@
         "desc": "제목, 셀링 포인트, 이미지를 생성하고 등록용 시트를 내보냅니다"
       },
       "seller-inventory": {
-        "name": "판매 및 재고",
+        "name": "재고·보충",
         "desc": "상점별 일일 판매량, 재고 알림, 베스트셀러를 SKU 기준으로 확인합니다"
       },
       "tiktok-creator-hub": {
@@ -791,7 +799,11 @@
     "platformSub": "소싱 · 영상 · 리믹스 · 게시 · 광고 · 한곳에서 모두",
     "slogan": "히트 영상을,",
     "slogan2": "더 빠르고 간편하게!",
-    "heroTags": { "clone": "히트 영상 복제", "mix": "일괄 믹스", "publish": "자동 게시" },
+    "heroTags": {
+      "clone": "히트 영상 복제",
+      "mix": "일괄 믹스",
+      "publish": "자동 게시"
+    },
     "kpiNotConnected": "미연결",
     "toolVideo": "영상 제작",
     "briefUpdated": "오늘 {time} 업데이트",
@@ -894,7 +906,7 @@
       "lastDays": "{count}일",
       "refresh": "새로고침",
       "totalGmv": "총 GMV",
-      "totalGmvHint": "광고 GMV + 크리에이터 GMV",
+      "totalGmvHint": "셀러 센터의 매장 전체 매출(라이브, 영상, 상품 카드 포함)",
       "previous": "이전 {value}",
       "trend": "비즈니스 추세",
       "trendEmpty": "GMV MAX 광고 계정을 연결하면 여기에 일별 추세가 표시됩니다",
@@ -923,7 +935,13 @@
       "more": "더 보기",
       "moreHint": "AI 팁, 재작업 사유, 게시 현황 및 주간 리뷰",
       "times": "{value}배",
-      "perContent": "{value} / 영상"
+      "perContent": "{value} / 영상",
+      "yesterday": "어제",
+      "partAds": "그중 광고",
+      "partAdsHint": "광고 성과로 집계된 매출로 총매출의 일부입니다. 같은 주문이 크리에이터에도 집계될 수 있습니다",
+      "partCreators": "그중 크리에이터",
+      "partCreatorsHint": "크리에이터 라이브와 영상 매출로 총매출의 일부입니다",
+      "basis": "모든 수치는 어제까지입니다. 총매출은 셀러 센터의 매장 전체 수치이며 이후 취소된 주문도 포함됩니다. 광고와 크리에이터는 그 일부이고 겹칠 수 있으니 더하지 마세요."
     }
   },
   "watermark": {

@@ -2,19 +2,22 @@
 // 达人投入和回报：给达人花了多少（样品、运费、佣金、广告），收回多少（成交扣掉商品成本和平台扣费），到底赚不赚。
 // 口径见 shared/creatorMoney.ts；和达人库、一本账是同一份账。没填进价的绝不当 0，在这里直接补。
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
-import { AlertTriangle, ArrowDownRight, ArrowDownUp, ArrowUpRight, ChevronDown, Package, RefreshCw, Save, Search } from 'lucide-vue-next'
+import { AlertTriangle, ArrowDownUp, ChevronDown, Package, RefreshCw, Save, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { ut } from '@/lib/uiText'
-import type { CreatorHubShop } from '../../../../../shared/creatorHub'
+import type { CreatorHubProductCost, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { MONEY_DAYS, type CreatorMoneyOnly, type CreatorMoneyPage, type CreatorMoneyQuery, type CreatorMoneyReport, type CreatorMoneyRow, type CreatorMoneySort, type Money, type MoneyMissing } from '../../../../../shared/creatorMoney'
+import { lowMoney, moneyInputText, parseMoneyInput } from '../../../../../shared/moneyInput'
 import { recallPage, rememberPage, usePageLoader } from '../../../lib/pageCache'
 import { brokenAvatars } from './brokenAvatars'
 import ChLedgerDialog from './ChLedgerDialog.vue'
+import ChMoneyInput from './ChMoneyInput.vue'
 import ChPager from './ChPager.vue'
+import ChStatLine, { type StatItem } from './ChStatLine.vue'
 import { initialOf, creatorHubError, formatCount, formatDate, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
 import { timesText, useMoneyDays } from './creatorMoneyDays'
 
-const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; /** 总览刷新过一次就跟着刷新 */ tick?: unknown }>()
+const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; /** 总览刷新过一次就跟着刷新 */ tick?: unknown; /** 加一次就打开「没填成本」 */ fill?: number }>()
 const emit = defineEmits<{ saved: []; notify: [text: string, tone: 'success' | 'error' | 'info'] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
@@ -77,6 +80,14 @@ async function loadRows() {
 function reload() { void loadReport(); void loadRows() }
 watch(scope, () => { rows.value = null; page.value = 1; reload() }, { immediate: true })
 watch(() => props.tick, (value, before) => { if (before) reload() })
+/** 自己的号不进排名，单独说一句；鼠标放上去看是哪几个 */
+const ownLine = computed(() => {
+  const own = by.value === 'creator' ? rows.value?.own || [] : []
+  if (!own.length) return null
+  const sums = new Map<string, number>()
+  for (const row of own) sums.set(row.currency, (sums.get(row.currency) || 0) + row.money.gmv)
+  return { text: t('creatorHub.own.line', { n: formatCount(own.length), money: [...sums].map(([currency, value]) => formatMoney(value, currency)).join(' + ') }), names: own.map((row) => `${row.name}  ${formatMoney(row.money.gmv, row.currency)}  ${t('creatorHub.money.net')} ${formatMoney(row.money.net, row.currency)}`).join('\n') }
+})
 watch([by, only, sort], () => { rows.value = by.value === 'shop' ? rows.value : null; page.value = 1; void loadRows() })
 watch([page, pageSize], () => { void loadRows() })
 let typing: ReturnType<typeof setTimeout> | undefined
@@ -106,6 +117,11 @@ const cards = computed(() => {
     { key: 'roi', label: t('creatorHub.money.roi'), value: timesText(value.roi), delta: undefined, sub: t(value.complete ? (value.invest > 0 ? 'creatorHub.money.roiSub' : 'creatorHub.money.roiNoInvest') : 'creatorHub.money.roiWait'), bad: value.roi != null && value.roi < 1, partial: !value.complete },
   ]
 })
+/** 涨跌写在数字后面；不完整的标出来 */
+const stats = computed<StatItem[]>(() => cards.value.map((card) => ({
+  key: card.key, label: card.label, value: card.value, testid: `creator-hub-money-${card.key}`, tone: card.bad ? 'bad' as const : undefined, title: card.delta != null ? `${card.sub}\n${t('creatorHub.money.vsPrevious')}` : card.sub,
+  sub: [card.partial ? t('creatorHub.money.partial') : '', card.sub, card.delta != null ? `${card.delta >= 0 ? '↑' : '↓'} ${formatPercent(Math.abs(card.delta))}` : ''].filter(Boolean).join(' · '),
+})))
 /** 一家店都没有投放数据：广告花费是不知道，不是 0 */
 const noAds = computed(() => Boolean(report.value?.shops.length) && report.value!.shops.every((shop) => shop.adTotal == null))
 const investLines = computed(() => {
@@ -160,7 +176,8 @@ const notes = computed(() => {
 })
 const notesOpen = ref(false)
 const warningsOpen = ref(false)
-const missingOpen = ref(false)
+const missingOpen = ref(Boolean(props.fill))
+watch(() => props.fill, () => { missingOpen.value = true })
 
 /* ---------- 缺成本的商品：在这里直接填 */
 const MISSING_FIRST = 5
@@ -168,23 +185,44 @@ const showAll = ref(false)
 const missing = computed(() => report.value?.missing || [])
 const shownMissing = computed(() => (showAll.value ? missing.value : missing.value.slice(0, MISSING_FIRST)))
 const missingKey = (row: MoneyMissing) => `${row.shopId}:${row.productId}`
+const moneyOf = (row: MoneyMissing) => shopMoney(props.shops, row.shopId)
 const drafts = reactive<Record<string, { unit: string; ship: string }>>({})
-watch(missing, (list) => { for (const row of list) drafts[missingKey(row)] ||= { unit: row.unitCost ? String(Math.round(row.unitCost)) : '', ship: '' } }, { immediate: true })
-const amount = (text: string) => { const n = Number(String(text).replace(/[,\s]/g, '')); return String(text).trim() !== '' && Number.isFinite(n) && n >= 0 ? n : undefined }
+watch(missing, (list) => { for (const row of list) drafts[missingKey(row)] ||= { unit: moneyInputText(row.unitCost, moneyOf(row)), ship: '' } }, { immediate: true })
+const valueOf = (text: string | undefined, row: MoneyMissing, saved?: number) => { const read = parseMoneyInput(text, moneyOf(row), saved); return read.state === 'ok' ? read.value : undefined }
+const unitOf = (row: MoneyMissing) => valueOf(drafts[missingKey(row)]?.unit, row, row.unitCost)
+const shipOf = (row: MoneyMissing) => valueOf(drafts[missingKey(row)]?.ship, row)
+/** 同店别的商品填的成本：看这个是不是明显偏小；读不到就只看有没有少打 0 */
+const bookCosts = ref<CreatorHubProductCost[]>([])
+let costSeq = 0
+watch([missingOpen, () => props.shopId, missing], async ([open]) => {
+  if (!open) return
+  const mine = ++costSeq
+  const list = await api.sampleCosts(props.shopId).catch(() => [] as CreatorHubProductCost[])
+  if (mine === costSeq) bookCosts.value = list
+})
+const otherCosts = (row: MoneyMissing) => bookCosts.value.filter((item) => item.shopId === row.shopId && item.productId !== row.productId)
+const lowUnit = (row: MoneyMissing) => lowMoney(unitOf(row), { others: otherCosts(row).map((item) => item.unitCost), currency: moneyOf(row) })
+const lowShip = (row: MoneyMissing) => lowMoney(shipOf(row), { others: otherCosts(row).map((item) => (item.shippingUnknown ? undefined : item.shippingCost)), currency: moneyOf(row) })
+const asked = ref('')
+const askKey = (row: MoneyMissing) => `${missingKey(row)}|${drafts[missingKey(row)]?.unit}|${drafts[missingKey(row)]?.ship}`
+const asking = (row: MoneyMissing) => asked.value === askKey(row)
 const savingKey = ref('')
 function canSave(row: MoneyMissing) {
   const draft = drafts[missingKey(row)]
-  if (!draft || !((amount(draft.unit) || 0) > 0)) return false
-  if (String(draft.ship).trim() && amount(draft.ship) == null) return false
+  if (!draft || !((unitOf(row) || 0) > 0)) return false
+  if (draft.ship.trim() && shipOf(row) == null) return false
   // 进价早就有了、只差运费的：运费要填
-  return row.unitCost == null || amount(draft.ship) != null
+  return row.unitCost == null || shipOf(row) != null
 }
 async function saveCost(row: MoneyMissing) {
   const key = missingKey(row)
   if (!canSave(row) || savingKey.value) return
+  // 明显偏小：先提醒，内容没变再点一次才存
+  if ((lowUnit(row) || lowShip(row)) && !asking(row)) { asked.value = askKey(row); return }
+  asked.value = ''
   savingKey.value = key
   try {
-    await api.saveCost({ shopId: row.shopId, productId: row.productId, productTitle: row.title, unitCost: amount(drafts[key].unit)!, shippingCost: amount(drafts[key].ship) })
+    await api.saveCost({ shopId: row.shopId, productId: row.productId, productTitle: row.title, unitCost: unitOf(row)!, shippingCost: shipOf(row) })
     delete drafts[key]
     await Promise.all([loadReport(), loadRows()])
     emit('notify', t('creatorHub.money.costSaved'), 'success')
@@ -219,26 +257,23 @@ async function setRepeat(key: string, repeat: boolean) {
 </script>
 
 <template>
-  <section class="vg-card vg-card--flush cm" data-testid="creator-hub-money">
-    <div class="vg-card__head cm-head">
-      <span class="vg-card__title">{{ t('creatorHub.money.title') }}</span>
-      <span v-if="range" class="vg-muted cm-range">{{ formatDate(range.start) }} – {{ formatDate(range.end) }}</span>
+  <div class="vg-stack cm" data-testid="creator-hub-money">
+    <div class="km-filterrow">
+      <slot name="nav" />
+      <div class="km-filterrow__right">
       <RefreshCw v-if="loading && report" :size="13" class="vg-spin cm-spin" />
+      <span v-if="range" class="vg-muted cm-range">{{ formatDate(range.start) }} – {{ formatDate(range.end) }}</span>
       <div class="vg-seg vg-seg--sm" role="tablist">
         <button v-for="item in MONEY_DAYS" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': days === item }" :data-testid="`creator-hub-money-days-${item}`" @click="days = item">{{ t('creatorHub.money.days', { n: item }) }}</button>
+      </div>
       </div>
     </div>
 
     <div v-if="failed && !report" class="vg-empty"><AlertTriangle :size="22" /><p>{{ failed }}</p><button class="vg-btn vg-btn--sm" @click="reload">{{ t('creatorHub.money.retry') }}</button></div>
-    <template v-else-if="!report"><div class="cm-cards"><div v-for="n in 4" :key="n" class="cm-card"><span class="vg-skeleton cm-skeleton" /></div></div><p class="vg-muted cm-first">{{ t('creatorHub.money.counting') }}</p></template>
+    <p v-else-if="!report" class="vg-muted cm-first"><span class="vg-skeleton cm-skeleton" />{{ t('creatorHub.money.counting') }}</p>
     <template v-else-if="m">
-      <div class="cm-cards">
-        <div v-for="card in cards" :key="card.key" class="cm-card" :data-testid="`creator-hub-money-${card.key}`">
-          <span class="cm-card__label">{{ card.label }}<span v-if="card.partial" class="km-tag warning">{{ t('creatorHub.money.partial') }}</span></span>
-          <b :class="{ 'is-bad': card.bad }" :title="card.value">{{ card.value }}</b>
-          <small>{{ card.sub }}<span v-if="card.delta != null" class="cm-delta" :title="t('creatorHub.money.vsPrevious')"><ArrowUpRight v-if="card.delta >= 0" :size="12" /><ArrowDownRight v-else :size="12" />{{ formatPercent(Math.abs(card.delta)) }}</span></small>
-        </div>
-      </div>
+      <ChStatLine :items="stats" />
+      <section class="vg-card vg-card--flush">
       <div v-if="missing.length" class="km-todo cm-attn">
         <AlertTriangle :size="16" />
         <span class="vg-list__main"><span class="vg-list__title">{{ t('creatorHub.money.missing.title', { n: missing.length }) }}</span><span class="vg-list__sub">{{ t('creatorHub.money.missing.desc', { money: cash(m.missingGmv) }) }}</span></span>
@@ -253,8 +288,8 @@ async function setRepeat(key: string, repeat: boolean) {
             <span class="vg-list__sub"><template v-if="shops.length > 1">{{ shopName(row.shopId) }} · </template><template v-if="row.gmv">{{ t('creatorHub.money.missing.gmv', { money: formatMoney(row.gmv, shopMoney(shops, row.shopId)) }) }}</template><template v-if="row.gmv && row.samples"> · </template><template v-if="row.samples">{{ t('creatorHub.money.missing.samples', { n: row.samples }) }}</template></span>
           </div>
           <template v-if="drafts[missingKey(row)]">
-            <label><small>{{ t('creatorHub.money.missing.unit') }}</small><input v-model="drafts[missingKey(row)].unit" class="vg-input vg-input--sm" inputmode="decimal" :placeholder="shopMoney(shops, row.shopId)" @keyup.enter="saveCost(row)" /></label>
-            <label v-if="row.samples"><small>{{ t('creatorHub.money.missing.ship') }}</small><input v-model="drafts[missingKey(row)].ship" class="vg-input vg-input--sm" inputmode="decimal" :placeholder="row.unitCost != null ? shopMoney(shops, row.shopId) : t('creatorHub.money.missing.optional')" @keyup.enter="saveCost(row)" /></label>
+            <label><small>{{ t('creatorHub.money.missing.unit') }}</small><ChMoneyInput v-model="drafts[missingKey(row)].unit" :currency="moneyOf(row)" :saved="row.unitCost" :low="lowUnit(row)" :asking="asking(row) && Boolean(lowUnit(row))" :placeholder="moneyOf(row)" @keyup.enter="saveCost(row)" /></label>
+            <label v-if="row.samples"><small>{{ t('creatorHub.money.missing.ship') }}</small><ChMoneyInput v-model="drafts[missingKey(row)].ship" :currency="moneyOf(row)" :low="lowShip(row)" :asking="asking(row) && Boolean(lowShip(row))" :placeholder="row.unitCost != null ? moneyOf(row) : t('creatorHub.money.missing.optional')" @keyup.enter="saveCost(row)" /></label>
           </template>
           <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="!canSave(row) || Boolean(savingKey)" @click="saveCost(row)"><RefreshCw v-if="savingKey === missingKey(row)" :size="13" class="vg-spin" /><Save v-else :size="13" />{{ t('creatorHub.actions.save') }}</button>
         </div>
@@ -274,6 +309,7 @@ async function setRepeat(key: string, repeat: boolean) {
         </div>
         <div v-if="by !== 'shop'" class="km-filterrow__right">
           <span class="cm-count">{{ t('creatorHub.money.creatorsLine', { n: formatCount(report.creators), lose: formatCount(report.losing) }) }}</span>
+          <span v-if="ownLine" class="cm-count" :title="ownLine.names" data-testid="creator-money-own">{{ ownLine.text }}</span>
           <select v-model="only" class="vg-select" :aria-label="t('creatorHub.money.only.all')">
             <option v-for="item in ['all', 'earn', 'lose', 'unsure']" :key="item" :value="item">{{ t(`creatorHub.money.only.${item}`) }}</option>
           </select>
@@ -341,8 +377,9 @@ async function setRepeat(key: string, repeat: boolean) {
           <ul class="cm-list"><li v-for="text in notes" :key="text">{{ text }}</li></ul>
         </template>
       </div>
+      </section>
     </template>
 
     <ChLedgerDialog :row-key="bookKey" :shop-id="shopId" :shops="shops" plain @close="bookKey = null" @repeat="(row, on) => setRepeat(row.key, on)" @notify="(text, tone) => emit('notify', text, tone)" />
-  </section>
+  </div>
 </template>

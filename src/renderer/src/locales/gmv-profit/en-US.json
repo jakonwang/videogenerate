@@ -49,7 +49,7 @@
   "fillCost": "Fill cost",
   "edit": "Edit",
   "cancel": "Cancel",
-  "note": "Margin already deducts purchase, first/last mile, warehousing, platform and creator commission and return losses; the store default cost covers products without their own.",
+  "note": "Margin already deducts purchase, first/last mile, warehousing, platform and creator commission and return losses; the store default cost covers products without their own. Unit cost is shared: change it here and ads, creators and stock pages all update for the same style.",
   "storeDrawerTitle": "Store default cost",
   "storeDrawerHint": "Products without their own cost use these numbers.",
   "noStores": "No store data yet — sync once first.",

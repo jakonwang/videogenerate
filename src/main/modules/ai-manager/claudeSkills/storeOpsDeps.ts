@@ -150,7 +150,7 @@ export const SLIDER = 'TikTok 要拖一下滑块：要你自己打开这个店�
 export function problem(error: unknown) {
   const message = text((error as Error)?.message || error, 300)
   if (/NEEDS_VERIFY|滑块/.test(message)) return SLIDER
-  if (/LOGIN_REQUIRED|LOGIN_EXPIRED|登录过期/.test(message)) return '商家后台登录过期了，要你到「店铺管理」重新登录'
+  if (/LOGIN_REQUIRED|LOGIN_EXPIRED|登录过期/.test(message)) return '商家后台登录过期了，要你到「店铺账号」重新登录'
   if (/SYNC_RUNNING/.test(message)) return '这家店正在同步，等它做完'
   return /^SELLER_|^\w+: code=/.test(message) ? '商家后台没有响应，稍后再试' : message || '没说原因'
 }

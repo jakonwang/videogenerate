@@ -22,6 +22,7 @@ import {
   type LevelRules,
   type SparkRecord,
 } from '../../../shared/creatorLedger'
+import { platformRates } from '../../../shared/creatorHubDiscovery'
 import { cleanMoneyDays, moneyWindow, type MoneyDays } from '../../../shared/creatorMoney'
 import { withLocalAvatars } from './avatarCache'
 import { offload } from './hubWorker'
@@ -54,16 +55,26 @@ type Snap = { day: string; lists: Record<string, string[]>; prev?: Record<string
 const rulesKey = (shopId: string) => `levelRules:${shopId}`
 const snapKey = (shopId: string) => `ledgerSnap:${shopId || 'all'}`
 const SPARK_KEY = 'sparkCodes'
+const SPARK_AUTO_KEY = 'sparkAutoApply'
+type SparkApplier = (input: { storeId: string; code: string }) => Promise<{ itemId?: string; endAt?: number }>
+/** 真正去广告后台填的那一步：主进程启动时接上（ledger 也在别的线程里用，不能直接引投放模块） */
+let sparkApplier: SparkApplier | null = null
+let sparkChanged: () => void = () => undefined
+export function configureSparkAds(apply: SparkApplier | null, changed: () => void = () => undefined) {
+  sparkApplier = apply
+  sparkChanged = changed
+}
+const sparkApplying = new Map<string, Promise<SparkRecord>>()
 
 function localMarks(profiles: CreatorHubCreatorProfile[]): Record<string, LedgerMark> {
-  return Object.fromEntries(profiles.map((p) => [p.id, { level: p.level, levelPrev: p.levelPrev, levelAt: p.levelAt, levelManual: p.levelManual, repeat: p.repeat, repeatAt: p.repeatAt, repeatBy: p.repeatBy, blocked: p.blocked, tags: p.tags }]))
+  return Object.fromEntries(profiles.map((p) => [p.id, { level: p.level, levelPrev: p.levelPrev, levelAt: p.levelAt, levelManual: p.levelManual, repeat: p.repeat, repeatAt: p.repeatAt, repeatBy: p.repeatBy, repeatOff: p.repeatOff, blocked: p.blocked, tags: p.tags }]))
 }
 
 function profileOf(profiles: Map<string, CreatorHubCreatorProfile>, row: { key: string; shopId: string; creatorId: string }): CreatorHubCreatorProfile {
   return profiles.get(row.key) || { id: row.key, shopId: row.shopId, creatorId: row.creatorId, tags: [], blocked: false, updatedAt: Date.now() }
 }
 
-async function computeShop(shopId: string, days: number, now: number, rulesOverride?: LevelRules) {
+async function computeShop(shopId: string, days: number, now: number, sampleRates: Map<string, number>, rulesOverride?: LevelRules) {
   const settings = creatorHubRepo.getSettings()
   // 底账和达人库最大：先分段读完，再一次读其余的，免得读到一半别处改了对不上
   const money = await shopFacts(shopId)
@@ -73,12 +84,20 @@ async function computeShop(shopId: string, days: number, now: number, rulesOverr
   await breathe()
   const profiles = creatorHubRepo.listProfiles(shopId)
   const rules = rulesOverride || ledgerService.rules(shopId)
+  const samples = creatorHubRepo.listSamples(shopId)
+  const videos = creatorHubRepo.listVideos(shopId)
+  // 平台履约率是达人自己的，和哪家店无关：达人广场读到的最新，没有再用几家店样品申请里带的
+  const rates = new Map(sampleRates)
+  for (const row of pool) if (row.marketFulfillmentRate != null) rates.set(row.creatorId, row.marketFulfillmentRate)
+  const asked = new Set(sparkRows().map((item) => item.videoId))
   const built = buildLedger({
     crm,
-    samples: creatorHubRepo.listSamples(shopId),
+    samples,
     money: money.facts,
     range: moneyWindow(days, now, money.coveredFrom, money.shop.timezone).range,
-    videos: creatorHubRepo.listVideos(shopId),
+    videos,
+    rates,
+    askCode: new Set([...worthAds(videos, now)].filter((id) => !asked.has(id))),
     marks: outreachMarks(shopId),
     local: localMarks(profiles),
     replied: repliedCreators(shopId),
@@ -94,7 +113,8 @@ async function computeShop(shopId: string, days: number, now: number, rulesOverr
 async function compute(shopId: string | undefined, days: number, now: number, rulesOverride?: LevelRules) {
   const ids = shopId ? [shopId] : creatorHubRepo.listShops().map((shop) => shop.id)
   const parts: Array<Awaited<ReturnType<typeof computeShop>>> = []
-  for (const id of ids) { parts.push(await computeShop(id, days, now, rulesOverride)); await breathe() }
+  const rates = platformRates(creatorHubRepo.listSamples())
+  for (const id of ids) { parts.push(await computeShop(id, days, now, rates, rulesOverride)); await breathe() }
   return {
     rows: parts.flatMap((part) => part.built.rows).sort((a, b) => b.net - a.net || b.gmv - a.gmv),
     detail: (key: string) => parts.map((part) => part.built.detail(key)).find(Boolean),
@@ -106,13 +126,11 @@ async function compute(shopId: string | undefined, days: number, now: number, ru
 }
 
 /** 规则算出的等级变了、或者规则把人放进复投名单：记到达人资料上（谁升谁降、什么时候） */
-async function persistLevels(rows: LedgerRow[], shopId: string | undefined, now: number, before: CreatorHubCreatorProfile[]) {
-  // 算的时候在名单里、现在不在：是你刚移出的，别又放回去
-  const removed = new Set(before.filter((p) => p.repeat).map((p) => p.id))
+async function persistLevels(rows: LedgerRow[], shopId: string | undefined, now: number) {
   const byKey = new Map(rows.map((row) => [row.key, row]))
   const plan = (row: LedgerRow, current?: CreatorHubCreatorProfile) => {
     const change = levelChanges([row], current ? localMarks([current]) : {})[0]
-    return { change, needLevel: !row.levelManual && !current?.levelManual && Boolean(change || (!current?.level && row.stage !== 'todo')), needRepeat: row.repeat && !current?.repeat && !removed.has(row.key) }
+    return { change, needLevel: !row.levelManual && !current?.levelManual && Boolean(change || (!current?.level && row.stage !== 'todo')), needRepeat: row.repeat && !current?.repeat && !current?.repeatOff }
   }
   // 算的过程会让出：先挑出要改的，存的时候再各自现读一遍，不盖掉你刚改的
   const now0 = new Map(creatorHubRepo.listProfiles(shopId).map((p) => [p.id, p]))
@@ -152,8 +170,8 @@ const filterLists = () => creatorHubRepo.listLists() as Array<CreatorHubList & {
 async function listNow(shopId?: string, wantDays?: number): Promise<LedgerPage> {
   const now = Date.now()
   const days = cleanMoneyDays(wantDays)
-  const { rows, crm, pool, profiles, rules } = await compute(shopId, days, now)
-  await persistLevels(rows, shopId, now, profiles)
+  const { rows, crm, pool, rules } = await compute(shopId, days, now)
+  await persistLevels(rows, shopId, now)
   const members: Record<string, string[]> = {}
   for (const row of pool) for (const id of row.lists || []) (members[id] ||= []).push(row.id)
   const keys: Record<string, string[]> = {}
@@ -176,6 +194,49 @@ async function listNow(shopId?: string, wantDays?: number): Promise<LedgerPage> 
     tiers: Object.fromEntries(crm.map((row) => [row.key, row.tier])),
     updatedAt: now,
   }
+}
+
+const sparkRows = () => creatorHubRepo.getKv<SparkRecord[]>(SPARK_KEY) || []
+
+async function applyToAds(videoId: string): Promise<SparkRecord> {
+  const row = sparkRows().find((item) => item.videoId === videoId)
+  if (!row?.code) throw new Error('CREATOR_HUB_SPARK_UNKNOWN')
+  const { code } = row
+  const storeId = creatorHubRepo.getShop(row.shopId)?.shopId
+  if (!sparkApplier || !storeId) throw new Error('CREATOR_HUB_SPARK_NO_ADS')
+  // 等平台的时候别处可能改过记录：存之前现读，码换了就不动
+  const save = (change: (all: SparkRecord[], now: SparkRecord) => SparkRecord) => {
+    const all = sparkRows()
+    const now = all.find((item) => item.videoId === videoId && item.code === code)
+    if (!now) return row
+    const saved = change(all, now)
+    creatorHubRepo.setKv(SPARK_KEY, all)
+    return saved
+  }
+  try {
+    const done = await sparkApplier({ storeId, code })
+    return save((all, now) => {
+      const filled = { code, codeAt: now.codeAt, expireAt: done.endAt || now.expireAt, status: 'got' as const, ads: { state: 'ok' as const, at: Date.now() } }
+      const realId = done.itemId ? `${now.shopId}:${done.itemId}` : videoId
+      if (realId === videoId) return Object.assign(now, filled)
+      // 平台说这个码是另一条视频的：码挪过去，原来那条接着等
+      Object.assign(now, { status: 'requested', code: undefined, codeAt: undefined, expireAt: undefined, ads: undefined })
+      const real = all.find((item) => item.videoId === realId)
+      if (real) return Object.assign(real, filled)
+      const added: SparkRecord = { videoId: realId, shopId: now.shopId, creatorId: now.creatorId, requestedAt: now.requestedAt, nudges: 0, ...filled }
+      all.push(added)
+      return added
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    save((_all, now) => Object.assign(now, { ads: { state: 'failed', at: Date.now(), error: message.slice(0, 300) } }))
+    throw error
+  }
+}
+
+function autoApply(videoId: string) {
+  if (!sparkApplier || !ledgerService.sparkAuto()) return
+  void ledgerService.sparkApply({ videoId }).catch((error) => console.warn('[spark] auto apply failed', (error as Error)?.message))
 }
 
 export const ledgerService = {
@@ -225,7 +286,7 @@ export const ledgerService = {
       const current = profileOf(profiles, { key, shopId, creatorId })
       // 规则放进来的人你又手动加一次：算你要留的，以后不提示移出
       if (Boolean(current.repeat) === payload.repeat && (!payload.repeat || current.repeatBy === 'user')) continue
-      creatorHubRepo.saveProfile({ ...current, repeat: payload.repeat, repeatAt: payload.repeat ? (current.repeat && current.repeatAt) || now : undefined, repeatBy: payload.repeat ? 'user' : undefined, updatedAt: now })
+      creatorHubRepo.saveProfile({ ...current, repeat: payload.repeat, repeatAt: payload.repeat ? (current.repeat && current.repeatAt) || now : undefined, repeatBy: payload.repeat ? 'user' : undefined, repeatOff: payload.repeat ? undefined : true, updatedAt: now })
       changed += 1
     }
     return { changed }
@@ -277,7 +338,7 @@ export const ledgerService = {
     const now = Date.now()
     for (const item of payload.videos || []) {
       const old = all.find((row) => row.videoId === item.videoId)
-      if (old && old.creatorId !== String(item.creatorId)) Object.assign(old, { creatorId: String(item.creatorId), status: 'requested', requestedAt: now, nudges: 0, code: undefined, codeAt: undefined, expireAt: undefined })
+      if (old && old.creatorId !== String(item.creatorId)) Object.assign(old, { creatorId: String(item.creatorId), status: 'requested', requestedAt: now, nudges: 0, code: undefined, codeAt: undefined, expireAt: undefined, ads: undefined })
       else if (old) { if (old.status === 'requested') { old.nudges += 1; old.requestedAt = now } }
       else all.push({ videoId: String(item.videoId), shopId: payload.shopId, creatorId: String(item.creatorId), status: 'requested', requestedAt: now, nudges: 0 })
     }
@@ -290,10 +351,26 @@ export const ledgerService = {
     const row = all.find((item) => item.videoId === payload.videoId)
     if (!row) throw new Error('CREATOR_HUB_SPARK_UNKNOWN')
     const code = payload.code ? findSparkCode(payload.code) || String(payload.code).trim() : ''
-    if (code) Object.assign(row, { status: 'got', code, codeAt: Date.now(), expireAt: Date.now() + 30 * DAY })
-    else Object.assign(row, { status: 'requested', code: undefined, codeAt: undefined, expireAt: undefined })
+    if (code) Object.assign(row, { status: 'got', code, codeAt: Date.now(), expireAt: Date.now() + 30 * DAY, ads: undefined })
+    else Object.assign(row, { status: 'requested', code: undefined, codeAt: undefined, expireAt: undefined, ads: undefined })
     creatorHubRepo.setKv(SPARK_KEY, all)
+    if (code) autoApply(row.videoId)
     return row
+  },
+  sparkAuto: () => creatorHubRepo.getKv<boolean>(SPARK_AUTO_KEY) === true,
+  /** 以后收到码自动填到广告后台；只管打开以后收到的，以前的要自己点 */
+  saveSparkAuto(on: boolean) {
+    creatorHubRepo.setKv(SPARK_AUTO_KEY, on === true)
+    return on === true
+  },
+  /** 把这条视频的码填到店铺的广告账户 */
+  sparkApply(payload: { videoId: string }): Promise<SparkRecord> {
+    const videoId = String(payload?.videoId || '')
+    const doing = sparkApplying.get(videoId)
+    if (doing) return doing
+    const job = applyToAds(videoId).finally(() => { sparkApplying.delete(videoId); sparkChanged() })
+    sparkApplying.set(videoId, job)
+    return job
   },
   /** 收件箱读到达人消息时调用：里面有授权码就填给这个达人最早一条在等的记录 */
   sparkFromMessage(shopId: string, creatorId: string, text: string, at: number) {
@@ -303,8 +380,9 @@ export const ledgerService = {
     if (all.some((row) => row.code === code)) return false
     const row = all.filter((item) => item.shopId === shopId && item.creatorId === creatorId && item.status === 'requested').sort((a, b) => a.requestedAt - b.requestedAt)[0]
     if (!row) return false
-    Object.assign(row, { status: 'got', code, codeAt: at, expireAt: at + 30 * DAY })
+    Object.assign(row, { status: 'got', code, codeAt: at, expireAt: at + 30 * DAY, ads: undefined })
     creatorHubRepo.setKv(SPARK_KEY, all)
+    autoApply(row.videoId)
     return true
   },
 }

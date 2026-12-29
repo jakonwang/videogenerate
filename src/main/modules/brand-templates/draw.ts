@@ -1,6 +1,7 @@
 import { copyFile, mkdir, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import sharp from 'sharp'
+import { cleanViralImageModels } from '../../../shared/viralImageModels'
 import type { ModelCredentials } from '../clone/types'
 import type { generateWithGrs } from '../live-photo/pasteReplace'
 
@@ -22,12 +23,17 @@ export function brandImageRoute(credentials: ModelCredentials): { platform: stri
  * 批量做图出一张图。AI 画的跟后台「图片生成」走；融合真实商品（platformOnly）仍用「商品替换」的模型，它不挪商品位置。
  * 自己的 ChatGPT 账号打开了就先用它，和别的出图入口一样。
  */
-export async function drawBrandImage(input: DrawInput): Promise<{ model: string; own?: boolean }> {
+export async function drawBrandImage({ redraw, ...input }: DrawInput & { /** 上一张没合格 */ redraw?: boolean }): Promise<{ model: string; own?: boolean }> {
   const grs = (await import('../live-photo/pasteReplace')).generateWithGrs
   if (input.platformOnly) return await grs(input)
   const route = brandImageRoute(input.credentials)
   if (route.platform === 'grsai') return await grs({ ...input, credentials: { ...input.credentials, livePhotoReplaceImageModel: route.model } })
   // 小扳手没连上、明说不行时退回 GRS（开关在后台）；同一张图还在 GRS 上等着就接着等
+  if (route.platform === 'xibapi' && redraw) {
+    // 用户 12-26 盲测定的：没合格重画换更准的那个，跟总后台「爆款拍法」的设置走
+    const { hardModel, hardCases } = cleanViralImageModels(input.credentials.viralImageModels)
+    if (hardCases.includes('redraw')) route.model = hardModel
+  }
   if (route.platform === 'xibapi') return await (await import('../viral-shoot/drawImage')).drawViralImage({ ...input, xibapiModel: route.model })
   const own = await (await import('../clone/ownImageFile')).saveOwnImage(input)
   if (own) return { model: own.model, own: true }

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   AlertTriangle, BarChart3, CalendarDays, CalendarRange, ChevronDown, ChevronRight, ClipboardList, Clapperboard, Factory,
-  Filter, Layers, Lightbulb, ListTree, PieChart, RefreshCcw, Send, ShieldCheck, ShoppingBag, Sparkles, TrendingUp, Trophy, Wand2, ChartNoAxesCombined, ClipboardCheck,
+  Filter, Layers, Lightbulb, ListTree, PieChart, RefreshCcw, Send, ShieldCheck, ShoppingBag, Sparkles, TrendingUp, Trophy, Users, Wand2, ChartNoAxesCombined, ClipboardCheck,
 } from 'lucide-vue-next'
 import { useAiProducerStore } from '@/stores/aiProducer'
 import { cleanSignalText, compactChange, formatKpi as formatKpiValue, kpiDeltaTone } from '@/lib/overviewFormat'
@@ -18,7 +18,7 @@ import UiSkeleton from '../components/UiSkeleton.vue'
 import ConversionFunnel, { type FunnelRow } from '../components/insights/ConversionFunnel.vue'
 import OutputDonut, { type DonutSegment } from '../components/insights/OutputDonut.vue'
 import Sparkline from '../components/insights/Sparkline.vue'
-import { percentChange, type AdsTotals, type OverviewKpi, type OverviewReport, type OverviewSignal } from '../../../../shared/overviewReport'
+import { type AdsTotals, type OverviewKpi, type OverviewReport, type OverviewSignal } from '../../../../shared/overviewReport'
 
 type LineStats = { line: string; produced: number; approved: number; redo: number; discarded: number; published: number; approvalRate: number; daily?: number[] }
 type Insights = {
@@ -118,32 +118,23 @@ function localDate(time: number) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 const dateSpan = computed(() => {
-  const end = overview.value?.generatedAt || data.value?.generatedAt || Date.now()
+  // 数字都只算到昨天，日期也写到昨天
+  const end = (overview.value?.generatedAt || data.value?.generatedAt || Date.now()) - DAY
   return `${localDate(end - (range.value - 1) * DAY)} – ${localDate(end)}`
 })
 
 // ── KPI tiles ────────────────────────────────────────────────────────────────
 const kpiOf = (key: OverviewKpi['key']) => overview.value?.kpis.find((kpi) => kpi.key === key) || null
 
-/** Ads GMV plus creator GMV, when at least one of them is connected. */
-const totalGmv = computed<OverviewKpi | null>(() => {
-  const ads = kpiOf('gmv')
-  const creators = kpiOf('creatorGmv')
-  const parts = [ads, creators].filter((kpi): kpi is OverviewKpi => !!kpi?.available && kpi.value !== null)
-  if (!ads) return null
-  if (!parts.length) return { ...ads, key: 'gmv', available: false }
-  const value = parts.reduce((sum, kpi) => sum + (kpi.value || 0), 0)
-  const previous = parts.every((kpi) => kpi.previous !== null) ? parts.reduce((sum, kpi) => sum + (kpi.previous || 0), 0) : null
-  return { ...parts[0]!, value, previous, change: percentChange(value, previous), currency: ads.currency || parts[0]!.currency }
-})
-
 type Tile = { key: string; label: string; tone: string; icon: unknown; kpi: OverviewKpi; title?: string }
 const tiles = computed<Tile[]>(() => {
   const list: Array<Tile | null> = [
-    kpiOf('gmv') && { key: 'gmv', label: t('ai.insights.overview.kpi.gmv'), tone: 'teal', icon: ShoppingBag, kpi: kpiOf('gmv')! },
-    totalGmv.value && { key: 'total', label: t('ai.insights.dash.totalGmv'), tone: 'teal', icon: Layers, kpi: totalGmv.value, title: t('ai.insights.dash.totalGmvHint') },
+    // 全店成交是大头，投放和达人只是其中的一部分，不能相加
+    kpiOf('shopGmv') && { key: 'total', label: t('ai.insights.dash.totalGmv'), tone: 'teal', icon: Layers, kpi: kpiOf('shopGmv')!, title: t('ai.insights.dash.totalGmvHint') },
+    kpiOf('gmv') && { key: 'gmv', label: t('ai.insights.dash.partAds'), tone: 'teal', icon: ShoppingBag, kpi: kpiOf('gmv')!, title: t('ai.insights.dash.partAdsHint') },
+    kpiOf('creatorGmv') && { key: 'creators', label: t('ai.insights.dash.partCreators'), tone: 'teal', icon: Users, kpi: kpiOf('creatorGmv')!, title: t('ai.insights.dash.partCreatorsHint') },
     kpiOf('roi') && { key: 'roi', label: t('ai.insights.overview.kpi.roi'), tone: 'blue', icon: ChartNoAxesCombined, kpi: kpiOf('roi')! },
-    kpiOf('orders') && { key: 'orders', label: t('ai.insights.dash.orders'), tone: 'amber', icon: ClipboardCheck, kpi: kpiOf('orders')! },
+    kpiOf('orders') && { key: 'orders', label: t('ai.insights.overview.kpi.orders'), tone: 'amber', icon: ClipboardCheck, kpi: kpiOf('orders')! },
     kpiOf('produced') && { key: 'produced', label: t('ai.insights.overview.kpi.produced'), tone: 'violet', icon: Clapperboard, kpi: kpiOf('produced')! },
   ]
   return list.filter((tile): tile is Tile => !!tile)
@@ -299,7 +290,7 @@ onMounted(() => {
     <KmPageHead :icon="BarChart3" :title="t('ai.insights.title')" :desc="t('ai.insights.dash.desc')">
       <div class="vg-seg">
         <button v-for="days in PRESETS" :key="days" type="button" class="vg-seg__btn" :class="{ 'is-active': range === days }" @click="pickRange(days)">
-          {{ days === 1 ? t('ai.insights.dash.today') : days === 7 ? t('ai.insights.dash.last7') : t('ai.insights.dash.last30') }}
+          {{ days === 1 ? t('ai.insights.dash.yesterday') : days === 7 ? t('ai.insights.dash.last7') : t('ai.insights.dash.last30') }}
         </button>
       </div>
       <div class="dash-date">
@@ -310,7 +301,7 @@ onMounted(() => {
           <div class="dash-date__backdrop" @click="rangeMenu = false"></div>
           <div class="vg-menu dash-date__menu">
             <button v-for="days in [...PRESETS, ...CUSTOM].sort((a, b) => a - b)" :key="days" type="button" class="vg-menu__item" :class="{ 'is-active': range === days }" @click="pickRange(days)">
-              {{ days === 1 ? t('ai.insights.dash.today') : t('ai.insights.dash.lastDays', { count: days }) }}
+              {{ days === 1 ? t('ai.insights.dash.yesterday') : t('ai.insights.dash.lastDays', { count: days }) }}
             </button>
           </div>
         </template>
@@ -321,7 +312,7 @@ onMounted(() => {
     <div v-if="loadError" class="vg-notice vg-notice--danger" role="alert" data-testid="insights-error"><AlertTriangle :size="16" /><span>{{ loadError }}</span></div>
 
     <!-- KPI tiles -->
-    <UiSkeleton v-if="!ready" variant="kpis" :count="5" />
+    <UiSkeleton v-if="!ready" variant="kpis" :count="6" />
     <section v-else-if="tiles.length" class="dash-kpis" data-testid="overview-kpis">
       <button
         v-for="tile in tiles"
@@ -350,6 +341,7 @@ onMounted(() => {
         </span>
       </button>
     </section>
+    <p v-if="ready && overview" class="vg-field__hint dash-note" data-testid="overview-basis">{{ t('ai.insights.dash.basis') }}</p>
     <p v-if="overview?.adsOtherCurrencies.length" class="vg-field__hint dash-note">{{ t('ai.insights.overview.otherCurrencies', { list: overview.adsOtherCurrencies.join(' / ') }) }}</p>
 
     <!-- 先说要做什么，再看图表 -->
@@ -557,7 +549,7 @@ onMounted(() => {
 .dash-date__menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 21; min-width: 150px; }
 .dash-date__menu .is-active { color: var(--km-brand-text); font-weight: 600; }
 
-.dash-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.dash-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .dash-kpi { --tone: var(--km-chart-1); display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; column-gap: 10px; min-width: 0; padding: 10px 14px; border: 1px solid var(--km-border); border-radius: var(--km-radius-lg); background: var(--km-panel); color: var(--km-text); font: inherit; text-align: left; cursor: pointer; transition: border-color var(--km-fast) var(--km-ease); }
 .dash-kpi:hover { border-color: var(--km-control); }
 .dash-kpi--violet { --tone: var(--km-chart-3); }

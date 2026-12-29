@@ -36,7 +36,7 @@
 .gd__progress { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--km-muted); font-size: 13px; }
 .gd__progress span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.gd__line { display: grid; grid-template-columns: 20px 196px minmax(130px, 1fr) minmax(100px, 170px) 110px 64px 72px 84px 104px 68px; column-gap: 16px; align-items: center; padding: 0 18px; }
+.gd__line { display: grid; grid-template-columns: 20px 96px minmax(120px, 1fr) minmax(90px, 140px) 100px 52px 64px 84px 60px 92px 96px 68px; column-gap: 14px; align-items: center; padding: 0 18px; }
 .gd__sline { display: grid; column-gap: 16px; align-items: center; min-width: min-content; padding: 0 18px; }
 /* 右边多留 10px：和下面列表的滚动条对齐 */
 .gd__sheet > .gd__head { padding-right: 28px; }
@@ -60,6 +60,8 @@
 .gd__film i + i { width: 30px; border-radius: 6px; opacity: .85; }
 .gd__film i.is-off + i.is-off, .gd__film i + i.is-off { display: none; }
 .gd__row:hover .gd__film i { opacity: 1; }
+/* 列多了：只放首图，全部图点开看 */
+.gd__line .gd__film i:nth-of-type(n + 3) { display: none; }
 .gd__film em { padding-left: 5px; color: var(--theme-text-muted); font-size: 12px; font-style: normal; }
 .gd__name { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .gd__name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -78,6 +80,9 @@
 .gd__num.is-empty { color: var(--km-danger); }
 .gd__cell .is-empty { color: var(--theme-text-muted); }
 .gd__cell .is-empty::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--gd-dot); vertical-align: 2px; }
+.gd__c-image em { max-width: 100%; font-style: normal; }
+.gd__num small.is-up { color: var(--km-success); }
+.gd__num small.is-down { color: var(--km-danger); }
 .gd__acts { display: flex; justify-content: flex-end; gap: 4px; }
 .gd .gd__acts button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; color: var(--km-body); }
 .gd .gd__acts button:hover { background: var(--theme-control-hover); color: var(--theme-control-selected-text); }
@@ -114,17 +119,25 @@
 .gd-toast-enter-active, .gd-toast-leave-active { transition: opacity .2s; }
 .gd-toast-enter-from, .gd-toast-leave-to { opacity: 0; }
 
-@container goods (max-width: 1120px) {
-  .gd__line { grid-template-columns: 20px 148px minmax(120px, 1fr) 112px 100px 56px 64px 72px 96px 68px; column-gap: 12px; }
-  .gd__film i:nth-of-type(n + 4), .gd__film em { display: none; }
+@container goods (max-width: 1220px) {
+  .gd__line { grid-template-columns: 20px 48px minmax(120px, 1fr) minmax(80px, 120px) 96px 48px 60px 84px 56px 88px 92px 68px; column-gap: 12px; }
+  .gd__line .gd__film i:nth-of-type(n + 2), .gd__film em { display: none; }
 }
-@container goods (max-width: 900px) {
-  .gd__line { grid-template-columns: 20px 48px minmax(90px, 1fr) 100px 56px 72px 90px 68px; }
-  .gd__film i:nth-of-type(n + 2), .gd__film em, .gd__line .gd__c-shop, .gd .gd__line .gd__c-views { display: none; }
+@container goods (max-width: 1080px) {
+  .gd__line { grid-template-columns: 20px 48px minmax(110px, 1fr) minmax(76px, 116px) 96px 48px 60px 84px 88px 92px 68px; }
+  .gd .gd__line .gd__c-sold { display: none; }
 }
-@container goods (max-width: 700px) {
-  .gd__line { grid-template-columns: 20px 48px minmax(90px, 1fr) 100px 90px 68px; }
-  .gd .gd__line .gd__c-stock, .gd .gd__line .gd__c-sold { display: none; }
+@container goods (max-width: 960px) {
+  .gd__line { grid-template-columns: 20px 48px minmax(110px, 1fr) 96px 48px 60px 84px 88px 92px 68px; }
+  .gd__line .gd__c-shop { display: none; }
+}
+@container goods (max-width: 870px) {
+  .gd__line { grid-template-columns: 20px 48px minmax(90px, 1fr) 92px 44px 84px 92px 68px; }
+  .gd__line .gd__c-shop, .gd .gd__line .gd__c-views, .gd__line .gd__c-status { display: none; }
+}
+@container goods (max-width: 680px) {
+  .gd__line { grid-template-columns: 20px 48px minmax(80px, 1fr) 84px 80px 92px 68px; }
+  .gd .gd__line .gd__c-stock { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .gd__photo i { transition: none; }

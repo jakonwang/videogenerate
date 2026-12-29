@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
-import { isOwner, can } from '@/lib/teamAccess'
+import { isOwner, can, canOpen } from '@/lib/teamAccess'
 import { vNeed } from '@/lib/teamNeed'
 import { symbolOfCurrency, syncStageText } from './shops/shopFormat'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
@@ -42,6 +42,7 @@ import type {
 import type { SiSyncStage } from '../../../../shared/sellerInventory'
 import { friendlyStageError, friendlySyncError } from '../../../../shared/sellerSyncText'
 import { usePageLoader } from '@/lib/pageCache'
+import { currentShopId, rememberShop } from '@/lib/currentShop'
 import { ut } from '@/lib/uiText'
 import KmFold from '@/ui/components/km/KmFold.vue'
 import KmMenu from '@/ui/components/km/KmMenu.vue'
@@ -59,14 +60,18 @@ type Filter = 'all' | 'restock' | 'out' | 'hot' | 'slow' | 'unmapped'
 
 const api = window.api.sellerInventory
 const router = useRouter()
+const route = useRoute()
 const { t, locale } = useI18n()
 
 const tab = ref<Tab>('overview')
 const days = ref(30)
-const shopKey = ref('')
+// 选的店和别的页面共用一份，切页不用重选
+/** 从别处跳来搜某个款、没说哪家店：这次看全部，不改记着的店 */
+const allOnce = ref(false)
+const shopKey = computed({ get: () => (allOnce.value ? '' : currentShopId.value), set: (id: string) => { allOnce.value = false; rememberShop(id) } })
 const filter = ref<Filter>('all')
 /** 从别处跳来看某个款：?q=款号或商品名 */
-const keyword = ref(String(useRoute().query.q || ''))
+const keyword = ref('')
 const dailyMetric = ref<'units' | 'amount'>('units')
 const { loading, run } = usePageLoader()
 const mappingLoader = usePageLoader()
@@ -108,7 +113,8 @@ const page = ref(1)
 const mappingPage = ref(1)
 const shownItems = computed(() => filteredItems.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const shownMappings = computed(() => filteredMappings.value.slice((mappingPage.value - 1) * pageSize.value, mappingPage.value * pageSize.value))
-const tabs = computed<KmTab[]>(() => (['overview', 'daily', 'stock', 'mapping', 'settings'] as Tab[]).map((key) => ({ key, label: t(`sellerInv.tabs.${key}`), count: key === 'mapping' ? kpi.value?.unmappedCount || undefined : undefined, testid: `si-tab-${key}` })))
+const TAB_KEYS: Tab[] = ['overview', 'daily', 'stock', 'mapping', 'settings']
+const tabs = computed<KmTab[]>(() => TAB_KEYS.map((key) => ({ key, label: t(`sellerInv.tabs.${key}`), count: key === 'mapping' ? kpi.value?.unmappedCount || undefined : undefined, testid: `si-tab-${key}` })))
 const partialShops = computed(() => allShops.value.filter((shop) => !shop.state.lastSyncError && shop.state.stageErrors && Object.keys(shop.state.stageErrors).length))
 const items = computed(() => dashboard.value?.items || [])
 const kpi = computed(() => dashboard.value?.kpi)
@@ -258,6 +264,8 @@ async function loadDashboard() {
     const fresh = await run(`inventory:dashboard:${query.shopKey || ''}:${query.days}`, () => Promise.all([api.getDashboard(query), api.listShops()]), ([next, shopList]) => {
       dashboard.value = next
       allShops.value = shopList
+      // 记着的那家店删了或没权限看：退回全部
+      if (shopKey.value && shopList.length && !shopList.some((shop) => shop.shopKey === shopKey.value)) shopKey.value = ''
       Object.assign(settingsForm, next.settings)
     })
     if (fresh) void markLoaded()
@@ -325,6 +333,11 @@ async function applySuggestions() {
     errorText.value = errorMessage(error)
   }
 }
+
+/** 平台上的库存在「商品管理」里改 */
+const canEditGoods = canOpen('/launch')
+const openGoods = (code: string) => router.push({ path: '/launch', query: { q: code } })
+const diffText = (item: SiCodeSummary) => t('sellerInv.table.bookDiff', { book: fmt(item.bookStock), diff: `${(item.stockDiff ?? 0) > 0 ? '+' : ''}${fmt(item.stockDiff)}` })
 
 function startMove(code: string, kind: SiStockMoveKind = 'inbound') {
   moveForm.code = code
@@ -412,6 +425,26 @@ watch(tab, (next) => {
   if (next === 'mapping') void loadMappings()
   if (next === 'stock') void loadMoves()
 })
+
+/** 别的页面带着参数跳来：?shop= 看哪家店，?filter=out|restock|all 只看哪些款，?q= 搜哪个款，?tab= 哪一页。用完只清掉这几个，下次点同一个链接还管用 */
+const text = (value: unknown) => (typeof value === 'string' ? value : '')
+const LINK_KEYS = ['shop', 'filter', 'q', 'tab']
+const here = route.path
+watch(() => (route.path === here ? LINK_KEYS.map((key) => text(route.query[key])).join('\n') : ''), (all) => {
+  if (!all.trim()) return
+  const { shop, filter: wanted, q, tab: page } = Object.fromEntries(LINK_KEYS.map((key) => [key, text(route.query[key])]))
+  if (shop) shopKey.value = shop === 'all' ? '' : shop
+  else allOnce.value = Boolean(q)
+  if (TAB_KEYS.includes(page as Tab)) tab.value = page as Tab
+  else if (wanted || q) tab.value = 'overview'
+  // 带了要看的款或状态：上次留着的搜索、筛选先清掉，不然会漏
+  if (wanted || q) {
+    keyword.value = q
+    filter.value = wanted === 'out' || wanted === 'restock' ? wanted : 'all'
+    if (wanted === 'out' || wanted === 'restock' || wanted === 'all') todoFilter.value = wanted
+  }
+  void router.replace({ query: { ...route.query, ...Object.fromEntries(LINK_KEYS.map((key) => [key, undefined])) } })
+}, { immediate: true })
 
 onMounted(async () => {
   moveForm.date = ''
@@ -504,6 +537,7 @@ watch([filteredItems, filteredMappings], () => {
           <span class="vg-stat__body"><span class="vg-stat__label">{{ t('sellerInv.filter.hot') }}</span><span class="si-stat__line"><span class="vg-stat__value">{{ fmt(filterCounts.hot) }}</span><small class="vg-muted">{{ t('sellerInv.kpi.skuUnit') }}</small></span></span>
         </button>
       </section>
+      <p v-if="kpi" class="vg-muted si-scope" data-testid="si-amount-scope">{{ t('sellerInv.amountScope') }}</p>
 
       <section v-if="items.length" class="vg-card vg-card--flush" data-testid="si-todo">
         <div class="si-head">
@@ -520,7 +554,8 @@ watch([filteredItems, filteredMappings], () => {
           <span class="km-tag" :class="riskTone(item.risk)">{{ t(`sellerInv.risk.${item.risk}`) }}</span>
           <span class="si-todo__qty">{{ item.suggestQty ? t('sellerInv.todo.reorderShort', { qty: fmt(item.suggestQty) }) : '' }}</span>
           <button v-if="item.mapped" type="button" class="vg-btn vg-btn--sm" @click.stop="startMove(item.key)">{{ ut('k_lay_shops_restock') }}</button>
-          <button v-else type="button" class="vg-btn vg-btn--sm" @click.stop="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
+          <button v-if="item.mapped && canEditGoods && item.stockSource === 'platform'" type="button" class="vg-btn vg-btn--sm" :title="t('sellerInv.table.editPlatformHint')" data-testid="si-edit-platform" @click.stop="openGoods(item.key)">{{ t('sellerInv.table.editPlatform') }}</button>
+          <button v-if="!item.mapped" type="button" class="vg-btn vg-btn--sm" @click.stop="tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
         </div>
         <button v-if="todoItems.length > todoLimit" type="button" class="vg-link si-todo__more" @click="todoLimit += 20">{{ ut('k_lay_shops_more', [todoItems.length - todoLimit]) }}<ChevronDown :size="13" /></button>
         <div v-if="todoUnmapped && (todoFilter === 'all' || todoFilter === 'unmapped')" class="km-todo">
@@ -584,7 +619,8 @@ watch([filteredItems, filteredMappings], () => {
                 <td class="num">{{ fmtMoney(item.amount7) }}</td>
                 <td class="num" :title="t(item.stockSource === 'ledger' ? 'sellerInv.table.stockLedger' : item.stockSource === 'platform' ? 'sellerInv.table.stockPlatform' : 'sellerInv.table.stockNone')">
                   <span :class="{ 'si-neg': (item.stock ?? 1) <= 0 }">{{ fmt(item.stock) }}</span>
-                  <small v-if="item.stockSource === 'platform'" class="vg-muted si-src">P</small>
+                  <small v-if="item.stockSource === 'ledger'" class="si-book">{{ t('sellerInv.table.stockLedger') }}</small>
+                  <small v-else-if="item.stockDiff" class="si-book is-diff" :title="diffText(item)" data-testid="si-stock-diff">{{ t('sellerInv.table.book', { n: fmt(item.bookStock) }) }}</small>
                 </td>
                 <td class="num"><span class="si-days"><span :class="{ 'si-neg': item.risk === 'out' || item.risk === 'urgent' }">{{ fmtDays(item.daysLeft) }}</span><span v-if="daysBar(item) != null" class="si-days__bar"><u :class="`is-${item.risk}`" :style="{ width: `${daysBar(item)}%` }" /></span></span></td>
                 <td><span v-if="item.risk !== 'unknown'" class="km-tag" :class="riskTone(item.risk)">{{ t(`sellerInv.risk.${item.risk}`) }}</span><span v-else class="vg-muted">—</span></td>
@@ -737,7 +773,7 @@ watch([filteredItems, filteredMappings], () => {
       <section class="vg-card">
         <div class="si-shops-head">
           <h2 class="vg-section-title">{{ t('sellerInv.settings.shopsTitle') }}</h2>
-          <button type="button" class="vg-btn vg-btn--sm" @click="router.push('/shops?tab=accounts')">{{ ut('k_lay_shops_accounts') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" @click="router.push('/shops/accounts')">{{ ut('k_lay_shops_accounts') }}</button>
         </div>
         <p class="vg-muted si-small">{{ t('sellerInv.sharedLogin') }}</p>
         <ul class="vg-list">
@@ -770,7 +806,7 @@ watch([filteredItems, filteredMappings], () => {
         </header>
         <div class="vg-dialog__body si-detail__body">
           <div class="si-detail__stats">
-            <div><span>{{ t('sellerInv.table.stock') }}</span><strong>{{ fmt(detail.stock) }}</strong><small class="vg-muted">{{ t(detail.stockSource === 'ledger' ? 'sellerInv.table.stockLedger' : detail.stockSource === 'platform' ? 'sellerInv.table.stockPlatform' : 'sellerInv.table.stockNone') }}</small></div>
+            <div><span>{{ t('sellerInv.table.stock') }}</span><strong>{{ fmt(detail.stock) }}</strong><small class="vg-muted">{{ t(detail.stockSource === 'ledger' ? 'sellerInv.table.stockLedger' : detail.stockSource === 'platform' ? 'sellerInv.table.stockPlatform' : 'sellerInv.table.stockNone') }}</small><small v-if="detail.stockSource === 'platform' && detail.bookStock !== undefined" class="si-book" :class="{ 'is-diff': detail.stockDiff }">{{ detail.stockDiff ? diffText(detail) : t('sellerInv.table.bookSame') }}</small></div>
             <div><span>{{ t('sellerInv.table.daysLeft') }}</span><strong>{{ fmtDays(detail.daysLeft) }}</strong><small><span v-if="detail.risk !== 'unknown'" class="km-tag" :class="riskTone(detail.risk)">{{ t(`sellerInv.risk.${detail.risk}`) }}</span></small></div>
             <div><span>{{ t('sellerInv.detail.avgDaily') }}</span><strong>{{ fmt(detail.avgDaily, 1) }}</strong><small class="vg-muted">{{ t('sellerInv.detail.reorderPoint') }} {{ fmt(detail.reorderPoint) }}</small></div>
             <div><span>{{ t('sellerInv.table.suggest') }}</span><strong>{{ detail.suggestQty ? fmt(detail.suggestQty) : '—' }}</strong></div>
@@ -799,7 +835,7 @@ watch([filteredItems, filteredMappings], () => {
               <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.detail.name') }}</span><input v-model.trim="detailRules.name" class="vg-input vg-input--sm" :placeholder="detail.name" /></label>
               <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.settings.leadDays') }}</span><input v-model.number="detailRules.leadDays" class="vg-input vg-input--sm" type="number" min="0" :placeholder="`${t('sellerInv.detail.useDefault')} (${settingsForm.leadDays})`" /></label>
               <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.settings.safetyDays') }}</span><input v-model.number="detailRules.safetyDays" class="vg-input vg-input--sm" type="number" min="0" :placeholder="`${t('sellerInv.detail.useDefault')} (${settingsForm.safetyDays})`" /></label>
-              <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.detail.cost') }}</span><input v-model.number="detailRules.cost" class="vg-input vg-input--sm" type="number" min="0" step="any" :placeholder="t('sellerInv.detail.costPlaceholder')" data-testid="si-detail-cost" /></label>
+              <label class="vg-field"><span class="vg-field__label">{{ t('sellerInv.detail.cost') }}</span><input v-model.number="detailRules.cost" class="vg-input vg-input--sm" type="number" min="0" step="any" :placeholder="t('sellerInv.detail.costPlaceholder')" data-testid="si-detail-cost" /><span class="vg-field__hint">{{ t('sellerInv.detail.costShared') }}</span></label>
               <button v-need="['business','seeProfit']" type="submit" class="vg-btn vg-btn--sm">{{ t('sellerInv.detail.saveRules') }}</button>
             </form>
 
@@ -814,6 +850,7 @@ watch([filteredItems, filteredMappings], () => {
         <footer class="vg-dialog__foot">
           <span></span>
           <div class="vg-dialog__foot-actions">
+            <button v-if="detail.mapped && canEditGoods && detail.stockSource === 'platform'" type="button" class="vg-btn" :title="t('sellerInv.table.editPlatformHint')" @click="openGoods(detail.key)">{{ t('sellerInv.table.editPlatform') }}</button>
             <button v-if="detail.mapped" type="button" class="vg-btn vg-btn--primary" @click="startMove(detail.key)"><PackagePlus :size="14" />{{ t('sellerInv.detail.addInbound') }}</button>
             <button v-else type="button" class="vg-btn vg-btn--primary" @click="detailKey = ''; tab = 'mapping'">{{ t('sellerInv.todo.fixMapping') }}</button>
           </div>
@@ -869,7 +906,9 @@ watch([filteredItems, filteredMappings], () => {
 .si-growth.up { color: var(--km-success); }
 .si-growth.down { color: var(--km-danger); }
 .si-neg { color: var(--km-danger); font-weight: 700; }
-.si-src { margin-left: 3px; font-size: 12px; }
+.si-book { display: block; color: var(--km-muted); font-size: 12px; }
+.si-book.is-diff { color: var(--km-warning); }
+.si-scope { margin: -6px 0 0; font-size: 12px; }
 .si-sticky { position: sticky; left: 0; z-index: 2; background: var(--km-panel); min-width: 200px; max-width: 280px; }
 thead .si-sticky { z-index: 3; background: var(--km-raised); }
 .si-matrix__name { display: block; max-width: 240px; font-size: 12px; }

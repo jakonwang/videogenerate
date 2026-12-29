@@ -16,7 +16,7 @@ const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 
 const QUICK = [100, 500, 1000, 2000, 5000]
-const SORTS: CreatorHubMarketSort[] = ['gmv', 'units', 'avgViews', 'engagement', 'followers']
+const SORTS = computed<CreatorHubMarketSort[]>(() => [...(props.query?.goods?.length ? ['fit' as const] : []), 'fulfillment', 'gmv', 'units', 'avgViews', 'engagement', 'followers'])
 /** 平台每次 20 人，每次约 1.2 秒（含间隔） */
 const SECONDS_PER_READ = 1.2
 
@@ -56,6 +56,7 @@ const rulesText = computed(() => {
   if (props.rules.platformInvited) parts.push(t('creatorHub.find.ex.platformInvited'))
   if (props.rules.connected) parts.push(t('creatorHub.find.ex.connected'))
   if (props.rules.blocked) parts.push(t('creatorHub.find.ex.blocked'))
+  if (props.rules.otherShopDays) parts.push(t('creatorHub.find.ex.otherShop', { days: props.rules.otherShopDays }))
   return parts.join('、') || t('creatorHub.find.pick.noRules')
 })
 
@@ -105,7 +106,7 @@ watch(() => props.open, async (open) => {
   if (!open || !props.shop) return
   error.value = ''
   needsVerify.value = false
-  sort.value = props.query?.sort && props.query.sort !== 'relevance' ? props.query.sort : 'gmv'
+  sort.value = props.query?.sort && SORTS.value.includes(props.query.sort) ? props.query.sort : 'gmv'
   // 之前在读的话接着看进度
   const value = await api.marketPickProgress(props.shop.id).catch(() => null)
   progress.value = value?.status === 'running' ? value : null

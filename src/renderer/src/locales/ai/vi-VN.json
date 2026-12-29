@@ -72,12 +72,20 @@
       "listings": "Đăng bán",
       "shops": "Cửa hàng",
       "creators": "KOC",
-      "inventory": "Bán hàng & tồn kho",
+      "inventory": "Tồn kho & nhập hàng",
       "gmv": "GMV MAX",
-      "overview": "Tổng quan"
+      "overview": "Tổng quan",
+      "stores": "Từng shop",
+      "shopAccounts": "Tài khoản shop",
+      "goods": "Sản phẩm gian hàng",
+      "launchNew": "Đăng mới",
+      "launchProgress": "Tiến độ",
+      "goodsAnalysis": "Phân tích"
     },
     "library": "Tư liệu",
-    "launch": "Quản lý sản phẩm"
+    "launch": "Quản lý sản phẩm",
+    "creators": "Quản lý KOC",
+    "ads": "Quảng cáo"
   },
   "line": {
     "muse": "Muse Creative",
@@ -837,7 +845,7 @@
       "lastDays": "{count} ngày",
       "refresh": "Làm mới",
       "totalGmv": "Tổng GMV",
-      "totalGmvHint": "GMV quảng cáo + GMV nhà sáng tạo",
+      "totalGmvHint": "Doanh số toàn shop từ trang người bán: gồm LIVE, video và thẻ sản phẩm",
       "previous": "Kỳ trước {value}",
       "trend": "Xu hướng kinh doanh",
       "trendEmpty": "Kết nối tài khoản GMV MAX để xem xu hướng theo ngày",
@@ -866,7 +874,13 @@
       "more": "Chi tiết khác",
       "moreHint": "Gợi ý AI, lý do làm lại, đăng bài và báo cáo tuần",
       "times": "gấp {value}",
-      "perContent": "{value} đơn/video"
+      "perContent": "{value} đơn/video",
+      "yesterday": "Hôm qua",
+      "partAds": "Từ quảng cáo",
+      "partAdsHint": "Doanh số được tính cho quảng cáo, là một phần của tổng; cùng một đơn có thể cũng do nhà sáng tạo mang lại",
+      "partCreators": "Từ KOC",
+      "partCreatorsHint": "Doanh số từ LIVE và video của nhà sáng tạo, là một phần của tổng",
+      "basis": "Số liệu tính đến hôm qua. Tổng doanh số là số toàn shop từ trang người bán, gồm cả đơn bị hủy sau đó. Quảng cáo và nhà sáng tạo là một phần và có thể trùng đơn, không nên cộng lại."
     }
   },
   "tools": {
@@ -926,7 +940,7 @@
         "desc": "Tạo tiêu đề, điểm bán và ảnh, xuất bảng đăng bán"
       },
       "seller-inventory": {
-        "name": "Bán hàng & Tồn kho",
+        "name": "Tồn kho & nhập hàng",
         "desc": "Doanh số theo ngày, cảnh báo tồn kho và hàng bán chạy theo SKU"
       },
       "tiktok-creator-hub": {
@@ -1596,7 +1610,7 @@
     "colAccounts": "Tài khoản TikTok đăng video",
     "noShop": "Không đăng",
     "shopLoggedOut": "chưa đăng nhập",
-    "noVnShop": "Chưa có cửa hàng Việt Nam, thêm trong Quản lý cửa hàng",
+    "noVnShop": "Chưa có cửa hàng Việt Nam, thêm trong Tài khoản shop",
     "shopOnlyVN": "Cửa hàng {market} chưa tự đăng được",
     "noAccounts": "Chưa có tài khoản đăng, kết nối CreatOK hoặc điện thoại đám mây trong Đăng video",
     "accountsFailed": "Không đọc được tài khoản đăng: {reason}",
@@ -1673,6 +1687,8 @@
       "failed": "Thất bại"
     },
     "goFix": "Bổ sung",
+    "copySkipped": "Tiêu đề và mô tả đã bị bỏ qua. Để AI viết lại, hoặc tự điền khi sửa bản nháp.",
+    "rewriteCopy": "Viết lại",
     "openDraft": "Xem nháp",
     "openPlan": "Xem lịch đăng",
     "publishRunning": "Đang đăng: sản phẩm chờ duyệt, video đăng theo lịch — xem Lịch đăng",

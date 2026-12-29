@@ -18,7 +18,7 @@ export type BusinessSources = {
     publish: { total: number; published: number; failed: number; draft: number }
     recommendations: string[]
   }>
-  creators?: () => Promise<{ totals: Omit<BusinessCreators, 'shopCount'> & Record<string, unknown>; shops: unknown[] }>
+  creators?: () => Promise<{ totals: Omit<BusinessCreators, 'shopCount'> & { awaitingOverdue: number } & Record<string, unknown>; shops: unknown[] }>
   shops?: () => Promise<BusinessShops>
   creative?: () => Promise<Array<{ id: string; productName?: string; status: string; totalShots: number; completedShots: number; failedShots: number; lastError?: string; createdAt: number }>>
 }
@@ -69,7 +69,7 @@ export async function buildBusinessDigest(sources: BusinessSources, now = Date.n
       creatorsPosting: t.creatorsPosting,
       pendingReview: t.pendingReview,
       awaitingContent: t.awaitingContent,
-      overdueSamples: t.overdueSamples,
+      overdueSamples: t.awaitingOverdue,
       fulfillmentRate: t.fulfillmentRate,
       sampleFunnel: t.sampleFunnel,
     } satisfies BusinessCreators

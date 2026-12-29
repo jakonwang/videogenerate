@@ -260,8 +260,8 @@ async function testServiceSync() {
   assert.throws(() => sellerInventoryService.addMove({ code: 'A-1', date: '2026-12-01', kind: 'inbound', quantity: 1 }), /FUTURE/)
   dashboard = sellerInventoryService.getDashboard({ days: 30 })
   const a1After = dashboard.items.find((item) => item.key === 'A-1')
-  assert.equal(a1After?.stockSource, 'ledger')
-  assert.equal(a1After?.stock, 35)
+  assert.equal(a1After?.stockSource, 'platform', '平台库存为准，盘点过也一样')
+  assert.deepEqual([a1After?.stock, a1After?.bookStock, a1After?.stockDiff], [40, 35, -5], '自己记的单独给，差多少说清楚')
   assert.ok(dashboard.items.some((item) => item.key === 'B-7-M' && item.mapped && item.units7 === 2))
 
   const todo = (await sellerInventoryService.getRealProfit({ period: '30d' })).todo
@@ -316,6 +316,19 @@ function testDashboardRisk() {
   assert.equal(item.risk, 'urgent', '5 days left with a 7-day lead time')
   assert.equal(item.suggestQty, Math.ceil(10 * (7 + 7 + 30)) - 50)
   assert.equal(dashboard.kpi.reorderCount, 1)
+  assert.deepEqual([item.bookStock, item.stockDiff], [undefined, undefined], '没盘点过就没有自己记的数')
+
+  // 盘点过：补货还是看平台的；数对上了不提示；只看一家店时不拿几家店合着的账来比
+  const sku = { id: 's:x', shopKey: 's', skuId: 'x', productId: 'p', productName: 'X', skuName: '', sellerSku: 'X-1', stockTotal: 50, stockAvailable: 50, updatedAt: 1 }
+  const count = (quantity: number, code = 'X-1') => ({ id: code, code, date: TODAY, kind: 'count', quantity, soldAtSave: 0, createdAt: 1 }) as SiStockMove
+  const board = (extra: object) => buildDashboard({ today: TODAY, days: 30, shops, platformSkus: [sku], daily, mappings: new Map(), moves: [count(500)], skuSettings: [], settings: SI_DEFAULT_SETTINGS, ...extra })
+  const counted = board({}).items[0]
+  assert.deepEqual([counted.stock, counted.risk, counted.suggestQty, counted.bookStock, counted.stockDiff], [50, 'urgent', 390, 500, 450])
+  assert.equal(board({ moves: [count(50)] }).items[0].stockDiff, undefined)
+  assert.deepEqual([board({ oneShop: true }).items[0].bookStock, board({ oneShop: true }).items[0].stock], [undefined, 50])
+  // 平台上没有的款还是用自己记的
+  const own = board({ platformSkus: [] }).items[0]
+  assert.deepEqual([own.stock, own.stockSource, own.stockDiff], [500, 'ledger', undefined])
 }
 
 async function main() {

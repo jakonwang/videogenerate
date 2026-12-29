@@ -5,7 +5,7 @@
   "allShops": "Tất cả shop ({count})",
   "noShopNotice": "Chưa có shop. Hãy nhập Cookie của shop trước, sau đó đồng bộ dữ liệu hàng mẫu.",
   "tabs": {
-    "fulfillment": "Tỷ lệ thực hiện",
+    "fulfillment": "Tỷ lệ đăng video",
     "samples": "Quản lý gửi mẫu",
     "costs": "Chi phí mẫu",
     "shops": "Shop",
@@ -13,7 +13,11 @@
     "discover": "Tìm nhà sáng tạo",
     "videos": "Phân tích video",
     "creators": "Thư viện nhà sáng tạo",
-    "orders": "Đơn hàng liên kết"
+    "orders": "Đơn hàng liên kết",
+    "today": "Hôm nay",
+    "find": "Tìm nhà sáng tạo",
+    "sampling": "Gửi mẫu",
+    "effect": "Sổ KOC"
   },
   "actions": {
     "back": "Quay lại tiện ích",
@@ -73,12 +77,14 @@
       "affiliate": "Qua Trung tâm liên kết",
       "seller": "Qua Seller Center"
     },
-    "backendHint": "TikTok đang chuyển Trung tâm liên kết vào Seller Center; ứng dụng tự dùng bên nào mở được"
+    "backendHint": "TikTok đang chuyển Trung tâm liên kết vào Seller Center; ứng dụng tự dùng bên nào mở được",
+    "goAccounts": "Quản lý ở tài khoản cửa hàng",
+    "manage": "Quản lý"
   },
   "cookie": {
     "addTitle": "Thêm shop",
     "updateTitle": "Cập nhật Cookie của \"{name}\"",
-    "subtitle": "Nhập Cookie đăng nhập của shop. Ứng dụng sẽ kiểm tra Cookie thuộc shop nào trước khi lưu. Một lần đăng nhập dùng chung cho Quản lý nhà sáng tạo và Bán hàng & Tồn kho, cập nhật một lần là cả hai đều dùng được.",
+    "subtitle": "Nhập Cookie đăng nhập của shop. Ứng dụng sẽ kiểm tra Cookie thuộc shop nào trước khi lưu. Một lần đăng nhập dùng chung cho Quản lý nhà sáng tạo và Tồn kho & nhập hàng, cập nhật một lần là cả hai đều dùng được.",
     "step1": "Cài tiện ích Cookie-Editor trong Chrome và đăng nhập Seller Center (seller-vn.tiktok.com) hoặc Trung tâm liên kết (affiliate.tiktok.com) của shop này trong Chrome; hai nơi dùng chung một đăng nhập.",
     "step2": "Trên trang Seller Center hoặc Trung tâm liên kết, mở Cookie-Editor, bấm Export và chọn JSON (sẽ được sao chép vào bộ nhớ tạm).",
     "step3": "Dán vào ô bên dưới, hoặc chọn tệp .json đã xuất.",
@@ -120,10 +126,13 @@
     "noCost": "Chưa nhập giá vốn",
     "override": "Riêng",
     "sub": {
-      "review": "Duyệt mẫu",
-      "ship": "Gửi hàng và nhắc video",
-      "effect": "Hiệu quả mẫu",
-      "records": "Tất cả"
+      "review": "Chờ duyệt",
+      "ship": "Chờ gửi",
+      "effect": "Hiệu quả",
+      "records": "Tất cả",
+      "nudge": "Nhắc video",
+      "fulfillment": "Tỷ lệ đăng",
+      "costs": "Giá vốn mẫu"
     },
     "todo": {
       "pending": "Chờ duyệt",
@@ -174,22 +183,35 @@
       "costAbout": "Giá vốn mẫu khoảng {cost}",
       "clearPick": "Bỏ chọn",
       "dlgTitle": "Duyệt yêu cầu mẫu",
-      "started": "Đang xử lý {n} yêu cầu, xem tiến độ ở \"Lời mời và tin nhắn\"",
+      "started": "Đang xử lý {n} yêu cầu, xem tiến độ ở \"Tin nhắn\"",
       "taskName": "Duyệt {a}, từ chối {r}",
       "keepCol": "Để bạn xem, chưa xử lý",
       "reasonLabel": "Lý do",
       "rejectNote": "Bị từ chối thì trong 30 ngày nhà sáng tạo không xin lại sản phẩm này được.",
-      "shipNote": "{n} yêu cầu được duyệt phải gửi hàng trên trang quản trị trong 7 ngày (mục \"Gửi hàng và nhắc video\" có đếm ngược).",
+      "shipNote": "{n} yêu cầu được duyệt phải gửi hàng trên trang quản trị trong 7 ngày (mục \"Chờ gửi\" có đếm ngược).",
       "leftToday": "Theo quy tắc, hôm nay còn duyệt được {n}.",
       "batchNote": "Nền tảng xử lý tối đa {max} yêu cầu mỗi lần, sẽ tự chia {n} đợt.",
       "checkAfter": "Xong mỗi đợt sẽ đọc lại để đối chiếu; gặp thanh trượt thì dừng chờ bạn tự kéo",
-      "over7": "Quá 7 ngày"
+      "over7": "Quá 7 ngày",
+      "dropped": "Đã đổi bộ lọc: bỏ chọn {n} mục không còn hiển thị",
+      "suggestTip": "Chỉ xử lý {n} mục đang lọc",
+      "approveList": "Sẽ duyệt",
+      "rejectList": "Sẽ từ chối",
+      "listHint": "Bỏ dấu chọn thì lần này không xử lý",
+      "flagged": "{n} mục phần mềm không đề xuất duyệt, hãy xem kỹ",
+      "applyAt": "Xin ngày {date}",
+      "avgPlays": "Trung bình {n}",
+      "colOne": "Giá vốn mẫu này",
+      "colPlays": "Lượt xem trung vị",
+      "gmvHidden": "Chưa có số",
+      "startedStay": "Đã bắt đầu xử lý {n} mẫu, xong sẽ tự cập nhật ở đây"
     },
     "verdictTab": {
       "all": "Chờ duyệt",
       "approve": "Nên duyệt",
       "reject": "Nên từ chối",
-      "review": "Cần bạn xem"
+      "review": "Cần bạn xem",
+      "any": "Tất cả"
     },
     "verdict": {
       "approve": "Nên duyệt",
@@ -207,7 +229,8 @@
       "costMissing": "Chưa nhập giá vốn mẫu",
       "dailyMax": "Hôm nay đã đủ {max} mẫu",
       "cannotApprove": "Nền tảng báo hiện chưa duyệt được yêu cầu này",
-      "levelC": "Xuống hạng C, cần bạn xem"
+      "levelC": "Xuống hạng C, cần bạn xem",
+      "noVideoPosted": "Bỏ lỡ {n} lần, nhưng đã đăng {posted} lần"
     },
     "rejectReason": {
       "1": "Nhà sáng tạo chưa đạt yêu cầu",
@@ -224,7 +247,7 @@
       "platformOnWarn": "Tự động duyệt của nền tảng cũng đang bật. Đừng bật cả hai: lần này ứng dụng sẽ không tự duyệt.",
       "title": "Quy tắc tự động duyệt",
       "whoTitle": "Nhà sáng tạo thế nào là đạt",
-      "whoHint": "Phải đạt mọi điều kiện đã tick",
+      "whoHint": "Phải đạt mọi điều kiện đã chọn. Nhà sáng tạo cũ đăng nhiều hơn bỏ lỡ sẽ để bạn xem, không tự từ chối",
       "followersMin": {
         "pre": "Có ít nhất",
         "post": "người theo dõi"
@@ -256,7 +279,7 @@
         "suggest": "Chỉ ghi \"Nên duyệt\", để tôi bấm"
       },
       "passHint": {
-        "approve": "Duyệt xong có ghi lại ở \"Lời mời và tin nhắn\"",
+        "approve": "Duyệt xong có ghi lại ở \"Tin nhắn\"",
         "suggest": "Ứng dụng sẽ không duyệt thay bạn"
       },
       "failTitle": "Nếu chưa đạt",
@@ -317,12 +340,17 @@
       "today": "hôm nay",
       "autoNext": "{when} tự nhắc lần {n}",
       "dueNext": "{when} cần nhắc",
-      "sent": "Đã xếp hàng {n} tin nhắc video, xem tiến độ ở \"Lời mời và tin nhắn\"",
+      "sent": "Đã xếp hàng {n} tin nhắc video, xem tiến độ ở \"Tin nhắn\"",
       "dayN": "ngày {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Nhắc",
       "nudgeN": "Nhắn nhắc {n} người",
-      "deadlineOnArrival": "Tính từ khi nhận hàng"
+      "deadlineOnArrival": "Tính từ khi nhận hàng",
+      "postedWait": "Đã đăng {date}, chờ nền tảng cập nhật",
+      "awaitingNote": "Dữ liệu video của nền tảng chậm một hai ngày. Sau khi đồng bộ, mẫu nào tìm thấy video cùng sản phẩm sẽ tự chuyển sang \"Đã đăng video\".",
+      "queued": "Đang chờ gửi",
+      "queuedNext": "Đã xếp hàng nhắc, gửi xong mới tính",
+      "sentStay": "Đã xếp hàng {n} tin nhắc video, sẽ gửi lần lượt"
     },
     "nudge": {
       "savedOn": "Đã bật tự động nhắc video",
@@ -336,8 +364,8 @@
       "firstPost": "ngày chưa đăng video thì nhắn:",
       "secondPre": "Sau lần nhắc 1",
       "secondPost": "ngày vẫn chưa đăng thì nhắn thêm 1 lần:",
-      "autoNote": "Dùng nhịp và hạn mức của tin nhắn; bỏ qua người đã nhắn hôm nay hoặc đã gửi đủ 5 tin mà chưa trả lời.",
-      "sendNote": "Mỗi sản phẩm là một tác vụ tin nhắn, nhịp và hạn mức như tin nhắn; bỏ qua người đã nhắn hôm nay.",
+      "autoNote": "Cập nhật trạng thái trước khi nhắc, ai đã đăng thì không nhắc; gửi từ 9 giờ đến 21 giờ theo giờ địa phương của shop. Bỏ qua người đã nhắn hôm nay hoặc đã gửi đủ 5 tin mà chưa trả lời.",
+      "sendNote": "Cập nhật trạng thái trước, ai đã đăng thì không nhắc; gửi từ 9 giờ đến 21 giờ theo giờ địa phương của shop, gửi xong mới tính là đã nhắc. Bỏ qua người đã nhắn hôm nay.",
       "footTip": "Gặp thanh trượt thì dừng chờ bạn tự kéo",
       "turnOff": "Tắt tự nhắc",
       "empty": "Tin nhắn không được để trống"
@@ -377,7 +405,7 @@
       "noteNoSale": "đăng rồi, không bán được",
       "noteNoSaleYet": "đăng rồi, chưa có đơn",
       "toList": "Thêm vào danh sách",
-      "ruleNote": "Nên gửi tiếp: đã đăng video, có đơn và tính ra có lãi (nếu thiếu giá vốn thì xem doanh số có đạt 5 lần chi phí mẫu không). Đừng gửi nữa: nhận từ 2 lần mà không đăng, hoặc đăng từ 3 lần mà không có đơn. Tiền lãi dùng chung sổ với trang Tổng quan.",
+      "ruleNote": "Nên gửi tiếp: đã đăng video, có đơn và tính ra có lãi (nếu thiếu giá vốn thì xem doanh số có đạt 5 lần chi phí mẫu không). Đừng gửi nữa: nhận từ 2 lần mà không đăng, hoặc đăng từ 3 lần mà không có đơn. Tiền lãi dùng chung sổ với trang \"Chi phí và thu về\".",
       "noCostYet": "Chưa nhập giá vốn mẫu",
       "videosN": " ({n})",
       "wastedHintNoCost": "Nhận mà không đăng, hoặc đăng mà không bán được",
@@ -392,23 +420,55 @@
     "retry": "Thử lại",
     "noShipping": "Chưa nhập phí ship",
     "costMissingN": "{n} mẫu chưa nhập giá vốn",
-    "costMissingHint": "{n} mẫu chưa nhập giá vốn, chưa tính vào tổng ở trên."
+    "costMissingHint": "{n} mẫu chưa nhập giá vốn, chưa tính vào tổng ở trên.",
+    "record": {
+      "col": "Lịch sử tại shop",
+      "line": "Gửi {s} · Đăng {f}",
+      "lineShop": "Shop đã gửi {s} · đăng {f}",
+      "earn": "Lãi {n}",
+      "lose": "Lỗ {n}",
+      "gmv": "Doanh số {n}",
+      "noSale": "Chưa có đơn",
+      "first": "Lần đầu xin mẫu",
+      "none": "Chưa từng gửi mẫu",
+      "failed": "Không đọc được",
+      "failedTip": "Không đọc được lịch sử tại shop, vẫn duyệt bình thường",
+      "tip": "Tại shop: đã gửi {s} mẫu, đăng video {f} mẫu, quá hạn chưa đăng {o} mẫu",
+      "tipNet": "90 ngày qua: doanh số {gmv}, lãi {net}",
+      "tipNoNet": "90 ngày qua doanh số {gmv}; chưa nhập đủ giá vốn nên chưa tính được lãi lỗ",
+      "tipGmv": "90 ngày qua doanh số {gmv}"
+    },
+    "line": {
+      "unit": "mẫu",
+      "working": "Đang xử lý",
+      "progress": "Xem tiến độ",
+      "sorted": "Sắp hết hạn xếp trước",
+      "expiring": "Sắp bị tự hủy trong 2 ngày",
+      "shipFirst": "mẫu, sớm nhất còn {days} ngày",
+      "late": "mẫu, {n} mẫu quá 7 ngày",
+      "sent": "Đã gửi",
+      "posted": "Đã đăng video",
+      "overdue": "Quá hạn chưa đăng",
+      "spent": "Chi phí mẫu",
+      "missing": "Chưa nhập giá vốn",
+      "missingOf": "mẫu ({n} sản phẩm)"
+    }
   },
   "fulfillment": {
-    "overallRate": "Tỷ lệ thực hiện chung",
+    "overallRate": "Tỷ lệ đăng video chung",
     "creators": "Số nhà sáng tạo",
     "shipped": "Mẫu đã gửi",
     "fulfilled": "Đã thực hiện",
     "overdue": "Quá hạn chưa thực hiện",
     "pending": "Trong thời hạn",
     "sampleCost": "Tổng chi phí mẫu",
-    "rule": "Cách tính: mẫu đã gửi được tính là hoàn thành khi nhà sáng tạo đăng video hoặc LIVE liên quan. Hạn chót lấy theo nền tảng; nếu không có thì ước tính = ngày yêu cầu + {buffer} ngày vận chuyển + {window} ngày để đăng. Tỷ lệ = hoàn thành ÷ (hoàn thành + quá hạn); mẫu chưa đến hạn, đang giao hoặc bị hủy trước khi giao không được tính.",
+    "rule": "Cách tính: mẫu đã gửi được tính là hoàn thành khi nhà sáng tạo đăng video hoặc LIVE liên quan. Hạn chót lấy theo nền tảng; nếu không có thì ước tính = ngày yêu cầu + {buffer} ngày vận chuyển + {window} ngày để đăng. Tỷ lệ đăng video = hoàn thành ÷ (hoàn thành + quá hạn); mẫu chưa đến hạn, đang giao hoặc bị hủy trước khi giao không được tính.",
     "windowDays": "Thời hạn đăng (ngày)",
     "bufferDays": "Dự phòng vận chuyển (ngày)",
     "search": "Tìm nhà sáng tạo",
     "onlyDue": "Chỉ nhà sáng tạo có mẫu đã đến hạn",
     "emptyTitle": "Chưa có nhà sáng tạo để tính",
-    "colRate": "Tỷ lệ thực hiện",
+    "colRate": "Tỷ lệ đăng video",
     "colShipped": "Đã gửi mẫu",
     "colFulfilled": "Đã thực hiện",
     "colOverdue": "Quá hạn",
@@ -417,13 +477,22 @@
     "colLastApplied": "Yêu cầu gần nhất",
     "notDue": "Chưa đến hạn",
     "missingCost": "{count} mẫu chưa nhập giá vốn",
-    "missingCostHint": "Các sản phẩm này chưa nhập giá vốn, chưa tính vào tổng"
+    "missingCostHint": "Các sản phẩm này chưa nhập giá vốn, chưa tính vào tổng",
+    "rateHint": "Tỷ lệ đăng video = đã đăng ÷ (đã đăng + quá hạn chưa đăng); mẫu chưa đến hạn không tính"
+  },
+  "costInput": {
+    "unread": "Không đọc được số này, hãy ghi như {sample}",
+    "lowUsual": "Thấp hơn nhiều so với sản phẩm khác (thường {money}).",
+    "lowPrice": "Thấp hơn giá bán quá nhiều (giá bán {money}).",
+    "lowZeros": "Có thiếu vài số 0 không?",
+    "again": "Nếu đúng, hãy lưu thêm lần nữa.",
+    "confirm": "Đúng rồi, lưu"
   },
   "costs": {
     "search": "Tìm tên hoặc ID sản phẩm",
     "onlyMissing": "Chỉ sản phẩm chưa có chi phí",
     "missing": "{count} sản phẩm đã gửi mẫu chưa có chi phí",
-    "hint": "Nhập chi phí và phí vận chuyển của một mẫu cho từng sản phẩm (theo tiền tệ của shop). Áp dụng cho mọi mẫu của sản phẩm đó; có thể sửa riêng từng mẫu trong \"Quản lý gửi mẫu\".",
+    "hint": "Nhập chi phí và phí vận chuyển của một mẫu cho từng sản phẩm (theo tiền tệ của shop). Áp dụng cho mọi mẫu của sản phẩm đó; có thể sửa riêng từng mẫu trong \"Gửi mẫu\". Giá vốn dùng chung toàn phần mềm: sửa ở đây thì quảng cáo, KOC và tồn kho của cùng mẫu đều đổi theo.",
     "emptyTitle": "Chưa có sản phẩm",
     "colSamples": "Số yêu cầu",
     "colShipped": "Đã gửi mẫu",
@@ -450,7 +519,7 @@
     "cookieImported": "Đã thêm \"{name}\", bắt đầu đồng bộ dữ liệu",
     "cookieMerged": "\"{name}\" đã tồn tại, đã cập nhật Cookie",
     "costSaved": "Đã lưu chi phí",
-    "settingsSaved": "Đã lưu cách tính",
+    "settingsSaved": "Đã lưu cài đặt",
     "syncedAll": "\"{name}\" đã đồng bộ xong: {samples} mẫu, {creators} nhà sáng tạo, {videos} video, {orders} đơn hàng",
     "syncedPartly": "\"{name}\" đã đồng bộ xong nhưng các phần sau thất bại: {stages}. Có thể thử lại sau.",
     "profileSaved": "Đã lưu",
@@ -542,7 +611,14 @@
     "noHistory": "Chưa hợp tác với shop này (hoặc chưa đồng bộ dữ liệu).",
     "noSamples": "Không có bản ghi mẫu",
     "noShopVideos": "Không có video gắn sản phẩm của shop trong khoảng thời gian này",
-    "profileTitle": "Nhãn và ghi chú"
+    "profileTitle": "Nhãn và ghi chú",
+    "fulfillTitle": "Thực hiện mẫu",
+    "weSent": "Đã gửi",
+    "posted": "Đã đăng video",
+    "overdue": "Quá hạn chưa đăng",
+    "pieces": "{n} mẫu",
+    "editProfile": "Sửa liên hệ và nhãn",
+    "notSaved": "Chưa lưu, bấm gắn sao để lưu"
   },
   "contact": {
     "title": "Thông tin liên hệ",
@@ -634,7 +710,11 @@
     "AI_TIMEOUT": "AI trả lời quá lâu. Hãy thử lại.",
     "SAMPLE_NOT_FOUND": "Không tìm thấy bản ghi mẫu này, hãy đồng bộ rồi xem lại.",
     "SPARK_UNKNOWN": "Không còn bản ghi mã ủy quyền này, hãy làm mới rồi xem lại.",
-    "SYNC_TRUNCATED": "Quá nhiều dữ liệu: chỉ đọc được {detail} dòng. Hãy giảm số ngày thống kê rồi đồng bộ lại"
+    "SPARK_NO_ADS": "Shop này chưa kết nối tài khoản quảng cáo TikTok. Hãy cấp quyền lại ở mục Quảng cáo.",
+    "SPARK_NO_TOOL": "Quyền quảng cáo hiện tại không thêm được video bằng mã. Hãy cấp quyền lại rồi thử lại.",
+    "SPARK_REFUSED": "TikTok không nhận mã này: {detail}",
+    "SYNC_TRUNCATED": "Quá nhiều dữ liệu: chỉ đọc được {detail} dòng. Hãy giảm số ngày thống kê rồi đồng bộ lại",
+    "SYNC_SHORT": "Nền tảng có khoảng {all} dòng nhưng lần này chỉ đọc được {got}, nên vẫn giữ dữ liệu cũ. Lát nữa hãy đồng bộ lại."
   },
   "sync": {
     "stage": {
@@ -646,36 +726,24 @@
     "rangeTitle": "Phạm vi đồng bộ",
     "rangeHint": "Số ngày lấy dữ liệu mỗi lần đồng bộ. Nhà sáng tạo và video tính theo ngày trọn vẹn đến hôm kia; đơn hàng tính theo thời gian đặt. Càng nhiều ngày, đồng bộ càng lâu.",
     "analyticsDays": "Nhà sáng tạo và video (ngày)",
-    "orderDays": "Đơn hàng (ngày)"
+    "orderDays": "Đơn hàng (ngày)",
+    "autoTitle": "Tự đồng bộ mỗi ngày",
+    "autoHour": "Giờ địa phương của shop",
+    "autoHint": "Khi phần mềm đang mở, mỗi ngày đến giờ sẽ cập nhật mẫu, nhà sáng tạo, video và đơn hàng một lần. Đây là cùng một công tắc với AI Quản lý.",
+    "autoNone": "Không đọc được công tắc này: hãy cập nhật phần mềm trên máy tính lên bản mới nhất rồi thử lại."
   },
   "overview": {
     "emptyTitle": "Chưa có dữ liệu shop",
     "window": "Kỳ thống kê {start} đến {end}",
-    "noAnalytics": "Chưa đồng bộ dữ liệu nhà sáng tạo và video. Hãy đồng bộ shop trước.",
     "gmv": "GMV từ nhà sáng tạo",
     "commission": "Hoa hồng ước tính",
-    "orders": "Số đơn hàng",
-    "refunds": "Số tiền hoàn",
-    "content": "Video / LIVE",
-    "creators": "Nhà sáng tạo có đơn / đăng nội dung",
-    "todoTitle": "Chờ xử lý",
-    "todoReview": "Mẫu chờ duyệt",
-    "todoReviewHint": "Duyệt trong trang quản trị hoặc xem ở \"Quản lý gửi mẫu\"",
-    "todoOverdue": "Quá hạn chưa thực hiện",
-    "todoOverdueHint": "Đã gửi mẫu và quá hạn nhưng chưa có nội dung",
-    "todoAwaiting": "Chờ nội dung",
-    "todoAwaitingHint": "Đã gửi mẫu, còn trong thời hạn",
-    "todoCost": "Sản phẩm đã gửi mẫu chưa có chi phí",
-    "todoCostHint": "Cần nhập để chi phí mẫu và ROI đầy đủ",
-    "todoShops": "Shop cần xử lý",
     "funnelTitle": "Phễu gửi mẫu",
     "funnelApplications": "Yêu cầu hàng mẫu",
     "funnelShipped": "Đã gửi mẫu",
     "funnelFulfilled": "Đã thực hiện",
     "funnelWithSales": "Đã có đơn",
     "funnelHint": "Có đơn: trong các mẫu đã thực hiện, cùng nhà sáng tạo bán cùng sản phẩm có phát sinh đơn liên kết trong phạm vi đồng bộ đơn hàng.",
-    "fulfillmentRate": "Tỷ lệ thực hiện {rate}",
-    "byShop": "Theo shop"
+    "fulfillmentRate": "Tỷ lệ đăng video {rate}"
   },
   "videos": {
     "count": "Số video",
@@ -736,6 +804,8 @@
     "actualCommission": "Hoa hồng thực tế",
     "adsCommission": "Hoa hồng quảng cáo shop",
     "refunded": "Đơn hoàn tiền",
+    "cancelled": "Đơn đã hủy",
+    "rule": "Số đơn đếm theo mã đơn hàng. Số đơn, doanh số và hoa hồng không gồm đơn hủy và đơn trả toàn bộ. Đơn hoàn một phần ({n} đơn) vẫn tính theo giá gốc; trang \"Chi phí và thu về\" sẽ trừ phần đã hoàn.",
     "viewOrders": "Chi tiết đơn hàng",
     "viewCreators": "Theo nhà sáng tạo",
     "search": "Tìm mã đơn, nhà sáng tạo hoặc sản phẩm",
@@ -750,7 +820,8 @@
     "state": {
       "unsettled": "Chờ thanh toán",
       "settled": "Đã quyết toán",
-      "refunded": "Có hoàn tiền"
+      "refunded": "Có hoàn tiền",
+      "cancelled": "Đã hủy"
     },
     "windowHint": "Đặt trong {days} ngày qua",
     "emptyTitle": "Chưa có dữ liệu đơn hàng",
@@ -761,13 +832,72 @@
     "colState": "Trạng thái",
     "colCommissionTotal": "Tổng hoa hồng"
   },
+  "reach": {
+    "title": "Liên hệ {n} người",
+    "keep": "Đóng vẫn được nhớ",
+    "col": {
+      "who": "KOC",
+      "views": "Lượt xem trung vị",
+      "way": "Cách liên hệ"
+    },
+    "way": {
+      "invite": "Gửi lời mời",
+      "message": "Nhắn tin",
+      "old": "Nhắn giới thiệu mẫu này",
+      "oldOff": "Không gửi lần này",
+      "skip": "Bỏ qua: {why}"
+    },
+    "rest": "Còn {n} người",
+    "oldToo": "{n} người từng hợp tác: chuyển sang nhắn tin giới thiệu mẫu",
+    "stock": "Tồn {n}",
+    "sold": "{n} đơn trong 28 ngày",
+    "creators": "{n} KOC có đơn trong 30 ngày",
+    "sampleCost": "Gửi 1 mẫu khoảng {money}",
+    "back": {
+      "noCost": "Chưa nhập giá vốn",
+      "few": "Chưa tính được hoà vốn",
+      "losing": "Mẫu này không có lãi mỗi đơn"
+    },
+    "breakEven": "Bán {n} đơn hoà vốn",
+    "change": "Đổi / thêm mẫu",
+    "changeOne": "Đổi mẫu",
+    "pick": "Chọn sản phẩm",
+    "useThis": "Dùng mẫu này",
+    "why": "Lý do KOC nên nhận",
+    "reason": {
+      "sold": "{n} đơn trong 28 ngày qua",
+      "soldFew": "Ít đơn, không nhắc số bán",
+      "sample": "Tặng mẫu miễn phí",
+      "praise": "Nhắc video gần đây của họ",
+      "praiseOld": "Nhắc video gần đây trong tin nhắn"
+    },
+    "text": "Nội dung",
+    "partInvite": "Mời {n}",
+    "partOld": "Nhắn {n}",
+    "sees": "KOC sẽ thấy",
+    "meaning": "Nghĩa: ",
+    "autoTemplate": "Phần mềm viết sẵn",
+    "left": {
+      "invite": "Hôm nay còn mời được {n} người",
+      "message": "Hôm nay còn nhắn được {n} người",
+      "today": "{n} người này gửi xong hôm nay"
+    },
+    "needProduct": "Hãy chọn sản phẩm trước vì nội dung có tên mẫu và hoa hồng",
+    "followOn": "Sau {d} ngày không trả lời sẽ hỏi lại, tối đa {n} lần",
+    "stay": "Gửi dần trong nền, bạn vẫn ở trang này",
+    "send": "Gửi {n} người",
+    "sent": "Đã xếp hàng gửi {n} người",
+    "seeProgress": "Xem tiến độ",
+    "multiOld": "Tin nhắn cho người từng hợp tác"
+  },
   "outreach": {
-    "tab": "Lời mời và tin nhắn",
+    "tab": "Tin nhắn",
     "sub": {
-      "tasks": "Tác vụ",
-      "inbox": "Tin nhắn",
-      "effect": "Hiệu quả",
-      "groups": "Nhóm lời mời"
+      "unreply": "Chưa trả lời",
+      "inbox": "Tất cả tin nhắn",
+      "tasks": "Tiến độ gửi",
+      "groups": "Nhóm lời mời",
+      "effect": "Hiệu quả mời"
     },
     "kind": {
       "invite": "Lời mời",
@@ -791,7 +921,8 @@
       "verify": "Chờ bạn xác minh",
       "done": "Đã xong",
       "stopped": "Đã dừng",
-      "queued": "Đang xếp hàng"
+      "queued": "Đang xếp hàng",
+      "waiting": "Đang chờ"
     },
     "itemStatus": {
       "queued": "Đang xếp hàng",
@@ -806,10 +937,18 @@
       "verify": "Nền tảng yêu cầu kéo thanh trượt",
       "login": "Shop hết hạn đăng nhập, cập nhật Cookie rồi bấm Tiếp tục",
       "quota": "Hôm nay đã hết hạn mức lời mời của nền tảng",
+      "quotaWait": "Đã hết hạn mức của nền tảng, sẽ tự thử lại",
+      "samplesOld": "Chưa cập nhật được trạng thái mẫu nên chưa nhắc, 30 phút sau tự thử lại",
+      "offline": "Mất kết nối mạng, sẽ tự thử lại",
+      "unavailable": "Nền tảng từ chối mấy người liên tiếp, nhiều khả năng do sản phẩm. Kiểm tra sản phẩm rồi bấm Tiếp tục",
       "failures": "Lỗi 3 lần liên tiếp nên đã tạm dừng",
-      "dailyLimit": "Hôm nay đã gửi đủ, sau 0 giờ mai gửi tiếp",
+      "dailyLimit": "Hôm nay đã gửi đủ, sẽ tự gửi tiếp",
       "shopMissing": "Shop đã bị xóa",
-      "window": "Chưa đến giờ gửi, đến giờ sẽ tự chạy"
+      "window": "Chưa đến giờ gửi, đến giờ sẽ tự chạy",
+      "trialLow": "Gửi thử vào nhóm quá ít nên đã dừng",
+      "trialCheck": "Chưa kết nối được nền tảng để kiểm tra lượt gửi thử, sẽ tự thử lại",
+      "waitTrial": "Chờ shop khác gửi thử 1 người, có kết quả rồi gửi",
+      "repeatRefused": "Nền tảng không cho mời lại người đã hợp tác, đã chuyển sang nhắn tin"
     },
     "skip": {
       "invited90d": "Đã mời trong 90 ngày qua",
@@ -822,7 +961,11 @@
       "accepted": "Đã nhận lời mời",
       "sampled": "Đã xin mẫu",
       "talked": "Đã trò chuyện sau khi mời",
-      "groupFull": "Nhóm hết chỗ"
+      "groupFull": "Nhóm hết chỗ",
+      "conflict": "Nền tảng không thêm vào, có thể đã được mời cho cùng sản phẩm",
+      "taskMax": "Mỗi lần tối đa 2000 người, để lần sau gửi",
+      "posted": "Đã đăng video, không cần nhắc",
+      "refused": "Nền tảng không cho mời lại, đã chuyển sang nhắn tin"
     },
     "bar": {
       "selected": "Đã chọn {count} người",
@@ -833,7 +976,6 @@
       "message": "Nhắn tin",
       "invite": "Gửi lời mời",
       "more": "Thêm",
-      "oneShop": "Mỗi lần chỉ gửi được cho nhà sáng tạo của một shop, hãy chọn shop ở trên trước",
       "limit": "Mỗi lần tối đa {count} người"
     },
     "marks": {
@@ -891,6 +1033,10 @@
       "statGroups": "Số nhóm",
       "groupsHint": "Mỗi nhóm tối đa 50 người, tên nhóm tự thêm ①②③",
       "pace": "Mỗi đợt {batch} người, cách nhau khoảng {gap} giây; hôm nay shop còn gửi được {left} người; dự kiến {time}",
+      "paceShort": "Mỗi đợt {batch} người, cách nhau khoảng {gap} giây",
+      "spread": "Hôm nay gửi {today} người, {rest} người còn lại mỗi ngày tối đa {perDay} người, khoảng ngày {date} gửi xong. Chỉ cần mở ứng dụng là tự gửi tiếp",
+      "spreadFrom": "Bắt đầu gửi từ ngày {start}, mỗi ngày tối đa {perDay} người, khoảng ngày {date} gửi xong. Chỉ cần mở ứng dụng là tự gửi tiếp",
+      "taskMax": "Mỗi lần gửi tối đa {max} người, {count} người còn lại lần này chưa gửi, lần sau chọn lại",
       "adjust": "Điều chỉnh",
       "noneLeft": "Những người đã chọn đều bị bỏ qua, không còn ai để gửi",
       "background": "Sau khi gửi, xem tiến độ tại \"Outreach → Tác vụ\". Bạn có thể đóng cửa sổ này và làm việc khác",
@@ -906,6 +1052,7 @@
       "content": "Nội dung tin nhắn",
       "contentHint": "Có thể ghi tên từng người; nền tảng chỉ cho gửi tối đa 5 tin trước khi họ trả lời",
       "pace": "Mỗi người cách nhau khoảng {gap} giây; hôm nay shop còn gửi được {left} tin; dự kiến {time}",
+      "paceShort": "Mỗi người cách nhau khoảng {gap} giây",
       "start": "Bắt đầu gửi ({count} người)",
       "how": "Ứng dụng sẽ mở từng trang nhà sáng tạo trong trang quản trị của shop, bấm trò chuyện rồi gửi, y như bạn tự bấm"
     },
@@ -930,19 +1077,33 @@
       "colStatus": "Trạng thái",
       "colNext": "Đợt sau",
       "colCreated": "Tạo lúc",
-      "progress": "{done}/{total}",
+      "progress": "Đã gửi {done} / cần gửi {total}",
+      "progressDone": "Đã xong {done} / tổng {total}",
       "nextIn": "{seconds} giây nữa",
-      "nextTomorrow": "Ngày mai",
+      "nextToday": "hôm nay {time}",
+      "nextTomorrow": "ngày mai {time}",
+      "nextSoon": "Ngay bây giờ",
+      "nextResume": "Gửi tiếp {time}",
+      "nextRetry": "Thử lại {time}",
+      "shopLocal": "{time} (giờ của shop)",
       "pause": "Tạm dừng",
       "resume": "Tiếp tục",
       "stop": "Dừng",
       "stopConfirm": "Dừng rồi thì phần chưa gửi sẽ không gửi nữa. Bạn chắc chứ?",
+      "stopConfirmFollow": "Dừng rồi thì phần chưa gửi sẽ không gửi nữa, tự động nhắc lại của lần mời này cũng dừng theo. Bạn chắc chứ?",
+      "stopConfirmFollowTask": "Dừng rồi thì tin nhắc chưa gửi sẽ không gửi nữa, tự động nhắc lại của lần mời đó cũng tắt. Bạn chắc chứ?",
       "retry": "Gửi lại phần lỗi",
       "remove": "Xóa bản ghi",
       "removeConfirm": "Xóa bản ghi tác vụ này? Những gì đã gửi sẽ không thu hồi.",
+      "removeConfirmFollow": "Xóa bản ghi lần mời này? Những gì đã gửi sẽ không thu hồi, và sau đó không tự động nhắc lại nữa.",
+      "removeConfirmFollowTask": "Xóa bản ghi lần nhắc này? Những gì đã gửi sẽ không thu hồi, tự động nhắc lại của lần mời đó cũng tắt.",
       "detail": "Chi tiết",
       "platformSkipped": "Nền tảng báo {count} người đã được mời hoặc bị trùng, nên không thêm vào",
       "groups": "Nhóm lời mời",
+      "groupsCount": "{n} nhóm lời mời",
+      "expand": "Xem hết",
+      "collapse": "Thu gọn",
+      "skipWhy": "Vì sao bỏ qua",
       "all": "Tất cả",
       "more": "Còn {count} người, xem thêm",
       "verifyTitle": "{shop}: nền tảng yêu cầu bạn kéo thanh trượt",
@@ -1005,11 +1166,75 @@
       "colCost": "Tổng chi",
       "colNet": "Lãi ròng",
       "colRoi": "Thu về / 1 đồng chi",
-      "sent": "đã gửi",
+      "sent": "Đã gửi",
       "nProducts": "{n} sản phẩm",
       "nGroups": "{n} nhóm lời mời",
       "incomplete": "Thiếu giá vốn",
-      "incompleteHint": "Có sản phẩm chưa nhập giá vốn nên lãi ròng chỉ là mức tối đa. Nhập đủ giá vốn để tính hiệu quả."
+      "incompleteHint": "Có sản phẩm chưa nhập giá vốn nên lãi ròng chỉ là mức tối đa. Nhập đủ giá vốn để tính hiệu quả.",
+      "per100": "{n} trên 100 người",
+      "per100Reply": "100 người có {n} phản hồi",
+      "ofResponded": "{rate} người phản hồi",
+      "ofShipped": "{rate} người nhận mẫu",
+      "ofPosted": "{rate} người đăng video",
+      "fewPeople": "Chỉ {n} người, quá ít",
+      "fitTitle": "Chọn người có chuẩn không",
+      "fitNone": "Chỉ có với lời mời gửi từ phiên bản này",
+      "msgTitle": "Lời mời nào hiệu quả hơn",
+      "where": "Sau khi gửi, mọi người rớt ở bước nào",
+      "groupsAt": "Dữ liệu lời mời đến {time}, tự cập nhật mỗi sáng",
+      "emptyDays": "{n} ngày qua chưa gửi lời mời nào",
+      "colStrong": "Tỷ lệ rất hợp",
+      "colStage": "Kẹt ở đâu",
+      "colText": "Lời mời",
+      "step": {
+        "creators": "Đã mời",
+        "responded": "Có phản hồi",
+        "shipped": "Đã gửi mẫu",
+        "posted": "Đã đăng video",
+        "sold": "Có đơn"
+      },
+      "view": {
+        "flow": "Quá trình",
+        "money": "Chi phí và lợi nhuận"
+      },
+      "go": {
+        "find": "Tìm người rất hợp",
+        "tasks": "Xem tiến độ gửi",
+        "ship": "Đi gửi mẫu",
+        "post": "Nhắc đăng video",
+        "money": "Xem chi phí và lợi nhuận"
+      },
+      "diag": {
+        "ok": "Bước nào cũng bình thường",
+        "okDesc": "Cứ làm như hiện tại, có thể tìm thêm người rất hợp.",
+        "few": "Gửi còn quá ít, chưa kết luận",
+        "fewDesc": "Đủ 100 người mới thấy rõ rớt ở bước nào.",
+        "early": "Mới gửi, chờ thêm",
+        "earlyDesc": "Phản hồi mất vài ngày, từ nhận mẫu đến đăng video mất hai ba tuần.",
+        "respond": "Vấn đề ở bước đầu: quá ít người phản hồi",
+        "respondDesc": "Đổi cách chọn người trước, rồi sửa lời mời.",
+        "respondTimes": "Đổi cách chọn người trước, rồi sửa lời mời. Nhóm “Rất hợp” phản hồi gấp {times} lần nhóm “Không hợp lắm”.",
+        "ship": "Vấn đề ở gửi mẫu: đã phản hồi nhưng chưa gửi mẫu",
+        "shipDesc": "Duyệt yêu cầu và gửi hàng, để lâu nền tảng sẽ hủy.",
+        "post": "Vấn đề ở video: nhận mẫu nhưng ít người đăng",
+        "postDesc": "Nhắc người đã nhận hàng, lần sau bớt gửi cho người nhận mà không đăng.",
+        "sell": "Vấn đề ở bước cuối: đăng video nhưng không ra đơn",
+        "sellDesc": "Đổi sang sản phẩm dễ ra đơn, xem sản phẩm nào bán được."
+      },
+      "stage": {
+        "ok": "Bình thường",
+        "few": "Quá ít, chưa kết luận",
+        "early": "Mới gửi",
+        "respond": "Ít phản hồi",
+        "ship": "Chưa gửi mẫu",
+        "post": "Nhận mẫu không đăng",
+        "sell": "Đăng không ra đơn"
+      },
+      "days": {
+        "label": "Lời mời gửi trong",
+        "recent": "{n} ngày qua",
+        "all": "Toàn bộ thời gian"
+      }
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Không thấy tác vụ, có thể đã bị xóa.",
@@ -1047,6 +1272,8 @@
       "OUTREACH_SAMPLE_NOTHING": "Các yêu cầu đã chọn đều đã xử lý hoặc không còn chờ duyệt",
       "OUTREACH_PAGE_OFFLINE": "Không có mạng nên trang TikTok không mở được. Có mạng rồi thử lại.",
       "API_QUOTA": "Hạn mức mời hôm nay đã hết, mai gửi tiếp.",
+      "API_UNAVAILABLE": "Nền tảng báo nhà sáng tạo hoặc sản phẩm này hiện không mời được.",
+      "OUTREACH_NO_REPLY": "Nền tảng phản hồi quá lâu; vài phút nữa thử lại.",
       "OUTREACH_RETRY_NONE": "Những mục này có thể đã gửi rồi nên không tự gửi lại. Hãy kiểm tra trên nền tảng trước."
     },
     "created": "Đã bắt đầu: {count} người đang xếp hàng gửi",
@@ -1085,6 +1312,7 @@
     "follow": {
       "title": "Tự động nhắc lại",
       "hint": "Ai chưa nhận lời mời, vài ngày sau tự nhắn nhắc, tối đa 2 lần",
+      "switchHint": "Dừng lời mời hoặc xóa tác vụ nhắc lại cũng sẽ tắt mục này",
       "afterInvite": "Sau khi mời",
       "afterFirst": "Sau lần nhắc 1",
       "days": "Số ngày",
@@ -1253,15 +1481,103 @@
       "productsNote": "Mỗi nhóm tối đa {max} sản phẩm; người đã nhận lời sẽ thấy sản phẩm và hoa hồng mới.",
       "productsStart": "Đổi {n} chỗ · {groups} nhóm",
       "tooNew": "Trong các nhóm đã chọn có {n} nhóm tạo chưa đến {days} ngày, lần này sẽ giữ lại (để nhà sáng tạo có thời gian xem lời mời). Muốn xóa ngay, hãy đặt số ngày thành 0."
+    },
+    "fit": {
+      "strong": "Rất hợp",
+      "maybe": "Có thể thử",
+      "weak": "Không hợp lắm"
+    },
+    "trial": {
+      "people": "{n} người",
+      "dropWeak": "Bỏ {n} người không hợp",
+      "title": "Gửi thế nào",
+      "trial": "Gửi thử {n} người trước, ổn thì gửi tiếp",
+      "recommended": "Nên dùng",
+      "trialDesc": "Gửi một nhóm xem nền tảng có nhận không, có lỗi chỉ ảnh hưởng {n} người này",
+      "all": "Gửi hết luôn",
+      "allDesc": "Gửi hết {n} người theo mức mỗi ngày, không kiểm tra giữa chừng",
+      "stepSend": "Gửi thử 1 nhóm {n} người",
+      "stepSendBest": "Chọn {n} người hợp nhất trước",
+      "stepSendFirst": "Gửi {n} người đứng đầu danh sách trước",
+      "stepCheck": "Gửi xong kiểm tra trên nền tảng",
+      "stepCheckDesc": "Xem {n} người này có thật sự vào nhóm không",
+      "stepRest": "Vào nhóm từ {pass} người trở lên: tự gửi {rest} người còn lại",
+      "stepStop": "Dưới {pass} người thì dừng",
+      "stepStopDesc": "Báo cho bạn trong mục “Hôm nay”, không gửi thêm ai",
+      "waitYou": "Chờ bạn",
+      "days": "Khoảng {n} ngày",
+      "followOn": "Tự nhắc lại: bật",
+      "followOff": "Tự nhắc lại: tắt",
+      "more": "Cài đặt thêm",
+      "start": "Gửi thử {n} người",
+      "sendRest": "Vẫn gửi {n} người còn lại",
+      "openMessage": "Xem tin nhắn gửi thay",
+      "state": {
+        "sending": "Đang gửi thử {size} người",
+        "passed": "Gửi thử: {n}/{size} vào nhóm, bình thường",
+        "failed": "Gửi thử {size} người chỉ {n} vào nhóm, số còn lại chưa gửi"
+      }
+    },
+    "repeat": {
+      "title": "Gửi mẫu mới cho nhà sáng tạo cũ",
+      "sub": "Chỉ chọn người đã hợp tác và có đơn",
+      "empty": "Chưa có nhà sáng tạo cũ nào có đơn",
+      "emptyDesc": "Hãy đồng bộ dữ liệu, người có đơn sẽ hiện ở đây.",
+      "noProduct": "Chưa chọn sản phẩm, người của shop này chưa gửi",
+      "pick": "Chọn sản phẩm",
+      "change": "Đổi sản phẩm",
+      "use": "Dùng cái này",
+      "who": "Chọn ai",
+      "filter": {
+        "orders": "Từ {n} đơn trở lên",
+        "recent": "Đăng video trong {n} ngày qua",
+        "same": "Đã bán cùng loại",
+        "sameOf": "Đã bán cùng loại: {kinds}",
+        "noVideo": "Bỏ người nhận mẫu không đăng"
+      },
+      "all": "Chọn tất cả người phù hợp",
+      "matched": "{n} người phù hợp",
+      "orders": "Đơn",
+      "how": "Liên hệ cách nào",
+      "followers": "{n} người theo dõi",
+      "nobody": "Không có ai phù hợp, thử bỏ bớt điều kiện",
+      "way": {
+        "pickFirst": "Chọn sản phẩm cho shop này trước",
+        "expired": "Shop hết hạn đăng nhập, chưa gửi",
+        "invited": "Đã mời sản phẩm này, chuyển sang nhắn tin",
+        "message": "Nhắn tin",
+        "invite": "Gửi lời mời"
+      },
+      "kind": {
+        "earring": "Bông tai",
+        "necklace": "Dây chuyền",
+        "bracelet": "Vòng tay",
+        "otherJewelry": "Trang sức khác"
+      },
+      "firstTitle": "Lần đầu dùng, chỉ gửi 1 người trước",
+      "firstDesc": "Chưa thử xem nền tảng có cho mời lại người đã hợp tác không. Thành công thì gửi tiếp {n} người còn lại; không được thì chuyển hết sang nhắn tin giới thiệu mẫu mới.",
+      "firstOnly": "Chưa thử xem nền tảng có cho mời lại người đã hợp tác không. Không được thì chuyển sang nhắn tin giới thiệu mẫu mới.",
+      "noInvite": "Nền tảng không cho mời lại người đã hợp tác, lần này nhắn tin giới thiệu mẫu mới cho tất cả.",
+      "texts": "Xem nội dung sẽ gửi",
+      "text": {
+        "invite": "Nội dung lời mời",
+        "message": "Nội dung khi nhắn tin"
+      },
+      "startFirst": "Gửi 1 người trước",
+      "foot": "{list}, mỗi shop dùng tài khoản riêng",
+      "footShop": "{shop} {n} người",
+      "footNone": "Chọn sản phẩm và người là gửi được",
+      "created": "Đã xếp lịch, xem tiến độ trong mục Nhiệm vụ",
+      "net90": "Lãi ròng 90 ngày"
     }
   },
   "find": {
     "src": {
       "market": "Chợ nhà sáng tạo",
-      "marketDesc": "Toàn bộ nhà sáng tạo trên TikTok, tra trực tiếp",
-      "my": "Nhà sáng tạo của tôi",
+      "marketDesc": "Tra trực tiếp nhà sáng tạo trên TikTok, không gửi gì cả",
+      "my": "Đã hợp tác",
       "myDesc": "Đã xin mẫu, hợp tác, bán hàng hoặc từng liên hệ",
-      "library": "Thư viện nhà sáng tạo",
+      "library": "Danh sách",
       "libraryDesc": "Danh sách tự lưu hoặc nhập vào"
     },
     "live": "LIVE",
@@ -1273,7 +1589,7 @@
     "clearCategory": "Bỏ chọn ngành hàng",
     "followers": "Người theo dõi",
     "units": "Đã bán",
-    "gmv30": "GMV 30 ngày",
+    "gmv30": "Doanh số 30 ngày",
     "avgViews": "Lượt xem TB",
     "engagement": "Tỷ lệ tương tác",
     "audience": "Khán giả",
@@ -1300,15 +1616,17 @@
     "tplSaved": "Đã lưu mẫu lọc \"{name}\"",
     "exclude": "Không gửi cho",
     "ex": {
-      "contacted": "Đã mời/nhắn trong {days} ngày",
+      "contacted": "Shop này đã liên hệ trong {days} ngày",
       "contactedOff": "Hiện cả người đã liên hệ",
       "contactedLabel": "Bỏ qua người mới liên hệ",
-      "contactedHint": "Đã gửi lời mời hoặc nhắn tin trong KLIPMILL",
+      "contactedHint": "Đã gửi lời mời hoặc nhắn tin trong KLIPMILL, hoặc đang trong hàng chờ mời",
       "platformInvited": "Nền tảng ghi đã mời trong 90 ngày",
       "platformInvitedHint": "Nền tảng cho biết shop này đã mời người này trong 90 ngày qua (kể cả lời mời gửi từ trang quản trị hoặc công cụ khác)",
-      "connected": "Đã kết nối/hợp tác",
+      "connected": "Đã hợp tác với shop này",
       "connectedHint": "Đã xin mẫu hoặc hợp tác với shop này",
-      "blocked": "Đã chặn"
+      "blocked": "Đã chặn",
+      "otherShop": "Shop khác đã liên hệ trong {days} ngày",
+      "otherShopHint": "Shop khác của bạn đã mời hoặc nhắn tin cho người này trong KLIPMILL"
     },
     "exNote": "Người bị bỏ qua sẽ không hiện và không được chọn",
     "reset": "Xóa điều kiện",
@@ -1335,7 +1653,9 @@
       "followers": "Người theo dõi",
       "avgViews": "Lượt xem TB",
       "engagement": "Tỷ lệ tương tác",
-      "relevance": "Mức liên quan"
+      "relevance": "Mức liên quan",
+      "fit": "Hợp bán trang sức",
+      "fulfillment": "Tỷ lệ thực hiện"
     },
     "emptyTitle": "Không có nhà sáng tạo phù hợp",
     "emptyDesc": "Đổi từ khóa hoặc nới bộ lọc rồi thử lại.",
@@ -1357,14 +1677,16 @@
         "units": "Đã bán",
         "avgViews": "Lượt xem TB",
         "engagement": "Tỷ lệ tương tác",
-        "followers": "Người theo dõi"
+        "followers": "Người theo dõi",
+        "fit": "Hợp bán trang sức",
+        "fulfillment": "Tỷ lệ thực hiện từ cao xuống"
       },
       "byFilter": "Theo bộ lọc hiện tại: ",
       "autoSkip": "Tự bỏ qua: ",
       "noRules": "không bỏ qua ai",
       "reads": "Cần đọc nền tảng khoảng {reads} lần (mỗi lần 20 người)",
       "about": "{time}",
-      "quotaNote": "Chọn bao nhiêu cũng được. Nền tảng chỉ giới hạn số người mời mới mỗi ngày: khi mời, ứng dụng tự chia ra nhiều ngày theo hạn mức, không dùng hết một lúc.",
+      "quotaNote": "Chọn bao nhiêu cũng được. Khi mời, ứng dụng tự chia ra nhiều ngày theo hạn mức mỗi ngày; mỗi lần gửi tối đa 2000 người, phần dư để lần sau.",
       "reading": "Đã đọc nền tảng {pages} lần",
       "progress": "Đã chọn {picked} người, bỏ qua {excluded} người",
       "left": "còn {time}",
@@ -1409,7 +1731,8 @@
         "sources": "Nguồn",
         "tags": "Nhãn và ghi chú",
         "score": "Điểm tổng hợp",
-        "orders": "Số đơn"
+        "orders": "Số đơn",
+        "fulfillment": "Tỷ lệ thực hiện"
       },
       "rel": {
         "samples": "Gửi mẫu {count} lần",
@@ -1527,9 +1850,119 @@
       "waitingShow": "Chỉ xem những người này",
       "waitingRemind": "Nhắc hàng loạt"
     },
-    "splitNote": "Mỗi lần tìm, nền tảng chỉ trả về khoảng 1.300 người; đã tự chia thành {n} lần tìm nhỏ hơn để đọc tiếp"
+    "splitNote": "Mỗi lần tìm, nền tảng chỉ trả về khoảng 1.300 người; đã tự chia thành {n} lần tìm nhỏ hơn để đọc tiếp",
+    "repeatOpen": "Gửi mẫu mới cho nhà sáng tạo cũ",
+    "goodsLabel": "Hàng cần bán",
+    "goods": {
+      "earring": "Bông tai",
+      "necklace": "Dây chuyền",
+      "bracelet": "Vòng tay",
+      "otherJewelry": "Trang sức khác"
+    },
+    "fit": {
+      "col": "Có hợp bán trang sức",
+      "strong": "Rất hợp",
+      "maybe": "Có thể thử",
+      "weak": "Không hợp lắm",
+      "sum": "Đã đọc {loaded} người, rất hợp {strong}, có thể thử {maybe}",
+      "first": "Người hợp xếp trước, lật trang sẽ đọc tiếp",
+      "goOn": "Lật trang sẽ đọc tiếp",
+      "pickStrong": "Chọn {n} người rất hợp",
+      "allStrong": "Tất cả đều rất hợp",
+      "why": {
+        "sales": "Đã bán {kinds}, {orders} đơn cho {shop}",
+        "salesPlain": "Đã có {orders} đơn cho {shop}",
+        "sold": "{hits}/{total} video bán {kinds}",
+        "soldLive": "{hits}/{total} video bán {kinds}, nhưng chủ yếu bán qua LIVE",
+        "jewelry": "Đã bán {kinds}, chưa thấy bán loại bạn chọn",
+        "style": "Bán {categories}, chưa thấy bán trang sức",
+        "live": "Bán hàng khác qua LIVE, chưa thấy video bán trang sức",
+        "other": "Bán {categories}, không liên quan đến trang sức",
+        "otherPlain": "Bán hàng không liên quan đến trang sức",
+        "unknown": "Nền tảng không cho biết video và ngành hàng"
+      }
+    },
+    "colSold": "Video gần đây bán gì",
+    "colSellBy": "Bán qua",
+    "colShops": "Với các shop của mình",
+    "noVideos": "Nền tảng không cho biết video",
+    "noProducts": "Video không gắn sản phẩm",
+    "plays": "{n} lượt xem",
+    "notPublic": "Không công khai",
+    "sellBy": {
+      "video": "Video",
+      "live": "LIVE",
+      "both": "Video và LIVE"
+    },
+    "link": {
+      "orders": "{shop}: {n} đơn",
+      "worked": "Đã hợp tác với {shop}",
+      "invited": "{shop} đã mời {days} ngày trước",
+      "invitedToday": "{shop} đã mời hôm nay",
+      "messaged": "{shop} đã nhắn tin {days} ngày trước",
+      "messagedToday": "{shop} đã nhắn tin hôm nay"
+    },
+    "catPick": {
+      "search": "Tìm ngành hàng",
+      "selling": "Bạn đang bán",
+      "near": "Hay bán kèm trang sức",
+      "other": "Khác",
+      "picked": "Đã chọn {n}",
+      "none": "Không có ngành hàng này",
+      "subs": "Nhóm nhỏ trong {name}",
+      "all": "Tất cả {name}",
+      "loading": "Đang đọc nhóm nhỏ",
+      "noSubs": "Không đọc được nhóm nhỏ, có thể chọn tất cả",
+      "multi": "Có thể chọn nhiều",
+      "done": "Xong"
+    },
+    "rate": {
+      "col": "Tỷ lệ thực hiện",
+      "tip": "Tỷ lệ thực hiện mẫu trên nền tảng: nhận mẫu xong có đăng video đúng hạn không. Chưa có số nghĩa là nền tảng không cung cấp, không phải 0",
+      "unknown": "Chưa có số",
+      "ours": "Gửi {n}, đăng {m}",
+      "none": "Chưa gửi mẫu",
+      "any": "Mọi tỷ lệ thực hiện",
+      "min": "Thực hiện từ {n}%, gồm người chưa có số",
+      "only": "Chỉ xem từ {n}% trở lên",
+      "hidden": "{known} người có số, ẩn {n} người không đạt"
+    },
+    "resort": "Đã đọc thêm người, xếp lại",
+    "useShop": "Tìm bằng shop",
+    "postedDays": "{n} ngày trước",
+    "postedToday": "Hôm nay",
+    "unitsN": "{n} món",
+    "avgOf": "TB {n}",
+    "colViews": "Lượt xem",
+    "viewsTip": "Trên là trung vị, dưới là trung bình",
+    "even": {
+      "by": "Tính theo “{title}”",
+      "noShip": "Chưa nhập phí ship nên chưa tính"
+    }
   },
   "inbox": {
+    "oldestFirst": "Chờ lâu nhất ở trên",
+    "autoWrite": "Tự viết sẵn gợi ý",
+    "autoWriteHint": "Mở tin chưa trả lời là viết sẵn một gợi ý, mỗi tin một lần, có tốn điểm; chỉ gửi khi bạn bấm gửi",
+    "autoFailed": "Chưa viết được gợi ý. Bấm “AI gợi ý trả lời” để thử lại hoặc tự viết.",
+    "asking": "KOC hỏi: ",
+    "about": "Đang trả lời câu: ",
+    "needYou": "Cần bạn xem",
+    "means": "Nghĩa: ",
+    "writeMine": "Tự viết",
+    "sendNext": "Gửi và xem tiếp",
+    "allDone": "Đã trả lời, không còn ai đang chờ",
+    "suggesting": "Đang viết…",
+    "views": "Lượt xem trung vị",
+    "engagement": "Tương tác",
+    "ourOrders": "Đơn ở shop",
+    "sellBy": "Bán qua",
+    "women": "Fan nữ",
+    "fans": "{n} follower",
+    "tlInvite": "Đã gửi lời mời",
+    "deal": "Sản phẩm đang bàn",
+    "dealRate": "Hoa hồng {n}%",
+    "dealMore": "thêm {n} mẫu",
     "refresh": "Làm mới ngay",
     "syncing": "Đang đọc tin nhắn mới…",
     "neverSynced": "Chưa đọc lần nào",
@@ -1571,8 +2004,8 @@
     "byAuto": "Tự động trả lời · ",
     "byApp": "Gửi từ phần mềm · ",
     "aiTitle": "AI gợi ý trả lời",
-    "another": "Đổi câu khác",
-    "useIt": "Dùng câu này",
+    "another": "Viết cách khác",
+    "useIt": "Sửa rồi gửi",
     "placeholder": "Viết câu trả lời, sẽ tự dịch sang ngôn ngữ của nhà sáng tạo trước khi gửi…",
     "willSend": "Sẽ gửi ({lang}): ",
     "suggest": "AI gợi ý trả lời",
@@ -1584,8 +2017,8 @@
     "pick": "Chọn một cuộc trò chuyện bên trái",
     "followers": "Người theo dõi",
     "gmv30": "Doanh thu 30 ngày qua",
-    "rate": "Tỷ lệ thực hiện",
-    "samplesWithUs": "Mẫu đã nhận từ shop",
+    "rate": "Tỷ lệ đăng video",
+    "samplesWithUs": "Hàng mẫu",
     "todo": "Chờ xử lý",
     "noTodo": "Không có việc cần xử lý",
     "pendingSample": "Yêu cầu mẫu chờ duyệt",
@@ -1595,7 +2028,7 @@
       "review": "Cần bạn xem lại"
     },
     "sampleStarted": "Đã bắt đầu xử lý {n} yêu cầu mẫu",
-    "history": "Lịch sử hợp tác",
+    "history": "Tiến độ với shop",
     "tlSample": "Yêu cầu mẫu: {title}",
     "tlVideo": "Đã đăng video",
     "tlOrders": "Mang lại {n} đơn hàng",
@@ -1622,7 +2055,7 @@
       "isOff": "Đã tắt",
       "hint": "Chỉ trả lời các loại được bật bên dưới. Mẫu sẽ tự dịch sang ngôn ngữ của nhà sáng tạo khi gửi. Có thể dùng {name} tên nhà sáng tạo, {commission} hoa hồng, {product} sản phẩm.",
       "note": {
-        "sample": "Đã yêu cầu thì báo sẽ duyệt ngay, chưa yêu cầu thì hướng dẫn cách gửi yêu cầu",
+        "sample": "Chưa yêu cầu thì hướng dẫn cách gửi; đã duyệt hoặc đã gửi hàng thì trả lời theo tiến độ thật",
         "commission": "Trả lời theo mức hoa hồng trong lời mời",
         "yes": "Mặc định tắt: với người muốn hợp tác, bạn nên tự trả lời"
       },
@@ -1637,12 +2070,14 @@
       "watch": "Khi không ở trang tin nhắn, cứ 5 phút kiểm tra tin trả lời mới trong nền và hiện thông báo",
       "foot": "Tự động trả lời được gửi qua trang chat của Seller Center, giống như bạn trả lời tay; tin đã gửi sẽ có nhãn \"Tự động trả lời\"",
       "save": "Lưu",
-      "saved": "Đã lưu cài đặt tự động trả lời"
+      "saved": "Đã lưu cài đặt tự động trả lời",
+      "readFirst": "Trước khi gửi sẽ đọc hết đoạn chat, nền tảng sẽ hiện là đã đọc. Nếu không chắc thì không gửi, để bạn trả lời.",
+      "archiveNote": "Chỉ lưu trữ khi AI xác định là từ chối, không lưu trữ nếu chỉ đoán theo từ khóa"
     },
     "toast": {
       "title": "{n} nhà sáng tạo đã trả lời bạn",
-      "open": "Trả lời ngay",
-      "more": "và những người khác, tổng {n} người"
+      "open": "Xem",
+      "more": "và {n} người khác"
     },
     "card": {
       "title": "Cần trả lời",
@@ -1652,7 +2087,7 @@
       "unsynced": "Bắt đầu đếm sau khi mở trang tin nhắn"
     },
     "errors": {
-      "INBOX_NO_CONVERSATION": "Không tìm thấy cuộc trò chuyện này trên trang chat, hãy bấm \"Làm mới ngay\" rồi thử lại",
+      "INBOX_NO_CONVERSATION": "Đã tìm cả các tin cũ hơn nhưng vẫn không thấy cuộc trò chuyện này. Bạn có thể xem trên Seller Center",
       "INBOX_COVERED": "Trang chat bị cửa sổ thông báo của nền tảng che, hãy mở trang quản trị, đóng thông báo rồi thử lại",
       "INBOX_WRONG_CHAT": "Trang chat mở không đúng nhà sáng tạo này nên đã dừng và chưa gửi, vui lòng thử lại",
       "INBOX_NO_EDITOR": "Trang chat không có ô nhập, có thể cuộc trò chuyện này không trả lời được",
@@ -1669,19 +2104,35 @@
       "INBOX_NO_SEND_BUTTON": "Tin nhắn chưa được gửi, bạn hãy trả lời trong hộp thư",
       "INBOX_TYPE_FAILED": "Tin nhắn chưa được gửi, bạn hãy trả lời trong hộp thư",
       "INBOX_NOT_SENT": "Tin nhắn chưa được gửi, bạn hãy trả lời trong hộp thư",
-      "INBOX_BAD_CATEGORY": "Loại không hợp lệ"
-    }
+      "INBOX_BAD_CATEGORY": "Loại không hợp lệ",
+      "INBOX_CHECK_FIRST": "Tin trước chưa xác nhận đã gửi hay chưa, một phút nữa hãy kiểm tra lại",
+      "INBOX_ALREADY_SENT": "Câu này thực ra đã được gửi rồi, không gửi lại",
+      "INBOX_CHINESE_TEXT": "Đây là tiếng Trung, nhà sáng tạo không đọc được; hãy dịch trước khi gửi"
+    },
+    "platformUnreplyRead": "Trên nền tảng có {n} cuộc trò chuyện chưa trả lời, ở đây đã đọc {m}",
+    "more": "Đọc thêm tin cũ hơn",
+    "moreBusy": "Đang đọc các cuộc trò chuyện cũ hơn, có thể mất hơn một phút…",
+    "moreDone": "Đã đọc thêm {n} cuộc trò chuyện",
+    "moreNone": "Không có cuộc trò chuyện nào cũ hơn",
+    "stateUnsure": "Chờ xác nhận",
+    "stateLost": "Chưa gửi được",
+    "check": "Kiểm tra lại",
+    "refill": "Điền lại vào ô nhập",
+    "refillConfirm": "Ô nhập đang có nội dung khác, thay bằng tin này nhé?",
+    "sentUnsure": "Đã bấm gửi nhưng chưa thấy tin nhắn hiện ra, chưa chắc đã gửi được hay chưa",
+    "checkedUnsure": "Vẫn chưa thấy tin nhắn này, một phút nữa hãy kiểm tra lại",
+    "checkedLost": "Đã kiểm tra: tin chưa gửi được, bạn có thể gửi lại",
+    "checkedSent": "Đã kiểm tra: tin đã được gửi"
   },
   "ledger": {
     "view": {
-      "lists": "Danh sách",
       "board": "Bảng giai đoạn",
-      "rules": "Quy tắc lên xuống hạng"
+      "rules": "Quy tắc lên xuống hạng",
+      "back": "Về danh sách"
     },
     "search": "Tìm nhà sáng tạo",
     "listPick": "Danh sách",
     "allCreators": "Danh sách: tất cả",
-    "refresh": "Làm mới",
     "loading": "Đang tính sổ từng nhà sáng tạo…",
     "smartTitle": "Danh sách tự động (cập nhật mỗi ngày)",
     "myTitle": "Danh sách của tôi",
@@ -1690,7 +2141,7 @@
     "smart": {
       "sold30": "Có đơn trong 30 ngày",
       "repeat": "Danh sách hợp tác lại",
-      "roi3": "Mẫu đã hoàn vốn (lãi ≥ 3 lần tiền mẫu)",
+      "roi3": "Mẫu đã hoàn vốn",
       "noVideo": "Gửi mẫu, chưa có video",
       "repliedNoDeal": "Trả lời nhưng chưa hợp tác",
       "bigNoSale": "Đông người theo dõi, không ra đơn"
@@ -1706,11 +2157,6 @@
     "noBlocked": "Chưa chặn",
     "headMeta": "{count} người · cập nhật {time}",
     "todayNew": "Hôm nay thêm {n} người",
-    "stat": {
-      "gmv": "Doanh thu họ mang về",
-      "cost": "Giá vốn và phí sàn",
-      "invest": "Tổng chi (mẫu, hoa hồng, quảng cáo)"
-    },
     "times": "{n}x",
     "pcs": "{n}",
     "pcsSample": "{n} mẫu",
@@ -1722,7 +2168,16 @@
       "commission": "Hoa hồng",
       "gmv": "Doanh thu",
       "net": "Lãi ròng",
-      "level": "Hạng"
+      "level": "Hạng",
+      "levelWhy": "Hạng và lý do",
+      "sampleSpend": "Chi phí mẫu",
+      "goodsCost": "Giá vốn hàng",
+      "ads": "Quảng cáo",
+      "back": "Thu về / 1 đồng chi",
+      "lastVideo": "Video gần nhất",
+      "next": "Bước tiếp",
+      "sent": "Mẫu đã gửi",
+      "posted": "Mẫu đã có video"
     },
     "stage": {
       "todo": "Cần liên hệ",
@@ -1739,13 +2194,13 @@
     "blockHintTip": "Quy tắc nhắc: nhận mẫu nhiều lần không đăng video, có thể cân nhắc chặn (không tự chặn)",
     "costMissing": "Thiếu giá vốn nên lãi thật thấp hơn",
     "costMissingCount": "{n} người thiếu giá vốn",
-    "netRule": "Lãi ròng = doanh thu − giá vốn − phí sàn − mẫu − hoa hồng − quảng cáo, cùng số với Tổng quan",
+    "netRule": "Lãi ròng = doanh thu − giá vốn − phí sàn − mẫu − hoa hồng − quảng cáo, cùng số với \"Chi phí và thu về\"",
     "emptyTitle": "Danh sách này chưa có ai",
     "emptyDesc": "Đồng bộ dữ liệu shop xong sẽ tự tính theo mẫu, video và đơn hàng",
     "invite": "Gửi lời mời",
     "message": "Nhắn tin",
     "addRepeat": "Thêm vào danh sách hợp tác lại",
-    "addToList": "Thêm vào danh sách khác…",
+    "addToList": "Thêm vào danh sách",
     "oneShop": "Mỗi lần chỉ chọn nhà sáng tạo của một shop",
     "repeatAdded": "Đã thêm {count} người vào danh sách hợp tác lại",
     "repeatRemoved": "Đã đưa {count} người ra khỏi danh sách hợp tác lại",
@@ -1845,7 +2300,7 @@
       "rate": "Hoa hồng {rate}",
       "noVideoYet": "đã gửi, chưa có video",
       "advice": "Gợi ý",
-      "costNote": "Cùng số với Tổng quan và danh sách; quảng cáo chỉ tính khi khớp video của người này",
+      "costNote": "Cùng số với \"Chi phí và thu về\" và danh sách; quảng cáo chỉ tính khi khớp video của người này",
       "profile": "Xem hồ sơ",
       "inviteNew": "Mời bán hàng mới",
       "inRepeat": "Đã trong danh sách hợp tác lại",
@@ -1882,14 +2337,106 @@
       "nobody": "Không có ai",
       "andMore": "{names} và những người khác, tổng {n} người",
       "downWhy": "Nhận mẫu, đến hạn chưa đăng video",
-      "note": "Mỗi lần mở thư viện sẽ xếp lại theo dữ liệu mới nhất; hạng bạn tự đặt sẽ không bị quy tắc đổi lại",
+      "note": "Mỗi lần mở sổ KOC sẽ xếp lại theo dữ liệu mới nhất; hạng bạn tự đặt sẽ không bị quy tắc đổi lại",
       "save": "Lưu và bật",
       "saved": "Đã lưu quy tắc lên xuống hạng"
     },
     "samplesAll": "Tổng cộng đã gửi {n} mẫu",
-    "samplesIn": "gồm {n} mẫu"
+    "samplesIn": "gồm {n} mẫu",
+    "fixed": {
+      "all": "Tất cả nhà sáng tạo",
+      "blocked": "Đã chặn"
+    },
+    "sum": {
+      "gmv": "Doanh số"
+    },
+    "people": "{n} người",
+    "unpick": "Bỏ chọn",
+    "already": "Những người này đã có trong danh sách",
+    "why": {
+      "up": "Lên hạng: {text}",
+      "down": "Xuống hạng: {text}",
+      "lost": "30 ngày chỉ bán {n}, chưa đến {need}",
+      "manual": "bạn tự đặt",
+      "gmv": "30 ngày bán được {n}",
+      "roi": "lãi gấp {n} lần tiền mẫu",
+      "noVideo": "{n} mẫu quá hạn chưa đăng video",
+      "decay": "{n} ngày không có đơn",
+      "sold": "đã đăng video và có đơn",
+      "keep": "chưa nhập đủ chi phí, tạm giữ hạng cũ",
+      "score": "theo điểm tổng hợp",
+      "below": "video và doanh số chưa đủ để lên hạng"
+    },
+    "pick": {
+      "all": "Tất cả",
+      "earn": "Có lãi",
+      "quiet": "Ngừng đăng",
+      "lose": "Bị lỗ",
+      "unsure": "Chưa rõ"
+    },
+    "pickTip": {
+      "all": "Mọi người trong danh sách này",
+      "earn": "Đã đủ giá vốn và đang có lãi",
+      "quiet": "Từng ra đơn nhưng hơn 14 ngày chưa đăng video mới",
+      "lose": "Lãi ròng đang âm",
+      "unsure": "Còn sản phẩm chưa nhập giá vốn, lãi chỉ là mức tối đa"
+    },
+    "levelAny": "Mọi hạng",
+    "manageLists": "Quản lý danh sách của tôi",
+    "blockHintShort": "Nên chặn",
+    "line": {
+      "orders": "Đơn hàng",
+      "orderUnit": "đơn",
+      "ordersAll": "Tổng cộng từ trước đến nay {n} đơn",
+      "samples": "Gửi mẫu",
+      "missing": "doanh thu chưa có giá vốn",
+      "noSample": "Chưa gửi",
+      "noVideo": "Chưa đăng",
+      "notFilled": "Chưa nhập",
+      "daysAgo": "{n} ngày trước",
+      "today": "Hôm nay",
+      "spent": "Đã chi {money}"
+    },
+    "act": {
+      "askCode": "Xin mã ủy quyền",
+      "newStyle": "Mời bán mẫu mới",
+      "otherShop": "Mời sang {shop}",
+      "comeBack": "Mời quay tiếp",
+      "fillCost": "Nhập giá vốn",
+      "stopAds": "Đi tắt quảng cáo",
+      "nudgeVideo": "Nhắc video",
+      "tryOther": "Đổi sản phẩm",
+      "drop": "Đừng gửi nữa",
+      "followUp": "Nhắn theo dõi",
+      "invite": "Gửi lời mời"
+    },
+    "actTip": {
+      "askCode": "Có video đáng chạy quảng cáo nhưng chưa có mã, sang trang Video để xin",
+      "newStyle": "Bán đều, có mẫu mới thì mời người này trước",
+      "otherShop": "Bán tốt ở shop này, shop kia chưa liên hệ",
+      "comeBack": "Từng bán được nhưng lâu rồi chưa đăng video mới",
+      "fillCost": "Chưa nhập giá vốn nên không biết lãi hay lỗ",
+      "stopAds": "Quảng cáo đang lỗ, sang trang quảng cáo xem rồi tự tắt, ở đây không tự tắt",
+      "nudgeVideo": "Đã nhận mẫu mà chưa đăng video, sang mục mẫu để nhắc",
+      "tryOther": "Đăng video mà chưa ra đơn, mời với sản phẩm khác",
+      "drop": "Nhiều lần nhận mẫu không đăng video, mở ra để chặn",
+      "followUp": "Đang dừng giữa chừng, nhắn hỏi một câu",
+      "invite": "Chưa liên hệ, gửi lời mời trước"
+    }
   },
   "spark": {
+    "apply": "Thêm vào tài khoản quảng cáo",
+    "applyAgain": "Thử lại",
+    "applyTip": "Thêm mã vào tài khoản quảng cáo TikTok của shop này, không đổi ngân sách, không tạo quảng cáo mới",
+    "applied": "Đã thêm vào tài khoản quảng cáo TikTok",
+    "applyFailed": "Chưa thêm được",
+    "inAds": "Đã có trong tài khoản quảng cáo",
+    "inAdsUntil": "Đã có trong tài khoản quảng cáo · hết hạn {date}",
+    "savedTo": "Đã lưu mã cho video đăng {date}",
+    "savedPlain": "Đã lưu mã",
+    "noVideo": "Không có video nào đang chờ mã này. Bạn có thể dán ở trang Video.",
+    "auto": "Tự động thêm mã vào tài khoản quảng cáo",
+    "autoConfirm": "Khi bật, nhà sáng tạo gửi mã là phần mềm thêm ngay vào tài khoản quảng cáo TikTok của shop đó. Không đổi ngân sách, không tạo quảng cáo; chiến dịch GMV MAX đang chạy có thể dùng video này. Mã nhận trước đây phải tự bấm. Bật chứ?",
     "col": "Mã quảng cáo",
     "all": "Tất cả",
     "worth": "Đáng chạy",
@@ -2027,5 +2574,228 @@
     "title": "Nội dung chưa lưu",
     "text": "Nếu đóng, nội dung vừa nhập sẽ mất.",
     "ok": "Đóng, không lưu"
+  },
+  "dataTime": {
+    "at": "Dữ liệu đến {time}",
+    "stale": "{stages} chưa cập nhật, vẫn là dữ liệu {date}",
+    "staleUnknown": "{stages} chưa cập nhật",
+    "never": "Chưa đồng bộ lần nào",
+    "neverShops": "{names} chưa đồng bộ lần nào"
+  },
+  "effect": {
+    "creators": "Nhà sáng tạo",
+    "money": "Chi phí và thu về",
+    "videos": "Video",
+    "orders": "Đơn liên kết"
+  },
+  "today": {
+    "title": "Việc cần làm hôm nay",
+    "hint": "Xong việc nào mất việc đó",
+    "unit": {
+      "review": "-",
+      "ship": "-",
+      "reply": "-",
+      "nudge": "-",
+      "stopped": "-",
+      "login": "-"
+    },
+    "time": {
+      "soon": "chưa đến 1 giờ",
+      "hours": "{n} giờ",
+      "days": "{n} ngày"
+    },
+    "day": {
+      "today": "hôm nay {time}",
+      "tomorrow": "ngày mai {time}"
+    },
+    "done": {
+      "title": "Hôm nay đã xong: ",
+      "review": "duyệt mẫu {n}",
+      "reply": "trả lời {n}",
+      "nudge": "nhắc video {n}"
+    },
+    "review": {
+      "title": "Mẫu chờ duyệt",
+      "go": "Duyệt mẫu",
+      "expiring": "{n} mẫu hết hạn hôm nay",
+      "first": "gấp nhất còn {time}",
+      "over": "{n} mẫu đã quá hạn, nền tảng có thể hủy bất cứ lúc nào"
+    },
+    "ship": {
+      "title": "Chờ gửi hàng",
+      "go": "Gửi hàng",
+      "first": "Gấp nhất còn {time}",
+      "late": "Đơn gấp nhất đã quá hạn gửi"
+    },
+    "reply": {
+      "title": "Đang chờ bạn trả lời",
+      "go": "Trả lời",
+      "first": "Chờ lâu nhất: {time}",
+      "none": "Tin nhắn cuối của họ chưa được trả lời"
+    },
+    "nudge": {
+      "title": "Có thể nhắc đăng video",
+      "go": "Nhắc video",
+      "sub": "Nhận hàng đủ 7 ngày chưa đăng, đã nhắc dưới 2 lần"
+    },
+    "stopped": {
+      "title": "Lời mời đã dừng",
+      "any": "Việc gửi đã dừng",
+      "go": "Xem lý do",
+      "left": "còn {n} người chưa gửi"
+    },
+    "login": {
+      "title": "Shop hết hạn đăng nhập",
+      "go": "Cập nhật",
+      "sub": "Hết hạn thì không đồng bộ được và không nhận tin mới"
+    },
+    "unknown": {
+      "title": "Chưa biết hôm nay có việc gì",
+      "samples": "{names} chưa đồng bộ mẫu lần nào",
+      "inbox": "{names} chưa đọc tin nhắn lần nào",
+      "openInbox": "Đọc tin nhắn"
+    },
+    "clear": {
+      "title": "Hôm nay đã xong hết",
+      "desc": "Có yêu cầu mới, tin nhắn mới sẽ tự hiện ở đây.",
+      "tomorrow": "Ngày mai có {n} mẫu có thể nhắc video.",
+      "go": "Tìm nhà sáng tạo mới"
+    },
+    "shops": {
+      "title": "{n} shop",
+      "review": "Chờ duyệt",
+      "ship": "Chờ gửi",
+      "reply": "Chưa trả lời",
+      "nudge": "Có thể nhắc",
+      "gmv": "Doanh số 30 ngày",
+      "unknown": "Chưa đọc được, không phải 0",
+      "title30": "{n} shop, 30 ngày qua",
+      "colGmv": "Doanh số",
+      "sellers": "Creator có đơn",
+      "total": "Tổng",
+      "own": "Tài khoản mình {money}"
+    },
+    "auto": {
+      "title": "Phần mềm đang làm",
+      "hint": "Bạn không cần lo",
+      "invite": "Gửi lời mời",
+      "message": "Gửi tin nhắn",
+      "follow": "Tự nhắn tiếp",
+      "sync": "Tự đồng bộ",
+      "used": "Hôm nay {used} / {limit} người",
+      "leftToday": ", còn {n} người gửi tiếp hôm nay",
+      "leftLater": ", còn {n} người gửi tiếp những ngày sau",
+      "followSub": "Từ {time}, khoảng {n} người",
+      "none": "Hiện không gửi lời mời hay tin nhắn nào"
+    },
+    "book": {
+      "title": "30 ngày qua",
+      "go": "Xem chi tiết",
+      "gmv": "Doanh số (trừ hoàn tiền)"
+    },
+    "pick": {
+      "title": "Nên liên hệ ai hôm nay",
+      "all": "Liên hệ {n} người",
+      "allHint": "Người mới nhận lời mời, người từng hợp tác nhận tin nhắn; bạn xem trước khi gửi",
+      "back": "Từng bán tốt, gần đây dừng",
+      "cross": "Bán tốt ở một shop, shop khác chưa mời",
+      "fresh": "Người mới đang bán hàng tương tự",
+      "people": "{n} người",
+      "more": "Xem thêm {n}",
+      "sold": "{n} đơn",
+      "fromShop": "{shop} {n} đơn",
+      "quiet": "Chưa đăng video",
+      "lastVideo": "Video gần nhất",
+      "plays": "Lượt xem trung vị",
+      "counting": "Đang chọn người, lần đầu mất vài giây…",
+      "none": {
+        "back": "Người bán tốt vẫn đang đăng",
+        "cross": "Hiện chưa có ai phù hợp",
+        "fresh": "Chưa có trong danh sách; hãy tìm một lần ở mục Tìm creator"
+      }
+    }
+  },
+  "multi": {
+    "title": {
+      "message": "Nhắn tin cho {n} nhà sáng tạo",
+      "invite": "Mời {n} nhà sáng tạo"
+    },
+    "sub": "Thuộc {n} shop, mỗi shop gửi bằng tài khoản của mình",
+    "andMore": "{names}… tổng {n} người",
+    "skipped": "Bỏ qua {names}: {why}",
+    "expired": "Hết hạn đăng nhập, cập nhật rồi gửi sau",
+    "spread": "Hôm nay gửi {today} người, còn {rest} người gửi tiếp những ngày sau",
+    "noProducts": "Shop này chưa chọn sản phẩm, bấm “Gửi riêng shop này” để chọn",
+    "products": "Dùng {n} sản phẩm đã chọn lần trước, hoa hồng {rate}",
+    "single": "Gửi riêng shop này",
+    "state": {
+      "wait": "Đang kiểm tra",
+      "send": "Gửi {n} người",
+      "sent": "Đã lên lịch",
+      "expired": "Lần này không gửi",
+      "noProducts": "Lần này không gửi",
+      "nobody": "Không có ai để gửi",
+      "failed": "Không đọc được"
+    },
+    "content": "Nội dung",
+    "template": "Chọn mẫu tin",
+    "chinese": "Xem nghĩa tiếng Trung",
+    "mixed": "Các shop này ở những nước khác nhau, hãy chắc là nhà sáng tạo đọc được ngôn ngữ này.",
+    "foot": "Gửi lúc {from}–{to} giờ của shop",
+    "footInvite": "Gửi lúc {from}–{to} giờ của shop · hiệu lực 30 ngày, tặng mẫu, không tự nhắn tiếp",
+    "send": "Gửi cho {n} người"
+  },
+  "cat": {
+    "600001": "Đồ gia dụng hằng ngày",
+    "600024": "Đồ dùng nhà bếp",
+    "600154": "Vải và đồ trang trí mềm",
+    "600942": "Thiết bị gia dụng",
+    "601152": "Thời trang nữ và đồ lót",
+    "601303": "Thời trang Hồi giáo",
+    "601352": "Giày dép",
+    "601450": "Làm đẹp và chăm sóc cá nhân",
+    "601739": "Điện thoại và điện tử",
+    "601755": "Máy tính và thiết bị văn phòng",
+    "602118": "Đồ thú cưng",
+    "602284": "Mẹ và bé",
+    "603014": "Thể thao và ngoài trời",
+    "604206": "Đồ chơi và sở thích",
+    "604453": "Nội thất",
+    "604579": "Dụng cụ và ngũ kim",
+    "604968": "Sửa chữa nhà cửa",
+    "605196": "Ô tô và xe máy",
+    "605248": "Phụ kiện thời trang",
+    "700437": "Thực phẩm và đồ uống",
+    "700645": "Sức khỏe",
+    "802184": "Thời trang trẻ em",
+    "824328": "Thời trang nam và đồ lót",
+    "824584": "Túi và vali",
+    "834312": "Sản phẩm ảo",
+    "951432": "Đồ sưu tầm",
+    "953224": "Trang sức cao cấp"
+  },
+  "catSub": {
+    "costume": "Trang sức (bông tai, dây chuyền, vòng tay)",
+    "hair": "Phụ kiện tóc",
+    "wigs": "Tóc giả và tóc nối",
+    "watches": "Đồng hồ",
+    "eyewear": "Kính mắt",
+    "clothes": "Phụ kiện quần áo",
+    "wedding": "Phụ kiện cưới",
+    "silver": "Trang sức bạc",
+    "gold": "Trang sức vàng",
+    "platinum": "Bạch kim và vàng K",
+    "pearl": "Ngọc trai",
+    "crystal": "Pha lê",
+    "diamond": "Kim cương",
+    "jade": "Ngọc bích",
+    "amber": "Hổ phách",
+    "gems": "Đá quý"
+  },
+  "own": {
+    "tag": "Tài khoản của mình",
+    "mark": "Đây là tài khoản của tôi",
+    "hint": "Không gợi ý, không xếp hạng; doanh số vẫn tính vào tổng",
+    "line": "Thêm {n} tài khoản của mình, doanh số {money}, không xếp hạng"
   }
 }

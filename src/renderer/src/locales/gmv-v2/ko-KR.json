@@ -715,6 +715,12 @@
   },
   "filters": {
     "type": "캠페인 유형",
-    "clear": "필터 지우기"
+    "clear": "필터 지우기",
+    "focusCampaigns": "열어 본 캠페인 {count}개만 표시합니다. 저장한 필터는 지금 적용되지 않습니다.",
+    "focusProducts": "이 스타일만 표시합니다(상품 링크 {count}개). 저장한 필터는 지금 적용되지 않습니다.",
+    "focusNoCampaigns": "이 캠페인을 찾을 수 없습니다. 삭제됐거나 아직 동기화되지 않았습니다.",
+    "focusNoProducts": "이 상품의 광고 데이터가 없습니다. 광고 중이 아니거나 아직 동기화되지 않았습니다.",
+    "showAllCampaigns": "전체 캠페인 보기",
+    "showAllProducts": "전체 상품 보기"
   }
 }

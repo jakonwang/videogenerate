@@ -6,7 +6,9 @@ import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { DEFAULT_SAMPLE_RULES, type SampleRules } from '../../../../../shared/creatorSamples'
+import { moneyInputText, parseMoneyInput } from '../../../../../shared/moneyInput'
 import { creatorHubError, formatCount, regionMoney } from './creatorHubFormat'
+import ChMoneyInput from './ChMoneyInput.vue'
 
 const props = defineProps<{ open: boolean; shop: CreatorHubShop | null; rules: SampleRules | null; platformAuto?: boolean; approvedToday: number }>()
 const emit = defineEmits<{ close: []; saved: [enabled: boolean] }>()
@@ -18,9 +20,18 @@ const NUM_KEYS: NumKey[] = ['followersMin', 'gmvMin', 'platformRateMin', 'noVide
 /** 不勾时的默认值（勾上时填进去） */
 const FALLBACK: Record<NumKey, number> = { followersMin: 1500, gmvMin: 1_000_000, platformRateMin: 70, noVideoMax: 2, dailyMax: 20, costManualAbove: 150_000 }
 
-const form = reactive({ on: {} as Record<NumKey, boolean>, value: {} as Record<NumKey, number>, skipBlocked: true, onPass: 'approve' as SampleRules['onPass'], onFail: 'keep' as SampleRules['onFail'] })
-/** 勾上了却没填数字（或填了负数）的条件 */
-const badKeys = computed(() => NUM_KEYS.filter((key) => form.on[key] && (String(form.value[key] ?? '').trim() === '' || !(Number(form.value[key]) >= 0))))
+const form = reactive({ on: {} as Record<NumKey, boolean>, value: {} as Record<NumKey, number | string>, skipBlocked: true, onPass: 'approve' as SampleRules['onPass'], onFail: 'keep' as SampleRules['onFail'] })
+/** 这两个是金额：当地写法 150.000 就是 15 万，不能当成 150 */
+const MONEY_KEYS: NumKey[] = ['gmvMin', 'costManualAbove']
+const isMoney = (key: NumKey) => MONEY_KEYS.includes(key)
+const numberOf = (key: NumKey) => {
+  const text = String(form.value[key] ?? '').trim()
+  if (!isMoney(key)) return text ? Number(text) : NaN
+  const read = parseMoneyInput(text, currency.value, props.rules?.[key])
+  return read.state === 'ok' ? read.value : NaN
+}
+/** 勾上了却没填数字（或填了负数、看不懂）的条件 */
+const badKeys = computed(() => NUM_KEYS.filter((key) => form.on[key] && !(numberOf(key) >= 0)))
 const preview = ref<{ approve: number; reject: number; keep: number; reasons: Record<string, number> } | null>(null)
 const busy = ref(false)
 const error = ref('')
@@ -34,7 +45,8 @@ watch(() => props.open, (open) => {
   for (const key of NUM_KEYS) {
     const value = rules[key]
     form.on[key] = value != null
-    form.value[key] = value == null ? FALLBACK[key] : key === 'platformRateMin' ? Math.round(value * 100) : value
+    const shown = value == null ? FALLBACK[key] : key === 'platformRateMin' ? Math.round(value * 100) : value
+    form.value[key] = isMoney(key) ? moneyInputText(shown, currency.value) : shown
   }
   form.skipBlocked = rules.skipBlocked
   form.onPass = rules.onPass
@@ -45,7 +57,7 @@ watch(() => props.open, (open) => {
 function payload(enabled: boolean): Partial<SampleRules> {
   const out: Partial<SampleRules> = { enabled, skipBlocked: form.skipBlocked, onPass: form.onPass, onFail: form.onFail }
   for (const key of NUM_KEYS) {
-    const raw = Number(form.value[key])
+    const raw = numberOf(key)
     ;(out as Record<string, unknown>)[key] = form.on[key] && Number.isFinite(raw) ? (key === 'platformRateMin' ? raw / 100 : raw) : null
   }
   return out
@@ -98,14 +110,16 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
             <label v-for="key in (['followersMin', 'gmvMin', 'platformRateMin', 'noVideoMax'] as const)" :key="key" class="cs-rule" :class="{ 'is-off': !form.on[key] }">
               <input v-model="form.on[key]" type="checkbox" />
               <span>{{ t(`creatorHub.samples.rules.${key}.pre`, { cur: currency }) }}</span>
-              <input v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" :class="{ 'vg-input--error': badKeys.includes(key) }" type="number" min="0" :disabled="!form.on[key]" />
+              <ChMoneyInput v-if="isMoney(key)" :model-value="String(form.value[key] ?? '')" :currency="currency" :saved="rules?.[key] ?? undefined" :disabled="!form.on[key]" @update:model-value="form.value[key] = $event" />
+              <input v-else v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" :class="{ 'vg-input--error': badKeys.includes(key) }" type="number" min="0" :disabled="!form.on[key]" />
               <span>{{ t(`creatorHub.samples.rules.${key}.post`, { cur: currency }) }}</span>
             </label>
             <label class="cs-rule" :class="{ 'is-off': !form.skipBlocked }"><input v-model="form.skipBlocked" type="checkbox" /><span>{{ t('creatorHub.samples.rules.skipBlocked') }}</span></label>
             <label v-for="key in (['dailyMax', 'costManualAbove'] as const)" :key="key" class="cs-rule" :class="{ 'is-off': !form.on[key] }">
               <input v-model="form.on[key]" type="checkbox" />
               <span>{{ t(`creatorHub.samples.rules.${key}.pre`, { cur: currency }) }}</span>
-              <input v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" :class="{ 'vg-input--error': badKeys.includes(key) }" type="number" min="0" :disabled="!form.on[key]" />
+              <ChMoneyInput v-if="isMoney(key)" :model-value="String(form.value[key] ?? '')" :currency="currency" :saved="rules?.[key] ?? undefined" :disabled="!form.on[key]" @update:model-value="form.value[key] = $event" />
+              <input v-else v-model.number="form.value[key]" class="vg-input vg-input--sm vg-num" :class="{ 'vg-input--error': badKeys.includes(key) }" type="number" min="0" :disabled="!form.on[key]" />
               <span>{{ t(`creatorHub.samples.rules.${key}.post`, { cur: currency }) }}</span>
             </label>
           </div>

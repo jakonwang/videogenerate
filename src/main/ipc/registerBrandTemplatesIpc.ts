@@ -3,6 +3,9 @@ import { brandTemplatesService } from '../modules/brand-templates/service'
 
 export function registerBrandTemplatesIpc(ipcMain: IpcMain) {
   ipcMain.handle('brandTemplates:state', async () => await brandTemplatesService.state())
+  ipcMain.handle('brandTemplates:get', async (_e, id: string) => await brandTemplatesService.get(id))
+  ipcMain.handle('brandTemplates:acceptShot', async (_e, input) => await brandTemplatesService.acceptShot(input))
+  ipcMain.handle('brandTemplates:skipShot', async (_e, input) => await brandTemplatesService.skipShot(input))
   ipcMain.handle('brandTemplates:saveKit', async (_e, input) => await brandTemplatesService.saveKit(input))
   ipcMain.handle('brandTemplates:createTemplate', async (_e, input) => await brandTemplatesService.createTemplate(input))
   ipcMain.handle('brandTemplates:removeTemplate', async (_e, id: string) => await brandTemplatesService.removeTemplate(id))

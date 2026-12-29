@@ -5,7 +5,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { tiktokAdapter, tiktokStatus } from '../src/main/modules/shop-platforms/tiktok'
-import { sellerInventoryRepo } from '../src/main/modules/seller-inventory/repo'
+import { sellerInventoryDatabase, sellerInventoryRepo } from '../src/main/modules/seller-inventory/repo'
 import { storeProductsRepo as repo } from '../src/main/modules/store-products/repo'
 import { createSellerPages } from '../src/main/modules/store-products/sellerPages'
 import { imageHash, setStoreProductsTestDependencies, storeProductsService as service } from '../src/main/modules/store-products/service'
@@ -146,6 +146,15 @@ async function testService() {
   const counts = await service.counts({})
   assert.deepEqual([counts.all, counts.live, counts.off, counts.draft, counts.info, counts.stock, counts.nosale, counts.nocode], [6, 4, 1, 1, 1, 1, 1, 1])
   assert.deepEqual(await service.ids({ filter: 'stock' }), ['tiktok:a:n2'])
+
+  // 商品卡里一单没有，但直播、达人卖出去了：订单里算得到，不能说「一单没卖」；取消的不算
+  sellerInventoryRepo.upsertPlatformSkus([{ id: 'a:zz', shopKey: 'a', skuId: 'zz', productId: 'n1', updatedAt: now }] as never)
+  const order = (orderId: string, status: number) => ({ id: `a:${orderId}:zz`, shopKey: 'a', orderId, skuId: 'zz', sellerSku: '', date: '2026-12-11', createdAt: now, quantity: 2, amount: 1, status })
+  sellerInventoryRepo.upsertOrderLines([order('cancelled', 140)] as never)
+  assert.equal(repo.metrics('a', '2026-12-01').get('n1')!.sold, 0)
+  sellerInventoryRepo.upsertOrderLines([order('paid', 121)] as never)
+  assert.deepEqual(repo.metrics('a', '2026-12-01').get('n1'), { views: 210, sold: 1 })
+  sellerInventoryDatabase().exec("DELETE FROM si_order_lines WHERE sku_id = 'zz'; DELETE FROM si_platform_skus WHERE sku_id = 'zz'")
 
   const styles = await service.styles({})
   const chain = styles.rows.find((row) => row.code === 'A-152')!

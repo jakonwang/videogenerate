@@ -716,6 +716,12 @@
   },
   "filters": {
     "type": "Loại chiến dịch",
-    "clear": "Xóa bộ lọc"
+    "clear": "Xóa bộ lọc",
+    "focusCampaigns": "Chỉ hiện {count} chiến dịch bạn vừa mở. Bộ lọc đã lưu tạm thời chưa dùng.",
+    "focusProducts": "Chỉ hiện mẫu này ({count} link sản phẩm). Bộ lọc đã lưu tạm thời chưa dùng.",
+    "focusNoCampaigns": "Không tìm thấy các chiến dịch này, có thể đã xóa hoặc chưa đồng bộ.",
+    "focusNoProducts": "Chưa có dữ liệu quảng cáo của sản phẩm này, có thể chưa chạy hoặc chưa đồng bộ.",
+    "showAllCampaigns": "Xem tất cả chiến dịch",
+    "showAllProducts": "Xem tất cả sản phẩm"
   }
 }

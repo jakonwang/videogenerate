@@ -24,7 +24,7 @@ async function main() {
   await mkdir(out, { recursive: true })
   const root = await mkdtemp(join(tmpdir(), 'videogenerate-sweep-'))
   const app = await electron.launch({
-    args: ['.'],
+    args: [process.env.VG_E2E_MAIN || '.'],
     cwd: join(__dirname, '..'),
     env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: join(root, 'data') },
   })

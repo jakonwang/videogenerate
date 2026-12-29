@@ -5,7 +5,7 @@
   "allShops": "전체 상점 ({count})",
   "noShopNotice": "아직 상점이 없습니다. 먼저 상점 쿠키를 가져온 뒤 샘플을 동기화하세요.",
   "tabs": {
-    "fulfillment": "이행률",
+    "fulfillment": "게시율",
     "samples": "샘플",
     "costs": "샘플 비용",
     "shops": "상점",
@@ -13,7 +13,11 @@
     "discover": "크리에이터 찾기",
     "videos": "영상",
     "creators": "크리에이터",
-    "orders": "주문"
+    "orders": "주문",
+    "today": "오늘",
+    "find": "크리에이터 찾기",
+    "sampling": "샘플",
+    "effect": "크리에이터 장부"
   },
   "actions": {
     "back": "플러그인으로 돌아가기",
@@ -68,17 +72,19 @@
     "rename": "이름 변경",
     "remove": "상점 삭제",
     "removeTitle": "상점 삭제",
-    "removeConfirm": "\"{name}\"을(를) 삭제하면 로그인, 샘플, 크리에이터 라이브러리, 태그와 메모, 연락처, 영상, 주문, 성과가 이 앱에서 삭제됩니다. 되돌릴 수 없습니다. 판매 및 재고도 같은 로그인을 사용하므로 다시 추가해야 합니다. TikTok의 데이터는 변하지 않습니다.",
+    "removeConfirm": "\"{name}\"을(를) 삭제하면 로그인, 샘플, 크리에이터 라이브러리, 태그와 메모, 연락처, 영상, 주문, 성과가 이 앱에서 삭제됩니다. 되돌릴 수 없습니다. 재고·보충도 같은 로그인을 사용하므로 다시 추가해야 합니다. TikTok의 데이터는 변하지 않습니다.",
     "backend": {
       "affiliate": "Via Affiliate Center",
       "seller": "Via Seller Center"
     },
-    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works"
+    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works",
+    "goAccounts": "스토어 계정에서 관리",
+    "manage": "관리"
   },
   "cookie": {
     "addTitle": "상점 추가",
     "updateTitle": "\"{name}\" 쿠키 업데이트",
-    "subtitle": "상점 로그인 쿠키를 가져옵니다. 저장 전에 어느 상점의 쿠키인지 확인합니다. 같은 로그인을 크리에이터 허브와 판매·재고에서 함께 사용하므로 한 번 업데이트하면 둘 다 적용됩니다.",
+    "subtitle": "상점 로그인 쿠키를 가져옵니다. 저장 전에 어느 상점의 쿠키인지 확인합니다. 같은 로그인을 크리에이터 허브와 재고·보충에서 함께 사용하므로 한 번 업데이트하면 둘 다 적용됩니다.",
     "step1": "Chrome에 Cookie-Editor 확장 프로그램을 설치하고 Chrome에서 이 상점의 Seller Center(seller-vn.tiktok.com) 또는 Affiliate Center(affiliate.tiktok.com)에 로그인하세요. 둘은 같은 로그인을 사용합니다.",
     "step2": "Seller Center 또는 Affiliate Center 페이지에서 Cookie-Editor를 열고 Export를 클릭한 뒤 JSON을 선택하세요(클립보드에 복사됨).",
     "step3": "아래에 붙여넣거나 내보낸 .json 파일을 선택하세요.",
@@ -120,10 +126,13 @@
     "noCost": "원가 미입력",
     "override": "개별 설정",
     "sub": {
-      "review": "Review",
-      "ship": "Shipping & nudges",
-      "effect": "Results",
-      "records": "All records"
+      "review": "심사 대기",
+      "ship": "발송 대기",
+      "effect": "효과",
+      "records": "전체 기록",
+      "nudge": "영상 요청",
+      "fulfillment": "게시율",
+      "costs": "샘플 원가"
     },
     "todo": {
       "pending": "To review",
@@ -174,22 +183,35 @@
       "costAbout": "sample cost about {cost}",
       "clearPick": "Clear",
       "dlgTitle": "Review sample requests",
-      "started": "Processing {n} requests. See progress in Outreach.",
+      "started": "Processing {n} requests. See progress in 메시지.",
       "taskName": "Approve {a} reject {r}",
       "keepCol": "Left for you",
       "reasonLabel": "Reason",
       "rejectNote": "A rejected creator cannot request this product again for 30 days.",
-      "shipNote": "Ship the {n} approved samples within 7 days (Shipping & nudges counts down).",
+      "shipNote": "Ship the {n} approved samples within 7 days (발송 대기 counts down).",
       "leftToday": "{n} more can be approved today under your rules.",
       "batchNote": "The platform takes at most {max} per call; this runs in {n} batches.",
       "checkAfter": "Each batch is checked after it runs. Slider checks pause for you to solve.",
-      "over7": "Over 7 days"
+      "over7": "Over 7 days",
+      "dropped": "필터가 바뀌어 보이지 않는 선택 {n}개를 해제했습니다",
+      "suggestTip": "현재 필터에 표시된 {n}개만 처리합니다",
+      "approveList": "승인할 신청",
+      "rejectList": "거절할 신청",
+      "listHint": "체크를 해제하면 이번에는 처리하지 않습니다",
+      "flagged": "{n}개는 승인 추천이 아닙니다. 먼저 확인하세요",
+      "applyAt": "{date} 신청",
+      "avgPlays": "평균 {n}",
+      "colOne": "이 샘플 원가",
+      "colPlays": "조회수 중앙값",
+      "gmvHidden": "값 없음",
+      "startedStay": "{n}개 처리를 시작했어요. 끝나면 자동으로 바뀌어요"
     },
     "verdictTab": {
       "all": "Pending",
       "approve": "Approve",
       "reject": "Reject",
-      "review": "Needs you"
+      "review": "Needs you",
+      "any": "전체"
     },
     "verdict": {
       "approve": "Approve",
@@ -207,7 +229,8 @@
       "costMissing": "Sample cost missing",
       "dailyMax": "Daily limit of {max} reached",
       "cannotApprove": "The platform cannot approve this now",
-      "levelC": "Level C, needs your review"
+      "levelC": "Level C, needs your review",
+      "noVideoPosted": "{n}회 누락, 하지만 {posted}회 게시함"
     },
     "rejectReason": {
       "1": "Creator does not meet requirements",
@@ -224,7 +247,7 @@
       "platformOnWarn": "The platform auto approval is also on. Only one should run, so the app will not auto review.",
       "title": "Auto review rules",
       "whoTitle": "Who qualifies",
-      "whoHint": "All checked conditions must hold",
+      "whoHint": "선택한 조건을 모두 충족해야 합니다. 누락보다 게시가 많은 기존 크리에이터는 자동 거절하지 않고 직접 확인하도록 남깁니다",
       "followersMin": {
         "pre": "At least",
         "post": "followers"
@@ -256,7 +279,7 @@
         "suggest": "Only mark as suggested"
       },
       "passHint": {
-        "approve": "Logged under Outreach",
+        "approve": "Logged under 메시지",
         "suggest": "The app will not approve for you"
       },
       "failTitle": "When it does not",
@@ -317,12 +340,17 @@
       "today": "today",
       "autoNext": "Auto reminder {n} on {when}",
       "dueNext": "Due {when}",
-      "sent": "Queued {n} reminder messages. See progress in Outreach.",
+      "sent": "Queued {n} reminder messages. See progress in 메시지.",
       "dayN": "day {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Remind",
       "nudgeN": "Message {n}",
-      "deadlineOnArrival": "도착 후 시작"
+      "deadlineOnArrival": "도착 후 시작",
+      "postedWait": "{date} 게시됨, 플랫폼 업데이트 대기 중",
+      "awaitingNote": "플랫폼의 영상 데이터는 하루 이틀 늦어요. 동기화 후 같은 상품의 영상이 확인된 샘플은 자동으로 \"Video posted\"(으)로 옮겨져요.",
+      "queued": "대기 중",
+      "queuedNext": "알림 대기 중, 발송되면 횟수에 포함",
+      "sentStay": "요청 메시지 {n}건을 예약했어요. 하나씩 보내요"
     },
     "nudge": {
       "savedOn": "Auto reminders are on",
@@ -336,8 +364,8 @@
       "firstPost": "days after arrival, send:",
       "secondPre": "If still none",
       "secondPost": "days later, send once more:",
-      "autoNote": "Uses the DM pace and quota. Skips people messaged today or with 5 unanswered messages.",
-      "sendNote": "One DM task per product, same pace and quota as DMs. People messaged today are skipped.",
+      "autoNote": "먼저 상태를 업데이트해 이미 게시한 사람은 제외합니다. 매장 현지 시간 9:00~21:00에 보냅니다. 오늘 메시지를 보낸 사람과 5번 보내도 답이 없는 사람은 건너뜁니다.",
+      "sendNote": "먼저 상태를 업데이트해 이미 게시한 사람은 제외합니다. 매장 현지 시간 9:00~21:00에 보내며 실제로 발송된 것만 횟수에 포함됩니다. 오늘 메시지를 보낸 사람은 건너뜁니다.",
       "footTip": "Slider checks pause for you to solve",
       "turnOff": "Turn off",
       "empty": "The message cannot be empty"
@@ -377,7 +405,7 @@
       "noteNoSale": "posted, no sales",
       "noteNoSaleYet": "posted, no sales yet",
       "toList": "Add to list",
-      "ruleNote": "다시 보내기: 영상 게시, 판매 발생, 순이익 발생(원가 누락 시 매출이 샘플 원가의 5배 이상). 중단: 2회 이상 받고 게시 없음, 또는 3회 이상 게시하고 판매 없음. 순이익은 개요와 같은 계산입니다.",
+      "ruleNote": "다시 보내기: 영상 게시, 판매 발생, 순이익 발생(원가 누락 시 매출이 샘플 원가의 5배 이상). 중단: 2회 이상 받고 게시 없음, 또는 3회 이상 게시하고 판매 없음. 순이익은 \"투자와 회수\"와 같은 계산입니다.",
       "noCostYet": "No sample costs yet",
       "videosN": " ({n})",
       "wastedHintNoCost": "No video or no sales",
@@ -391,24 +419,56 @@
     },
     "retry": "다시 시도",
     "noShipping": "배송비 미입력",
-    "costMissingN": "{n}개 원가 미입력",
-    "costMissingHint": "{n}개는 원가가 없어 위 합계에 포함되지 않았습니다."
+    "costMissingN": "샘플 {n}개 원가 미입력",
+    "costMissingHint": "샘플 {n}개는 원가가 없어 위 합계에 포함되지 않았습니다.",
+    "record": {
+      "col": "우리 매장 기록",
+      "line": "발송 {s} · 게시 {f}",
+      "lineShop": "우리 매장: 발송 {s} · 게시 {f}",
+      "earn": "이익 {n}",
+      "lose": "손실 {n}",
+      "gmv": "매출 {n}",
+      "noSale": "판매 없음",
+      "first": "첫 샘플 신청",
+      "none": "샘플 발송 이력 없음",
+      "failed": "읽지 못함",
+      "failedTip": "기록을 읽지 못했지만 심사는 할 수 있습니다",
+      "tip": "우리 매장: 샘플 {s}개 발송, {f}개 게시, {o}개 기한 초과 미게시",
+      "tipNet": "최근 90일: 매출 {gmv}, 순이익 {net}",
+      "tipNoNet": "최근 90일 매출 {gmv}. 원가가 다 입력되지 않아 이익을 계산할 수 없습니다",
+      "tipGmv": "최근 90일 매출 {gmv}"
+    },
+    "line": {
+      "unit": "개",
+      "working": "처리 중",
+      "progress": "진행 보기",
+      "sorted": "곧 만료되는 순",
+      "expiring": "2일 안에 자동 취소",
+      "shipFirst": "개, 가장 빠른 건 {days}일 남음",
+      "late": "개, 7일 넘은 것 {n}개",
+      "sent": "발송",
+      "posted": "영상 게시",
+      "overdue": "기한 지남",
+      "spent": "샘플 비용",
+      "missing": "원가 미입력",
+      "missingOf": "개 (상품 {n}개)"
+    }
   },
   "fulfillment": {
-    "overallRate": "전체 이행률",
+    "overallRate": "전체 게시율",
     "creators": "크리에이터",
     "shipped": "발송된 샘플",
     "fulfilled": "이행 완료",
     "overdue": "기한 초과",
     "pending": "이행 기간 내",
     "sampleCost": "샘플 비용 합계",
-    "rule": "계산 방법: 발송된 샘플은 크리에이터가 관련 영상 또는 LIVE를 게시하면 이행으로 봅니다. 마감일은 플랫폼 기준이며, 없으면 신청일 + 배송 {buffer}일 + 게시 기간 {window}일로 추정합니다. 이행률 = 이행 / (이행 + 기한 초과)이며, 기한 전, 배송 중, 도착 전 취소된 샘플은 계산하지 않습니다.",
+    "rule": "계산 방법: 발송된 샘플은 크리에이터가 관련 영상 또는 LIVE를 게시하면 이행으로 봅니다. 마감일은 플랫폼 기준이며, 없으면 신청일 + 배송 {buffer}일 + 게시 기간 {window}일로 추정합니다. 게시율 = 이행 / (이행 + 기한 초과)이며, 기한 전, 배송 중, 도착 전 취소된 샘플은 계산하지 않습니다.",
     "windowDays": "게시 기간(일)",
     "bufferDays": "배송 여유(일)",
     "search": "크리에이터 검색",
     "onlyDue": "마감이 지난 샘플이 있는 크리에이터만",
     "emptyTitle": "아직 평가할 크리에이터가 없습니다",
-    "colRate": "이행률",
+    "colRate": "게시율",
     "colShipped": "발송",
     "colFulfilled": "이행",
     "colOverdue": "초과",
@@ -416,14 +476,23 @@
     "colCost": "샘플 비용",
     "colLastApplied": "최근 신청",
     "notDue": "기한 전",
-    "missingCost": "원가 미입력 {count}개",
-    "missingCostHint": "이 상품들은 원가가 없어 합계에 포함되지 않았습니다"
+    "missingCost": "샘플 {count}개 원가 미입력",
+    "missingCostHint": "이 상품들은 원가가 없어 합계에 포함되지 않았습니다",
+    "rateHint": "게시율 = 게시함 ÷ (게시함 + 기한 초과 미게시), 기한 전인 것은 제외"
+  },
+  "costInput": {
+    "unread": "읽을 수 없는 숫자예요. {sample}처럼 적어 주세요",
+    "lowUsual": "다른 상품보다 훨씬 낮아요(보통 {money}).",
+    "lowPrice": "판매가보다 너무 낮아요(판매가 {money}).",
+    "lowZeros": "0을 몇 개 빠뜨리지 않았나요?",
+    "again": "맞으면 한 번 더 저장하세요.",
+    "confirm": "맞아요, 저장"
   },
   "costs": {
     "search": "상품명 또는 ID 검색",
     "onlyMissing": "비용 미입력 상품만",
     "missing": "비용 미입력 발송 상품 {count}개",
-    "hint": "상품별로 샘플 1개의 비용과 배송비(상점 통화)를 입력하세요. 해당 상품의 모든 샘플에 적용되며, 개별 샘플은 샘플 탭에서 변경할 수 있습니다.",
+    "hint": "상품별로 샘플 1개의 비용과 배송비(상점 통화)를 입력하세요. 해당 상품의 모든 샘플에 적용되며, 개별 샘플은 샘플 탭에서 변경할 수 있습니다. 원가는 앱 전체에서 공유됩니다. 여기서 바꾸면 같은 스타일의 광고·크리에이터·재고에도 반영됩니다.",
     "emptyTitle": "아직 상품이 없습니다",
     "colSamples": "신청 수",
     "colShipped": "발송",
@@ -450,7 +519,7 @@
     "cookieImported": "\"{name}\" 추가됨, 데이터 동기화 중",
     "cookieMerged": "\"{name}\"이(가) 이미 있어 쿠키를 업데이트했습니다",
     "costSaved": "비용이 저장되었습니다",
-    "settingsSaved": "이행 기준이 저장되었습니다",
+    "settingsSaved": "설정이 저장되었습니다",
     "syncedAll": "\"{name}\" 동기화 완료: 샘플 {samples}개, 크리에이터 {creators}명, 영상 {videos}개, 주문 {orders}건",
     "syncedPartly": "\"{name}\" 동기화는 완료되었지만 다음 항목이 실패했습니다: {stages}. 나중에 다시 시도하세요.",
     "profileSaved": "저장됨",
@@ -542,7 +611,14 @@
     "noHistory": "이 상점과 아직 협업한 적이 없습니다(또는 데이터 미동기화).",
     "noSamples": "샘플 없음",
     "noShopVideos": "기간 내 이 상점 상품이 포함된 영상이 없습니다",
-    "profileTitle": "태그 및 메모"
+    "profileTitle": "태그 및 메모",
+    "fulfillTitle": "이행",
+    "weSent": "발송",
+    "posted": "영상 게시",
+    "overdue": "기한 초과",
+    "pieces": "{n}개",
+    "editProfile": "연락처·태그 수정",
+    "notSaved": "아직 저장되지 않음. 별표를 누르면 저장됩니다"
   },
   "contact": {
     "title": "연락처",
@@ -634,7 +710,11 @@
     "AI_TIMEOUT": "AI 응답이 너무 오래 걸렸습니다. 다시 시도하세요.",
     "SAMPLE_NOT_FOUND": "이 샘플 기록을 찾을 수 없습니다. 동기화한 뒤 다시 확인하세요.",
     "SPARK_UNKNOWN": "이 승인 코드 기록을 찾을 수 없습니다. 새로고침한 뒤 확인하세요.",
-    "SYNC_TRUNCATED": "데이터가 너무 많아 {detail}건만 읽었습니다. 집계 일수를 줄이고 다시 동기화하세요"
+    "SPARK_NO_ADS": "이 상점에 연결된 TikTok 광고 계정이 없습니다. 광고 페이지에서 다시 연결하세요.",
+    "SPARK_NO_TOOL": "현재 광고 권한으로는 코드로 영상을 추가할 수 없습니다. 다시 연결한 뒤 시도하세요.",
+    "SPARK_REFUSED": "TikTok이 이 코드를 받지 않았습니다: {detail}",
+    "SYNC_TRUNCATED": "데이터가 너무 많아 {detail}건만 읽었습니다. 집계 일수를 줄이고 다시 동기화하세요",
+    "SYNC_SHORT": "플랫폼에는 약 {all}건이 있지만 이번에는 {got}건만 읽혀 이전 데이터를 유지했습니다. 잠시 후 다시 동기화하세요."
   },
   "sync": {
     "stage": {
@@ -646,36 +726,24 @@
     "rangeTitle": "동기화 범위",
     "rangeHint": "동기화할 때마다 가져오는 일수입니다. 크리에이터 실적과 영상은 그저께까지의 전체 일 단위로, 주문은 주문 날짜 기준으로 집계합니다. 일수가 많을수록 동기화가 느려집니다.",
     "analyticsDays": "크리에이터 및 영상(일)",
-    "orderDays": "주문(일)"
+    "orderDays": "주문(일)",
+    "autoTitle": "매일 자동 동기화",
+    "autoHour": "매장 현지 시간",
+    "autoHint": "앱이 켜져 있으면 매일 이 시각에 샘플, 크리에이터, 영상, 주문을 한 번 업데이트합니다. AI 점장에 있는 것과 같은 스위치입니다.",
+    "autoNone": "이 스위치를 읽을 수 없습니다. 컴퓨터의 앱을 최신 버전으로 업데이트한 뒤 다시 시도하세요."
   },
   "overview": {
     "emptyTitle": "아직 상점 데이터가 없습니다",
     "window": "기간 {start} ~ {end}",
-    "noAnalytics": "크리에이터 및 영상 데이터가 아직 동기화되지 않았습니다. 먼저 상점을 동기화하세요.",
     "gmv": "크리에이터 GMV",
     "commission": "예상 커미션",
-    "orders": "주문",
-    "refunds": "환불",
-    "content": "영상 / 라이브",
-    "creators": "판매 / 게시 크리에이터",
-    "todoTitle": "할 일",
-    "todoReview": "검토 대기 샘플",
-    "todoReviewHint": "백엔드에서 승인하거나 샘플에서 검토하세요",
-    "todoOverdue": "기한 초과 샘플",
-    "todoOverdueHint": "발송 후 기한이 지났지만 콘텐츠 없음",
-    "todoAwaiting": "콘텐츠 대기",
-    "todoAwaitingHint": "발송 완료, 게시 기간 내",
-    "todoCost": "비용 미입력 발송 상품",
-    "todoCostHint": "샘플 비용과 ROI를 완전하게 계산하려면 필요합니다",
-    "todoShops": "확인이 필요한 상점",
     "funnelTitle": "샘플 퍼널",
     "funnelApplications": "신청",
     "funnelShipped": "발송",
     "funnelFulfilled": "이행 완료",
     "funnelWithSales": "판매 발생",
     "funnelHint": "판매 발생: 이행 완료된 샘플 중 같은 크리에이터가 주문 동기화 범위 내에 같은 상품을 판매한 경우입니다.",
-    "fulfillmentRate": "이행률 {rate}",
-    "byShop": "상점별"
+    "fulfillmentRate": "게시율 {rate}"
   },
   "videos": {
     "count": "영상",
@@ -736,6 +804,8 @@
     "actualCommission": "실제 커미션",
     "adsCommission": "상점 광고 커미션",
     "refunded": "환불 주문",
+    "cancelled": "취소된 주문",
+    "rule": "주문 수는 주문번호 기준입니다. 주문 수, 매출, 수수료에는 취소되거나 전부 반품된 주문이 들어가지 않습니다. 일부 환불된 주문({n}건)은 원래 가격으로 계산하며, \"투자와 회수\"에서는 환불된 부분을 뺍니다.",
     "viewOrders": "주문",
     "viewCreators": "크리에이터별",
     "search": "주문 ID, 크리에이터 또는 상품 검색",
@@ -750,7 +820,8 @@
     "state": {
       "unsettled": "미정산",
       "settled": "정산 완료",
-      "refunded": "환불됨"
+      "refunded": "환불됨",
+      "cancelled": "취소됨"
     },
     "windowHint": "최근 {days}일 내 주문",
     "emptyTitle": "아직 주문 데이터가 없습니다",
@@ -761,13 +832,72 @@
     "colState": "상태",
     "colCommissionTotal": "커미션"
   },
+  "reach": {
+    "title": "{n}명에게 연락",
+    "keep": "닫아도 기억합니다",
+    "col": {
+      "who": "크리에이터",
+      "views": "조회수 중앙값",
+      "way": "연락 방법"
+    },
+    "way": {
+      "invite": "초대",
+      "message": "메시지",
+      "old": "이 상품을 메시지로 소개",
+      "oldOff": "이번엔 안 보냄",
+      "skip": "건너뜀: {why}"
+    },
+    "rest": "{n}명 더",
+    "oldToo": "{n}명은 협업한 적 있어 메시지로 소개합니다",
+    "stock": "재고 {n}",
+    "sold": "최근 28일 {n}건",
+    "creators": "최근 30일 {n}명이 판매",
+    "sampleCost": "샘플 1개 약 {money}",
+    "back": {
+      "noCost": "원가 미입력",
+      "few": "회수 건수를 아직 계산할 수 없음",
+      "losing": "건당 이익이 없음"
+    },
+    "breakEven": "{n}건 팔면 회수",
+    "change": "변경 / 추가",
+    "changeOne": "변경",
+    "pick": "상품 선택",
+    "useThis": "이걸로",
+    "why": "수락할 이유",
+    "reason": {
+      "sold": "최근 28일 {n}건",
+      "soldFew": "주문이 적어 판매량은 쓰지 않음",
+      "sample": "무료 샘플",
+      "praise": "최근 영상 언급",
+      "praiseOld": "메시지에서 최근 영상 언급"
+    },
+    "text": "보낼 내용",
+    "partInvite": "초대 {n}명",
+    "partOld": "메시지 {n}명",
+    "sees": "크리에이터가 보는 내용",
+    "meaning": "뜻: ",
+    "autoTemplate": "자동 작성",
+    "left": {
+      "invite": "오늘 {n}명 더 초대 가능",
+      "message": "오늘 {n}명 더 메시지 가능",
+      "today": "이 {n}명은 오늘 모두 발송"
+    },
+    "needProduct": "문구에 상품과 커미션이 들어가니 먼저 상품을 고르세요",
+    "followOn": "{d}일 답이 없으면 다시 연락, 최대 {n}회",
+    "stay": "백그라운드로 보내며 이 페이지에 남습니다",
+    "send": "{n}명에게 보내기",
+    "sent": "{n}명 발송 대기",
+    "seeProgress": "진행 보기",
+    "multiOld": "협업한 사람에게 보낼 메시지"
+  },
   "outreach": {
-    "tab": "Outreach",
+    "tab": "메시지",
     "sub": {
-      "tasks": "Tasks",
-      "inbox": "Messages",
-      "effect": "Results",
-      "groups": "Invitation groups"
+      "unreply": "미답장",
+      "inbox": "전체 채팅",
+      "tasks": "발송 현황",
+      "groups": "초대 그룹",
+      "effect": "초대 효과"
     },
     "kind": {
       "invite": "Invite",
@@ -791,7 +921,8 @@
       "verify": "Needs check",
       "done": "Done",
       "stopped": "Stopped",
-      "queued": "Queued"
+      "queued": "Queued",
+      "waiting": "대기 중"
     },
     "itemStatus": {
       "queued": "Queued",
@@ -806,10 +937,18 @@
       "verify": "The platform wants a slider check",
       "login": "Shop login expired. Update the cookie, then resume",
       "quota": "The platform's invite quota for today is used up",
+      "quotaWait": "플랫폼 한도가 찼어요. 자동으로 다시 시도합니다",
+      "samplesOld": "샘플 상태를 업데이트하지 못해 아직 보내지 않았습니다. 30분 후 자동으로 다시 시도합니다",
+      "offline": "인터넷에 연결되지 않아요. 자동으로 다시 시도합니다",
+      "unavailable": "연속으로 여러 명을 초대할 수 없었어요. 상품 문제일 가능성이 큽니다. 상품을 확인한 뒤 계속하세요",
       "failures": "Stopped after 3 failures in a row",
-      "dailyLimit": "Today's limit is reached; continues after midnight",
+      "dailyLimit": "오늘 한도를 다 썼어요. 자동으로 이어서 보냅니다",
       "shopMissing": "The shop was removed",
-      "window": "Outside the sending window; starts automatically"
+      "window": "Outside the sending window; starts automatically",
+      "trialLow": "시험 발송 참여자가 너무 적어 멈췄습니다",
+      "trialCheck": "시험 발송 확인 중 연결 실패, 잠시 후 자동 재시도",
+      "waitTrial": "다른 매장이 1명에게 먼저 시험한 결과 대기 중",
+      "repeatRefused": "플랫폼이 기존 협력자 재초대를 허용하지 않아 메시지로 변경했습니다"
     },
     "skip": {
       "invited90d": "Invited in the last 90 days",
@@ -822,7 +961,11 @@
       "accepted": "Already accepted",
       "sampled": "Already requested a sample",
       "talked": "Chatted after the invitation",
-      "groupFull": "No room in the groups"
+      "groupFull": "No room in the groups",
+      "conflict": "플랫폼에서 추가되지 않았어요. 같은 상품으로 이미 초대된 것 같아요",
+      "taskMax": "한 번에 최대 2000명, 다음에 보내세요",
+      "posted": "이미 영상을 게시함",
+      "refused": "플랫폼이 재초대를 허용하지 않아 메시지로 변경"
     },
     "bar": {
       "selected": "{count} selected",
@@ -833,7 +976,6 @@
       "message": "Send DM",
       "invite": "Invite",
       "more": "More",
-      "oneShop": "Pick one shop at the top first; outreach goes from one shop at a time",
       "limit": "At most {count} at a time"
     },
     "marks": {
@@ -891,9 +1033,13 @@
       "statGroups": "Groups",
       "groupsHint": "Up to 50 per group; group names get ①②③ added",
       "pace": "{batch} per batch, about {gap} s apart; {left} left today for this shop; about {time}",
+      "paceShort": "한 번에 {batch}명, 간격 약 {gap}초",
+      "spread": "오늘 {today}명, 나머지 {rest}명은 하루 최대 {perDay}명씩 보내 {date}쯤 끝나요. 앱이 켜져 있으면 자동으로 이어서 보냅니다",
+      "spreadFrom": "{start}부터 하루 최대 {perDay}명씩 보내 {date}쯤 끝나요. 앱이 켜져 있으면 자동으로 이어서 보냅니다",
+      "taskMax": "한 번에 최대 {max}명까지 보내요. 나머지 {count}명은 다음에 다시 선택하세요",
       "adjust": "Adjust",
       "noneLeft": "Everyone selected would be skipped; nothing to send",
-      "background": "Track progress in Outreach → Tasks. You can close this window and keep working",
+      "background": "Track progress in 메시지 → Tasks. You can close this window and keep working",
       "defaultTemplate": "Invite default",
       "sampleReview": "Sample requests",
       "reviewManual": "Review manually",
@@ -906,6 +1052,7 @@
       "content": "Message",
       "contentHint": "You can use each creator's name. The platform allows 5 messages before a reply",
       "pace": "About {gap} s per creator; {left} left today for this shop; about {time}",
+      "paceShort": "1명당 약 {gap}초 간격",
       "start": "Start sending ({count})",
       "how": "The app opens each creator's page in this shop's backend and sends the message from the chat, just like you would"
     },
@@ -930,19 +1077,33 @@
       "colStatus": "Status",
       "colNext": "Next",
       "colCreated": "Created",
-      "progress": "{done}/{total}",
+      "progress": "보냄 {done} / 보낼 사람 {total}",
+      "progressDone": "완료 {done} / 전체 {total}",
       "nextIn": "in {seconds} s",
-      "nextTomorrow": "Tomorrow",
+      "nextToday": "오늘 {time}",
+      "nextTomorrow": "내일 {time}",
+      "nextSoon": "곧",
+      "nextResume": "{time} 이어서",
+      "nextRetry": "{time} 재시도",
+      "shopLocal": "매장 현지 {time}",
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",
       "stopConfirm": "Stop this task? Anything not sent yet won't be sent.",
+      "stopConfirmFollow": "중지하면 아직 안 보낸 것은 보내지 않고, 이 초대의 자동 후속 메시지도 함께 멈춰요. 중지할까요?",
+      "stopConfirmFollowTask": "중지하면 아직 안 보낸 후속 메시지는 보내지 않고, 해당 초대의 자동 후속 메시지도 꺼져요. 중지할까요?",
       "retry": "Retry failed",
       "remove": "Delete record",
       "removeConfirm": "Delete this task's record? Anything already sent stays sent.",
+      "removeConfirmFollow": "이 초대 기록을 삭제할까요? 이미 보낸 것은 취소되지 않고, 이후 자동 후속 메시지도 보내지 않아요.",
+      "removeConfirmFollowTask": "이 후속 메시지 기록을 삭제할까요? 이미 보낸 것은 취소되지 않고, 해당 초대의 자동 후속 메시지도 꺼져요.",
       "detail": "Details",
       "platformSkipped": "The platform says {count} were already invited or in conflict and were not added",
       "groups": "Invitation groups",
+      "groupsCount": "초대 그룹 {n}개",
+      "expand": "펼치기",
+      "collapse": "접기",
+      "skipWhy": "건너뛴 이유",
       "all": "All",
       "more": "{count} more, show more",
       "verifyTitle": "{shop}: the platform wants a slider check",
@@ -1009,7 +1170,71 @@
       "nProducts": "{n} products",
       "nGroups": "{n} groups",
       "incomplete": "원가 미입력",
-      "incompleteHint": "원가가 없는 상품이 있어 순이익은 최대치입니다. 원가를 입력하면 회수 배수를 계산할 수 있습니다."
+      "incompleteHint": "원가가 없는 상품이 있어 순이익은 최대치입니다. 원가를 입력하면 회수 배수를 계산할 수 있습니다.",
+      "per100": "100명 중 {n}명",
+      "per100Reply": "100명 중 {n}명 응답",
+      "ofResponded": "응답자의 {rate}",
+      "ofShipped": "샘플 받은 사람의 {rate}",
+      "ofPosted": "영상 올린 사람의 {rate}",
+      "fewPeople": "{n}명뿐, 너무 적음",
+      "fitTitle": "사람을 잘 골랐는지",
+      "fitNone": "이 버전부터 보낸 초대만 표시됩니다",
+      "msgTitle": "어떤 문구가 좋은지",
+      "where": "보낸 뒤 어디에서 빠져나가는지",
+      "groupsAt": "초대 데이터 {time} 기준, 매일 아침 자동 업데이트",
+      "emptyDays": "최근 {n}일간 보낸 초대 없음",
+      "colStrong": "아주 적합 비율",
+      "colStage": "막힌 단계",
+      "colText": "문구",
+      "step": {
+        "creators": "초대 발송",
+        "responded": "응답",
+        "shipped": "샘플 발송",
+        "posted": "영상 게시",
+        "sold": "판매 발생"
+      },
+      "view": {
+        "flow": "과정 보기",
+        "money": "투입·수익 보기"
+      },
+      "go": {
+        "find": "아주 적합한 사람 찾기",
+        "tasks": "발송 진행 보기",
+        "ship": "샘플 보내기",
+        "post": "영상 독촉하기",
+        "money": "투입·수익 보기"
+      },
+      "diag": {
+        "ok": "모든 단계가 정상",
+        "okDesc": "지금 방식대로 계속하고 아주 적합한 사람을 더 찾아보세요.",
+        "few": "아직 인원이 적어 판단 보류",
+        "fewDesc": "100명을 채워야 어디서 빠지는지 정확히 보입니다.",
+        "early": "보낸 지 얼마 안 됨, 조금 더 기다리기",
+        "earlyDesc": "응답은 며칠, 샘플에서 영상까지는 2~3주 걸립니다.",
+        "respond": "첫 단계가 문제: 응답이 너무 적음",
+        "respondDesc": "먼저 사람을 바꾸고 그다음 문구를 고치세요.",
+        "respondTimes": "먼저 사람을 바꾸고 그다음 문구를 고치세요. '아주 적합'의 응답은 '별로 안 맞음'의 {times}배입니다.",
+        "ship": "샘플 발송이 문제: 응답했지만 샘플을 안 보냄",
+        "shipDesc": "신청을 검토하고 발송하세요. 오래 두면 플랫폼이 취소합니다.",
+        "post": "영상이 문제: 샘플을 받고도 올린 사람이 적음",
+        "postDesc": "받은 사람에게 독촉하고, 다음엔 안 올리는 사람에게 덜 보내세요.",
+        "sell": "마지막 단계가 문제: 영상은 올렸지만 판매 없음",
+        "sellDesc": "잘 팔리는 상품으로 바꿔 초대하고, 어떤 상품이 팔리는지 보세요."
+      },
+      "stage": {
+        "ok": "정상",
+        "few": "인원 적어 판단 보류",
+        "early": "방금 발송",
+        "respond": "응답 적음",
+        "ship": "샘플 미발송",
+        "post": "샘플 받고 영상 없음",
+        "sell": "올렸지만 판매 없음"
+      },
+      "days": {
+        "label": "초대를 보낸 기간",
+        "recent": "최근 {n}일",
+        "all": "전체 기간"
+      }
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Task not found; it may have been deleted.",
@@ -1047,6 +1272,8 @@
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending",
       "OUTREACH_PAGE_OFFLINE": "연결되지 않아 플랫폼 페이지가 열리지 않았습니다. 연결된 뒤 다시 시도하세요.",
       "API_QUOTA": "오늘 초대 한도를 모두 사용했습니다. 내일 계속하세요.",
+      "API_UNAVAILABLE": "플랫폼에서 이 크리에이터나 상품은 지금 초대할 수 없다고 해요.",
+      "OUTREACH_NO_REPLY": "플랫폼 응답이 너무 늦어요. 몇 분 뒤 다시 시도하세요.",
       "OUTREACH_RETRY_NONE": "이미 전송되었을 수 있어 자동으로 다시 보내지 않습니다. 먼저 플랫폼에서 확인하세요."
     },
     "created": "Started: {count} creators queued",
@@ -1085,6 +1312,7 @@
     "follow": {
       "title": "Auto follow-up",
       "hint": "Message creators who have not accepted after a few days, up to 2 rounds",
+      "switchHint": "초대를 중지하거나 후속 메시지 작업을 삭제해도 꺼져요",
       "afterInvite": "After the invitation",
       "afterFirst": "After follow-up 1",
       "days": "Days",
@@ -1253,16 +1481,104 @@
       "productsNote": "Up to {max} products per group. Creators who accepted see the new products and commission.",
       "productsStart": "Apply {n} changes - {groups} groups",
       "tooNew": "{n} of the selected groups are less than {days} days old and will be left alone this time (creators need time to see the invitation). Set the days to 0 to clean them now."
+    },
+    "fit": {
+      "strong": "아주 적합",
+      "maybe": "시도해 볼 만함",
+      "weak": "별로 안 맞음"
+    },
+    "trial": {
+      "people": "{n}명",
+      "dropWeak": "안 맞는 {n}명 빼기",
+      "title": "보내는 방법",
+      "trial": "먼저 {n}명에게 보내고 정상이면 나머지 발송",
+      "recommended": "추천",
+      "trialDesc": "한 그룹만 보내 플랫폼이 받는지 확인하고, 문제가 생겨도 이 {n}명에게만 영향",
+      "all": "바로 전체 발송",
+      "allDesc": "{n}명에게 하루 한도대로 보내고 중간 확인은 하지 않음",
+      "stepSend": "1개 그룹 {n}명 시험 발송",
+      "stepSendBest": "가장 적합한 {n}명부터",
+      "stepSendFirst": "목록 맨 앞 {n}명부터",
+      "stepCheck": "발송 후 플랫폼에서 확인",
+      "stepCheckDesc": "이 {n}명이 실제로 그룹에 들어갔는지 확인",
+      "stepRest": "{pass}명 이상 들어가면 나머지 {rest}명 자동 발송",
+      "stepStop": "{pass}명 미만이면 멈춤",
+      "stepStopDesc": "'오늘'에서 알려 주고 나머지는 보내지 않음",
+      "waitYou": "확인 대기",
+      "days": "약 {n}일",
+      "followOn": "자동 후속 연락: 켬",
+      "followOff": "자동 후속 연락: 끔",
+      "more": "추가 설정",
+      "start": "먼저 {n}명 시험 발송",
+      "sendRest": "나머지 {n}명에게 그대로 발송",
+      "openMessage": "대신 보낸 메시지 보기",
+      "state": {
+        "sending": "{size}명 시험 발송 중",
+        "passed": "시험 발송 {n}/{size}명 참여, 정상",
+        "failed": "시험 발송 {size}명 중 {n}명만 참여, 나머지는 보내지 않음"
+      }
+    },
+    "repeat": {
+      "title": "기존 크리에이터에게 신상품 보내기",
+      "sub": "협력해서 판매한 적 있는 사람만",
+      "empty": "판매 실적이 있는 기존 크리에이터가 아직 없음",
+      "emptyDesc": "데이터를 동기화하면 판매가 생긴 사람이 여기에 표시됩니다.",
+      "noProduct": "상품을 안 골라 이 매장 사람에게는 보내지 않음",
+      "pick": "상품 선택",
+      "change": "상품 변경",
+      "use": "이걸로",
+      "who": "대상",
+      "filter": {
+        "orders": "{n}건 이상 판매",
+        "recent": "최근 {n}일 내 영상 게시",
+        "same": "같은 종류 판매",
+        "sameOf": "같은 종류 판매: {kinds}",
+        "noVideo": "샘플만 받고 안 올린 사람 제외"
+      },
+      "all": "조건에 맞는 사람 전체 선택",
+      "matched": "조건에 맞는 {n}명",
+      "orders": "판매",
+      "how": "연락 방법",
+      "followers": "팔로워 {n}",
+      "nobody": "조건에 맞는 사람이 없음, 조건을 줄여 보세요",
+      "way": {
+        "pickFirst": "이 매장 상품부터 선택",
+        "expired": "매장 로그인 만료, 보내지 않음",
+        "invited": "이 상품은 초대함, 메시지로 변경",
+        "message": "메시지",
+        "invite": "초대"
+      },
+      "kind": {
+        "earring": "귀걸이",
+        "necklace": "목걸이",
+        "bracelet": "팔찌",
+        "otherJewelry": "기타 주얼리"
+      },
+      "firstTitle": "처음이니 먼저 1명에게만 발송",
+      "firstDesc": "플랫폼이 기존 협력자 재초대를 허용하는지 아직 시험하지 않았습니다. 성공하면 나머지 {n}명에게 보내고, 안 되면 모두 신상품 소개 메시지로 바꿉니다.",
+      "firstOnly": "플랫폼이 기존 협력자 재초대를 허용하는지 아직 시험하지 않았습니다. 안 되면 신상품 소개 메시지로 바꿉니다.",
+      "noInvite": "플랫폼이 기존 협력자 재초대를 허용하지 않아 이번에는 모두 신상품 소개 메시지를 보냅니다.",
+      "texts": "보낼 내용 보기",
+      "text": {
+        "invite": "초대 문구",
+        "message": "메시지로 보낼 때 문구"
+      },
+      "startFirst": "먼저 1명에게 발송",
+      "foot": "{list}, 각 매장 계정으로 발송",
+      "footShop": "{shop} {n}명",
+      "footNone": "상품과 사람을 고르면 보낼 수 있음",
+      "created": "예약됨, '작업'에서 진행 확인",
+      "net90": "최근 90일 순이익"
     }
   },
   "find": {
     "src": {
       "market": "Creator marketplace",
-      "marketDesc": "All TikTok creators, live from the platform",
-      "my": "My creators",
-      "myDesc": "Applied for samples, collaborated, sold or contacted",
-      "library": "Creator library",
-      "libraryDesc": "Your saved lists and imports"
+      "marketDesc": "TikTok 크리에이터를 직접 조회하며 아무것도 보내지 않습니다",
+      "my": "협업 이력",
+      "myDesc": "샘플 신청, 협업, 판매, 연락 이력이 있는 사람",
+      "library": "명단",
+      "libraryDesc": "저장한 명단과 가져온 사람"
     },
     "live": "LIVE",
     "live2": "Live",
@@ -1273,7 +1589,7 @@
     "clearCategory": "Clear categories",
     "followers": "Followers",
     "units": "Units sold",
-    "gmv30": "30-day GMV",
+    "gmv30": "최근 30일 매출",
     "avgViews": "Avg views",
     "engagement": "Engagement",
     "audience": "Audience",
@@ -1300,15 +1616,17 @@
     "tplSaved": "Template \"{name}\" saved",
     "exclude": "Skip",
     "ex": {
-      "contacted": "Contacted by this shop in {days} days",
+      "contacted": "이 상점이 {days}일 내 연락함",
       "contactedOff": "Show contacted ones too",
       "contactedLabel": "Skip recently contacted",
-      "contactedHint": "Invited or messaged from KLIPMILL",
+      "contactedHint": "KLIPMILL에서 초대나 메시지를 보냈거나 초대 대기열에 있는 사람",
       "platformInvited": "Invited in 90 days (platform)",
       "platformInvitedHint": "The platform shows this shop invited them in the last 90 days, from any tool",
-      "connected": "Already working with us",
+      "connected": "이 상점과 협업함",
       "connectedHint": "Applied for our samples or collaborated with this shop",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "otherShop": "다른 상점이 {days}일 내 연락함",
+      "otherShopHint": "다른 상점이 KLIPMILL에서 초대나 메시지를 보냈습니다"
     },
     "exNote": "Skipped creators are hidden and never selected",
     "reset": "Clear",
@@ -1335,7 +1653,9 @@
       "followers": "Followers",
       "avgViews": "Avg views",
       "engagement": "Engagement",
-      "relevance": "Relevance"
+      "relevance": "Relevance",
+      "fit": "주얼리 적합도",
+      "fulfillment": "이행률"
     },
     "emptyTitle": "No matching creators",
     "emptyDesc": "Try another keyword or loosen the filters.",
@@ -1357,14 +1677,16 @@
         "units": "Units sold",
         "avgViews": "Avg views",
         "engagement": "Engagement",
-        "followers": "Followers"
+        "followers": "Followers",
+        "fit": "주얼리 적합도",
+        "fulfillment": "이행률 높은 순"
       },
       "byFilter": "Current filters: ",
       "autoSkip": "Auto-skip: ",
       "noRules": "nobody",
       "reads": "About {reads} platform reads (20 each)",
       "about": "{time}",
-      "quotaNote": "Pick as many as you like. The platform limits new invites per day, so sending is spread over several days automatically.",
+      "quotaNote": "몇 명을 골라도 괜찮아요. 초대는 하루 한도에 맞춰 며칠에 나눠 자동으로 보내요. 한 번에 최대 2000명까지이고, 나머지는 다음에 보내세요.",
       "reading": "{pages} reads done",
       "progress": "{picked} picked, {excluded} skipped",
       "left": "{time} left",
@@ -1409,7 +1731,8 @@
         "sources": "Source",
         "tags": "Tags & notes",
         "score": "Score",
-        "orders": "주문 수"
+        "orders": "주문 수",
+        "fulfillment": "플랫폼 이행률"
       },
       "rel": {
         "samples": "{count} samples",
@@ -1527,15 +1850,125 @@
       "waitingShow": "Show them",
       "waitingRemind": "Remind all"
     },
-    "splitNote": "TikTok은 검색 1회에 약 1,300명까지만 주므로 {n}번의 세분화된 검색으로 나눠 계속 읽고 있습니다"
+    "splitNote": "TikTok은 검색 1회에 약 1,300명까지만 주므로 {n}번의 세분화된 검색으로 나눠 계속 읽고 있습니다",
+    "repeatOpen": "기존 크리에이터에게 신상품 보내기",
+    "goodsLabel": "판매할 상품",
+    "goods": {
+      "earring": "귀걸이",
+      "necklace": "목걸이",
+      "bracelet": "팔찌",
+      "otherJewelry": "기타 주얼리"
+    },
+    "fit": {
+      "col": "주얼리 적합 여부",
+      "strong": "매우 적합",
+      "maybe": "시도해 볼 만함",
+      "weak": "적합하지 않음",
+      "sum": "{loaded}명 읽음, 매우 적합 {strong}명, 시도해 볼 만함 {maybe}명",
+      "first": "적합한 사람이 먼저 나오고 다음 페이지로 가면 계속 읽습니다",
+      "goOn": "다음 페이지로 가면 계속 읽습니다",
+      "pickStrong": "매우 적합한 {n}명 선택",
+      "allStrong": "모두 매우 적합",
+      "why": {
+        "sales": "{kinds} 판매, {shop}에서 {orders}건",
+        "salesPlain": "{shop}에서 {orders}건 판매",
+        "sold": "동영상 {total}개 중 {hits}개가 {kinds} 판매",
+        "soldLive": "동영상 {total}개 중 {hits}개가 {kinds} 판매, 주로 LIVE 판매",
+        "jewelry": "{kinds}는 판매했지만 선택한 상품은 없음",
+        "style": "{categories} 판매, 주얼리 판매는 없음",
+        "live": "LIVE로 다른 상품 판매, 주얼리 동영상 없음",
+        "other": "{categories} 판매, 주얼리와 무관",
+        "otherPlain": "주얼리와 무관한 상품 판매",
+        "unknown": "동영상과 카테고리 정보가 없음"
+      }
+    },
+    "colSold": "최근 동영상 판매 상품",
+    "colSellBy": "판매 방식",
+    "colShops": "우리 상점과의 이력",
+    "noVideos": "동영상 정보 없음",
+    "noProducts": "동영상에 상품 없음",
+    "plays": "조회 {n}회",
+    "notPublic": "비공개",
+    "sellBy": {
+      "video": "동영상",
+      "live": "LIVE",
+      "both": "동영상과 LIVE"
+    },
+    "link": {
+      "orders": "{shop}: {n}건 판매",
+      "worked": "{shop}와 협업함",
+      "invited": "{shop}: {days}일 전 초대",
+      "invitedToday": "{shop}: 오늘 초대",
+      "messaged": "{shop}: {days}일 전 메시지",
+      "messagedToday": "{shop}: 오늘 메시지"
+    },
+    "catPick": {
+      "search": "카테고리 검색",
+      "selling": "판매 중인 카테고리",
+      "near": "주얼리도 자주 판매",
+      "other": "기타",
+      "picked": "{n}개 선택",
+      "none": "해당 카테고리 없음",
+      "subs": "{name} 하위 카테고리",
+      "all": "{name} 전체",
+      "loading": "하위 카테고리 불러오는 중",
+      "noSubs": "하위 카테고리가 없습니다. 전체를 선택할 수 있습니다",
+      "multi": "여러 개 선택 가능",
+      "done": "완료"
+    },
+    "rate": {
+      "col": "이행률",
+      "tip": "샘플을 받은 뒤 기한 내에 영상을 올린 비율(플랫폼 제공). 값이 없으면 플랫폼이 제공하지 않은 것이며 0이 아닙니다",
+      "unknown": "값 없음",
+      "ours": "발송 {n} · 게시 {m}",
+      "none": "샘플 발송 없음",
+      "any": "이행률 전체",
+      "min": "이행률 {n}% 이상(값 없음 포함)",
+      "only": "이행률 {n}% 이상만",
+      "hidden": "값 있음 {known}명, 기준 미달 {n}명 숨김"
+    },
+    "resort": "더 읽었습니다. 다시 정렬",
+    "useShop": "검색에 쓸 상점",
+    "postedDays": "{n}일 전",
+    "postedToday": "오늘",
+    "unitsN": "{n}개",
+    "avgOf": "평균 {n}",
+    "colViews": "조회",
+    "viewsTip": "위는 중앙값, 아래는 평균",
+    "even": {
+      "by": "“{title}” 기준",
+      "noShip": "배송비를 입력하지 않아 빠져 있어요"
+    }
   },
   "inbox": {
+    "oldestFirst": "오래 기다린 순",
+    "autoWrite": "답장 초안 자동 작성",
+    "autoWriteHint": "미답장 채팅을 열면 메시지마다 한 번 초안을 쓰고 포인트를 사용합니다. 보내기를 눌러야 전송됩니다.",
+    "autoFailed": "초안을 쓰지 못했습니다. “AI suggestion”으로 다시 시도하거나 직접 쓰세요.",
+    "asking": "상대 질문: ",
+    "about": "우리 메시지에 대한 답: ",
+    "needYou": "확인 필요",
+    "means": "뜻: ",
+    "writeMine": "직접 쓰기",
+    "sendNext": "보내고 다음 보기",
+    "allDone": "답장했습니다. 기다리는 사람이 없습니다",
+    "suggesting": "작성 중…",
+    "views": "조회수 중앙값",
+    "engagement": "참여율",
+    "ourOrders": "우리 매장 주문",
+    "sellBy": "판매 방식",
+    "women": "여성 팬",
+    "fans": "팔로워 {n}",
+    "tlInvite": "초대 발송",
+    "deal": "논의 중인 상품",
+    "dealRate": "수수료 {n}%",
+    "dealMore": "외 {n}개",
     "refresh": "Refresh now",
     "syncing": "Reading new messages…",
     "neverSynced": "Not read yet",
     "justSynced": "Synced just now",
     "syncedAgo": "Synced {n} min ago",
-    "platformUnreply": "{n} not replied on the platform",
+    "platformUnreply": "플랫폼 미답장 {n}개",
     "search": "Search creators or messages…",
     "filter": {
       "all": "All",
@@ -1571,8 +2004,8 @@
     "byAuto": "Auto-reply · ",
     "byApp": "Sent from app · ",
     "aiTitle": "AI suggested reply",
-    "another": "Another",
-    "useIt": "Use this",
+    "another": "다르게 쓰기",
+    "useIt": "고쳐서 보내기",
     "placeholder": "Write your reply. It is translated into the creator's language before sending…",
     "willSend": "Will send ({lang}): ",
     "suggest": "AI suggestion",
@@ -1584,8 +2017,8 @@
     "pick": "Pick a conversation on the left",
     "followers": "Followers",
     "gmv30": "GMV 30d",
-    "rate": "Fulfillment",
-    "samplesWithUs": "Samples from us",
+    "rate": "게시율",
+    "samplesWithUs": "샘플",
     "todo": "To do",
     "noTodo": "Nothing to handle",
     "pendingSample": "Sample request pending",
@@ -1595,7 +2028,7 @@
       "review": "Needs your look"
     },
     "sampleStarted": "Started handling {n} sample requests",
-    "history": "History",
+    "history": "우리와의 진행",
     "tlSample": "Requested sample: {title}",
     "tlVideo": "Posted a video",
     "tlOrders": "Brought {n} orders",
@@ -1622,7 +2055,7 @@
       "isOff": "Off",
       "hint": "Only the types turned on below are answered. Templates are translated into the creator's language when sent. You can use {name}, {commission} and {product}.",
       "note": {
-        "sample": "Says we will review soon, or tells them how to request",
+        "sample": "신청 전이면 신청 방법을 안내하고, 승인·발송됐으면 실제 진행 상황을 답합니다",
         "commission": "Answers with the invitation's commission",
         "yes": "Off by default: better to reply yourself"
       },
@@ -1633,16 +2066,18 @@
       "dailyPre": "Daily max",
       "dailyPost": "({n} today)",
       "windowPre": "Only in this time window (shop local time)",
-      "archiveRejected": "Archive conversations where the creator clearly declined",
+      "archiveRejected": "크리에이터가 분명히 거절한 대화를 자동 보관",
       "watch": "When not on the message page, check every 5 min in the background and show a notice",
       "foot": "Auto-replies are sent through the Seller Center chat page, just like manual ones, and marked \"Auto-reply\"",
       "save": "Save",
-      "saved": "Auto-reply settings saved"
+      "saved": "Auto-reply settings saved",
+      "readFirst": "보내기 전에 전체 대화를 읽으므로 플랫폼에 읽음으로 표시됩니다. 확실하지 않으면 보내지 않고 직접 답하도록 남겨 둡니다.",
+      "archiveNote": "AI가 거절로 판단한 것만 보관하며, 키워드로 추측한 것은 보관하지 않습니다"
     },
     "toast": {
-      "title": "{n} creators replied",
-      "open": "Reply",
-      "more": "and {n} more"
+      "title": "크리에이터 {n}명이 답장했습니다",
+      "open": "보기",
+      "more": "외 {n}명"
     },
     "card": {
       "title": "To reply",
@@ -1652,7 +2087,7 @@
       "unsynced": "Counts start after you open Messages"
     },
     "errors": {
-      "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_NO_CONVERSATION": "이전 대화까지 찾아봤지만 이 대화를 찾지 못했습니다. Seller Center에서 확인하세요",
       "INBOX_COVERED": "플랫폼 팝업이 채팅 화면을 가리고 있습니다. 관리 화면을 열어 팝업을 닫은 뒤 다시 시도하세요",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
@@ -1669,19 +2104,35 @@
       "INBOX_NO_SEND_BUTTON": "메시지가 전송되지 않았습니다. 받은편지함에서 답장하세요",
       "INBOX_TYPE_FAILED": "메시지가 전송되지 않았습니다. 받은편지함에서 답장하세요",
       "INBOX_NOT_SENT": "메시지가 전송되지 않았습니다. 받은편지함에서 답장하세요",
-      "INBOX_BAD_CATEGORY": "Unknown type"
-    }
+      "INBOX_BAD_CATEGORY": "Unknown type",
+      "INBOX_CHECK_FIRST": "앞 메시지가 전송됐는지 아직 확인되지 않았습니다. 1분 뒤 다시 확인하세요",
+      "INBOX_ALREADY_SENT": "이미 전송된 메시지라 다시 보내지 않았습니다",
+      "INBOX_CHINESE_TEXT": "중국어라 크리에이터가 읽을 수 없습니다. 먼저 번역하세요"
+    },
+    "platformUnreplyRead": "플랫폼에 미답장 {n}개, 여기서 읽은 것은 {m}개",
+    "more": "이전 대화 더 읽기",
+    "moreBusy": "이전 대화를 읽는 중입니다. 1분 넘게 걸릴 수 있습니다…",
+    "moreDone": "대화 {n}개를 더 읽었습니다",
+    "moreNone": "더 이전 대화가 없습니다",
+    "stateUnsure": "확인 필요",
+    "stateLost": "전송 안 됨",
+    "check": "확인하기",
+    "refill": "입력란에 다시 넣기",
+    "refillConfirm": "입력란에 다른 내용이 있습니다. 이 메시지로 바꿀까요?",
+    "sentUnsure": "보내기를 눌렀지만 메시지가 보이지 않아 전송됐는지 아직 알 수 없습니다",
+    "checkedUnsure": "아직 메시지가 보이지 않습니다. 1분 뒤 다시 확인하세요",
+    "checkedLost": "확인 결과 전송되지 않았습니다. 다시 보낼 수 있습니다",
+    "checkedSent": "확인 결과 이미 전송됐습니다"
   },
   "ledger": {
     "view": {
-      "lists": "명단",
       "board": "단계 보드",
-      "rules": "등급 규칙"
+      "rules": "등급 규칙",
+      "back": "목록으로"
     },
     "search": "크리에이터 검색",
     "listPick": "명단",
     "allCreators": "명단: 전체 크리에이터",
-    "refresh": "새로고침",
     "loading": "크리에이터별로 계산하고 있어요…",
     "smartTitle": "자동 명단(매일 갱신)",
     "myTitle": "내 명단",
@@ -1690,7 +2141,7 @@
     "smart": {
       "sold30": "최근 30일 판매",
       "repeat": "재협업 명단",
-      "roi3": "샘플 본전(이익 ≥ 샘플 3배)",
+      "roi3": "샘플 본전",
       "noVideo": "샘플 후 영상 없음",
       "repliedNoDeal": "답장 후 미협업",
       "bigNoSale": "팔로워 많고 판매 없음"
@@ -1706,11 +2157,6 @@
     "noBlocked": "차단 안 함",
     "headMeta": "{count}명 · {time} 갱신",
     "todayNew": "오늘 새로 {n}명",
-    "stat": {
-      "gmv": "이들이 만든 매출",
-      "cost": "상품 원가와 플랫폼 수수료",
-      "invest": "총투입(샘플·수수료·광고)"
-    },
     "times": "{n}x",
     "pcs": "{n}",
     "pcsSample": "샘플 {n}개",
@@ -1722,7 +2168,16 @@
       "commission": "수수료",
       "gmv": "매출",
       "net": "순이익",
-      "level": "등급"
+      "level": "등급",
+      "levelWhy": "등급과 이유",
+      "sampleSpend": "샘플 비용",
+      "goodsCost": "상품 원가",
+      "ads": "광고",
+      "back": "1 쓰면 회수",
+      "lastVideo": "최근 영상",
+      "next": "다음 단계",
+      "sent": "발송 샘플",
+      "posted": "영상이 나온 샘플"
     },
     "stage": {
       "todo": "연락 전",
@@ -1739,13 +2194,13 @@
     "blockHintTip": "규칙 알림: 샘플을 여러 번 받고 영상이 없어요. 차단을 고려하세요(자동 차단 안 함)",
     "costMissing": "원가가 빠져 실제 이익은 더 적어요",
     "costMissingCount": "{n}명은 원가 부족",
-    "netRule": "순이익 = 매출 − 원가 − 수수료 − 샘플 − 크리에이터 수수료 − 광고. 개요와 같은 숫자예요",
+    "netRule": "순이익 = 매출 − 원가 − 수수료 − 샘플 − 크리에이터 수수료 − 광고. \"투자와 회수\"와 같은 숫자예요",
     "emptyTitle": "이 명단에는 아직 아무도 없어요",
     "emptyDesc": "상점을 동기화하면 샘플, 영상, 주문으로 자동 계산돼요",
     "invite": "초대 보내기",
     "message": "메시지 보내기",
     "addRepeat": "재협업 명단에 추가",
-    "addToList": "다른 명단에 추가…",
+    "addToList": "목록에 추가",
     "oneShop": "한 번에 같은 상점의 크리에이터만 선택할 수 있어요",
     "repeatAdded": "{count}명을 재협업 명단에 추가했어요",
     "repeatRemoved": "{count}명을 재협업 명단에서 뺐어요",
@@ -1845,7 +2300,7 @@
       "rate": "수수료 {rate}",
       "noVideoYet": "보냈지만 영상 없음",
       "advice": "제안",
-      "costNote": "개요·목록과 같은 숫자예요. 광고는 이 크리에이터 영상과 맞는 것만 계산해요",
+      "costNote": "\"투자와 회수\"·목록과 같은 숫자예요. 광고는 이 크리에이터 영상과 맞는 것만 계산해요",
       "profile": "프로필 보기",
       "inviteNew": "신상품 초대",
       "inRepeat": "재협업 명단에 있음",
@@ -1887,9 +2342,101 @@
       "saved": "등급 규칙을 저장했어요"
     },
     "samplesAll": "총 {n}개 발송",
-    "samplesIn": "샘플 {n}개 포함"
+    "samplesIn": "샘플 {n}개 포함",
+    "fixed": {
+      "all": "전체 크리에이터",
+      "blocked": "차단됨"
+    },
+    "sum": {
+      "gmv": "매출"
+    },
+    "people": "{n}명",
+    "unpick": "선택 해제",
+    "already": "이미 이 목록에 있습니다",
+    "why": {
+      "up": "승급: {text}",
+      "down": "강등: {text}",
+      "lost": "30일 매출 {n}, {need} 미달",
+      "manual": "직접 지정함",
+      "gmv": "30일 동안 {n} 판매",
+      "roi": "샘플 비용의 {n}배 회수",
+      "noVideo": "기한이 지났는데 영상 없는 샘플 {n}개",
+      "decay": "{n}일 동안 주문 없음",
+      "sold": "영상 게시 및 판매 실적 있음",
+      "keep": "원가 미입력, 기존 등급 유지",
+      "score": "종합 점수 기준",
+      "below": "영상과 매출이 아직 부족함"
+    },
+    "pick": {
+      "all": "전체",
+      "earn": "이익",
+      "quiet": "게시 중단",
+      "lose": "손실",
+      "unsure": "불확실"
+    },
+    "pickTip": {
+      "all": "이 명단의 모든 사람",
+      "earn": "원가가 모두 있고 이익인 사람",
+      "quiet": "판매한 적 있지만 14일 넘게 새 영상이 없음",
+      "lose": "순이익이 마이너스",
+      "unsure": "원가가 빠진 상품이 있어 이익은 최대치예요"
+    },
+    "levelAny": "모든 등급",
+    "manageLists": "내 명단 관리",
+    "blockHintShort": "차단 권장",
+    "line": {
+      "orders": "주문",
+      "orderUnit": "건",
+      "ordersAll": "지금까지 총 {n}건",
+      "samples": "샘플",
+      "missing": "의 매출에 원가가 없음",
+      "noSample": "발송 없음",
+      "noVideo": "아직 없음",
+      "notFilled": "미입력",
+      "daysAgo": "{n}일 전",
+      "today": "오늘",
+      "spent": "지출 {money}"
+    },
+    "act": {
+      "askCode": "광고 코드 요청",
+      "newStyle": "신상품 초대",
+      "otherShop": "{shop}에 초대",
+      "comeBack": "다시 촬영 요청",
+      "fillCost": "원가 입력",
+      "stopAds": "광고 끄러 가기",
+      "nudgeVideo": "영상 요청",
+      "tryOther": "다른 상품 시도",
+      "drop": "그만 보내기",
+      "followUp": "후속 메시지",
+      "invite": "초대하기"
+    },
+    "actTip": {
+      "askCode": "광고할 만한 영상이 있는데 코드가 없어요. 영상 페이지에서 요청하세요",
+      "newStyle": "꾸준히 팔아요. 신상품은 먼저 제안하세요",
+      "otherShop": "이 매장에서 잘 팔고, 다른 매장은 아직 연락 전",
+      "comeBack": "판매한 적 있지만 한동안 새 영상이 없어요",
+      "fillCost": "원가가 없으면 이익인지 손실인지 알 수 없어요",
+      "stopAds": "광고가 손실이에요. 광고 페이지에서 확인하고 끄세요. 여기서는 꺼지지 않아요",
+      "nudgeVideo": "샘플은 도착했는데 영상이 없어요. 샘플 페이지에서 요청하세요",
+      "tryOther": "영상은 있지만 판매가 없어요. 다른 상품으로 초대하세요",
+      "drop": "샘플만 여러 번 받고 영상이 없어요. 열어서 차단할 수 있어요",
+      "followUp": "중간에 멈췄어요. 메시지를 보내 보세요",
+      "invite": "아직 연락 전이에요. 먼저 초대하세요"
+    }
   },
   "spark": {
+    "apply": "광고 계정에 추가",
+    "applyAgain": "다시 시도",
+    "applyTip": "이 상점의 TikTok 광고 계정에 코드를 추가합니다. 예산 변경이나 새 광고 생성은 없습니다",
+    "applied": "TikTok 광고 계정에 추가했습니다",
+    "applyFailed": "추가하지 못함",
+    "inAds": "광고 계정에 추가됨",
+    "inAdsUntil": "광고 계정에 추가됨 · {date} 만료",
+    "savedTo": "{date} 게시 영상에 코드를 저장했습니다",
+    "savedPlain": "코드를 저장했습니다",
+    "noVideo": "이 코드를 기다리는 영상이 없습니다. 영상 페이지에서 붙여넣으세요.",
+    "auto": "코드를 광고 계정에 자동 추가",
+    "autoConfirm": "켜면 크리에이터가 코드를 보내는 즉시 해당 상점의 TikTok 광고 계정에 추가합니다. 예산은 그대로이고 새 광고도 만들지 않지만, 실행 중인 GMV MAX 캠페인이 이 영상을 사용할 수 있습니다. 이전에 받은 코드는 직접 추가해야 합니다. 켤까요?",
     "col": "Spark code",
     "all": "All",
     "worth": "Worth ads",
@@ -2027,5 +2574,228 @@
     "title": "아직 저장되지 않았습니다",
     "text": "닫으면 방금 입력한 내용이 사라집니다.",
     "ok": "저장하지 않고 닫기"
+  },
+  "dataTime": {
+    "at": "{time} 기준 데이터",
+    "stale": "{stages} 업데이트 안 됨, 아직 {date} 데이터",
+    "staleUnknown": "{stages} 업데이트 안 됨",
+    "never": "아직 동기화하지 않음",
+    "neverShops": "{names} 아직 동기화하지 않음"
+  },
+  "effect": {
+    "creators": "크리에이터 목록",
+    "money": "투자와 회수",
+    "videos": "영상",
+    "orders": "제휴 주문"
+  },
+  "today": {
+    "title": "오늘 할 일",
+    "hint": "끝낸 일은 사라집니다",
+    "unit": {
+      "review": "개",
+      "ship": "개",
+      "reply": "명",
+      "nudge": "개",
+      "stopped": "개",
+      "login": "곳"
+    },
+    "time": {
+      "soon": "1시간 미만",
+      "hours": "{n}시간",
+      "days": "{n}일"
+    },
+    "day": {
+      "today": "오늘 {time}",
+      "tomorrow": "내일 {time}"
+    },
+    "done": {
+      "title": "오늘 완료: ",
+      "review": "샘플 심사 {n}",
+      "reply": "답장 {n}",
+      "nudge": "영상 독촉 {n}"
+    },
+    "review": {
+      "title": "심사 대기 샘플",
+      "go": "심사하기",
+      "expiring": "{n}개 오늘 만료",
+      "first": "가장 빠른 것은 {time} 남음",
+      "over": "{n}개 기한 초과, 언제든 취소될 수 있음"
+    },
+    "ship": {
+      "title": "발송 대기",
+      "go": "발송하기",
+      "first": "가장 급한 것은 {time} 남음",
+      "late": "가장 급한 건은 발송 기한이 지났습니다"
+    },
+    "reply": {
+      "title": "답장을 기다리는 중",
+      "go": "답장하기",
+      "first": "가장 오래 기다린 시간 {time}",
+      "none": "마지막 메시지에 답장하지 않았습니다"
+    },
+    "nudge": {
+      "title": "영상 독촉 가능",
+      "go": "독촉하기",
+      "sub": "도착 후 7일 이상 미게시, 독촉 2회 미만"
+    },
+    "stopped": {
+      "title": "초대가 멈췄습니다",
+      "any": "발송이 멈췄습니다",
+      "go": "이유 보기",
+      "left": "{n}명에게 아직 보내지 않음"
+    },
+    "login": {
+      "title": "상점 로그인 만료",
+      "go": "로그인 갱신",
+      "sub": "동기화할 수 없고 새 메시지도 받을 수 없습니다"
+    },
+    "unknown": {
+      "title": "오늘 할 일을 아직 알 수 없습니다",
+      "samples": "{names}: 샘플을 동기화한 적 없음",
+      "inbox": "{names}: 메시지를 읽은 적 없음",
+      "openInbox": "메시지 읽기"
+    },
+    "clear": {
+      "title": "오늘 할 일을 모두 끝냈습니다",
+      "desc": "새 신청과 메시지는 여기에 자동으로 나타납니다.",
+      "tomorrow": "내일 {n}개의 영상을 독촉할 수 있습니다.",
+      "go": "새 크리에이터 찾기"
+    },
+    "shops": {
+      "title": "상점 {n}곳",
+      "review": "심사 대기",
+      "ship": "발송 대기",
+      "reply": "미답장",
+      "nudge": "독촉 가능",
+      "gmv": "30일 매출",
+      "unknown": "아직 읽지 않음, 0이 아닙니다",
+      "title30": "{n}개 매장 최근 30일",
+      "colGmv": "매출",
+      "sellers": "주문 낸 크리에이터",
+      "total": "합계",
+      "own": "우리 계정 {money}"
+    },
+    "auto": {
+      "title": "소프트웨어가 하는 중",
+      "hint": "신경 쓰지 않아도 됩니다",
+      "invite": "초대 발송",
+      "message": "메시지 발송",
+      "follow": "자동 후속 연락",
+      "sync": "자동 동기화",
+      "used": "오늘 {used} / {limit}명",
+      "leftToday": ", 남은 {n}명은 오늘 이어서 발송",
+      "leftLater": ", 남은 {n}명은 다음 날부터 발송",
+      "followSub": "{time}부터 약 {n}명",
+      "none": "발송 중인 초대나 메시지가 없습니다"
+    },
+    "book": {
+      "title": "최근 30일",
+      "go": "자세히 보기",
+      "gmv": "매출(환불 제외)"
+    },
+    "pick": {
+      "title": "오늘 연락하면 좋은 사람",
+      "all": "{n}명 한꺼번에 연락",
+      "allHint": "새 사람에게는 초대, 함께한 사람에게는 메시지로 보내요. 보내기 전에 확인할 수 있어요",
+      "back": "예전엔 잘 팔았는데 요즘 멈춘 사람",
+      "cross": "한 매장에선 잘 팔고, 다른 매장은 아직인 사람",
+      "fresh": "비슷한 상품을 파는 새 사람",
+      "people": "{n}명",
+      "more": "{n}명 더 보기",
+      "sold": "{n}건 판매",
+      "fromShop": "{shop} {n}건",
+      "quiet": "영상 없음",
+      "lastVideo": "최근 영상",
+      "plays": "중간 조회수",
+      "counting": "고르는 중이에요. 처음엔 몇 초 걸려요…",
+      "none": {
+        "back": "잘 파는 사람은 모두 계속 올리고 있어요",
+        "cross": "지금은 맞는 사람이 없어요",
+        "fresh": "아직 목록에 없어요. 크리에이터를 한 번 검색하면 나와요"
+      }
+    }
+  },
+  "multi": {
+    "title": {
+      "message": "크리에이터 {n}명에게 메시지 보내기",
+      "invite": "크리에이터 {n}명 초대"
+    },
+    "sub": "상점 {n}곳에 나뉘어 있으며 각 상점 계정으로 보냅니다",
+    "andMore": "{names} 외 총 {n}명",
+    "skipped": "{names} 건너뜀: {why}",
+    "expired": "로그인 만료, 갱신 후 발송",
+    "spread": "오늘 {today}명, 나머지 {rest}명은 다음 날부터",
+    "noProducts": "이 상점은 상품을 고른 적이 없습니다. “이 상점만 보내기”에서 고르세요",
+    "products": "지난번 고른 상품 {n}개, 수수료 {rate}",
+    "single": "이 상점만 보내기",
+    "state": {
+      "wait": "확인 중",
+      "send": "{n}명 발송",
+      "sent": "예약됨",
+      "expired": "이번에는 발송 안 함",
+      "noProducts": "이번에는 발송 안 함",
+      "nobody": "보낼 사람 없음",
+      "failed": "읽지 못함"
+    },
+    "content": "내용",
+    "template": "템플릿 선택",
+    "chinese": "중국어로 뜻 보기",
+    "mixed": "상점들이 서로 다른 나라에 있습니다. 크리에이터가 읽을 수 있는 언어인지 확인하세요.",
+    "foot": "상점 현지 시간 {from}–{to} 발송",
+    "footInvite": "상점 현지 시간 {from}–{to} 발송 · 30일 유효, 무료 샘플, 자동 후속 연락 없음",
+    "send": "{n}명에게 보내기"
+  },
+  "cat": {
+    "600001": "생활용품",
+    "600024": "주방용품",
+    "600154": "홈 텍스타일",
+    "600942": "가전제품",
+    "601152": "여성 의류/속옷",
+    "601303": "무슬림 패션",
+    "601352": "신발",
+    "601450": "뷰티/퍼스널 케어",
+    "601739": "휴대폰/전자기기",
+    "601755": "컴퓨터/사무기기",
+    "602118": "반려동물용품",
+    "602284": "유아/임산부",
+    "603014": "스포츠/아웃도어",
+    "604206": "완구/취미",
+    "604453": "가구",
+    "604579": "공구/철물",
+    "604968": "홈 인테리어 자재",
+    "605196": "자동차/오토바이",
+    "605248": "패션 액세서리",
+    "700437": "식음료",
+    "700645": "건강",
+    "802184": "아동 패션",
+    "824328": "남성 의류/속옷",
+    "824584": "가방/캐리어",
+    "834312": "가상 상품",
+    "951432": "수집품",
+    "953224": "보석류"
+  },
+  "catSub": {
+    "costume": "주얼리(귀걸이, 목걸이, 팔찌)",
+    "hair": "헤어 액세서리",
+    "wigs": "가발/붙임머리",
+    "watches": "시계",
+    "eyewear": "안경",
+    "clothes": "의류 액세서리",
+    "wedding": "웨딩 액세서리",
+    "silver": "은 제품",
+    "gold": "금 제품",
+    "platinum": "백금/K금",
+    "pearl": "진주",
+    "crystal": "크리스털",
+    "diamond": "다이아몬드",
+    "jade": "옥",
+    "amber": "호박",
+    "gems": "보석"
+  },
+  "own": {
+    "tag": "우리 계정",
+    "mark": "제 계정이에요",
+    "hint": "추천과 순위에서 빠지고, 매출은 합계에 그대로 들어가요",
+    "line": "우리 계정 {n}개, 매출 {money}은 순위에서 뺐어요"
   }
 }

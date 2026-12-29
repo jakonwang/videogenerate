@@ -1,5 +1,5 @@
 {
-  "title": "Sales & Inventory",
+  "title": "Stock & restock",
   "subtitle": "Merge sales, revenue and stock across every shop by your own SKU code, get restock alerts and spot best sellers. Read-only sync from TikTok Shop Seller Center.",
   "back": "Back to toolbox",
   "allShops": "All shops",
@@ -43,7 +43,7 @@
     "skuUnit": "SKUs"
   },
   "tabs": {
-    "overview": "Overview",
+    "overview": "Restock today",
     "daily": "Daily sales",
     "stock": "Stock",
     "mapping": "SKU mapping",
@@ -98,7 +98,12 @@
     "stockNone": "Not set",
     "inbound": "Stock in",
     "detail": "Details",
-    "total": "Total"
+    "total": "Total",
+    "book": "My count {n}",
+    "bookDiff": "My count is {book}, {diff} vs the platform",
+    "bookSame": "Same as my count",
+    "editPlatform": "Edit platform stock",
+    "editPlatformHint": "Change this SKU's stock on the platform in Product management"
   },
   "risk": {
     "out": "Sold out",
@@ -148,10 +153,10 @@
     "save": "Save",
     "saved": "Saved",
     "ledgerTitle": "Stock ledger",
-    "ledgerEmpty": "No records yet. Do one \"Count\" per SKU; stock then goes down with sales automatically.",
+    "ledgerEmpty": "No records yet. Do a count for each SKU once; sales are deducted from it automatically and it is compared with the platform stock.",
     "remove": "Delete",
     "confirmRemove": "Delete this stock record?",
-    "howItWorks": "SKUs you have never counted show the Seller Center stock. Counted SKUs use: count + stock in ± adjustments − units sold since."
+    "howItWorks": "Restock alerts follow the platform stock. Your own count (count + received ± adjustments − units sold since) is shown separately and flagged when it differs. SKUs that are not on the platform use your own count. Recording a receipt does not change platform stock; use \"Edit platform stock\" for that."
   },
   "mapping": {
     "intro": "Map each shop's products to your own SKU code. Sales and stock with the same code are merged. Products with a seller SKU in Seller Center are mapped automatically.",
@@ -206,6 +211,7 @@
     "addInbound": "Stock in / count",
     "needCode": "Give it a code in \"SKU mapping\" first to record stock.",
     "cost": "Unit cost (for profit)",
+    "costShared": "Unit cost is shared: change it here and ads, creators and stock pages all update for the same style.",
     "costPlaceholder": "Cost per unit"
   },
   "errors": {
@@ -218,7 +224,8 @@
   "addShop": "Add shop",
   "updateCookie": "Paste cookies to log in",
   "cookieSaved": "Login for {shop} updated; syncing again",
-  "sharedLogin": "Shop logins are managed in one place under \"Shops\" in the sidebar and shared with Creator Hub; updating anywhere updates all.",
-  "manageShops": "Shops",
-  "showMore": "Show 100 more ({n} left)"
+  "sharedLogin": "Shop logins are managed in one place under \"Shop accounts\" in the sidebar and shared with Creator Hub; updating anywhere updates all.",
+  "manageShops": "Shop accounts",
+  "showMore": "Show 100 more ({n} left)",
+  "amountScope": "Cancelled orders are left out; refunds are not deducted. Older dates come from the shop report and include later cancellations."
 }

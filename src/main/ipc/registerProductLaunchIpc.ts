@@ -6,6 +6,8 @@ export function registerProductLaunchIpc(ipcMain: IpcMain) {
   ipcMain.handle('productLaunch:list', async () => await productLaunchService.list())
   ipcMain.handle('productLaunch:get', async (_e, id: string) => await productLaunchService.get(id))
   ipcMain.handle('productLaunch:create', async (_e, input) => await productLaunchService.create(input))
+  ipcMain.handle('productLaunch:groupPhotos', async (_e, input) => await productLaunchService.groupPhotos(input))
+  ipcMain.handle('productLaunch:approveImages', async (_e, input) => await productLaunchService.approveImages(input))
   ipcMain.handle('productLaunch:retry', async (_e, input) => await productLaunchService.retry(input))
   ipcMain.handle('productLaunch:skip', async (_e, input) => await productLaunchService.skip(input))
   ipcMain.handle('productLaunch:setPaused', async (_e, input) => await productLaunchService.setPaused(input))

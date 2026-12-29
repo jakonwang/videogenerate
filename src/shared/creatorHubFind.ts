@@ -2,13 +2,15 @@
 // 纯函数和类型（主进程、界面、测试共用）。
 import { CREATOR_HUB_MARKET_CATEGORIES, type CreatorHubCrmRow, type CreatorHubPoolCreator, type CreatorHubPoolRow } from './creatorHub'
 import type { OutreachMark } from './creatorOutreach'
+import type { FitLevel, GoodsKind } from './creatorFit'
 
 // ===== 达人广场查询 =====
 
 /** 排序：平台「Find creators」页的排序选项和它发的 algorithm 值（12-18 在卖家中心实录） */
-export type CreatorHubMarketSort = 'relevance' | 'gmv' | 'units' | 'followers' | 'avgViews' | 'engagement'
-export const CREATOR_HUB_MARKET_SORTS: CreatorHubMarketSort[] = ['gmv', 'units', 'followers', 'avgViews', 'engagement', 'relevance']
-export const MARKET_SORT_ALGORITHM: Record<CreatorHubMarketSort, number> = { relevance: 1, gmv: 18, units: 20, followers: 26, avgViews: 24, engagement: 22 }
+/** fit（适合程度）、fulfillment（履约率）是软件自己排的：平台按成交额给人，读到的人里适合的排前面 */
+export type CreatorHubMarketSort = 'fit' | 'fulfillment' | 'relevance' | 'gmv' | 'units' | 'followers' | 'avgViews' | 'engagement'
+export const CREATOR_HUB_MARKET_SORTS: CreatorHubMarketSort[] = ['fit', 'fulfillment', 'gmv', 'units', 'followers', 'avgViews', 'engagement', 'relevance']
+export const MARKET_SORT_ALGORITHM: Record<CreatorHubMarketSort, number> = { fit: 18, fulfillment: 18, relevance: 1, gmv: 18, units: 20, followers: 26, avgViews: 24, engagement: 22 }
 
 /** 受众年龄段（平台 follower_age_groups 的取值） */
 export const CREATOR_HUB_AGE_GROUPS = [
@@ -23,7 +25,10 @@ export const CREATOR_HUB_AGE_GROUPS = [
 export type CreatorHubMarketQuery = {
   shopId: string
   keyword?: string
+  /** 一级类目编号，或者「一级:二级」 */
   categoryIds?: string[]
+  /** 要带的货：按这个判断适不适合（不发给平台） */
+  goods?: GoodsKind[]
   followersMin?: number
   followersMax?: number
   gmvGroups?: number[]
@@ -37,33 +42,50 @@ export type CreatorHubMarketQuery = {
   /** 互动率下限，单位 %（3 = 3%） */
   engagementMin?: number
   contentType?: 'video' | 'live'
+  /** 平台履约率至少多少（0..1）；软件自己筛，平台没有这个条件 */
+  fulfillMin?: number
+  /** 只要读到履约率的人；不选时没读到的也留着，只在表里标出来 */
+  fulfillKnown?: boolean
+}
+
+/** 履约率够不够：没读到的默认留下，不当成 0 */
+export function fulfillmentOk(rate: number | undefined, query: Pick<CreatorHubMarketQuery, 'fulfillMin' | 'fulfillKnown'>) {
+  if (rate == null) return !query.fulfillKnown
+  return rate >= (query.fulfillMin || 0)
 }
 
 /** 「不发给」规则：默认全开，别把额度浪费在已经联系过的人身上 */
 export type CreatorHubExclusions = {
-  /** 本店在 KLIPMILL 里 N 天内邀约 / 私信过（0 = 不排除） */
+  /** 本店在 KLIPMILL 里 N 天内邀约 / 私信过，或者正在邀约队列里（0 = 不排除） */
   contactedDays: number
   /** 平台标记「90 天内被本店邀约过」（也包括在别的工具、平台后台发的邀约） */
   platformInvited: boolean
   /** 已建联 / 已合作：申请过本店样品、和本店合作过 */
   connected: boolean
   blocked: boolean
+  /** 我们别的店 N 天内邀约 / 私信过（0 = 不排除） */
+  otherShopDays: number
 }
-export const CREATOR_HUB_DEFAULT_EXCLUSIONS: CreatorHubExclusions = { contactedDays: 30, platformInvited: true, connected: true, blocked: true }
+export const CREATOR_HUB_DEFAULT_EXCLUSIONS: CreatorHubExclusions = { contactedDays: 30, platformInvited: true, connected: true, blocked: true, otherShopDays: 0 }
 export const CREATOR_HUB_CONTACTED_DAY_OPTIONS = [7, 30, 90] as const
 
-export type CreatorHubExcludeReason = 'contacted' | 'platformInvited' | 'connected' | 'blocked'
+export type CreatorHubExcludeReason = 'contacted' | 'queued' | 'platformInvited' | 'connected' | 'blocked' | 'otherShop' | 'own'
 
-/** 这个达人按规则该不该排除，排除的话是因为什么 */
-export function excludeReason(row: Pick<CreatorHubPoolRow, 'invitedIn90d' | 'collaborated' | 'ourSamples' | 'blocked' | 'blockedByShop'>, mark: OutreachMark | undefined, rules: CreatorHubExclusions, now = Date.now()): CreatorHubExcludeReason | null {
+/** 这个达人按规则该不该排除，排除的话是因为什么；queued = 正在邀约队列里，跟着「N 天内联系过」这条规则走 */
+export function excludeReason(row: Pick<CreatorHubPoolRow, 'invitedIn90d' | 'collaborated' | 'ourSamples' | 'blocked' | 'blockedByShop' | 'links'>, mark: OutreachMark | undefined, rules: CreatorHubExclusions, now = Date.now(), queued = false): CreatorHubExcludeReason | null {
   if (rules.blocked && (row.blocked || row.blockedByShop)) return 'blocked'
   if (rules.connected && (row.collaborated || row.ourSamples > 0)) return 'connected'
   if (rules.contactedDays > 0) {
     const since = now - rules.contactedDays * 86_400_000
     const last = Math.max(mark?.invitedAt || 0, mark?.messagedAt || 0)
     if (last >= since) return 'contacted'
+    if (queued) return 'queued'
   }
   if (rules.platformInvited && row.invitedIn90d) return 'platformInvited'
+  if (rules.otherShopDays > 0) {
+    const since = now - rules.otherShopDays * 86_400_000
+    if (row.links?.some((link) => Math.max(link.invitedAt || 0, link.messagedAt || 0) >= since)) return 'otherShop'
+  }
   return null
 }
 
@@ -117,7 +139,20 @@ export type CreatorHubMarketPage = {
   hasMore: boolean
   /** 平台一次搜索给不全，已经自动拆成几次搜索接着读（0 = 没拆） */
   splits?: number
+  /** 因为履约率不够（或只看读到的）没显示的人数 */
+  lowFulfillment?: number
+  /** 没被排除的人里读到履约率的有几位 */
+  withFulfillment?: number
+  /** 先给了一页，还值得再读一点重新排 */
+  unsettled?: boolean
+  /** 没被排除的人里：很适合 / 可以试 / 不太适合各多少（没选要带的货就没有） */
+  fit?: Record<FitLevel, number>
 }
+
+/** 平台类目（两级）；name 是平台给的名字，没给就是空的 */
+export type CreatorHubMarketCategory = { id: string; name: string; children: Array<{ id: string; name: string }> }
+/** 找人页打开时要的：这家店主要卖什么、平台类目 */
+export type CreatorHubMarketMeta = { goods: GoodsKind[]; categories?: CreatorHubMarketCategory[] }
 
 // ===== 快速选前 N 个 / 导入：后台任务进度 =====
 
@@ -232,6 +267,8 @@ export type CreatorHubMyRow = CreatorHubCrmRow & {
   waitingVideo: boolean
   /** 存了 Zalo / 电话 / 邮箱，或者平台说他留了联系方式 */
   hasContact?: boolean
+  /** 平台履约率（0..1），没读到就没有 */
+  platformFulfillmentRate?: number
   /** 从达人库补上的类目和受众（找相似用） */
   categories?: string[]
   topGender?: { key: string; share?: number }
@@ -308,9 +345,9 @@ export type CreatorHubCompetitorShop = { sellerId: string; name: string; at: num
 
 // ===== 导出 =====
 
-export type CreatorHubExportField = 'name' | 'link' | 'followers' | 'categories' | 'gmv' | 'units' | 'avgViews' | 'audience' | 'zalo' | 'phone' | 'email' | 'relation' | 'sources' | 'tags' | 'score'
-export const CREATOR_HUB_EXPORT_FIELDS: CreatorHubExportField[] = ['name', 'link', 'followers', 'categories', 'gmv', 'units', 'avgViews', 'audience', 'zalo', 'phone', 'email', 'relation', 'sources', 'tags', 'score']
-export const CREATOR_HUB_EXPORT_DEFAULT: CreatorHubExportField[] = ['name', 'link', 'followers', 'categories', 'gmv', 'units', 'zalo', 'phone', 'email', 'relation']
+export type CreatorHubExportField = 'name' | 'link' | 'followers' | 'categories' | 'gmv' | 'units' | 'avgViews' | 'fulfillment' | 'audience' | 'zalo' | 'phone' | 'email' | 'relation' | 'sources' | 'tags' | 'score'
+export const CREATOR_HUB_EXPORT_FIELDS: CreatorHubExportField[] = ['name', 'link', 'followers', 'categories', 'gmv', 'units', 'avgViews', 'fulfillment', 'audience', 'zalo', 'phone', 'email', 'relation', 'sources', 'tags', 'score']
+export const CREATOR_HUB_EXPORT_DEFAULT: CreatorHubExportField[] = ['name', 'link', 'followers', 'categories', 'gmv', 'units', 'fulfillment', 'zalo', 'phone', 'email', 'relation']
 
 /** 导出一行：表头和值都由界面按当前语言算好，主进程只负责写文件 */
 export type CreatorHubExportInput = { fileName: string; format: 'xlsx' | 'csv'; header: string[]; rows: Array<Array<string | number>> }

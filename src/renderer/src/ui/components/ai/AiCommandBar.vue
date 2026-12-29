@@ -37,7 +37,6 @@ const mainPages = computed<Page[]>(() => [
   { to: '/home', label: t('nav.home') },
   { to: '/ai-manager', label: t('aiManager.title') },
   { to: '/inbox', label: t('ai.nav.inbox') },
-  { to: '/launch', label: t('ai.nav.launch') },
   { to: '/product-research', label: t('nav.productResearch') },
   { to: '/clone', label: t('nav.clone') },
   { to: '/plugins/tiktok-creative-studio', label: t('ai.nav.creativeStudio') },
@@ -58,7 +57,7 @@ const mainPages = computed<Page[]>(() => [
 /** 菜单里的页面都能搜到：上面没写的分栏（店铺、达人、销售与库存、GMV MAX、直播……）从菜单配置补齐；后台关掉的不出现 */
 const pages = computed<Page[]>(() => {
   const known = new Set(mainPages.value.map((page) => page.to))
-  const tabs = SECTION_GROUPS.flatMap((group) => group.tabs.filter((tab) => !known.has(tab.to)).map((tab) => ({ to: tab.to, label: t(tab.labelKey), section: t(group.labelKey) })))
+  const tabs = SECTION_GROUPS.flatMap((group) => group.tabs.filter((tab) => !known.has(tab.to) && (tab.show?.() ?? true)).map((tab) => ({ to: tab.to, label: t(tab.labelKey), section: t(group.labelKey) })))
   return [...mainPages.value, ...tabs].filter((page) => cloudAuth.hasFeature(featureForPath(page.to)) && canOpen(page.to))
 })
 

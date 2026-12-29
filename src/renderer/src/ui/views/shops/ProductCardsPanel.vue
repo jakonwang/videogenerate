@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
-import { isOwner } from '@/lib/teamAccess'
+import { can, isOwner } from '@/lib/teamAccess'
+import { vNeed } from '@/lib/teamNeed'
+import { useRouter } from 'vue-router'
+import { storeProductId } from '../../../../../shared/shopPlatform'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronDown, ChevronRight, CircleDollarSign, Copy, ExternalLink, Eye, Filter, Image as ImageIcon, LoaderCircle, MousePointerClick, PackageSearch, PieChart, Search, ShoppingCart } from 'lucide-vue-next'
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, ChartLine, ChevronDown, ChevronRight, CircleDollarSign, Copy, ExternalLink, Eye, Filter, Image as ImageIcon, ImagePlus, LoaderCircle, MousePointerClick, PackageSearch, PieChart, Search, ShoppingCart, Tag } from 'lucide-vue-next'
 import { PC_VERDICTS, type PcOverview, type PcProduct, type PcRates, type PcTotals, type PcVerdict } from '../../../../../shared/productCards'
 import { friendlySyncError, freshnessText } from '../../../../../shared/sellerSyncText'
 import { usePageLoader } from '@/lib/pageCache'
@@ -17,6 +20,8 @@ import { useSyncWatcher } from './useSyncWatcher'
 const props = defineProps<{ shops: Array<{ shopKey: string; name: string; region: string }> }>()
 const emit = defineEmits<{ sync: [] }>()
 const hasStore = Boolean(window.api.storeProducts)
+const canBrand = Boolean(window.api.brandTemplates) && can('brandTemplates.state')
+const router = useRouter()
 const { t, locale } = useI18n()
 const api = window.api.sellerInventory
 
@@ -390,7 +395,11 @@ const rangeText = computed(() => (data.value ? `${data.value.start.slice(5).repl
                           <div v-if="item.suggestQty"><dt>{{ t('shops.pc.fact.suggest') }}</dt><dd>{{ fmtNumber(item.suggestQty, locale) }}</dd></div>
                           <div v-if="item.firstSeen"><dt>{{ t('shops.pc.fact.firstSeen') }}</dt><dd>{{ item.firstSeen }}</dd></div>
                         </dl>
-                        <RouterLink v-if="hasStore" class="vg-btn vg-btn--sm" :to="{ path: '/launch', query: { q: item.productId } }" @click.stop>{{ t('listing.goods.openHere') }}</RouterLink>
+                        <div v-if="hasStore" class="pc-detail__acts">
+                          <button v-if="hasStore && canBrand" type="button" class="vg-btn vg-btn--sm" v-need="['products','editShopProducts']" data-testid="card-swap" @click.stop="router.push({ path: '/launch', query: { q: item.productId, pick: storeProductId('tiktok', item.shopKey, item.productId) } })"><ImagePlus :size="13" />{{ t('listing.goods.swap') }}</button>
+                          <button v-if="hasStore" type="button" class="vg-btn vg-btn--sm" v-need="['products','editShopProducts']" data-testid="card-price" @click.stop="router.push({ path: '/launch', query: { q: item.productId, pick: storeProductId('tiktok', item.shopKey, item.productId), do: 'price' } })"><Tag :size="13" />{{ t('listing.goods.change.title.price') }}</button>
+                          <RouterLink v-if="hasStore" class="vg-btn vg-btn--sm" :to="{ path: '/launch', query: { q: item.productId } }" @click.stop>{{ t('listing.goods.openHere') }}</RouterLink>
+                        </div>
                         <button v-if="isOwner()" type="button" class="vg-btn vg-btn--sm" @click.stop="api.openSellerCenter(item.shopKey, '/compass/single-product-card')"><ExternalLink :size="13" />{{ t('shops.pc.openSeller') }}</button>
                       </div>
                       <div class="pc-detail__chart">
@@ -542,6 +551,7 @@ td .pc-chg { display: block; font-size: 12px; }
 .pc-detail__funnel span { font-size: 12px; color: var(--theme-text-muted); white-space: nowrap; }
 .pc-detail__funnel strong { font-size: 16px; font-variant-numeric: tabular-nums; }
 .pc-detail__funnel small { font-size: 12px; color: var(--km-brand-text); font-variant-numeric: tabular-nums; }
+.pc-detail__acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .pc-detail__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; width: 100%; margin: 0; }
 .pc-detail__facts dt { font-size: 12px; color: var(--theme-text-muted); }
 .pc-detail__facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -6,6 +6,7 @@
  * - 拒绝原因：1 达人不符合要求，2 商品不可用，3 商品没货，99 其他；拒绝后达人 30 天后能再申请
  * - 申请 7 天不审自动取消（列表里 expired_in 是剩下的毫秒）
  */
+import { postedRate } from './creatorHubFulfillment'
 import type { CreatorMoneyMap } from './creatorMoney'
 import type { CreatorHubCrmRow, CreatorHubSample } from './creatorHub'
 
@@ -102,7 +103,8 @@ export type SampleReason =
   | { code: 'followers'; value: number; min: number }
   | { code: 'gmv'; value: number; min: number }
   | { code: 'platformRate'; value: number; min: number }
-  | { code: 'noVideo'; value: number; max: number }
+  /** value 漏发几次，posted 发过几次（在我们店） */
+  | { code: 'noVideo'; value: number; max: number; posted: number }
   | { code: 'blocked' }
   | { code: 'cost'; value: number; max: number }
   | { code: 'costMissing' }
@@ -115,8 +117,8 @@ export type SampleVerdict = 'approve' | 'reject' | 'review'
 export type SampleVerdictContext = {
   /** 拉黑的达人 */
   blocked: Set<string>
-  /** 每个达人在我们店领样后到期没发视频的次数 */
-  noVideo: Map<string, number>
+  /** 每个达人在我们店领样后发过几次、到期没发几次 */
+  record: Map<string, { posted: number; missed: number }>
   /** 这个申请的样品成本（没录就是 undefined） */
   cost?: number
   /** 升降级规则降到 C 的达人：不再自动通过样品 */
@@ -128,6 +130,7 @@ export type SampleVerdictContext = {
  * - 硬伤（拉黑、领样不发、粉丝 / 带货 / 履约不够）→ 建议拒绝；
  * - 成本超、平台说不能通过 → 要人看；
  * - 都符合 → 建议通过。
+ * - 发得比漏得多的老达人：偶尔漏发、粉丝或带货不够，只提醒你看，不建议拒绝。
  * 「每天最多通过」不在这里算（要看今天已经通过了几个），由调用方按顺序截断。
  */
 export function sampleVerdict(sample: Pick<CreatorHubSample, 'creatorId' | 'followers' | 'creatorGmvText' | 'platformFulfillmentRate' | 'canApprove'>, rules: SampleRules, ctx: SampleVerdictContext): { verdict: SampleVerdict; reasons: SampleReason[] } {
@@ -135,15 +138,17 @@ export function sampleVerdict(sample: Pick<CreatorHubSample, 'creatorId' | 'foll
   const soft: SampleReason[] = []
   if (rules.skipBlocked && ctx.blocked.has(sample.creatorId)) hard.push({ code: 'blocked' })
   if (ctx.levelC?.has(sample.creatorId)) soft.push({ code: 'levelC' })
-  const missed = ctx.noVideo.get(sample.creatorId) || 0
-  if (rules.noVideoMax != null && missed >= rules.noVideoMax) hard.push({ code: 'noVideo', value: missed, max: rules.noVideoMax })
-  if (rules.followersMin != null && (sample.followers || 0) < rules.followersMin) hard.push({ code: 'followers', value: sample.followers || 0, min: rules.followersMin })
+  const { posted, missed } = ctx.record.get(sample.creatorId) || { posted: 0, missed: 0 }
+  // 自己店里的记录比粉丝数、平台比例更说明问题
+  const proven = posted > missed ? soft : hard
+  if (rules.noVideoMax != null && missed >= rules.noVideoMax) proven.push({ code: 'noVideo', value: missed, max: rules.noVideoMax, posted })
+  if (rules.followersMin != null && (sample.followers || 0) < rules.followersMin) proven.push({ code: 'followers', value: sample.followers || 0, min: rules.followersMin })
   if (rules.gmvMin != null) {
     const gmv = parseMoneyText(sample.creatorGmvText) ?? 0
-    if (gmv < rules.gmvMin) hard.push({ code: 'gmv', value: gmv, min: rules.gmvMin })
+    if (gmv < rules.gmvMin) proven.push({ code: 'gmv', value: gmv, min: rules.gmvMin })
   }
   if (rules.platformRateMin != null && sample.platformFulfillmentRate != null && sample.platformFulfillmentRate < rules.platformRateMin) {
-    hard.push({ code: 'platformRate', value: sample.platformFulfillmentRate, min: rules.platformRateMin })
+    proven.push({ code: 'platformRate', value: sample.platformFulfillmentRate, min: rules.platformRateMin })
   }
   if (sample.canApprove === false) soft.push({ code: 'cannotApprove' })
   if (rules.costManualAbove != null) {
@@ -168,12 +173,15 @@ export type SampleReviewRow = {
   expireAt?: number
   /** 已经在排队 / 正在处理 */
   queued?: SampleAction
+  /** 最近视频播放的中位数、平均数；没在达人广场见过这个人就没有 */
+  medianViews?: number
+  avgViews?: number
 }
 
 export type SampleReviewPage = {
   rows: SampleReviewRow[]
   counts: { pending: number; approve: number; reject: number; review: number; expiring: number }
-  todo: { pending: number; expiring: number; toShip: number; toShipFirst?: number; awaiting: number; awaitingLate: number; missingCost: number }
+  todo: { pending: number; expiring: number; toShip: number; toShipFirst?: number; /** 到货没发、没到期 */ awaiting: number; /** 其中到货超过 7 天 */ awaitingLate: number; /** 到期还没发、还能催的 */ overdue: number; missingCost: number }
   /** 今天已经通过了几个（软件里点的 + 自动审的） */
   approvedToday: number
   rules?: SampleRules
@@ -246,8 +254,23 @@ export type SampleShipRow = {
   nudges: number
   lastNudgeAt?: number
   nextNudgeAt?: number
+  /** 催的私信已经在排队，还没发出去 */
+  nudgeQueued?: boolean
   overdue: boolean
+  /** 平台还没改状态，但已经查到这位达人申请后发了这个商品的视频 */
+  postedAt?: number
 }
+
+/** 样品到了、还在等视频（已经查到视频的不算，不再催） */
+export const waitingVideo = (row: Pick<SampleShipRow, 'sample' | 'postedAt'>) => row.sample.stage === 'awaiting_content' && !row.postedAt
+
+/** 催视频只在店铺当地这个时段发 */
+export const NUDGE_WINDOW = { from: '09:00', to: '21:00' }
+export const NUDGE_AFTER_DAYS = 7
+
+/** 今天该催的：到货满 7 天还没发、催过不到 2 次、离上次满 3 天、没有正在排队的（店长、日报都按这个数） */
+export const nudgeReady = (row: SampleShipRow, now: number) => waitingVideo(row) && !row.nudgeQueued && row.arrivedAt != null && now - row.arrivedAt > NUDGE_AFTER_DAYS * DAY
+  && row.nudges < 2 && (!row.lastNudgeAt || now - row.lastNudgeAt > 3 * DAY)
 
 export type SampleShipPage = {
   rows: SampleShipRow[]
@@ -341,7 +364,7 @@ export function buildSampleEffect(crm: CreatorHubCrmRow[], money: CreatorMoneyMa
     }
     return acc
   }, { shipped: 0, creators: rows.length, cost: 0, costMissing: 0, fulfilled: 0, gmv: 0, wasted: 0, wastedCost: 0 } as SampleEffectPage['summary'])
-  summary.fulfilledRate = summary.shipped ? summary.fulfilled / summary.shipped : undefined
+  summary.fulfilledRate = postedRate(summary.fulfilled, rows.reduce((sum, row) => sum + row.overdue, 0))
   const counts = { all: rows.length, again: 0, stop: 0, wait: 0 }
   for (const row of rows) counts[row.advice] += 1
   return { rows, summary, counts }

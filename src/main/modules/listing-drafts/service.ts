@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import { chatImageInput as imageInput } from '../../lib/chatImage'
 import { getAppPaths } from '../../lib/paths'
 import { rememberJobMember, withJobMember } from '../../lib/teamMember'
 import { createJsonStore } from '../content-hub/stores'
@@ -259,12 +260,6 @@ async function runCollect(draft: ListingDraft) {
 
   const product = await deps.upsertProduct({ id: draft.productId, name: collected.title.slice(0, 60) || `1688-${draft.source.offerId}`, images: main.slice(0, 5), remark: `1688：${draft.source.url}`, code: draft.code })
   draft.productId = product.id
-}
-
-async function imageInput(path: string) {
-  const mimeType = IMAGE_MIME[extname(path).toLowerCase()]
-  if (!mimeType || !existsSync(path)) return null
-  return { mimeType, base64: (await readFile(path)).toString('base64') }
 }
 
 async function runCopy(draft: ListingDraft) {
@@ -531,13 +526,15 @@ export const listingDraftsService = {
 
   /**
    * 一键上新：用做好的标题、详情、商品图、详情长图直接建一个草稿（不采集 1688）。
-   * 图先复制进草稿自己的目录；只有一个 SKU。类目、属性由调用方再补。
+   * 图先复制进草稿自己的目录；认出好几种颜色就每种一个 SKU，否则一个。类目、属性由调用方再补。
    */
   async createFromLaunch(input: {
     jobId: string
     itemId: string
     market: string
     title: string
+    /** 标题详情跳过时 title 是空的，列表里用这个名字 */
+    sourceTitle?: string
     titleOptions: string[]
     description: string
     images: string[]
@@ -545,10 +542,17 @@ export const listingDraftsService = {
     productId?: string
     code?: string
     price: number
+    /** 成本（人民币）：没给售价就按定价公式算 */
+    costCny?: number
     stock: number
     sellerSku: string
     logistics: ListingLogistics
+    /** 有好几种颜色 / 款式：每种一个规格 */
+    variants?: Array<{ id: string; name: string; nameVi: string; image?: string }>
   }) {
+    // 同一个上新任务只建一份：上次建好还没记下来软件就关了，再来时拿回那一份
+    const made = (await store.read()).drafts.find(({ source }) => source.launch?.jobId === input.jobId && source.launch.itemId === input.itemId && source.launch.market === input.market)
+    if (made) return withStatus(made)
     const at = deps.now()
     const id = randomUUID()
     const dir = join(draftDir(id), 'launch')
@@ -566,10 +570,19 @@ export const listingDraftsService = {
     const description = await copyIn(input.descriptionImages, LISTING_MAX_DESCRIPTION_IMAGES)
     if (!images.length) throw new Error('没有能上架的商品图')
     const options = normalizeListingOptions((await store.read()).options)
+    const costCny = Math.max(0, Number(input.costCny) || 0)
+    const price = Math.max(0, Math.round(input.price)) || listingPrice(costCny, options.pricing)
+    const sku = { costCny, price, stock: Math.max(0, Math.round(input.stock)), enabled: true }
+    const code = text(input.sellerSku).slice(0, 46)
+    const variants = (input.variants || []).length > 1 ? input.variants! : []
+    // 主图里就有的那张不再拷一份
+    const kept = new Map(input.images.filter((path) => path && existsSync(path)).slice(0, LISTING_MAX_IMAGES).map((path, index) => [path, images[index]]))
+    for (const { image } of variants) if (image && !kept.has(image)) kept.set(image, (await copyIn([image], 1))[0])
+    const values = variants.map((variant) => ({ id: variant.id, name: variant.name || variant.nameVi, nameVi: variant.nameVi || variant.name, ...(variant.image && kept.get(variant.image) ? { image: kept.get(variant.image) } : {}) }))
     const draft: ListingDraft = {
       id,
       market: 'VN',
-      source: { kind: 'launch', launch: { jobId: input.jobId, itemId: input.itemId, market: input.market }, url: '', offerId: '', title: input.title, props: [] },
+      source: { kind: 'launch', launch: { jobId: input.jobId, itemId: input.itemId, market: input.market }, url: '', offerId: '', title: input.title || text(input.sourceTitle), props: [] },
       options,
       stages: { collect: { status: 'done', updatedAt: at }, copy: { status: 'done', updatedAt: at }, images: { status: 'done', updatedAt: at } },
       ...(input.productId ? { productId: input.productId } : {}),
@@ -582,9 +595,14 @@ export const listingDraftsService = {
       sourceImages: images,
       detailImages: description,
       descriptionImages: description,
-      skuProps: [],
-      skus: [{ id: randomUUID(), valueIds: [], costCny: 0, price: Math.max(0, Math.round(input.price)), stock: Math.max(0, Math.round(input.stock)), sellerSku: text(input.sellerSku).slice(0, 50), enabled: true }],
-      singleSku: true,
+      ...(values.length
+        ? {
+            skuProps: [{ id: 'variant', name: '款式', nameVi: 'Phân loại', values }],
+            skus: values.map((value, index) => ({ ...sku, id: randomUUID(), valueIds: [value.id], sellerSku: `${code}-${String(index + 1).padStart(2, '0')}` })),
+            // 自己做的图才能当规格图发出去
+            brandImages: [...new Set([...images, ...values.flatMap((value) => value.image || [])])],
+          }
+        : { skuProps: [], skus: [{ ...sku, id: randomUUID(), valueIds: [], sellerSku: text(input.sellerSku).slice(0, 50) }], singleSku: true }),
       logistics: input.logistics,
       attributes: [],
       publishes: [],

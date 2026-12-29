@@ -41,12 +41,20 @@
       "listings": "出品",
       "shops": "ショップ",
       "creators": "クリエイター",
-      "inventory": "売上・在庫",
+      "inventory": "在庫・補充",
       "gmv": "GMV MAX",
-      "overview": "概要"
+      "overview": "概要",
+      "stores": "店舗別",
+      "shopAccounts": "店舗アカウント",
+      "goods": "店舗の商品",
+      "launchNew": "新商品",
+      "launchProgress": "進捗",
+      "goodsAnalysis": "商品分析"
     },
     "library": "素材",
-    "launch": "商品管理"
+    "launch": "商品管理",
+    "creators": "クリエイター管理",
+    "ads": "広告"
   },
   "tools": {
     "title": "ツールボックス",
@@ -105,7 +113,7 @@
         "desc": "商品タイトル・セールスポイント・画像を生成し、出品シートをエクスポート"
       },
       "seller-inventory": {
-        "name": "販売・在庫",
+        "name": "在庫・補充",
         "desc": "複数ショップの日別売上、在庫アラート、売れ筋を SKU 単位で確認"
       },
       "tiktok-creator-hub": {
@@ -791,7 +799,11 @@
     "platformSub": "商品選定 · 動画制作 · リミックス · 投稿 · 広告 · すべてをひとつに",
     "slogan": "ヒット動画を、",
     "slogan2": "もっと速く、もっと簡単に！",
-    "heroTags": { "clone": "ヒット動画を複製", "mix": "一括ミックス", "publish": "自動投稿" },
+    "heroTags": {
+      "clone": "ヒット動画を複製",
+      "mix": "一括ミックス",
+      "publish": "自動投稿"
+    },
     "kpiNotConnected": "未接続",
     "toolVideo": "動画制作",
     "briefUpdated": "本日 {time} 更新",
@@ -894,7 +906,7 @@
       "lastDays": "過去{count}日間",
       "refresh": "更新",
       "totalGmv": "総 GMV",
-      "totalGmvHint": "広告 GMV + クリエイター GMV",
+      "totalGmvHint": "セラーセンターの店舗全体の売上（LIVE・動画・商品カードを含む）",
       "previous": "前期比 {value}",
       "trend": "経営トレンド",
       "trendEmpty": "GMV MAX 広告アカウントを連携すると、ここに日別の推移が表示されます",
@@ -923,7 +935,13 @@
       "more": "その他の詳細",
       "moreHint": "AI の提案、やり直し理由、投稿状況、週次振り返り",
       "times": "{value}倍",
-      "perContent": "{value} 件/本"
+      "perContent": "{value} 件/本",
+      "yesterday": "昨日",
+      "partAds": "うち広告",
+      "partAdsHint": "広告に計上された売上。総売上の一部で、同じ注文がクリエイターにも計上されることがあります",
+      "partCreators": "うちクリエイター",
+      "partCreatorsHint": "クリエイターの LIVE と動画の売上。総売上の一部です",
+      "basis": "数字は昨日までです。総売上はセラーセンターの店舗全体の数字で、後でキャンセルされた注文も含みます。広告とクリエイターはその一部で重複することがあるため、足し合わせないでください。"
     }
   },
   "watermark": {

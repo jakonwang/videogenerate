@@ -716,6 +716,12 @@
   },
   "filters": {
     "type": "Campaign type",
-    "clear": "Clear filters"
+    "clear": "Clear filters",
+    "focusCampaigns": "Showing only the {count} campaigns you came for. Your saved filters are off for now.",
+    "focusProducts": "Showing only this style ({count} product links). Your saved filters are off for now.",
+    "focusNoCampaigns": "These campaigns were not found. They may be deleted or not synced yet.",
+    "focusNoProducts": "No ad data for this product. It may not be advertised, or is not synced yet.",
+    "showAllCampaigns": "Show all campaigns",
+    "showAllProducts": "Show all products"
   }
 }

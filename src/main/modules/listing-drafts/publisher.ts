@@ -1,6 +1,6 @@
 /**
- * 一键上新 · 发到 TikTok 商家后台：用「店铺管理」里登录好的店铺会话，在隐藏窗口里调商家后台自己的接口
- * （和「销售与库存」同一个登录）。接口是照商家后台「添加商品」页面自己发的请求实录的：
+ * 一键上新 · 发到 TikTok 商家后台：用「店铺账号」里登录好的店铺会话，在隐藏窗口里调商家后台自己的接口
+ * （和「库存补货」同一个登录）。接口是照商家后台「添加商品」页面自己发的请求实录的：
  * 类目 preload_all_categories、属性 comp/get_schema、仓库 product_creation/preload、
  * 传图 upload_token + ImageX（见 sellerUploadScript）、存草稿 local/draft/save。
  * 只存草稿，不提交审核；用到的接口都列在 PUBLISH_PATHS。
@@ -8,6 +8,7 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { squareImage } from './squareImage'
 import { pageFlow } from '../../lib/hiddenPages'
 import { SellerSession } from '../seller-inventory/browser'
 import { LISTING_MAX_DESCRIPTION_IMAGES, type ListingAttribute, type ListingCategoryOption } from '../../../shared/listingDraft'
@@ -39,7 +40,7 @@ export async function withSession<T>(shop: Shop, work: (session: SellerSession) 
       return await work(session)
     })
   } catch (error) {
-    if (text((error as Error)?.message) === 'SELLER_LOGIN_REQUIRED') throw new Error('这个店铺的商家后台登录过期了，先到「店铺管理」重新登录')
+    if (text((error as Error)?.message) === 'SELLER_LOGIN_REQUIRED') throw new Error('这个店铺的商家后台登录过期了，先到「店铺账号」重新登录')
     throw error
   } finally {
     session.close()
@@ -252,13 +253,14 @@ export async function sellerCategoryAttributes(shop: Shop, categoryId: string, l
 /* ------------------------------------------------------------------ 发布 */
 
 /** 统一转成 jpeg（商家后台对 webp / 超大图不稳），最长边 2000 */
-async function prepareImage(path: string) {
-  const { data, info } = await sharp(await readFile(path)).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer({ resolveWithObject: true })
+async function prepareImage(path: string, square = false) {
+  const source = await readFile(path)
+  const { data, info } = await sharp(square ? await squareImage(source) : source).rotate().resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer({ resolveWithObject: true })
   return { base64: data.toString('base64'), width: info.width, height: info.height }
 }
 
-export async function uploadImage(session: SellerSession, path: string, sellerId: string): Promise<SellerImage> {
-  const prepared = await prepareImage(path)
+export async function uploadImage(session: SellerSession, path: string, sellerId: string, options: { square?: boolean } = {}): Promise<SellerImage> {
+  const prepared = await prepareImage(path, options.square)
   const result = (await session.contents.executeJavaScript(`(${SELLER_UPLOAD_SCRIPT})(${JSON.stringify({ base64: prepared.base64, sellerId })})`, true)) as { uri?: string }
   if (!result?.uri) throw new Error('图片传到商家后台失败')
   return { uri: result.uri, width: prepared.width, height: prepared.height }
@@ -277,14 +279,14 @@ export const publishToSellerCenter: ListingPublisher = async ({ draft, shop, pro
     await onStep('images')
     const images: SellerImage[] = []
     const uploaded = new Map<string, SellerImage>()
-    const upload = async (path: string) => {
+    const upload = async (path: string, square = false) => {
       const known = uploaded.get(path)
       if (known) return known
-      const image = await uploadImage(session, path, sellerId)
+      const image = await uploadImage(session, path, sellerId, { square })
       uploaded.set(path, image)
       return image
     }
-    for (const image of draft.images.slice(0, 9)) images.push(await upload(image.path))
+    for (const image of draft.images.slice(0, 9)) images.push(await upload(image.path, true))
     // 详情里的图：和主图同一张就不重复传
     const descriptionImages: SellerImage[] = []
     for (const path of (draft.descriptionImages || []).slice(0, LISTING_MAX_DESCRIPTION_IMAGES)) if (existsSync(path)) descriptionImages.push(await upload(path))

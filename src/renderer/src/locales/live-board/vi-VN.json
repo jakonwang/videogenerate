@@ -74,5 +74,17 @@
     "day": "Hủy tập trung ngày {name}: {rate}, ngày khác {rest}",
     "bulk": "Đơn từ {name} món trở lên hủy {rate}, đơn khác {rest}",
     "none": "Chưa thấy điểm chung, hãy xem lý do hủy ở trang đơn hàng"
+  },
+  "view": {
+    "all": "Tất cả live",
+    "accounts": "Tài khoản live của mình"
+  },
+  "viewNote": {
+    "all": "“Doanh số live của mình” lấy từ doanh số live tự bán hằng ngày trong Seller Center, gồm cả đơn hủy sau đó, tính đến hôm qua. Số của từng tài khoản của mình là doanh số do quảng cáo live mang lại nên cộng lại sẽ không bằng.",
+    "accounts": "Doanh số lấy từ từng phiên trong trang quản lý của streamer, chỉ tính các tài khoản live đã thêm, nên khác với “Tất cả live”."
+  },
+  "fix": {
+    "noStock": "Xem sản phẩm và tồn kho của mẫu này",
+    "unknownProfit": "Điền giá nhập"
   }
 }

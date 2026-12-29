@@ -1,7 +1,7 @@
 {
   "loading": "Sedang menghitung…",
   "offline": "Komputer sedang offline. Buka KLIPMILL di komputer.",
-  "empty": "Belum ada data toko. Sinkronkan dulu di Penjualan & Stok.",
+  "empty": "Belum ada data toko. Sinkronkan dulu di Stok & restok.",
   "goSync": "Sinkronkan",
   "stale": "Belum sinkron lebih dari 3 hari, angka bisa kurang: {shops}",
   "save": "Simpan",
@@ -61,7 +61,7 @@
     "lead": "Hari sampai",
     "check": "Ini stok di platform. Cek barang asli sebelum pesan.",
     "skipped": "{count} tautan campuran tidak dihitung karena modelnya tidak diketahui.",
-    "counted": "sudah dihitung",
+    "counted": "menurut hitungan {count}",
     "copy": "Salin untuk pemasok",
     "copied": "Tersalin",
     "copyFailed": "Belum tersalin, coba lagi",
@@ -207,7 +207,7 @@
       "few": "Terlalu sedikit terjual dalam 30 hari",
       "burst": "Penjualan 7 hari kebanyakan dari satu hari",
       "links": "Beberapa tautan melaporkan stok sendiri; jika barangnya sama, hanya ada {stock}, cukup {days} hari",
-      "gap": "Menurut hitungan Anda sisa {stock}, di sistem tertulis {backend}",
+      "gap": "Menurut hitungan Anda sisa {stock}, berbeda dengan {backend} di platform. Cocokkan dulu",
       "never": "Laris tetapi belum pernah dihitung",
       "part": "Hanya varian berikut yang kurang (semua varian terjual {units} dalam 7 hari). Lewati yang tidak dijual lagi",
       "loss": "Rugi sekitar {amount} dalam 30 hari"

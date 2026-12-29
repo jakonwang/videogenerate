@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { askConfirm } from '@/lib/askUser'
 // 「选达人」：三个来源一键切换——达人广场（平台实时）｜我的达人（和本店有过往来的）｜达人库（自己存的名单、导入的）
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onActivated, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { recallPage, usePageLoader } from '@/lib/pageCache'
 import { parseRows } from './creatorHubRows'
-import { ClipboardPaste, Database, Globe, List, Pencil, Plus, Star, Trash2, UserRoundCheck } from 'lucide-vue-next'
+import { ClipboardPaste, FileInput, Gift, List, Pencil, Plus, Search, Star, Trash2 } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolCreator, CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { similarQuery, type CreatorHubListSummary, type CreatorHubMarketQuery, type CreatorHubMyRow } from '../../../../../shared/creatorHubFind'
@@ -15,13 +15,14 @@ import ChImportDialog from './ChImportDialog.vue'
 import ChMarketPanel from './ChMarketPanel.vue'
 import ChMyCreatorsPanel from './ChMyCreatorsPanel.vue'
 import ChSaveListDialog from './ChSaveListDialog.vue'
-import { creatorHubError, formatCount, type CreatorDetailTarget } from './creatorHubFormat'
+import ChSourceNav from './ChSourceNav.vue'
+import { creatorHubError, formatCount, type CreatorDetailTarget, type FindSource, type ProfileSaved } from './creatorHubFormat'
 import './creator-find.css'
 
-type Source = 'market' | 'my' | 'library'
+type Source = FindSource
 type DetailTarget = CreatorDetailTarget
 
-const props = defineProps<{ poolRows: CreatorHubPoolRow[]; poolTotal: number; poolLoading?: boolean; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; shopFilter?: string; tick?: number }>()
+const props = defineProps<{ poolRows: CreatorHubPoolRow[]; poolTotal: number; poolLoading?: boolean; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; shopFilter?: string; tick?: number; profileSaved?: ProfileSaved | null }>()
 const emit = defineEmits<{
   invite: [rows: CreatorHubPoolRow[]]
   message: [rows: CreatorHubPoolRow[]]
@@ -37,12 +38,24 @@ const emit = defineEmits<{
   star: [ids: string[], starred: boolean]
   remove: [ids: string[]]
   copied: [count: number]
+  /** 给老达人发新品 */
+  repeat: []
 }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 const SOURCE_KEY = 'creatorHub.findSource'
 
-const source = ref<Source>(((): Source => { const value = localStorage.getItem(SOURCE_KEY); return value === 'my' || value === 'library' ? value : 'market' })())
+const readSource = (): Source => { const value = localStorage.getItem(SOURCE_KEY); return value === 'my' || value === 'library' ? value : 'market' }
+const source = ref<Source>(readSource())
+
+// ===== 用哪家店去找：上面选了店就用它；选「全部店铺」时用这里挑的，默认上次用的、登录有效的那家 =====
+const FIND_SHOP_KEY = 'creatorHub.findShop'
+const findShopId = ref(localStorage.getItem(FIND_SHOP_KEY) || '')
+const findShop = computed(() => props.selectedShop || props.shops.find((shop) => shop.id === findShopId.value) || props.shops.find((shop) => shop.loginState !== 'expired') || props.shops[0] || null)
+function useShop(id: string) {
+  findShopId.value = id
+  try { localStorage.setItem(FIND_SHOP_KEY, id) } catch { /* ignore */ }
+}
 const marketPreset = ref<{ seq: number; from: string; query: Partial<CreatorHubMarketQuery> } | null>(null)
 watch(source, (value) => {
   emit('source', value)
@@ -55,6 +68,7 @@ watch(source, (value) => {
 const myRows = shallowRef<CreatorHubMyRow[]>([])
 const myLoader = usePageLoader()
 const myLoading = ref(false)
+const myQuery = ref('')
 let myShown = ''
 async function loadMy() {
   const shopId = props.shopFilter
@@ -148,16 +162,19 @@ function findSimilar(row: CreatorHubMyRow) {
   source.value = 'market'
 }
 
-function onImported(payload: { listId?: string; rows: CreatorHubPoolCreator[]; invite: boolean }) {
+async function onImported(payload: { listId?: string; rows: CreatorHubPoolCreator[]; invite: boolean }) {
   importOpen.value = false
   void loadLists()
   emit('reloadPool')
   source.value = 'library'
   if (payload.listId) activeList.value = payload.listId
   if (payload.invite && payload.rows.length) {
-    // 存好后直接去邀约：用刚导入的这批人
-    const rows = payload.rows.map((row) => ({ ...row, score: 0, tier: 'C', parts: { sales: 0, content: 0, account: 0, history: 0 }, tags: [], blocked: false, ourSamples: 0, ourGmv: 0 }) as unknown as CreatorHubPoolRow)
-    emit('invite', rows)
+    // 存好后直接去邀约：用刚导入的这批人，拉黑、标签、寄过样这些从达人库读真的
+    const ids = new Set(payload.rows.map((row) => row.id))
+    try {
+      const rows = await parseRows<CreatorHubPoolRow>(await api.poolRowsText(payload.rows[0].shopId))
+      emit('invite', rows.filter((row) => ids.has(row.id)))
+    } catch (err) { emit('notify', creatorHubError(err, t), 'error') }
   }
 }
 
@@ -171,6 +188,23 @@ watch(() => props.tick, () => {
   if (source.value === 'my') tickTimer ||= setTimeout(() => { tickTimer = undefined; if (source.value === 'my') void loadMy() }, 5_000)
 })
 onBeforeUnmount(() => clearTimeout(tickTimer))
+// 去别的页再回来：勾选、筛选、页码都还在，只把可能变了的数字更新一下
+let entered = false
+onActivated(() => {
+  if (!entered) { entered = true; return }
+  if (source.value !== readSource()) source.value = readSource()
+  else if (source.value === 'my') void loadMy()
+  else if (source.value === 'library') void loadLists()
+})
+// 三个来源来回切：各自停在原来看到的位置
+const root = ref<HTMLElement | null>(null)
+const scroller = () => { let el = root.value?.parentElement; while (el && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement; return el || document.scrollingElement }
+const places: Partial<Record<Source, number>> = {}
+watch(source, async (value, old) => {
+  places[old] = scroller()?.scrollTop || 0
+  await nextTick()
+  scroller()?.scrollTo({ top: places[value] || 0 })
+}, { flush: 'sync' })
 // 达人库整张换过（导入、搜索、同步后）：名单人数也更新
 let listsTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => props.poolRows, () => {
@@ -180,8 +214,14 @@ watch(() => props.poolRows, () => {
 })
 onBeforeUnmount(() => clearTimeout(listsTimer))
 
+// 发完之后清掉勾选：三个来源各自的都清
+const marketPanel = ref<InstanceType<typeof ChMarketPanel> | null>(null)
+const myPanel = ref<InstanceType<typeof ChMyCreatorsPanel> | null>(null)
+const libraryPanel = ref<InstanceType<typeof ChDiscoverPanel> | null>(null)
+defineExpose({ clearSelection: () => { for (const panel of [marketPanel, myPanel, libraryPanel]) panel.value?.clearSelection() } })
+
 function poolDetail(row: CreatorHubPoolRow) {
-  emit('detail', { shopId: row.shopId, creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar })
+  emit('detail', { shopId: row.shopId, creatorId: row.creatorId, handle: row.handle, nickname: row.nickname, avatar: row.avatar, fit: row.fit })
 }
 function myDetail(row: CreatorHubMyRow) {
   emit('detail', { shopId: row.shopId, creatorId: row.creatorId, handle: row.creatorHandle, nickname: row.creatorNickname, avatar: row.creatorAvatar })
@@ -190,23 +230,25 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
 </script>
 
 <template>
-  <div class="vg-stack" data-testid="creator-hub-find">
-    <div class="cf-src" role="tablist">
-      <button type="button" class="cf-src__item" :class="{ 'is-on': source === 'market' }" role="tab" :aria-selected="source === 'market'" data-testid="creator-hub-src-market" @click="source = 'market'">
-        <Globe :size="20" /><span><b>{{ t('creatorHub.find.src.market') }}</b><small>{{ t('creatorHub.find.src.marketDesc') }}</small></span><span class="cf-live" style="margin-left: auto">{{ t('creatorHub.find.live2') }}</span>
-      </button>
-      <button type="button" class="cf-src__item" :class="{ 'is-on': source === 'my' }" role="tab" :aria-selected="source === 'my'" data-testid="creator-hub-src-my" @click="source = 'my'">
-        <UserRoundCheck :size="20" /><span><b>{{ t('creatorHub.find.src.my') }}</b><small>{{ t('creatorHub.find.src.myDesc') }}</small></span><span class="cf-src__n vg-num">{{ myRows.length ? formatCount(myRows.length) : '' }}</span>
-      </button>
-      <button type="button" class="cf-src__item" :class="{ 'is-on': source === 'library' }" role="tab" :aria-selected="source === 'library'" data-testid="creator-hub-src-library" @click="source = 'library'">
-        <Database :size="20" /><span><b>{{ t('creatorHub.find.src.library') }}</b><small>{{ t('creatorHub.find.src.libraryDesc') }}</small></span><span class="cf-src__n vg-num">{{ formatCount(poolTotal) }}</span>
-      </button>
+  <div ref="root" class="vg-stack" data-testid="creator-hub-find">
+    <div v-if="source !== 'market' || !findShop" class="km-filterrow">
+      <ChSourceNav v-model="source" />
+      <span class="vg-muted cf-srcnote">{{ t(`creatorHub.find.src.${source}Desc`) }}</span>
+      <div class="km-filterrow__right">
+        <template v-if="source === 'my'">
+          <label class="vg-search"><Search :size="15" /><input v-model="myQuery" class="vg-input" :placeholder="t('creatorHub.find.my.search')" :aria-label="t('creatorHub.find.my.search')" /></label>
+          <button type="button" class="vg-btn vg-btn--outline" data-testid="creator-hub-repeat-open" @click="emit('repeat')"><Gift :size="14" />{{ t('creatorHub.find.repeatOpen') }}</button>
+        </template>
+        <button v-else type="button" class="vg-btn vg-btn--outline" :disabled="!findShop" :title="findShop?.name || ''" data-testid="creator-hub-import-open" @click="importOpen = true"><FileInput :size="14" />{{ t('creatorHub.find.import.open') }}</button>
+      </div>
     </div>
 
-    <ChMarketPanel
+    <KeepAlive><ChMarketPanel
+      ref="marketPanel"
       v-if="source === 'market'"
       :preset="marketPreset"
-      :shop="selectedShop"
+      :profile-saved="profileSaved"
+      :shop="findShop"
       :shops="shops"
       :marks="marks"
       @invite="(rows) => emit('invite', rows)"
@@ -214,21 +256,29 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
       @detail="poolDetail"
       @notify="(text, tone) => emit('notify', text, tone)"
       @saved="emit('reloadPool'); loadLists()"
-    />
-    <ChMyCreatorsPanel
-      v-else-if="source === 'my'"
+    >
+      <template #nav><ChSourceNav v-model="source" /></template>
+      <template #tools>
+        <select v-if="!selectedShop && shops.length > 1" class="vg-select cf-shoppick" :value="findShop?.id" :title="t('creatorHub.find.useShop')" :aria-label="t('creatorHub.find.useShop')" data-testid="creator-hub-find-shop" @change="useShop(($event.target as HTMLSelectElement).value)"><option v-for="shop in shops" :key="shop.id" :value="shop.id">{{ shop.name }}</option></select>
+        <button type="button" class="vg-icon-btn" :title="t('creatorHub.find.import.open')" :aria-label="t('creatorHub.find.import.open')" data-testid="creator-hub-import-open" @click="importOpen = true"><FileInput :size="15" /></button>
+      </template>
+    </ChMarketPanel></KeepAlive>
+    <KeepAlive><ChMyCreatorsPanel
+      ref="myPanel"
+      v-if="source === 'my'"
       :rows="myRows"
       :shops="shops"
       :show-shop="showShop"
       :marks="marks"
       :loading="myLoading"
+      :q="myQuery"
       @detail="myDetail"
       @similar="findSimilar"
       @invite="(rows) => emit('invite', rows)"
       @message="(rows) => emit('message', rows)"
       @notify="(text, tone) => emit('notify', text, tone)"
-    />
-    <div v-else class="cf-lib">
+    /></KeepAlive>
+    <div v-show="source === 'library'" class="cf-lib">
       <aside class="cf-lists" data-testid="creator-hub-lists">
         <div class="cf-lists__h">{{ t('creatorHub.find.lists.title') }}<button class="vg-link" type="button" @click="creating = !creating"><Plus :size="13" />{{ t('creatorHub.find.lists.new') }}</button></div>
         <div v-if="creating" class="cf-lists__new">
@@ -253,9 +303,10 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
           <button class="vg-icon-btn" :title="t('creatorHub.find.lists.rename')" @click="renaming = activeList; renameText = activeName"><Pencil :size="13" /></button>
           <button class="vg-icon-btn vg-icon-btn--danger" :title="t('creatorHub.find.lists.remove')" @click="removeList(lists.find((item) => item.id === activeList)!)"><Trash2 :size="13" /></button>
         </div>
-        <div class="cf-lists__new"><button class="vg-btn vg-btn--sm vg-btn--soft" style="flex: 1" :disabled="!selectedShop" :title="selectedShop ? '' : t('creatorHub.find.pickShopTitle')" data-testid="creator-hub-import-open" @click="importOpen = true"><ClipboardPaste :size="13" />{{ t('creatorHub.find.import.open') }}</button></div>
       </aside>
-      <ChDiscoverPanel
+      <KeepAlive><ChDiscoverPanel
+        ref="libraryPanel"
+        v-if="source === 'library'"
         :rows="libraryRows"
         :loading="poolLoading"
         :shops="shops"
@@ -278,10 +329,10 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
         @export="(selected, all) => (exportRows = { selected, all })"
         @to-list="(ids) => (toListIds = ids)"
         @unlist="unlist"
-      />
+      /></KeepAlive>
     </div>
 
-    <ChImportDialog :open="importOpen" :shop="selectedShop" :shops="shops" @close="importOpen = false" @notify="(text, tone) => emit('notify', text, tone)" @saved="onImported" />
+    <ChImportDialog :open="importOpen" :shop="findShop" :shops="shops" @close="importOpen = false" @notify="(text, tone) => emit('notify', text, tone)" @saved="onImported" />
     <ChSaveListDialog :open="toListIds.length > 0" :count="toListIds.length" @close="toListIds = []" @save="addToList" />
     <ChExportDialog :open="Boolean(exportRows)" :rows="exportRows?.selected || []" :all-rows="exportRows?.all || []" :shops="shops" :marks="marks" :source="`${t('creatorHub.find.src.library')} · ${activeName}`" :file-name="libExportName" @close="exportRows = null" @notify="(text, tone) => emit('notify', text, tone)" />
   </div>

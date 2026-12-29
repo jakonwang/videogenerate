@@ -21,6 +21,7 @@ import { pickCampaignSuggestion, suggestionFromDiagnosis } from './diagnosisSugg
 import { shiftDate } from './diagnosis'
 import { growthSuggestion, PAUSE_BELOW, remoteModifiedAt, shortOfStock, surelyLosing } from './growthSuggestion'
 import { adFactorOf } from '../money/adFees'
+import { costEditsVersion } from '../money/unitCosts'
 import { type BreakEvenBook, listProductSpecs, loadBreakEvenBook } from './settlementBreakEven'
 import { readLiveBoard } from './liveBoard'
 import { buildStatusUpdateCalls, isExplicitRejection, isParameterRejection } from './statusUpdateTool'
@@ -34,6 +35,7 @@ import { invalidateAdCoverage, readAdCoverage } from './coverage'
 import { assertGmvOnDuty, gmvMaxHost } from './hostBridge'
 import { advanceGmvMaxSopInterventionObservation, buildGmvMaxAutomaticSopInstance, buildGmvMaxDailySopTasks, buildGmvMaxMatureAssessment, buildGmvMaxProductDailyMetrics, buildGmvMaxSopAutomationRunId, buildGmvMaxSopInterventionOutcome, buildGmvMaxSopMetricSummary, classifyGmvMaxCreativeGrade, completeEvidenceBackedGmvMaxSopTasks, countGmvMaxObservedDeliveryDays, detectGmvMaxSopTrack, evaluateGmvMaxSopInstance, GMV_MAX_SOP_AUTOMATION_RETRY_MS, GMV_MAX_WINNER_DRAFT_RETRY_MS, planGmvMaxSopAutomation, selectGmvMaxAutomaticSopProductCandidate, shouldCreateGmvMaxSopRollback, shouldRunGmvMaxSopAutomation, supersedeExpiredGmvMaxSopTasks, supersedeGmvMaxSopAutomationTasks } from './sop'
 import { isGmvMaxSopTaskApplicable } from './resolutions'
+import { applySparkCode } from './sparkCode'
 import { GMV_MAX_SERVER_URL, type GmvMaxAccountBinding, type GmvMaxAuditRecord, type GmvMaxConnection, type GmvMaxCreativeMetric, type GmvMaxPolicy, type GmvMaxPolicyPreset, type GmvMaxRecommendation, type GmvMaxActionType, type GmvMaxCostInput, type GmvMaxListEntry, type GmvMaxNotificationConfig, type GmvMaxProductCost, type GmvMaxRuleGroup, type GmvMaxStoreCost, type GmvMaxPortfolioPlan, type GmvMaxSchedulerState, type GmvMaxSopInstance, type GmvMaxSopIntervention, type GmvMaxEvidenceAttachment, type GmvMaxSopAutomationRun, type GmvMaxSopTrack, type GmvMaxSupplementalMetric, type GmvMaxSyncAction, type GmvMaxSyncProgress, type GmvMaxWinnerDna, type GmvMaxDecisionAction, type GmvMaxDecisionRuleConfig, type GmvMaxSopTask, type GmvMaxCoachDecision, type GmvMaxCoachRun, type GmvMaxProductProfile } from './types'
 import { buildGmvMaxCommandCenter } from './commandCenter'
 
@@ -97,7 +99,7 @@ function cachedBreakEvenBook(now = Date.now()) {
   const today = zonedDateParts(gmvMaxRepo.listBindings().find((item) => item.active)?.timezone, now).date
   const productCosts = gmvMaxRepo.listProductCosts()
   const storeCosts = gmvMaxRepo.listStoreCosts()
-  const key = `${today}|${[...productCosts, ...storeCosts].reduce((last, item) => Math.max(last, Number(item.updatedAt) || 0), 0)}`
+  const key = `${today}|${[...productCosts, ...storeCosts].reduce((last, item) => Math.max(last, Number(item.updatedAt) || 0), 0)}|${costEditsVersion()}`
   if (breakEvenCache?.key !== key || now - breakEvenCache.at > 30 * 60_000) breakEvenCache = { key, at: now, book: loadBreakEvenBook({ today, productCosts, storeCosts }) }
   return breakEvenCache.book
 }
@@ -2093,6 +2095,14 @@ export const gmvMaxService = {
     return { imported: items.length }
   },
 
+  /** 别处改了进价，跟着改这里存的那份（只动进价，见 money/costSync.ts） */
+  async syncPurchaseCosts(items: Array<Pick<GmvMaxProductCost, 'id' | 'purchaseCost' | 'variants' | 'updatedAt'>>) {
+    const next = new Map((items || []).map((item) => [item.id, item]))
+    const rows = gmvMaxRepo.listProductCosts().filter((item) => next.has(item.id) && !item.campaignId)
+    gmvMaxRepo.saveProductCosts(rows.map((item) => ({ ...item, ...next.get(item.id)! })))
+    return { updated: rows.length }
+  },
+
   async getActionPage(input?: Parameters<typeof actionPage>[0]) {
     expireUnsupportedSessionRecommendations()
     return actionPage(input)
@@ -2993,6 +3003,12 @@ export const gmvMaxService = {
       }
     }
     return { operation, results }
+  },
+
+  /** 达人发来的授权码填到店铺的广告账户 */
+  async applySparkCode(input: { storeId: string; code: string }) {
+    if (this.schedulerState.emergencyStopped) throw new Error('GMV MAX write operations are paused by the emergency stop.')
+    return await applySparkCode(input)
   },
 
   async runBacktest(input?: { campaignId?: string; days?: number }) {

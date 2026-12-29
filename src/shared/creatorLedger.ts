@@ -25,6 +25,8 @@ export type LedgerMark = {
   repeatAt?: number
   /** 你手动放进来的（user）不提示「不再够条件」 */
   repeatBy?: 'user' | 'rule'
+  /** 你移出过：规则不再放回 */
+  repeatOff?: boolean
   blocked?: boolean
   tags?: string[]
 }
@@ -104,6 +106,8 @@ export type LedgerRow = {
   repeat: boolean
   repeatOut?: LedgerRepeatOut
   blocked: boolean
+  /** 为什么是这个等级 */
+  levelWhy?: LevelWhy
   /** 规则说该拉黑了（只提示） */
   blockHint: boolean
   replied: boolean
@@ -114,6 +118,19 @@ export type LedgerRow = {
   /** 当前阶段从什么时候开始 */
   stageSince?: number
   tags: string[]
+  /** 平台给的样品履约率 0..1；没读到就没有，不当 0 */
+  platformRate?: number
+  /** 寄出的样品里，交了视频的有几份 */
+  samplesPosted?: number
+  /** 所选时间段里的单数（orders 是有数据以来的） */
+  rangeOrders?: number
+  /** 所选时间段里，没填进价的成交是多少、几份样品没填成本 */
+  missingGmv?: number
+  missingSamples?: number
+  /** 最近一条视频什么时候发的 */
+  lastVideoAt?: number
+  /** 几条视频值得投广告、还没要过授权码 */
+  askCode?: number
 }
 
 export type LedgerEvent = { kind: 'invite' | 'apply' | 'ship' | 'video' | 'order' | 'repeat'; at: number; value?: number; text?: string }
@@ -153,16 +170,29 @@ export function cleanLevelRules(input?: Partial<LevelRules> | null): LevelRules 
   }
 }
 
+/**
+ * 为什么是这个等级：manual 你手动定的；gmv / roi 达到升 A；noVideo 拿样没发视频；decay 太久没出单；
+ * sold 发过视频也出过单；keep 成本没填全，先保持；score 按综合评分。
+ * 没升 A 的带上近 30 天成交和门槛，从 A 掉下来时说得清差在哪。
+ */
+export type LevelWhy = { kind: 'manual' | 'gmv' | 'roi' | 'noVideo' | 'decay' | 'sold' | 'keep' | 'score'; value?: number; need?: number }
+
 /** 规则算出来的等级；起点是原来的达人分（A/B 不变，C/D 算 C）。stored = 上次存下的等级：成本没填全、算不准时，原来是 A 的先不动 */
 export function ruleLevel(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleUnsure' | 'videos' | 'orders' | 'noVideo' | 'lastOrderAt'>, base: CreatorHubCrmRow['tier'], rules: LevelRules, now: number, stored?: LedgerLevel) {
   let level: LedgerLevel = base === 'A' || (stored === 'A' && row.ruleUnsure && row.orders > 0) ? 'A' : base === 'B' ? 'B' : 'C'
   let repeat = false
-  if (rules.decayA.on && level === 'A' && (!row.lastOrderAt || now - row.lastOrderAt > rules.decayA.days * DAY)) level = 'B'
-  if (rules.atLeastB.on && row.videos > 0 && row.orders > 0 && level === 'C') level = 'B'
-  if (rules.upA.on && row.orders > 0 && (row.gmv30 >= rules.upA.gmv30 || (row.sampleBack ?? -Infinity) >= rules.upA.roi)) { level = 'A'; repeat = true }
-  if (rules.downC.on && row.noVideo >= rules.downC.noVideo) { level = 'C'; repeat = false }
+  const below = rules.upA.on ? { value: row.gmv30, need: rules.upA.gmv30 } : {}
+  let why: LevelWhy = { kind: level === 'A' && base !== 'A' ? 'keep' : 'score', ...(level === 'A' ? {} : below) }
+  if (rules.decayA.on && level === 'A' && (!row.lastOrderAt || now - row.lastOrderAt > rules.decayA.days * DAY)) { level = 'B'; why = { kind: 'decay', value: rules.decayA.days } }
+  if (rules.atLeastB.on && row.videos > 0 && row.orders > 0 && level === 'C') { level = 'B'; why = { kind: 'sold', ...below } }
+  if (rules.upA.on && row.orders > 0 && (row.gmv30 >= rules.upA.gmv30 || (row.sampleBack ?? -Infinity) >= rules.upA.roi)) {
+    level = 'A'
+    repeat = true
+    why = row.gmv30 >= rules.upA.gmv30 ? { kind: 'gmv', value: row.gmv30, need: rules.upA.gmv30 } : { kind: 'roi', value: Math.floor(row.sampleBack! * 10) / 10, need: rules.upA.roi }
+  }
+  if (rules.downC.on && row.noVideo >= rules.downC.noVideo) { level = 'C'; repeat = false; why = { kind: 'noVideo', value: row.noVideo } }
   const blockHint = rules.blockHint.on && row.noVideo >= rules.blockHint.noVideo
-  return { level, repeat, blockHint }
+  return { level, repeat, blockHint, why }
 }
 
 /** 名单里的人按现在的规则还够不够条件；够就返回空。只提示，不自动移出 */
@@ -195,6 +225,10 @@ export type LedgerInput = {
   replied: Set<string>
   /** 名单里有、但还没往来的人（阶段 = 待联系） */
   extra?: Array<{ key: string; shopId: string; creatorId: string; handle: string; nickname: string; avatar?: string; followers: number }>
+  /** 平台履约率：按达人编号或账号（小写） */
+  rates?: Map<string, number>
+  /** 值得投、还没要过码的视频 id */
+  askCode?: Set<string>
   settings: CreatorHubSettings
   rules: LevelRules
   now: number
@@ -284,7 +318,9 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     const shippedAt = known?.at ?? sample.createdAt
     acc.firstShip = Math.min(acc.firstShip ?? Infinity, shippedAt)
     acc.events.push({ kind: 'ship', at: shippedAt, value: cost, text: sample.productTitle })
-    if (classifySample(sample, input.settings, input.now) === 'overdue') acc.row.noVideo += 1
+    const state = classifySample(sample, input.settings, input.now)
+    if (state === 'overdue') acc.row.noVideo += 1
+    if (state === 'fulfilled') acc.row.samplesPosted = (acc.row.samplesPosted || 0) + 1
     // 平台标了「已完成」= 交了视频（视频列表只有近期的，老视频不在里面）
     if (sample.stage === 'completed') { acc.done += 1; acc.firstVideo = Math.min(acc.firstVideo ?? Infinity, sample.stageSince || shippedAt) }
   }
@@ -293,6 +329,8 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     const acc = find(video.shopId, video.creatorId, video.creatorHandle)
     if (!acc) continue
     acc.firstVideo = Math.min(acc.firstVideo ?? Infinity, video.postedAt)
+    acc.row.lastVideoAt = Math.max(acc.row.lastVideoAt || 0, video.postedAt)
+    if (input.askCode?.has(video.id)) acc.row.askCode = (acc.row.askCode || 0) + 1
     acc.events.push({ kind: 'video', at: video.postedAt, text: video.title })
     video.productIds.forEach((id, i) => { product(acc, id, video.productTitles[i]).videos += 1 })
   }
@@ -314,7 +352,9 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
   const perf = new Map(noOrders ? input.crm.map((row) => [row.key, row]) : [])
   for (const acc of accs.values()) {
     const row = acc.row
-    Object.assign(row, moneyFields(inRange.get(row.key) || blankMoney()))
+    const spent0 = inRange.get(row.key) || blankMoney()
+    Object.assign(row, moneyFields(spent0), { rangeOrders: spent0.orders, missingGmv: spent0.missingGmv, missingSamples: spent0.missingSamples })
+    row.platformRate = input.rates?.get(row.creatorId) ?? input.rates?.get(row.handle.toLowerCase())
     const ruled90 = forRules.get(row.key)
     if (ruled90) {
       const spent = ruled90.sampleGoods + ruled90.sampleShipping
@@ -328,7 +368,7 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     if (shown && shown.gmv > 0) {
       row.gmv = shown.gmv
       row.commission = shown.commission
-      row.orders = shown.orders
+      row.orders = row.rangeOrders = shown.orders
       if (input.settings.analyticsWindowDays <= 31) row.gmv30 = shown.gmv
       row.back = row.gmv
       row.invest = row.sampleCost + row.commission
@@ -343,7 +383,8 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     row.videos = Math.max(row.videos, acc.done)
     const ruled = ruleLevel(row, tiers.get(row.key) || 'C', input.rules, input.now, input.local[row.key]?.level)
     row.level = row.levelManual || ruled.level
-    row.repeat = row.repeat || ruled.repeat
+    row.levelWhy = row.levelManual ? { kind: 'manual' } : ruled.why
+    row.repeat = row.repeat || (ruled.repeat && !input.local[row.key]?.repeatOff)
     row.blockHint = ruled.blockHint && !row.blocked
     if (row.repeat && !row.blocked && input.local[row.key]?.repeatBy !== 'user') row.repeatOut = repeatOutOf(row, input.rules)
     if (input.local[row.key]?.repeatAt) acc.events.push({ kind: 'repeat', at: input.local[row.key].repeatAt! })
@@ -398,6 +439,38 @@ export function nextStep(row: LedgerRow): LedgerNext {
   if (row.stage === 'invited' || row.stage === 'applied') return 'followUp'
   if (row.stage === 'todo') return 'invite'
   return row.ruleNet > 0 ? 'inviteNew' : 'tryOther'
+}
+
+/** 加进 / 移出复投名单后，这一行自己跟着变，不用整张重算 */
+export function withRepeat(row: LedgerRow, repeat: boolean, now: number): LedgerRow {
+  if (repeat) return { ...row, repeat, repeatOut: undefined, stage: 'longterm', stageSince: row.stage === 'longterm' ? row.stageSince : now }
+  const stage: LedgerStage = row.orders > 0 || row.gmv > 0 ? 'ordered' : row.videos > 0 ? 'posted' : row.samplesShipped > 0 ? 'shipped' : row.applied > 0 ? 'applied' : row.invitedAt ? 'invited' : 'todo'
+  return { ...row, repeat, repeatOut: undefined, stage, stageSince: row.stage === stage ? row.stageSince : undefined }
+}
+
+/** 停更：出过单、最近一条视频是 14 到 120 天前发的（再久多半不做了），和「请停更达人再拍」同一个口径 */
+export const QUIET_DAYS = [14, 120] as const
+export function isQuiet(row: Pick<LedgerRow, 'orders' | 'lastVideoAt'>, now: number) {
+  if (!row.lastVideoAt || !row.orders) return false
+  const days = (now - row.lastVideoAt) / DAY
+  return days >= QUIET_DAYS[0] && days <= QUIET_DAYS[1]
+}
+
+/** 名单每一行「下一步」按钮：点了去哪、做什么由页面定 */
+export type LedgerAction = 'askCode' | 'newStyle' | 'otherShop' | 'comeBack' | 'fillCost' | 'stopAds' | 'nudgeVideo' | 'tryOther' | 'drop' | 'followUp' | 'invite'
+/** otherShop：在这家店卖得好、同地区另一家店还没往来过 */
+export function ledgerAction(row: LedgerRow, now: number, otherShop = false): LedgerAction | undefined {
+  if (row.blocked) return undefined
+  if (row.blockHint || (row.noVideo >= 2 && row.orders === 0)) return 'drop'
+  // 账算得清、确实亏，而且广告花费就占了亏的那部分
+  if (!row.costMissing && row.net < 0 && row.adSpend > 0 && row.net + row.adSpend >= 0) return 'stopAds'
+  if (row.askCode) return 'askCode'
+  if (row.stage === 'shipped' && row.noVideo > 0) return 'nudgeVideo'
+  if (isQuiet(row, now)) return 'comeBack'
+  if (row.costMissing && ((row.missingGmv || 0) > 0 || (row.missingSamples || 0) > 0)) return 'fillCost'
+  if (otherShop && row.orders > 0 && row.net > 0 && (row.level === 'A' || row.repeat)) return 'otherShop'
+  const next = nextStep(row)
+  return next === 'inviteNew' ? 'newStyle' : next
 }
 
 /* ------------------------------------------------------------ 名单 */
@@ -525,7 +598,9 @@ export type LevelPreview = { counts: Record<keyof LevelRules, number>; up: Level
 /* ------------------------------------------------------------ 授权码（Spark Code） */
 
 export type SparkStatus = 'requested' | 'got'
-export type SparkRecord = { videoId: string; shopId: string; creatorId: string; status: SparkStatus; requestedAt: number; nudges: number; code?: string; codeAt?: number; expireAt?: number }
+/** 填到 TikTok 广告后台的结果；error 是错误代码 */
+export type SparkAds = { state: 'ok' | 'failed'; at: number; error?: string }
+export type SparkRecord = { videoId: string; shopId: string; creatorId: string; status: SparkStatus; requestedAt: number; nudges: number; code?: string; codeAt?: number; expireAt?: number; ads?: SparkAds }
 
 /** 达人在私信里发来的授权码：# 开头的一长串字母数字 */
 const SPARK_RE = /#[A-Za-z0-9+/=]{30,}/

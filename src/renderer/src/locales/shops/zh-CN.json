@@ -146,7 +146,7 @@
     }
   },
   "title": "店铺管理",
-  "subtitle": "统一管理所有 TikTok Shop 店铺的登录。同一份登录同时用于「达人管理」和「销售与库存」，在这里更新一次就全部生效。",
+  "subtitle": "统一管理所有 TikTok Shop 店铺的登录。同一份登录同时用于「达人管理」和「库存补货」，在这里更新一次就全部生效。",
   "add": "添加店铺",
   "emptyTitle": "还没有店铺",
   "emptyDesc": "点「添加店铺」，粘贴从商家后台或联盟中心导出的登录 Cookie。",
@@ -155,7 +155,7 @@
   "cookieExpires": "Cookie 到期",
   "lastVerified": "上次检查",
   "useCreatorHub": "达人管理",
-  "useSales": "销售与库存",
+  "useSales": "库存补货",
   "lastSync": "同步：{time}",
   "syncFailed": "上次同步失败",
   "updateCookie": "更新 Cookie",
@@ -171,7 +171,7 @@
   "removeConfirm": "删除「{name}」？会清除这个店铺的登录和达人管理里的数据，之后要重新导入 Cookie 才能用。",
   "added": "已添加 {name}",
   "updated": "{name} 的登录已更新",
-  "sharedHint": "Cookie 只加密保存在这台电脑上，不会上传。登录失效时，达人管理和销售与库存都会提示，回到这里更新即可。",
+  "sharedHint": "Cookie 只加密保存在这台电脑上，不会上传。登录失效时，达人管理和库存补货都会提示，回到这里更新即可。",
   "hubTitle": "店铺",
   "hubSubtitle": "每个店铺每天的经营情况一目了然，点进去看趋势、流量、成交来源和商品。数据从商家后台只读同步。",
   "syncAll": "同步全部店铺",
@@ -239,7 +239,7 @@
   "calendar": "每日 GMV 日历",
   "topSkus": "热销商品",
   "stockSummary": "已售罄 {out} · 需补货 {reorder}",
-  "openSales": "去销售与库存",
+  "openSales": "去库存补货",
   "dailyTable": "每日明细",
   "todayTag": "今天",
   "analysisTitle": "经营分析",
@@ -416,7 +416,7 @@
     "openSeller": "在商家后台查看",
     "dailyTitle": "每日销售额",
     "showMore": "再显示 50 个（还有 {n} 个）",
-    "note": "数据来自商家后台「数据罗盘 → 商品卡」，按人数统计，每天更新前一天。多日相加的人数可能有重复，比例更有参考意义。库存和补货建议来自「销售与库存」，需要商品的 SKU 编码已填写。",
+    "note": "数据来自商家后台「数据罗盘 → 商品卡」，按人数统计，每天更新前一天。多日相加的人数可能有重复，比例更有参考意义。库存和补货建议来自「库存补货」，需要商品的 SKU 编码已填写。",
     "dash": {
       "vsPrev": "较前 {n} 天",
       "total": "全部商品",
@@ -706,11 +706,13 @@
       "rough": "有 {n} 天没有逐单数据，是按每天总成交额估的。",
       "stray": "广告户「{name}」花了 {amount}，没对上哪家店，没减。",
       "adsExtra": "广告实际扣款常比花费多（税费等），这家店的扣款单还算不出多多少，这部分没减。",
-      "unknownMoney": "平台有 {n} 笔没见过的结算记录（类型 {types}，合计 {amount}），不知道是什么钱，没算进来。"
+      "unknownMoney": "平台有 {n} 笔没见过的结算记录（类型 {types}，合计 {amount}），不知道是什么钱，没算进来。",
+      "adsGo": "去看投放授权"
     },
     "adsExtra": "广告多扣的",
     "adsExtraNote": "比花费多 {rate}（税费等）",
     "adsExtraUnknown": "还算不出",
     "adsExtraNone": "没有广告扣款"
-  }
+  },
+  "syncCreators": "同步达人数据"
 }

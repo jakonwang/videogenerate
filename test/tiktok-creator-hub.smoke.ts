@@ -518,6 +518,8 @@ async function run() {
     assert.equal(excludeReason({ ...base, invitedIn90d: true }, undefined, { ...rules, platformInvited: false }, NOW), null)
     assert.equal(excludeReason(base, { shopId: 's', creatorId: 'c', messagedAt: NOW - 10 * DAY, messages: 1 }, rules, NOW), 'contacted')
     assert.equal(excludeReason(base, { shopId: 's', creatorId: 'c', messagedAt: NOW - 10 * DAY, messages: 1 }, { ...rules, contactedDays: 7 }, NOW), null)
+    assert.equal(excludeReason(base, undefined, rules, NOW, true), 'queued', '排着队还没发的也不再选')
+    assert.equal(excludeReason(base, undefined, { ...rules, contactedDays: 0 }, NOW, true), null, '跟着「联系过」这条规则一起关')
     assert.equal(excludeReason({ ...base, ourSamples: 2 }, undefined, rules, NOW), 'connected')
     assert.equal(excludeReason({ ...base, blockedByShop: true, ourSamples: 2 }, undefined, rules, NOW), 'blocked')
     assert.equal(excludeReason({ ...base, collaborated: true }, undefined, { ...rules, connected: false }, NOW), null)

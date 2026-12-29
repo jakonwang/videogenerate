@@ -1,6 +1,6 @@
 /**
  * 店铺商品（主进程）：所有店的商品一处查、按款式看、认同款。
- * 只读店铺：这里不会改店铺里的任何东西。数据由「店铺管理」的同步写进来（seller-inventory/service.ts）。
+ * 只读店铺：这里不会改店铺里的任何东西。数据由「店铺账号」的同步写进来（seller-inventory/service.ts）。
  */
 import { shiftDate, zonedDate, type SiShop } from '../../../shared/sellerInventory'
 import { codePrefixes, isValidProductCode, matchStoreSku, multiSkuConflict, nextCodes, normalizeProductCode } from '../../../shared/productCode'

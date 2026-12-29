@@ -171,7 +171,7 @@ watch(tab, (next) => {
 </script>
 
 <template>
-  <PageHeader :title="tab === 'plan' ? '发布计划' : tab === 'jobs' ? '上新进度' : '一键上新'" back="/create">
+  <PageHeader :title="tab === 'plan' ? '发布计划' : tab === 'jobs' ? '上新进度' : '上新'" back="/create">
     <template v-if="tab === 'plan' && plan" #actions>
       <button type="button" class="m-btn m-btn--sm lv__pause" :disabled="acting" @click="planAct(() => launchApi.setPaused(!plan!.paused), plan!.paused ? '已恢复' : '已全部暂停')"><Play v-if="plan.paused" :size="14" /><Pause v-else :size="14" />{{ plan.paused ? '全部恢复' : '全部暂停' }}</button>
     </template>

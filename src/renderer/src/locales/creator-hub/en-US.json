@@ -5,7 +5,7 @@
   "allShops": "All shops ({count})",
   "noShopNotice": "No shops yet. Import a shop's cookies first, then sync its samples.",
   "tabs": {
-    "fulfillment": "Fulfillment",
+    "fulfillment": "Posting rate",
     "samples": "Samples",
     "costs": "Sample costs",
     "shops": "Shops",
@@ -13,7 +13,11 @@
     "discover": "Find creators",
     "videos": "Videos",
     "creators": "Creators",
-    "orders": "Orders"
+    "orders": "Orders",
+    "today": "Today",
+    "find": "Find creators",
+    "sampling": "Samples",
+    "effect": "Creator accounts"
   },
   "actions": {
     "back": "Back to plugins",
@@ -68,17 +72,19 @@
     "rename": "Rename",
     "remove": "Delete shop",
     "removeTitle": "Delete shop",
-    "removeConfirm": "Deleting \"{name}\" removes its login, samples, creator library, tags and notes, contacts, videos, orders and results from this app. This cannot be undone. Sales & Inventory shares the same login and will need it again. Nothing changes on TikTok.",
+    "removeConfirm": "Deleting \"{name}\" removes its login, samples, creator library, tags and notes, contacts, videos, orders and results from this app. This cannot be undone. Stock & restock shares the same login and will need it again. Nothing changes on TikTok.",
     "backend": {
       "affiliate": "Via Affiliate Center",
       "seller": "Via Seller Center"
     },
-    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works"
+    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works",
+    "goAccounts": "Manage in shop accounts",
+    "manage": "Manage"
   },
   "cookie": {
     "addTitle": "Add shop",
     "updateTitle": "Update cookies for \"{name}\"",
-    "subtitle": "Import the shop's login cookies. The app checks which shop they belong to before saving. The same login is used by Creator Hub and Sales & Inventory, so updating it once updates both.",
+    "subtitle": "Import the shop's login cookies. The app checks which shop they belong to before saving. The same login is used by Creator Hub and Stock & restock, so updating it once updates both.",
     "step1": "Install the Cookie-Editor extension in Chrome and sign in to this shop's Seller Center (seller-vn.tiktok.com) or Affiliate Center (affiliate.tiktok.com) in Chrome. Both use the same login.",
     "step2": "On the Seller Center or Affiliate Center page open Cookie-Editor, click Export and choose JSON (copied to the clipboard).",
     "step3": "Paste it below, or choose the exported .json file.",
@@ -100,7 +106,7 @@
     "allFulfillment": "All fulfillment",
     "readonlyHint": "Read-only. Approve and ship samples in the backend.",
     "emptyTitle": "No sample data yet",
-    "emptyDesc": "Add a shop under Shops and click Sync data.",
+    "emptyDesc": "Add a shop under Shop accounts and click Sync data.",
     "noMatch": "Nothing matches",
     "colCreator": "Creator",
     "colProduct": "Product",
@@ -120,10 +126,13 @@
     "noCost": "No cost set",
     "override": "Custom",
     "sub": {
-      "review": "Review",
-      "ship": "Shipping & nudges",
+      "review": "To review",
+      "ship": "To ship",
       "effect": "Results",
-      "records": "All records"
+      "records": "All records",
+      "nudge": "Chase videos",
+      "fulfillment": "Posting rate",
+      "costs": "Sample cost"
     },
     "todo": {
       "pending": "To review",
@@ -174,22 +183,35 @@
       "costAbout": "sample cost about {cost}",
       "clearPick": "Clear",
       "dlgTitle": "Review sample requests",
-      "started": "Processing {n} requests. See progress in Outreach.",
+      "started": "Processing {n} requests. See progress in Messages.",
       "taskName": "Approve {a} reject {r}",
       "keepCol": "Left for you",
       "reasonLabel": "Reason",
       "rejectNote": "A rejected creator cannot request this product again for 30 days.",
-      "shipNote": "Ship the {n} approved samples within 7 days (Shipping & nudges counts down).",
+      "shipNote": "Ship the {n} approved samples within 7 days (To ship counts down).",
       "leftToday": "{n} more can be approved today under your rules.",
       "batchNote": "The platform takes at most {max} per call; this runs in {n} batches.",
       "checkAfter": "Each batch is checked after it runs. Slider checks pause for you to solve.",
-      "over7": "Over 7 days"
+      "over7": "Over 7 days",
+      "dropped": "Filter changed: {n} hidden selections were cleared",
+      "suggestTip": "Only handles the {n} currently shown by the filter",
+      "approveList": "To approve",
+      "rejectList": "To reject",
+      "listHint": "Untick anyone you want to leave for now",
+      "flagged": "{n} not suggested for approval, check first",
+      "applyAt": "Applied {date}",
+      "avgPlays": "Average {n}",
+      "colOne": "This sample’s cost",
+      "colPlays": "Median views",
+      "gmvHidden": "No figure",
+      "startedStay": "Started on {n} samples. This page updates when the platform is done"
     },
     "verdictTab": {
       "all": "Pending",
       "approve": "Approve",
       "reject": "Reject",
-      "review": "Needs you"
+      "review": "Needs you",
+      "any": "All"
     },
     "verdict": {
       "approve": "Approve",
@@ -207,7 +229,8 @@
       "costMissing": "Sample cost missing",
       "dailyMax": "Daily limit of {max} reached",
       "cannotApprove": "The platform cannot approve this now",
-      "levelC": "Level C, needs your review"
+      "levelC": "Level C, needs your review",
+      "noVideoPosted": "Missed {n}, but posted {posted}"
     },
     "rejectReason": {
       "1": "Creator does not meet requirements",
@@ -224,7 +247,7 @@
       "platformOnWarn": "The platform auto approval is also on. Only one should run, so the app will not auto review.",
       "title": "Auto review rules",
       "whoTitle": "Who qualifies",
-      "whoHint": "All checked conditions must hold",
+      "whoHint": "Every ticked rule must pass. Creators who posted more often than they missed are left for you instead of being rejected",
       "followersMin": {
         "pre": "At least",
         "post": "followers"
@@ -256,7 +279,7 @@
         "suggest": "Only mark as suggested"
       },
       "passHint": {
-        "approve": "Logged under Outreach",
+        "approve": "Logged under Messages",
         "suggest": "The app will not approve for you"
       },
       "failTitle": "When it does not",
@@ -317,12 +340,17 @@
       "today": "today",
       "autoNext": "Auto reminder {n} on {when}",
       "dueNext": "Due {when}",
-      "sent": "Queued {n} reminder messages. See progress in Outreach.",
+      "sent": "Queued {n} reminder messages. See progress in Messages.",
       "dayN": "day {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Remind",
       "nudgeN": "Message {n}",
-      "deadlineOnArrival": "Starts on delivery"
+      "deadlineOnArrival": "Starts on delivery",
+      "postedWait": "Posted {date}, waiting for the platform to update",
+      "awaitingNote": "The platform's video data runs a day or two late. After a sync, samples with a matching video move to \"Video posted\" automatically.",
+      "queued": "Queued",
+      "queuedNext": "Reminder queued; counts once sent",
+      "sentStay": "Queued {n} reminders. They go out one by one"
     },
     "nudge": {
       "savedOn": "Auto reminders are on",
@@ -336,8 +364,8 @@
       "firstPost": "days after arrival, send:",
       "secondPre": "If still none",
       "secondPost": "days later, send once more:",
-      "autoNote": "Uses the DM pace and quota. Skips people messaged today or with 5 unanswered messages.",
-      "sendNote": "One DM task per product, same pace and quota as DMs. People messaged today are skipped.",
+      "autoNote": "Status is refreshed first and anyone who has posted is skipped. Sent 9:00–21:00 shop local time. Skips people messaged today or with 5 unanswered messages.",
+      "sendNote": "Status is refreshed first and anyone who has posted is skipped. Sent 9:00–21:00 shop local time; only messages actually sent count. People messaged today are skipped.",
       "footTip": "Slider checks pause for you to solve",
       "turnOff": "Turn off",
       "empty": "The message cannot be empty"
@@ -377,7 +405,7 @@
       "noteNoSale": "posted, no sales",
       "noteNoSaleYet": "posted, no sales yet",
       "toList": "Add to list",
-      "ruleNote": "Send again: posted, sold, and made a profit (if costs are missing, sales of at least 5x the sample cost). Stop sending: 2 or more samples without a video, or 3 or more videos without a sale. Profit uses the same books as the Overview.",
+      "ruleNote": "Send again: posted, sold, and made a profit (if costs are missing, sales of at least 5x the sample cost). Stop sending: 2 or more samples without a video, or 3 or more videos without a sale. Profit uses the same books as Cost & return.",
       "noCostYet": "No sample costs yet",
       "videosN": " ({n})",
       "wastedHintNoCost": "No video or no sales",
@@ -391,24 +419,56 @@
     },
     "retry": "Retry",
     "noShipping": "Shipping not set",
-    "costMissingN": "{n} without a cost",
-    "costMissingHint": "{n} have no cost and are not in the total above."
+    "costMissingN": "{n} samples without a cost",
+    "costMissingHint": "{n} samples have no cost and are not in the total above.",
+    "record": {
+      "col": "History here",
+      "line": "Sent {s} · Posted {f}",
+      "lineShop": "Here: sent {s} · posted {f}",
+      "earn": "Earned {n}",
+      "lose": "Lost {n}",
+      "gmv": "Sales {n}",
+      "noSale": "No sales",
+      "first": "First sample request",
+      "none": "No samples sent yet",
+      "failed": "Not loaded",
+      "failedTip": "History could not be loaded; you can still review",
+      "tip": "At this shop: {s} samples sent, {f} posted, {o} overdue without a video",
+      "tipNet": "Last 90 days: sales {gmv}, profit {net}",
+      "tipNoNet": "Last 90 days: sales {gmv}. Some costs are missing, so profit is unknown",
+      "tipGmv": "Last 90 days: sales {gmv}"
+    },
+    "line": {
+      "unit": "samples",
+      "working": "Processing",
+      "progress": "See progress",
+      "sorted": "Soonest to expire first",
+      "expiring": "Auto-cancelled within 2 days",
+      "shipFirst": "samples, first due in {days} days",
+      "late": "samples, {n} over 7 days",
+      "sent": "Sent",
+      "posted": "Posted",
+      "overdue": "Overdue",
+      "spent": "Sample spend",
+      "missing": "No cost filled",
+      "missingOf": "samples ({n} products)"
+    }
   },
   "fulfillment": {
-    "overallRate": "Overall fulfillment",
+    "overallRate": "Overall posting rate",
     "creators": "Creators",
     "shipped": "Samples shipped",
     "fulfilled": "Fulfilled",
     "overdue": "Overdue",
     "pending": "In window",
     "sampleCost": "Total sample cost",
-    "rule": "How it works: a shipped sample is fulfilled once the creator posts a related video or LIVE. The deadline comes from the platform; if there is none, it is estimated as application date + {buffer} days shipping + {window} days to post. Rate = fulfilled / (fulfilled + overdue). Samples not yet due, in transit, or cancelled before delivery are not counted.",
+    "rule": "How it works: a shipped sample is fulfilled once the creator posts a related video or LIVE. The deadline comes from the platform; if there is none, it is estimated as application date + {buffer} days shipping + {window} days to post. Posting rate = fulfilled / (fulfilled + overdue). Samples not yet due, in transit, or cancelled before delivery are not counted.",
     "windowDays": "Posting window (days)",
     "bufferDays": "Shipping buffer (days)",
     "search": "Search creators",
     "onlyDue": "Only creators with samples past the deadline",
     "emptyTitle": "No creators to rate yet",
-    "colRate": "Fulfillment",
+    "colRate": "Posting rate",
     "colShipped": "Shipped",
     "colFulfilled": "Fulfilled",
     "colOverdue": "Overdue",
@@ -416,14 +476,23 @@
     "colCost": "Sample cost",
     "colLastApplied": "Last applied",
     "notDue": "Not due",
-    "missingCost": "{count} without a cost",
-    "missingCostHint": "These products have no cost yet and are not in the total"
+    "missingCost": "{count} samples without a cost",
+    "missingCostHint": "These products have no cost yet and are not in the total",
+    "rateHint": "Posting rate = posted ÷ (posted + overdue); samples not yet due are not counted"
+  },
+  "costInput": {
+    "unread": "Can’t read this number. Write it like {sample}",
+    "lowUsual": "Much lower than other products (usually {money}).",
+    "lowPrice": "Far below the selling price ({money}).",
+    "lowZeros": "Missing a few zeros?",
+    "again": "If it’s right, save once more.",
+    "confirm": "It’s right, save"
   },
   "costs": {
     "search": "Search product name or ID",
     "onlyMissing": "Only products without a cost",
     "missing": "{count} shipped products without a cost",
-    "hint": "Enter the cost and shipping of one sample per product (shop currency). It applies to every sample of that product; a single sample can be changed under Samples.",
+    "hint": "Enter the cost and shipping of one sample per product (shop currency). It applies to every sample of that product; a single sample can be changed under Samples. Unit cost is shared: change it here and ads, creators and stock pages all update for the same style.",
     "emptyTitle": "No products yet",
     "colSamples": "Applications",
     "colShipped": "Shipped",
@@ -450,7 +519,7 @@
     "cookieImported": "Added \"{name}\", syncing data",
     "cookieMerged": "\"{name}\" already exists, its cookies were updated",
     "costSaved": "Cost saved",
-    "settingsSaved": "Fulfillment rule saved",
+    "settingsSaved": "Settings saved",
     "syncedAll": "\"{name}\" synced: {samples} samples, {creators} creators, {videos} videos, {orders} orders",
     "syncedPartly": "\"{name}\" synced, but these parts failed: {stages}. You can retry later.",
     "profileSaved": "Saved",
@@ -542,7 +611,14 @@
     "noHistory": "No collaboration with this shop yet (or data not synced).",
     "noSamples": "No samples",
     "noShopVideos": "No videos with this shop's products in the window",
-    "profileTitle": "Tags and note"
+    "profileTitle": "Tags and note",
+    "fulfillTitle": "Fulfilment",
+    "weSent": "We sent",
+    "posted": "Posted",
+    "overdue": "Overdue",
+    "pieces": "{n}",
+    "editProfile": "Edit contact and tags",
+    "notSaved": "Not saved yet. Star to save"
   },
   "contact": {
     "title": "Contact",
@@ -599,7 +675,7 @@
     "COOKIE_NO_SESSION": "The cookies contain no login. Make sure you were signed in to the Affiliate Center before exporting.",
     "COOKIE_SET_FAILED": "Could not apply the cookies. Export them again and retry.",
     "COOKIE_SHOP_MISMATCH": "These cookies belong to another shop ({detail}). Update that shop instead.",
-    "LOGIN_EXPIRED": "This shop's login has expired. Update its cookie under Shops and try again.",
+    "LOGIN_EXPIRED": "This shop's login has expired. Update its cookie under Shop accounts and try again.",
     "SECURE_STORAGE_UNAVAILABLE": "System secure storage is unavailable, so cookies cannot be saved safely.",
     "SHOP_NOT_FOUND": "Shop not found. It may have been deleted.",
     "SYNC_RUNNING": "This shop is already syncing.",
@@ -634,7 +710,11 @@
     "AI_TIMEOUT": "The AI took too long to answer. Try again.",
     "SAMPLE_NOT_FOUND": "This sample record wasn't found. Sync and check again.",
     "SPARK_UNKNOWN": "This authorization code record is gone. Refresh and check again.",
-    "SYNC_TRUNCATED": "Too much data: only {detail} rows were read. Use a shorter date range and sync again"
+    "SPARK_NO_ADS": "This shop has no connected TikTok ad account. Reconnect it in Ads first.",
+    "SPARK_NO_TOOL": "The current ad authorization cannot add videos by code. Reconnect in Ads and try again.",
+    "SPARK_REFUSED": "TikTok did not accept this code: {detail}",
+    "SYNC_TRUNCATED": "Too much data: only {detail} rows were read. Use a shorter date range and sync again",
+    "SYNC_SHORT": "The platform has about {all} rows but only {got} were read this time, so the old data was kept. Sync again in a while."
   },
   "sync": {
     "stage": {
@@ -646,36 +726,24 @@
     "rangeTitle": "Sync range",
     "rangeHint": "Days pulled per sync. Creator stats and videos cover whole days up to the day before yesterday; orders use the order date. More days make syncing slower.",
     "analyticsDays": "Creators and videos (days)",
-    "orderDays": "Orders (days)"
+    "orderDays": "Orders (days)",
+    "autoTitle": "Sync automatically every day",
+    "autoHour": "Shop local time",
+    "autoHint": "While the app is open, samples, creators, videos and orders are updated once a day at this time. This is the same switch as in AI Manager.",
+    "autoNone": "This switch could not be read. Update the desktop app to the latest version and try again."
   },
   "overview": {
     "emptyTitle": "No shop data yet",
     "window": "Period {start} to {end}",
-    "noAnalytics": "Creator and video data has not been synced yet. Sync a shop first.",
     "gmv": "Creator GMV",
     "commission": "Est. commission",
-    "orders": "Orders",
-    "refunds": "Refunds",
-    "content": "Videos / LIVEs",
-    "creators": "Selling / posting creators",
-    "todoTitle": "To do",
-    "todoReview": "Samples pending review",
-    "todoReviewHint": "Approve them in the backend, or review them under Samples",
-    "todoOverdue": "Overdue samples",
-    "todoOverdueHint": "Shipped and past the deadline without content",
-    "todoAwaiting": "Awaiting content",
-    "todoAwaitingHint": "Shipped, still within the posting window",
-    "todoCost": "Shipped products without a cost",
-    "todoCostHint": "Needed for complete sample cost and ROI",
-    "todoShops": "Shops that need attention",
     "funnelTitle": "Sample funnel",
     "funnelApplications": "Applications",
     "funnelShipped": "Shipped",
     "funnelFulfilled": "Fulfilled",
     "funnelWithSales": "With sales",
     "funnelHint": "With sales: fulfilled samples where the same creator sold the same product within the order sync range.",
-    "fulfillmentRate": "Fulfillment {rate}",
-    "byShop": "By shop"
+    "fulfillmentRate": "Posting rate {rate}"
   },
   "videos": {
     "count": "Videos",
@@ -736,6 +804,8 @@
     "actualCommission": "Actual commission",
     "adsCommission": "Shop ads commission",
     "refunded": "Refunded orders",
+    "cancelled": "Cancelled orders",
+    "rule": "Orders are counted by order number. Orders, sales and commission leave out cancelled and fully returned orders. Partly refunded orders ({n}) count at full price; the Cost & return page takes the refunded part off.",
     "viewOrders": "Orders",
     "viewCreators": "By creator",
     "search": "Search order ID, creator or product",
@@ -750,7 +820,8 @@
     "state": {
       "unsettled": "Unsettled",
       "settled": "Settled",
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "cancelled": "Cancelled"
     },
     "windowHint": "Ordered in the last {days} days",
     "emptyTitle": "No order data yet",
@@ -761,13 +832,72 @@
     "colState": "State",
     "colCommissionTotal": "Commission"
   },
+  "reach": {
+    "title": "Contact {n} creators",
+    "keep": "Kept if you close",
+    "col": {
+      "who": "Creator",
+      "views": "Median views",
+      "way": "How"
+    },
+    "way": {
+      "invite": "Invite",
+      "message": "Message",
+      "old": "Message about this product",
+      "oldOff": "Not this time",
+      "skip": "Skipped: {why}"
+    },
+    "rest": "{n} more",
+    "oldToo": "{n} have worked with us: message them about this product",
+    "stock": "Stock {n}",
+    "sold": "{n} orders in 28 days",
+    "creators": "{n} creators sold it in 30 days",
+    "sampleCost": "About {money} per sample",
+    "back": {
+      "noCost": "No unit cost entered",
+      "few": "Payback not known yet",
+      "losing": "No profit per order"
+    },
+    "breakEven": "Pays back after {n} orders",
+    "change": "Change / add",
+    "changeOne": "Change",
+    "pick": "Pick a product",
+    "useThis": "Use this",
+    "why": "Why they should accept",
+    "reason": {
+      "sold": "{n} orders in the last 28 days",
+      "soldFew": "Too few orders to mention",
+      "sample": "Free sample",
+      "praise": "Mention their recent video",
+      "praiseOld": "Mention their recent video in messages"
+    },
+    "text": "What to say",
+    "partInvite": "Invite {n}",
+    "partOld": "Message {n}",
+    "sees": "They will see",
+    "meaning": "Meaning: ",
+    "autoTemplate": "Written for you",
+    "left": {
+      "invite": "{n} invites left today",
+      "message": "{n} messages left today",
+      "today": "All {n} go out today"
+    },
+    "needProduct": "Pick a product first: the text mentions product and commission",
+    "followOn": "Asks again after {d} days without a reply, up to {n} times",
+    "stay": "Sends in the background; you stay on this page",
+    "send": "Send to {n}",
+    "sent": "{n} creators queued",
+    "seeProgress": "View progress",
+    "multiOld": "Message for creators who worked with you"
+  },
   "outreach": {
-    "tab": "Outreach",
+    "tab": "Messages",
     "sub": {
-      "tasks": "Tasks",
-      "inbox": "Messages",
-      "effect": "Results",
-      "groups": "Invitation groups"
+      "unreply": "Unanswered",
+      "inbox": "All chats",
+      "tasks": "Sending",
+      "groups": "Invitation groups",
+      "effect": "Invite results"
     },
     "kind": {
       "invite": "Invite",
@@ -791,7 +921,8 @@
       "verify": "Needs check",
       "done": "Done",
       "stopped": "Stopped",
-      "queued": "Queued"
+      "queued": "Queued",
+      "waiting": "Waiting"
     },
     "itemStatus": {
       "queued": "Queued",
@@ -806,10 +937,18 @@
       "verify": "The platform wants a slider check",
       "login": "Shop login expired. Update the cookie, then resume",
       "quota": "The platform's invite quota for today is used up",
+      "quotaWait": "The platform quota is full; it will retry automatically",
+      "samplesOld": "Sample status could not be refreshed, so nothing is sent yet; it retries in 30 minutes",
+      "offline": "No internet connection; it will retry automatically",
+      "unavailable": "The platform refused several creators in a row, most likely because of the product. Check the product, then resume",
       "failures": "Stopped after 3 failures in a row",
-      "dailyLimit": "Today's limit is reached; continues after midnight",
+      "dailyLimit": "Today's limit is reached; it continues automatically",
       "shopMissing": "The shop was removed",
-      "window": "Outside the sending window; starts automatically"
+      "window": "Outside the sending window; starts automatically",
+      "trialLow": "Too few trial creators joined, so it stopped",
+      "trialCheck": "Could not reach the platform to check the trial; it will retry soon",
+      "waitTrial": "Waiting for another shop to try 1 creator first",
+      "repeatRefused": "The platform does not allow re-inviting past partners, so messages were sent instead"
     },
     "skip": {
       "invited90d": "Invited in the last 90 days",
@@ -822,7 +961,11 @@
       "accepted": "Already accepted",
       "sampled": "Already requested a sample",
       "talked": "Chatted after the invitation",
-      "groupFull": "No room in the groups"
+      "groupFull": "No room in the groups",
+      "conflict": "Not added by the platform; probably already invited for the same product",
+      "taskMax": "Over 2,000 per task; send next time",
+      "posted": "Already posted a video",
+      "refused": "Platform won’t allow another invite; sent a message instead"
     },
     "bar": {
       "selected": "{count} selected",
@@ -833,7 +976,6 @@
       "message": "Send DM",
       "invite": "Invite",
       "more": "More",
-      "oneShop": "Pick one shop at the top first; outreach goes from one shop at a time",
       "limit": "At most {count} at a time"
     },
     "marks": {
@@ -891,9 +1033,13 @@
       "statGroups": "Groups",
       "groupsHint": "Up to 50 per group; group names get ①②③ added",
       "pace": "{batch} per batch, about {gap} s apart; {left} left today for this shop; about {time}",
+      "paceShort": "{batch} per batch, about {gap} s apart",
+      "spread": "{today} today, then the other {rest} at up to {perDay} a day, done around {date}. Sending continues by itself while the app is open",
+      "spreadFrom": "Starts {start}, up to {perDay} a day, done around {date}. Sending continues by itself while the app is open",
+      "taskMax": "Up to {max} per send. The other {count} are left out this time; pick them again later",
       "adjust": "Adjust",
       "noneLeft": "Everyone selected would be skipped; nothing to send",
-      "background": "Track progress in Outreach → Tasks. You can close this window and keep working",
+      "background": "Track progress in Messages → Tasks. You can close this window and keep working",
       "defaultTemplate": "Invite default",
       "sampleReview": "Sample requests",
       "reviewManual": "Review manually",
@@ -906,6 +1052,7 @@
       "content": "Message",
       "contentHint": "You can use each creator's name. The platform allows 5 messages before a reply",
       "pace": "About {gap} s per creator; {left} left today for this shop; about {time}",
+      "paceShort": "About {gap} s per creator",
       "start": "Start sending ({count})",
       "how": "The app opens each creator's page in this shop's backend and sends the message from the chat, just like you would"
     },
@@ -930,19 +1077,33 @@
       "colStatus": "Status",
       "colNext": "Next",
       "colCreated": "Created",
-      "progress": "{done}/{total}",
+      "progress": "Sent {done} of {total}",
+      "progressDone": "Done {done} of {total}",
       "nextIn": "in {seconds} s",
-      "nextTomorrow": "Tomorrow",
+      "nextToday": "today {time}",
+      "nextTomorrow": "tomorrow {time}",
+      "nextSoon": "Any moment",
+      "nextResume": "Continues {time}",
+      "nextRetry": "Retries {time}",
+      "shopLocal": "{time} (shop time)",
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",
       "stopConfirm": "Stop this task? Anything not sent yet won't be sent.",
+      "stopConfirmFollow": "Stop this invitation? Anything not sent yet won't be sent, and its auto follow-up stops too.",
+      "stopConfirmFollowTask": "Stop this follow-up? Anything not sent yet won't be sent, and auto follow-up is turned off for that invitation.",
       "retry": "Retry failed",
       "remove": "Delete record",
       "removeConfirm": "Delete this task's record? Anything already sent stays sent.",
+      "removeConfirmFollow": "Delete this invitation's record? Anything already sent stays sent, and there will be no more auto follow-ups.",
+      "removeConfirmFollowTask": "Delete this follow-up's record? Anything already sent stays sent, and auto follow-up is turned off for that invitation.",
       "detail": "Details",
       "platformSkipped": "The platform says {count} were already invited or in conflict and were not added",
       "groups": "Invitation groups",
+      "groupsCount": "{n} invitation groups",
+      "expand": "Show all",
+      "collapse": "Show less",
+      "skipWhy": "Why they were skipped",
       "all": "All",
       "more": "{count} more, show more",
       "verifyTitle": "{shop}: the platform wants a slider check",
@@ -1009,7 +1170,71 @@
       "nProducts": "{n} products",
       "nGroups": "{n} groups",
       "incomplete": "Costs missing",
-      "incompleteHint": "Some products have no cost, so net profit is only an upper limit. Fill in the costs to get the return."
+      "incompleteHint": "Some products have no cost, so net profit is only an upper limit. Fill in the costs to get the return.",
+      "per100": "{n} of every 100",
+      "per100Reply": "{n} of 100 respond",
+      "ofResponded": "{rate} of those who responded",
+      "ofShipped": "{rate} of those sampled",
+      "ofPosted": "{rate} of those who posted",
+      "fewPeople": "Only {n} people, too few",
+      "fitTitle": "Are you picking the right people?",
+      "fitNone": "Only for invitations sent from this version on",
+      "msgTitle": "Which message works better",
+      "where": "Where people drop off after the invitation",
+      "groupsAt": "Invite data as of {time}, updated every morning",
+      "emptyDays": "No invitations in the last {n} days",
+      "colStrong": "Great fits",
+      "colStage": "Stuck at",
+      "colText": "Message",
+      "step": {
+        "creators": "Invited",
+        "responded": "Responded",
+        "shipped": "Samples shipped",
+        "posted": "Posted a video",
+        "sold": "Made sales"
+      },
+      "view": {
+        "flow": "Steps",
+        "money": "Cost and return"
+      },
+      "go": {
+        "find": "Find great fits",
+        "tasks": "See sending progress",
+        "ship": "Ship samples",
+        "post": "Remind about videos",
+        "money": "See cost and return"
+      },
+      "diag": {
+        "ok": "Every step looks fine",
+        "okDesc": "Keep going the same way and look for more great fits.",
+        "few": "Too few people to judge yet",
+        "fewDesc": "Reach 100 people to see clearly where they drop off.",
+        "early": "Just sent, give it time",
+        "earlyDesc": "Replies take a few days; going from sample to video takes two to three weeks.",
+        "respond": "The first step is the problem: too few respond",
+        "respondDesc": "Pick different people first, then change the message.",
+        "respondTimes": "Pick different people first, then change the message. Great fits respond {times} times as often as poor fits.",
+        "ship": "Shipping is the problem: they responded but got no sample",
+        "shipDesc": "Review requests and ship them; the platform cancels ones left too long.",
+        "post": "Videos are the problem: too few post after getting a sample",
+        "postDesc": "Remind those who received samples, and send fewer to people who never post.",
+        "sell": "The last step is the problem: videos do not sell",
+        "sellDesc": "Invite with products that sell; check which ones do."
+      },
+      "stage": {
+        "ok": "All fine",
+        "few": "Too few to judge",
+        "early": "Just sent",
+        "respond": "Few responses",
+        "ship": "Samples not shipped",
+        "post": "Sampled, no video",
+        "sell": "Posted, no sales"
+      },
+      "days": {
+        "label": "Invitations sent in",
+        "recent": "Last {n} days",
+        "all": "All time"
+      }
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Task not found; it may have been deleted.",
@@ -1047,6 +1272,8 @@
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending",
       "OUTREACH_PAGE_OFFLINE": "No connection, so TikTok didn't open. Try again once you're online.",
       "API_QUOTA": "Today's invitation quota is used up. Continue tomorrow.",
+      "API_UNAVAILABLE": "The platform says this creator or product cannot be invited right now.",
+      "OUTREACH_NO_REPLY": "The platform took too long to answer. Try again in a few minutes.",
       "OUTREACH_RETRY_NONE": "These may already have been sent, so they won't be resent automatically. Check on TikTok first."
     },
     "created": "Started: {count} creators queued",
@@ -1085,6 +1312,7 @@
     "follow": {
       "title": "Auto follow-up",
       "hint": "Message creators who have not accepted after a few days, up to 2 rounds",
+      "switchHint": "Stopping the invitation or deleting a follow-up task also turns this off",
       "afterInvite": "After the invitation",
       "afterFirst": "After follow-up 1",
       "days": "Days",
@@ -1114,7 +1342,7 @@
       "startsAtLocal": "Starts {time} (shop time)"
     },
     "groups": {
-      "noShop": "No shop yet. Log in under Shops first.",
+      "noShop": "No shop yet. Log in under Shop accounts first.",
       "syncing": "Syncing invitation groups from the platform...",
       "syncedAt": "Synced {time}",
       "sync": "Sync platform",
@@ -1253,15 +1481,103 @@
       "productsNote": "Up to {max} products per group. Creators who accepted see the new products and commission.",
       "productsStart": "Apply {n} changes - {groups} groups",
       "tooNew": "{n} of the selected groups are less than {days} days old and will be left alone this time (creators need time to see the invitation). Set the days to 0 to clean them now."
+    },
+    "fit": {
+      "strong": "Great fit",
+      "maybe": "Worth a try",
+      "weak": "Poor fit"
+    },
+    "trial": {
+      "people": "{n} people",
+      "dropWeak": "Remove {n} poor fits",
+      "title": "How to send",
+      "trial": "Try {n} people first, then send the rest",
+      "recommended": "Recommended",
+      "trialDesc": "Send one group to see if the platform accepts it; a problem only affects these {n}",
+      "all": "Send to everyone now",
+      "allDesc": "Sends to all {n} within the daily limit, with no check in between",
+      "stepSend": "Send 1 trial group of {n}",
+      "stepSendBest": "The {n} best fits go first",
+      "stepSendFirst": "The first {n} on your list go first",
+      "stepCheck": "Check on the platform",
+      "stepCheckDesc": "See whether these {n} really joined the group",
+      "stepRest": "{pass} or more joined: the other {rest} go out automatically",
+      "stepStop": "Fewer than {pass}: it stops",
+      "stepStopDesc": "You are told in “Today”, and nobody else is sent to",
+      "waitYou": "Waits for you",
+      "days": "About {n} days",
+      "followOn": "Auto follow-up on",
+      "followOff": "Auto follow-up off",
+      "more": "More settings",
+      "start": "Try {n} people first",
+      "sendRest": "Send to the other {n} anyway",
+      "openMessage": "See the messages sent instead",
+      "state": {
+        "sending": "Trying {size} people first",
+        "passed": "Trial: {n}/{size} joined, all good",
+        "failed": "Only {n} of {size} trial creators joined; the rest were not sent"
+      }
+    },
+    "repeat": {
+      "title": "Send new products to past creators",
+      "sub": "Only people who worked with you and made sales",
+      "empty": "No past creators with sales yet",
+      "emptyDesc": "Sync your data; creators appear here once they make sales.",
+      "noProduct": "No product chosen, so nobody from this shop is sent to",
+      "pick": "Choose product",
+      "change": "Change product",
+      "use": "Use this",
+      "who": "Who",
+      "filter": {
+        "orders": "{n}+ orders",
+        "recent": "Posted in the last {n} days",
+        "same": "Sold similar products",
+        "sameOf": "Sold similar: {kinds}",
+        "noVideo": "Skip those who never posted"
+      },
+      "all": "Select everyone who matches",
+      "matched": "{n} people match",
+      "orders": "Orders",
+      "how": "How to contact",
+      "followers": "{n} followers",
+      "nobody": "Nobody matches; try removing a filter",
+      "way": {
+        "pickFirst": "Choose a product for this shop",
+        "expired": "Shop login expired, not sent",
+        "invited": "Already invited for this, message instead",
+        "message": "Message",
+        "invite": "Invite"
+      },
+      "kind": {
+        "earring": "Earrings",
+        "necklace": "Necklaces",
+        "bracelet": "Bracelets",
+        "otherJewelry": "Other jewelry"
+      },
+      "firstTitle": "First time: start with 1 person",
+      "firstDesc": "We have not yet tested whether the platform allows re-inviting past partners. If it works, the other {n} follow; if not, everyone gets a message about the new product instead.",
+      "firstOnly": "We have not yet tested whether the platform allows re-inviting past partners. If not, a message about the new product is sent instead.",
+      "noInvite": "The platform does not allow re-inviting past partners, so everyone gets a message about the new product.",
+      "texts": "See what will be sent",
+      "text": {
+        "invite": "Invitation text",
+        "message": "Text when messaging instead"
+      },
+      "startFirst": "Send to 1 first",
+      "foot": "{list}, each from its own account",
+      "footShop": "{shop}: {n}",
+      "footNone": "Choose a product and people to send",
+      "created": "Scheduled. Follow progress in Tasks",
+      "net90": "Net, last 90 days"
     }
   },
   "find": {
     "src": {
       "market": "Creator marketplace",
-      "marketDesc": "All TikTok creators, live from the platform",
-      "my": "My creators",
+      "marketDesc": "Looks up creators on TikTok directly. Nothing is sent",
+      "my": "Worked with",
       "myDesc": "Applied for samples, collaborated, sold or contacted",
-      "library": "Creator library",
+      "library": "Lists",
       "libraryDesc": "Your saved lists and imports"
     },
     "live": "LIVE",
@@ -1273,7 +1589,7 @@
     "clearCategory": "Clear categories",
     "followers": "Followers",
     "units": "Units sold",
-    "gmv30": "30-day GMV",
+    "gmv30": "Sales in 30 days",
     "avgViews": "Avg views",
     "engagement": "Engagement",
     "audience": "Audience",
@@ -1300,15 +1616,17 @@
     "tplSaved": "Template \"{name}\" saved",
     "exclude": "Skip",
     "ex": {
-      "contacted": "Contacted by this shop in {days} days",
+      "contacted": "This shop contacted in {days} days",
       "contactedOff": "Show contacted ones too",
       "contactedLabel": "Skip recently contacted",
-      "contactedHint": "Invited or messaged from KLIPMILL",
+      "contactedHint": "Invited or messaged from KLIPMILL, or waiting in the invitation queue",
       "platformInvited": "Invited in 90 days (platform)",
       "platformInvitedHint": "The platform shows this shop invited them in the last 90 days, from any tool",
-      "connected": "Already working with us",
+      "connected": "Worked with this shop",
       "connectedHint": "Applied for our samples or collaborated with this shop",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "otherShop": "Other shops contacted in {days} days",
+      "otherShopHint": "One of your other shops invited or messaged them from KLIPMILL"
     },
     "exNote": "Skipped creators are hidden and never selected",
     "reset": "Clear",
@@ -1335,7 +1653,9 @@
       "followers": "Followers",
       "avgViews": "Avg views",
       "engagement": "Engagement",
-      "relevance": "Relevance"
+      "relevance": "Relevance",
+      "fit": "Fit for jewelry",
+      "fulfillment": "Fulfilment"
     },
     "emptyTitle": "No matching creators",
     "emptyDesc": "Try another keyword or loosen the filters.",
@@ -1357,14 +1677,16 @@
         "units": "Units sold",
         "avgViews": "Avg views",
         "engagement": "Engagement",
-        "followers": "Followers"
+        "followers": "Followers",
+        "fit": "Fit for jewelry",
+        "fulfillment": "Fulfilment, high to low"
       },
       "byFilter": "Current filters: ",
       "autoSkip": "Auto-skip: ",
       "noRules": "nobody",
       "reads": "About {reads} platform reads (20 each)",
       "about": "{time}",
-      "quotaNote": "Pick as many as you like. The platform limits new invites per day, so sending is spread over several days automatically.",
+      "quotaNote": "Pick as many as you like. Invites are spread over several days within the daily limit. Each send takes up to 2,000 creators; send the rest next time.",
       "reading": "{pages} reads done",
       "progress": "{picked} picked, {excluded} skipped",
       "left": "{time} left",
@@ -1409,7 +1731,8 @@
         "sources": "Source",
         "tags": "Tags & notes",
         "score": "Score",
-        "orders": "Orders"
+        "orders": "Orders",
+        "fulfillment": "Platform fulfilment"
       },
       "rel": {
         "samples": "{count} samples",
@@ -1527,9 +1850,119 @@
       "waitingShow": "Show them",
       "waitingRemind": "Remind all"
     },
-    "splitNote": "TikTok returns about 1,300 creators per search, so this was split into {n} narrower searches to keep going"
+    "splitNote": "TikTok returns about 1,300 creators per search, so this was split into {n} narrower searches to keep going",
+    "repeatOpen": "Send new products to past creators",
+    "goodsLabel": "Products to sell",
+    "goods": {
+      "earring": "Earrings",
+      "necklace": "Necklaces",
+      "bracelet": "Bracelets",
+      "otherJewelry": "Other jewelry"
+    },
+    "fit": {
+      "col": "Fit for jewelry",
+      "strong": "Great fit",
+      "maybe": "Worth a try",
+      "weak": "Not a good fit",
+      "sum": "{loaded} read, {strong} great fit, {maybe} worth a try",
+      "first": "Best fits come first. More are read as you turn pages",
+      "goOn": "More are read as you turn pages",
+      "pickStrong": "Select {n} great fits",
+      "allStrong": "All great fits",
+      "why": {
+        "sales": "Sold {kinds}: {orders} orders for {shop}",
+        "salesPlain": "{orders} orders for {shop}",
+        "sold": "{hits} of {total} videos sell {kinds}",
+        "soldLive": "{hits} of {total} videos sell {kinds}, but mostly sells by LIVE",
+        "jewelry": "Sold {kinds}, not the products you picked",
+        "style": "Sells {categories}, no jewelry seen",
+        "live": "Sells other things by LIVE, no jewelry videos seen",
+        "other": "Sells {categories}, unrelated to jewelry",
+        "otherPlain": "Sells things unrelated to jewelry",
+        "unknown": "No videos or categories from the platform"
+      }
+    },
+    "colSold": "Sold in recent videos",
+    "colSellBy": "Sells by",
+    "colShops": "With our shops",
+    "noVideos": "No videos from the platform",
+    "noProducts": "No products in videos",
+    "plays": "{n} views",
+    "notPublic": "Not public",
+    "sellBy": {
+      "video": "Video",
+      "live": "LIVE",
+      "both": "Video and LIVE"
+    },
+    "link": {
+      "orders": "{shop}: {n} orders",
+      "worked": "Worked with {shop}",
+      "invited": "{shop} invited {days} days ago",
+      "invitedToday": "{shop} invited today",
+      "messaged": "{shop} messaged {days} days ago",
+      "messagedToday": "{shop} messaged today"
+    },
+    "catPick": {
+      "search": "Search categories",
+      "selling": "What you sell",
+      "near": "Often sell jewelry too",
+      "other": "Others",
+      "picked": "{n} selected",
+      "none": "No matching category",
+      "subs": "Subcategories of {name}",
+      "all": "All {name}",
+      "loading": "Loading subcategories",
+      "noSubs": "No subcategories available. You can select all",
+      "multi": "You can pick several",
+      "done": "Done"
+    },
+    "rate": {
+      "col": "Fulfilment",
+      "tip": "Platform sample fulfilment: how often this creator posts on time after getting a sample. Not shown means the platform gave no figure, not 0",
+      "unknown": "No figure",
+      "ours": "Sent {n}, posted {m}",
+      "none": "No samples sent",
+      "any": "Any fulfilment",
+      "min": "Fulfilment {n}%+ or no figure",
+      "only": "Only fulfilment {n}%+",
+      "hidden": "{known} have a figure, {n} below it are hidden"
+    },
+    "resort": "More people read, re-sort",
+    "useShop": "Search as shop",
+    "postedDays": "{n} days ago",
+    "postedToday": "Today",
+    "unitsN": "{n} sold",
+    "avgOf": "Avg {n}",
+    "colViews": "Views",
+    "viewsTip": "Median views on top, average below",
+    "even": {
+      "by": "Based on “{title}”",
+      "noShip": "Shipping not filled in, so not included"
+    }
   },
   "inbox": {
+    "oldestFirst": "Longest wait first",
+    "autoWrite": "Draft replies for me",
+    "autoWriteHint": "Opening an unanswered chat drafts one suggested reply per message and uses points. Nothing is sent until you click send.",
+    "autoFailed": "No draft this time. Click “AI suggestion” to retry, or write your own.",
+    "asking": "They ask: ",
+    "about": "Replying to our message: ",
+    "needYou": "Check this",
+    "means": "Meaning: ",
+    "writeMine": "Write my own",
+    "sendNext": "Send and open next",
+    "allDone": "Replied. Everyone has been answered.",
+    "suggesting": "Writing…",
+    "views": "Median views",
+    "engagement": "Engagement",
+    "ourOrders": "Orders with us",
+    "sellBy": "Sells by",
+    "women": "Female fans",
+    "fans": "{n} followers",
+    "tlInvite": "Invitation sent",
+    "deal": "Product discussed",
+    "dealRate": "Commission {n}%",
+    "dealMore": "{n} more",
     "refresh": "Refresh now",
     "syncing": "Reading new messages…",
     "neverSynced": "Not read yet",
@@ -1571,8 +2004,8 @@
     "byAuto": "Auto-reply · ",
     "byApp": "Sent from app · ",
     "aiTitle": "AI suggested reply",
-    "another": "Another",
-    "useIt": "Use this",
+    "another": "Rephrase",
+    "useIt": "Edit first",
     "placeholder": "Write your reply. It is translated into the creator's language before sending…",
     "willSend": "Will send ({lang}): ",
     "suggest": "AI suggestion",
@@ -1584,8 +2017,8 @@
     "pick": "Pick a conversation on the left",
     "followers": "Followers",
     "gmv30": "GMV 30d",
-    "rate": "Fulfillment",
-    "samplesWithUs": "Samples from us",
+    "rate": "Posting rate",
+    "samplesWithUs": "Samples",
     "todo": "To do",
     "noTodo": "Nothing to handle",
     "pendingSample": "Sample request pending",
@@ -1595,7 +2028,7 @@
       "review": "Needs your look"
     },
     "sampleStarted": "Started handling {n} sample requests",
-    "history": "History",
+    "history": "Progress with us",
     "tlSample": "Requested sample: {title}",
     "tlVideo": "Posted a video",
     "tlOrders": "Brought {n} orders",
@@ -1622,7 +2055,7 @@
       "isOff": "Off",
       "hint": "Only the types turned on below are answered. Templates are translated into the creator's language when sent. You can use {name}, {commission} and {product}.",
       "note": {
-        "sample": "Says we will review soon, or tells them how to request",
+        "sample": "Tells them how to request; if approved or shipped, replies with the real progress",
         "commission": "Answers with the invitation's commission",
         "yes": "Off by default: better to reply yourself"
       },
@@ -1637,11 +2070,13 @@
       "watch": "When not on the message page, check every 5 min in the background and show a notice",
       "foot": "Auto-replies are sent through the Seller Center chat page, just like manual ones, and marked \"Auto-reply\"",
       "save": "Save",
-      "saved": "Auto-reply settings saved"
+      "saved": "Auto-reply settings saved",
+      "readFirst": "The full chat is read before replying, so it shows as read on the platform. If AI is not sure, it does not reply and leaves it to you.",
+      "archiveNote": "Only when AI judges it as declined; keyword guesses are not archived"
     },
     "toast": {
       "title": "{n} creators replied",
-      "open": "Reply",
+      "open": "View",
       "more": "and {n} more"
     },
     "card": {
@@ -1652,7 +2087,7 @@
       "unsynced": "Counts start after you open Messages"
     },
     "errors": {
-      "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_NO_CONVERSATION": "Looked through earlier chats too, but this one was not found. Check it in Seller Center",
       "INBOX_COVERED": "A platform pop-up is covering the chat page. Open the backend, close it, then try again",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
@@ -1669,19 +2104,35 @@
       "INBOX_NO_SEND_BUTTON": "The message was not sent. Please reply from the inbox",
       "INBOX_TYPE_FAILED": "The message was not sent. Please reply from the inbox",
       "INBOX_NOT_SENT": "The message was not sent. Please reply from the inbox",
-      "INBOX_BAD_CATEGORY": "Unknown type"
-    }
+      "INBOX_BAD_CATEGORY": "Unknown type",
+      "INBOX_CHECK_FIRST": "The last message is still unconfirmed. Check again in a minute",
+      "INBOX_ALREADY_SENT": "This was already sent, so it was not sent again",
+      "INBOX_CHINESE_TEXT": "This is in Chinese and the creator cannot read it. Translate it first"
+    },
+    "platformUnreplyRead": "{n} not replied on the platform, {m} read here",
+    "more": "Read earlier chats",
+    "moreBusy": "Reading earlier chats. This can take over a minute…",
+    "moreDone": "Read {n} more chats",
+    "moreNone": "No earlier chats found",
+    "stateUnsure": "Unconfirmed",
+    "stateLost": "Not sent",
+    "check": "Check",
+    "refill": "Put back in the box",
+    "refillConfirm": "The box has other text. Replace it with this message?",
+    "sentUnsure": "Send was clicked, but the message did not show up. Not sure if it was sent",
+    "checkedUnsure": "The message is still not there. Check again in a minute",
+    "checkedLost": "Checked: it was not sent. You can resend it",
+    "checkedSent": "Checked: it was sent"
   },
   "ledger": {
     "view": {
-      "lists": "Lists",
       "board": "Stage board",
-      "rules": "Level rules"
+      "rules": "Level rules",
+      "back": "Back to lists"
     },
     "search": "Search creators",
     "listPick": "List",
     "allCreators": "List: all creators",
-    "refresh": "Refresh",
     "loading": "Working out each creator...",
     "smartTitle": "Smart lists (daily)",
     "myTitle": "My lists",
@@ -1690,7 +2141,7 @@
     "smart": {
       "sold30": "Sold in last 30 days",
       "repeat": "Repeat list",
-      "roi3": "Samples paid off (profit ≥ 3× samples)",
+      "roi3": "Samples paid off",
       "noVideo": "Sample, no video",
       "repliedNoDeal": "Replied, no deal",
       "bigNoSale": "Big but no sales"
@@ -1706,11 +2157,6 @@
     "noBlocked": "Not blocked",
     "headMeta": "{count} creators - updated {time}",
     "todayNew": "{n} new today",
-    "stat": {
-      "gmv": "Sales they brought",
-      "cost": "Product cost and platform fees",
-      "invest": "Total spend (samples, commission, ads)"
-    },
     "times": "{n}x",
     "pcs": "{n}",
     "pcsSample": "{n} samples",
@@ -1722,7 +2168,16 @@
       "commission": "Commission",
       "gmv": "Sales",
       "net": "Net",
-      "level": "Level"
+      "level": "Level",
+      "levelWhy": "Level and reason",
+      "sampleSpend": "Sample spend",
+      "goodsCost": "Product cost",
+      "ads": "Ads",
+      "back": "Back per 1 spent",
+      "lastVideo": "Last video",
+      "next": "Next step",
+      "sent": "Samples sent",
+      "posted": "Samples with a video"
     },
     "stage": {
       "todo": "To contact",
@@ -1739,13 +2194,13 @@
     "blockHintTip": "Rule hint: took samples several times without videos, consider blocking (never automatic)",
     "costMissing": "Some costs are missing, so real profit is lower",
     "costMissingCount": "{n} creators have missing costs",
-    "netRule": "Net profit = sales − product cost − platform fees − samples − commission − ads, same figures as Overview",
+    "netRule": "Net profit = sales − product cost − platform fees − samples − commission − ads, same figures as Cost & return",
     "emptyTitle": "Nobody in this list yet",
     "emptyDesc": "After syncing the shop, it is worked out from samples, videos and orders",
     "invite": "Invite",
     "message": "Message",
     "addRepeat": "Add to repeat list",
-    "addToList": "Add to another list...",
+    "addToList": "Add to list",
     "oneShop": "Pick creators from one shop at a time",
     "repeatAdded": "Added {count} to the repeat list",
     "repeatRemoved": "Removed {count} from the repeat list",
@@ -1845,7 +2300,7 @@
       "rate": "Commission {rate}",
       "noVideoYet": "sample, no video",
       "advice": "Advice",
-      "costNote": "Same figures as Overview and the creator list; ads count only when matched to this creator’s videos",
+      "costNote": "Same figures as Cost & return and the creator list; ads count only when matched to this creator’s videos",
       "profile": "Creator profile",
       "inviteNew": "Invite to new products",
       "inRepeat": "In repeat list",
@@ -1882,14 +2337,106 @@
       "nobody": "Nobody",
       "andMore": "{names} and {n} total",
       "downWhy": "Samples due without videos",
-      "note": "Applied with the latest data each time you open the library; levels you set yourself are kept",
+      "note": "Applied with the latest data each time you open this page; levels you set yourself are kept",
       "save": "Save and turn on",
       "saved": "Level rules saved"
     },
     "samplesAll": "{n} samples sent in total",
-    "samplesIn": "incl. {n} samples"
+    "samplesIn": "incl. {n} samples",
+    "fixed": {
+      "all": "All creators",
+      "blocked": "Blocked"
+    },
+    "sum": {
+      "gmv": "Sales"
+    },
+    "people": "{n} people",
+    "unpick": "Clear selection",
+    "already": "They are already in this list",
+    "why": {
+      "up": "Up: {text}",
+      "down": "Down: {text}",
+      "lost": "sold only {n} in 30 days, below {need}",
+      "manual": "set by you",
+      "gmv": "sold {n} in 30 days",
+      "roi": "earned back {n}x the samples",
+      "noVideo": "{n} samples past due with no video",
+      "decay": "no orders for {n} days",
+      "sold": "posted videos and made sales",
+      "keep": "costs incomplete, level kept for now",
+      "score": "based on the creator score",
+      "below": "not enough videos and sales yet"
+    },
+    "pick": {
+      "all": "All",
+      "earn": "Profitable",
+      "quiet": "Went quiet",
+      "lose": "Losing",
+      "unsure": "Unclear"
+    },
+    "pickTip": {
+      "all": "Everyone in this list",
+      "earn": "Costs are complete and the result is a profit",
+      "quiet": "Has sold before but posted nothing for 14+ days",
+      "lose": "Net profit is negative",
+      "unsure": "Some product costs are missing, so profit is only an upper limit"
+    },
+    "levelAny": "Any level",
+    "manageLists": "Manage my lists",
+    "blockHintShort": "Consider blocking",
+    "line": {
+      "orders": "Orders",
+      "orderUnit": "orders",
+      "ordersAll": "{n} orders in total so far",
+      "samples": "Samples",
+      "missing": "of sales have no product cost",
+      "noSample": "None sent",
+      "noVideo": "None yet",
+      "notFilled": "Not filled",
+      "daysAgo": "{n}d ago",
+      "today": "Today",
+      "spent": "Spent {money}"
+    },
+    "act": {
+      "askCode": "Ask for ad code",
+      "newStyle": "Invite for new items",
+      "otherShop": "Invite to {shop}",
+      "comeBack": "Ask for a new video",
+      "fillCost": "Fill in cost",
+      "stopAds": "Go stop the ads",
+      "nudgeVideo": "Chase the video",
+      "tryOther": "Try another product",
+      "drop": "Stop sending",
+      "followUp": "Follow up",
+      "invite": "Invite"
+    },
+    "actTip": {
+      "askCode": "A video is worth advertising but has no code yet. Ask on the Videos page",
+      "newStyle": "Sells steadily. Offer new items here first",
+      "otherShop": "Sells well here and the other shop has not contacted them",
+      "comeBack": "Has sold before but has not posted lately",
+      "fillCost": "Without the cost there is no telling profit from loss",
+      "stopAds": "Ads are losing money. Check and stop them on the ads page; nothing is stopped from here",
+      "nudgeVideo": "Sample arrived but no video yet. Send a reminder from Samples",
+      "tryOther": "Posted but no sales. Invite with another product",
+      "drop": "Took samples several times without videos. Open to block",
+      "followUp": "The conversation stalled. Send a message",
+      "invite": "Not contacted yet. Send an invitation"
+    }
   },
   "spark": {
+    "apply": "Add to ad account",
+    "applyAgain": "Try again",
+    "applyTip": "Adds the code to this shop's TikTok ad account. No budget change, no new ad.",
+    "applied": "Added to the TikTok ad account",
+    "applyFailed": "Not added",
+    "inAds": "In ad account",
+    "inAdsUntil": "In ad account · expires {date}",
+    "savedTo": "Code saved to the video posted {date}",
+    "savedPlain": "Code saved",
+    "noVideo": "No video is waiting for this code. Paste it on the Videos page.",
+    "auto": "Add codes to ad account automatically",
+    "autoConfirm": "When a creator sends an ad code, the app adds it to that shop's TikTok ad account right away. Budgets stay the same and no ad is created, but running GMV MAX campaigns may pick up the video. Codes received earlier must be added by hand. Turn it on?",
     "col": "Spark code",
     "all": "All",
     "worth": "Worth ads",
@@ -2027,5 +2574,228 @@
     "title": "Unsaved changes",
     "text": "If you close now, what you entered will be lost.",
     "ok": "Close without saving"
+  },
+  "dataTime": {
+    "at": "Data as of {time}",
+    "stale": "{stages} not updated, still from {date}",
+    "staleUnknown": "{stages} not updated",
+    "never": "Not synced yet",
+    "neverShops": "{names} not synced yet"
+  },
+  "effect": {
+    "creators": "Creators",
+    "money": "Cost & return",
+    "videos": "Videos",
+    "orders": "Affiliate orders"
+  },
+  "today": {
+    "title": "To do today",
+    "hint": "Each one disappears when done",
+    "unit": {
+      "review": "-",
+      "ship": "-",
+      "reply": "-",
+      "nudge": "-",
+      "stopped": "-",
+      "login": "-"
+    },
+    "time": {
+      "soon": "less than 1 hour",
+      "hours": "{n} h",
+      "days": "{n} d"
+    },
+    "day": {
+      "today": "today {time}",
+      "tomorrow": "tomorrow {time}"
+    },
+    "done": {
+      "title": "Done today: ",
+      "review": "{n} samples reviewed",
+      "reply": "{n} replies",
+      "nudge": "{n} video reminders"
+    },
+    "review": {
+      "title": "Samples to review",
+      "go": "Review",
+      "expiring": "{n} expire today",
+      "first": "soonest in {time}",
+      "over": "{n} overdue, the platform may cancel them any time"
+    },
+    "ship": {
+      "title": "To ship",
+      "go": "Ship",
+      "first": "Most urgent: {time} left",
+      "late": "The most urgent one is past its ship-by time"
+    },
+    "reply": {
+      "title": "Creators waiting for a reply",
+      "go": "Reply",
+      "first": "Longest wait: {time}",
+      "none": "Their last message has no reply yet"
+    },
+    "nudge": {
+      "title": "Ready for a video reminder",
+      "go": "Remind",
+      "sub": "Delivered 7+ days ago, no video, reminded fewer than 2 times"
+    },
+    "stopped": {
+      "title": "Invites stopped",
+      "any": "Sending stopped",
+      "go": "See why",
+      "left": "{n} people not sent yet"
+    },
+    "login": {
+      "title": "Shop login expired",
+      "go": "Update login",
+      "sub": "No syncing and no new messages until it is updated"
+    },
+    "unknown": {
+      "title": "Not enough data for today yet",
+      "samples": "Samples never synced: {names}",
+      "inbox": "Messages never read: {names}",
+      "openInbox": "Read messages"
+    },
+    "clear": {
+      "title": "All done for today",
+      "desc": "New requests and messages show up here automatically.",
+      "tomorrow": "{n} can be reminded about videos tomorrow.",
+      "go": "Find new creators"
+    },
+    "shops": {
+      "title": "{n} shops",
+      "review": "To review",
+      "ship": "To ship",
+      "reply": "Unanswered",
+      "nudge": "Can remind",
+      "gmv": "Sales, 30 days",
+      "unknown": "Not read yet, this is not 0",
+      "title30": "{n} shops, last 30 days",
+      "colGmv": "Sales",
+      "sellers": "Creators with orders",
+      "total": "Total",
+      "own": "Own accounts {money}"
+    },
+    "auto": {
+      "title": "Running on its own",
+      "hint": "Nothing for you to do",
+      "invite": "Sending invites",
+      "message": "Sending messages",
+      "follow": "Automatic follow-up",
+      "sync": "Automatic sync",
+      "used": "Today {used} / {limit}",
+      "leftToday": ", {n} more today",
+      "leftLater": ", {n} more over the next days",
+      "followSub": "From {time}, about {n} people",
+      "none": "No invites or messages are being sent"
+    },
+    "book": {
+      "title": "Last 30 days",
+      "go": "Details",
+      "gmv": "Sales (after refunds)"
+    },
+    "pick": {
+      "title": "Best people to contact today",
+      "all": "Contact {n} together",
+      "allHint": "New people get an invite, past partners a message; you review before sending",
+      "back": "Sold well before, gone quiet",
+      "cross": "Sells for one shop, not yet for another",
+      "fresh": "New people selling similar items",
+      "people": "{n} people",
+      "more": "Show {n} more",
+      "sold": "{n} orders",
+      "fromShop": "{shop} {n} orders",
+      "quiet": "No video",
+      "lastVideo": "Last video",
+      "plays": "Median views",
+      "counting": "Picking people, the first time takes a few seconds…",
+      "none": {
+        "back": "Everyone who sells is still posting",
+        "cross": "No one fits right now",
+        "fresh": "None in your list yet; run a search in Find creators"
+      }
+    }
+  },
+  "multi": {
+    "title": {
+      "message": "Message {n} creators",
+      "invite": "Invite {n} creators"
+    },
+    "sub": "Across {n} shops; each shop sends from its own account",
+    "andMore": "{names} and others, {n} in total",
+    "skipped": "Skipping {names}: {why}",
+    "expired": "Login expired, send after updating it",
+    "spread": "{today} today, {rest} over the next days",
+    "noProducts": "No products chosen for this shop yet; use “Send this shop alone”",
+    "products": "Uses your last {n} products, commission {rate}",
+    "single": "Send this shop alone",
+    "state": {
+      "wait": "Checking",
+      "send": "{n} to send",
+      "sent": "Scheduled",
+      "expired": "Not this time",
+      "noProducts": "Not this time",
+      "nobody": "No one to send to",
+      "failed": "Could not load"
+    },
+    "content": "Message",
+    "template": "Choose a template",
+    "chinese": "Show in Chinese",
+    "mixed": "These shops are in different countries. Make sure the creators can read this language.",
+    "foot": "Sent {from}–{to} shop time",
+    "footInvite": "Sent {from}–{to} shop time · valid 30 days, free sample, no automatic follow-up",
+    "send": "Send to {n}"
+  },
+  "cat": {
+    "600001": "Home supplies",
+    "600024": "Kitchenware",
+    "600154": "Textiles and soft furnishings",
+    "600942": "Household appliances",
+    "601152": "Womenswear and underwear",
+    "601303": "Muslim fashion",
+    "601352": "Shoes",
+    "601450": "Beauty and personal care",
+    "601739": "Phones and electronics",
+    "601755": "Computers and office equipment",
+    "602118": "Pet supplies",
+    "602284": "Baby and maternity",
+    "603014": "Sports and outdoor",
+    "604206": "Toys and hobbies",
+    "604453": "Furniture",
+    "604579": "Tools and hardware",
+    "604968": "Home improvement",
+    "605196": "Automotive and motorcycle",
+    "605248": "Fashion accessories",
+    "700437": "Food and beverages",
+    "700645": "Health",
+    "802184": "Kids' fashion",
+    "824328": "Menswear and underwear",
+    "824584": "Luggage and bags",
+    "834312": "Virtual products",
+    "951432": "Collectibles",
+    "953224": "Fine jewelry"
+  },
+  "catSub": {
+    "costume": "Jewelry (earrings, necklaces, bracelets)",
+    "hair": "Hair accessories",
+    "wigs": "Hair extensions and wigs",
+    "watches": "Watches",
+    "eyewear": "Eyewear",
+    "clothes": "Clothing accessories",
+    "wedding": "Wedding accessories",
+    "silver": "Silver",
+    "gold": "Gold",
+    "platinum": "Platinum and karat gold",
+    "pearl": "Pearl",
+    "crystal": "Crystal",
+    "diamond": "Diamond",
+    "jade": "Jade",
+    "amber": "Amber",
+    "gems": "Gemstones"
+  },
+  "own": {
+    "tag": "Own account",
+    "mark": "This is my own account",
+    "hint": "Not recommended or ranked; its sales still count in the totals",
+    "line": "Plus {n} own accounts, sales {money}, not ranked"
   }
 }

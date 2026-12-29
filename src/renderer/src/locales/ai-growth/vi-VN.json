@@ -1,7 +1,7 @@
 {
   "loading": "Đang tính…",
   "offline": "Máy tính đang tắt. Hãy mở KLIPMILL trên máy tính.",
-  "empty": "Chưa có dữ liệu shop. Hãy đồng bộ ở Bán hàng & Tồn kho.",
+  "empty": "Chưa có dữ liệu shop. Hãy đồng bộ ở Tồn kho & nhập hàng.",
   "goSync": "Đi đồng bộ",
   "stale": "Hơn 3 ngày chưa đồng bộ, số có thể thấp hơn: {shops}",
   "save": "Lưu",
@@ -61,7 +61,7 @@
     "lead": "Số ngày hàng về",
     "check": "Đây là tồn kho trên sàn. Hãy đếm hàng thật trước khi đặt.",
     "skipped": "Bỏ qua {count} link gộp nhiều mẫu vì không biết bán mẫu nào.",
-    "counted": "đã kiểm",
+    "counted": "theo kiểm kho {count}",
     "copy": "Sao chép cho nhà cung cấp",
     "copied": "Đã sao chép",
     "copyFailed": "Chưa sao chép được, hãy thử lại",
@@ -207,7 +207,7 @@
       "few": "30 ngày qua bán quá ít",
       "burst": "7 ngày qua chủ yếu bán trong một ngày",
       "links": "Nhiều liên kết báo tồn riêng; nếu là cùng một lô thì chỉ có {stock} cái, đủ bán {days} ngày",
-      "gap": "Tính từ lần kiểm kho còn {stock} cái, hệ thống ghi {backend} cái",
+      "gap": "Theo lần kiểm kho của bạn còn {stock} cái, khác với {backend} cái trên sàn, hãy đối chiếu trước",
       "never": "Bán nhiều nhưng chưa từng kiểm kho",
       "part": "Chỉ thiếu các phân loại sau (cả mẫu bán {units} cái trong 7 ngày), phân loại đã ngừng bán thì không cần nhập",
       "loss": "30 ngày qua lỗ khoảng {amount}"

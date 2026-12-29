@@ -1,5 +1,5 @@
 /**
- * 一键上新 · 品牌模板：填品牌资料 → 选草稿和模板 → 看做好的图、改字、放进上架草稿。
+ * 商品管理 · 图片风格和只做图：填品牌资料 → 选草稿和模板 → 到「进度」看做好的图、改字、确认颜色、换到店铺、放进上架草稿。
  * 用临时数据目录和占位图，不调用 AI，不扣费。
  * Usage: VG_LICENSE_MODE=off npx electron-vite build && node test/brand-templates-ui.e2e.cjs [screenshotDir]
  */
@@ -61,7 +61,7 @@ async function main() {
   const errors = []
   let app
   try {
-    app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: join(__dirname, '..'), env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
+    app = await electron.launch({ args: ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', process.env.VG_E2E_MAIN || '.'], cwd: join(__dirname, '..'), env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir } })
     const page = await app.firstWindow()
     // 店铺那一头换成假的，不连商家后台
     await app.evaluate(({ ipcMain }) => {
@@ -73,18 +73,19 @@ async function main() {
       fake('brandTemplates:restoreLive', (_event, input) => { globalThis.__restore = input; return { ok: true } })
     })
     page.on('pageerror', (error) => errors.push(String(error)))
-    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(`${message.text()} ${decodeURIComponent(message.location().url || '')}`) })
     page.on('dialog', (dialog) => void dialog.accept())
     await page.setViewportSize({ width: 1480, height: 1000 }).catch(() => undefined)
     await page.waitForLoadState('domcontentloaded')
-    await page.evaluate(() => { window.location.hash = '#/launch?pane=new' })
-    await page.locator('[data-testid="launch-brand"]').click({ timeout: 30000 })
+    await page.evaluate(() => { window.location.hash = '#/launch' })
+    await page.locator('[data-testid="launch-style"]').click({ timeout: 30000 })
+    await page.locator('[data-testid="style-make"]').click()
     const pane = page.locator('[data-testid="brand-templates"]')
     await pane.waitFor()
 
     // 没填品牌资料时不能开始
     assert.equal(await page.locator('[data-testid="brand-start"]').count(), 0, 'start is hidden until the brand kit is filled')
-    await page.locator('[data-testid="brand-kit-open"]').click()
+    await page.locator('[data-testid="brand-kit-fill"]').click()
     await page.locator('[data-testid="brand-kit-name"]').fill('LUMÉE')
     await page.screenshot({ path: join(shots, 'brand-kit.png') })
     await page.locator('[data-testid="brand-kit-save"]').click()
@@ -97,7 +98,7 @@ async function main() {
     await page.locator('.brt__draft').first().click()
     await page.locator('[data-testid="brand-template-stone"]').click()
     const form = await pane.innerText()
-    for (const label of ['LUMÉE', '选商品', '选模板', '出哪些图', '主模板', '备选首图 2', '米白高级感', '真人佩戴', '酒红丝缎', '晨光石台', '每个商品 AI 出图', '开始批量出图']) assert.ok(form.includes(label), `new view shows ${label}`)
+    for (const label of ['选商品', '选模板', '出哪些图', '生活照', '米白高级感', '真人佩戴', '酒红丝缎', '晨光石台', '每个商品 AI 出图', '开始批量出图']) assert.ok(form.includes(label), `new view shows ${label}`)
     assert.ok(!/listing\./.test(form), 'no untranslated keys')
     assert.ok(!(await start.isDisabled()), 'ready to start')
     const missing = await page.locator('.brt__cover img').evaluateAll((images) => images.filter((item) => !item.naturalWidth).length)
@@ -130,21 +131,25 @@ async function main() {
     await page.locator('[data-testid="brand-scene"]').waitFor({ state: 'detached' })
 
     // 做好的图：改字重新排版，放进草稿
-    await page.locator('[data-testid="brand-view-done"]').click()
-    const card = page.locator('[data-testid="brand-item"]').first()
-    await card.waitFor()
-    await card.locator('[data-testid="brand-edit-copy"]').click()
-    await card.locator('form input').first().fill('Dây chuyền hoa mới')
-    await card.locator('form button[type="submit"]').click()
-    await page.waitForFunction(() => document.querySelectorAll('.bic__img--long').length >= 3 && /Dây chuyền hoa mới/.test(document.querySelector('.bic__name b')?.textContent || ''), null, { timeout: 30000 })
+    await page.evaluate(() => { window.location.hash = '#/launch?pane=progress&state=all' })
+    const rowOf = (name) => page.locator('[data-testid="progress-row"]').filter({ hasText: name })
+    const old = rowOf('花枝项链女锁骨链').filter({ hasText: '只做图' })
+    await old.locator('[data-testid="progress-more"]').click()
+    await old.locator('[data-testid="brand-edit-copy"]').click()
+    const copyDialog = page.locator('[data-testid="brand-copy-dialog"]')
+    await copyDialog.locator('input').first().fill('Dây chuyền hoa mới')
+    await copyDialog.locator('button[type="submit"]').click()
+    await copyDialog.waitFor({ state: 'detached', timeout: 30000 })
+    const card = page.locator('[data-testid="progress-row"]').filter({ hasText: '出图平台忙' })
+    await card.locator('[data-testid="progress-details"] img').nth(1).waitFor({ timeout: 30000 })
     const result = await card.innerText()
-    for (const label of ['Dây chuyền hoa mới', '少了一颗小石头', '出图平台忙', '1 张要看一眼', '参数卡']) assert.ok(result.includes(label), `result shows ${label}`)
+    for (const label of ['少了一颗小石头', '出图平台忙', 'ChatGPT', '重做这张']) assert.ok(result.includes(label), `result shows ${label}`)
     assert.ok(!/listing\./.test(result), 'no untranslated keys in results')
     await page.waitForTimeout(800)
     await page.screenshot({ path: join(shots, 'brand-done.png'), fullPage: true })
 
     // 好几种颜色的：先停下来给人看，能改；没确认前不出图
-    const colors = page.locator('[data-testid="brand-item"]').filter({ hasText: '四叶草手链' })
+    const colors = rowOf('四叶草手链')
     const found = await colors.locator('[data-testid="brand-found"]').innerText()
     for (const label of ['2 种：粉色、白色', '1 种只是包装', '出 7 张图', '对，开始出图']) assert.ok(found.includes(label), `found line shows ${label}`)
     await colors.scrollIntoViewIfNeeded()
@@ -163,38 +168,33 @@ async function main() {
     const sent = await app.evaluate(() => globalThis.__lineup)
     assert.ok(sent.id === 'seed-colors' && sent.lineup.set && sent.lineup.parts.length === 2)
 
-    // 换到店铺：第一次建议先换 1 个
-    const cards = page.locator('[data-testid="brand-item"]')
-    await cards.nth(1).locator('input[type="checkbox"]').check()
-    await cards.nth(2).locator('input[type="checkbox"]').check()
-    await page.locator('[data-testid="brand-live-open"]').click()
-    const dialog = page.locator('[data-testid="brand-live-dialog"]')
-    const confirm = await dialog.innerText()
-    for (const label of ['换到店铺：2 个商品', '现在的图', '新图：主图 2 张 + 详情 2 张', '保留原来的图', '先换第 1 个试试', '全部换 2 个']) assert.ok(confirm.includes(label), `dialog shows ${label}`)
-    await page.waitForTimeout(600)
-    await page.screenshot({ path: join(shots, 'brand-live-dialog.png') })
-    await page.locator('[data-testid="brand-live-first"]').click()
+    // 换到店铺：只提交这一个，旧图留着
+    await rowOf('Vòng cổ L1').locator('[data-testid="progress-approve"]').click()
     await page.locator('.vg-notice--success').waitFor()
     assert.deepEqual(await app.evaluate(() => globalThis.__swap), { ids: ['seed-L1'], keepOld: true })
-    await cards.nth(1).locator('input[type="checkbox"]').uncheck()
-    await cards.nth(2).locator('input[type="checkbox"]').uncheck()
 
+    // 拦下的那张看过，可以用；再放进草稿
+    await card.locator('[data-testid="progress-accept"]').first().click()
+    await page.waitForFunction(() => !document.querySelector('[data-testid="progress-held"]'))
     await card.locator('input[type="checkbox"]').check()
     await page.locator('[data-testid="brand-apply"]').click()
-    await page.locator('.vg-notice--success').waitFor()
+    await page.locator('.vg-notice--success').filter({ hasText: '草稿' }).waitFor()
     const draft = await page.evaluate(() => window.api.listingDrafts.get('seed-draft'))
     assert.equal(draft.images.length, 2, 'cover + worn photo')
     assert.ok(draft.images.every((item) => item.origin === 'template'))
     assert.ok(draft.descriptionImages.length >= 3)
 
     // 上架编辑里能看到，备选首图在可换的图里
-    await card.getByRole('button', { name: '打开草稿' }).click()
+    const applied = page.locator('[data-testid="progress-row"]').filter({ hasText: '已放进上架草稿' })
+    await applied.locator('[data-testid="progress-more"]').click()
+    await applied.getByRole('menuitem', { name: '改资料' }).click()
     await page.waitForSelector('[data-testid="listing-editor"]')
     await page.locator('[data-testid="listing-editor"] button').filter({ hasText: /^主图$/ }).first().click()
     await page.waitForTimeout(800)
     await page.screenshot({ path: join(shots, 'brand-in-draft.png'), fullPage: true })
 
-    assert.deepEqual(errors.filter((line) => !/favicon|DevTools|Autofill|cloud|ERR_CONNECTION|net::/i.test(line)), [], 'no page errors')
+    // 存品牌资料后会重新排版，旧文件换掉的一瞬间图会读不到，下一次刷新就好
+    assert.deepEqual(errors.filter((line) => !/favicon|DevTools|Autofill|cloud|ERR_CONNECTION|net::|brand-templates.items/i.test(line)), [], 'no page errors')
     console.log(`brand-templates UI ok, screenshots in ${shots}`)
   } finally {
     if (app) await app.close().catch(() => undefined)

@@ -1,5 +1,5 @@
 {
-  "title": "Bán hàng & Tồn kho",
+  "title": "Tồn kho & nhập hàng",
   "subtitle": "Gộp doanh số, doanh thu và tồn kho của mọi cửa hàng theo mã SKU của bạn, nhắc nhập hàng và tìm sản phẩm bán chạy. Đồng bộ chỉ đọc từ TikTok Shop Seller Center.",
   "back": "Quay lại hộp công cụ",
   "allShops": "Tất cả cửa hàng",
@@ -43,7 +43,7 @@
     "skuUnit": "SKU"
   },
   "tabs": {
-    "overview": "Tổng quan",
+    "overview": "Nhập hàng hôm nay",
     "daily": "Bán theo ngày",
     "stock": "Tồn kho",
     "mapping": "Ghép SKU",
@@ -98,7 +98,12 @@
     "stockNone": "Chưa đặt",
     "inbound": "Nhập kho",
     "detail": "Chi tiết",
-    "total": "Tổng"
+    "total": "Tổng",
+    "book": "Tự ghi {n}",
+    "bookDiff": "Tự ghi {book}, lệch {diff} so với sàn",
+    "bookSame": "Khớp với số tự ghi",
+    "editPlatform": "Sửa tồn kho sàn",
+    "editPlatformHint": "Sang Quản lý sản phẩm để sửa tồn kho của mã này trên sàn"
   },
   "risk": {
     "out": "Hết hàng",
@@ -148,10 +153,10 @@
     "save": "Lưu",
     "saved": "Đã lưu",
     "ledgerTitle": "Sổ tồn kho",
-    "ledgerEmpty": "Chưa có ghi chép. Kiểm kê mỗi SKU một lần, sau đó tồn kho tự trừ theo số bán.",
+    "ledgerEmpty": "Chưa có ghi chép. Hãy kiểm kho mỗi SKU một lần, sau đó số bán sẽ tự trừ và được so với tồn kho sàn.",
     "remove": "Xóa",
     "confirmRemove": "Xóa dòng tồn kho này?",
-    "howItWorks": "SKU chưa kiểm kê hiển thị tồn kho trên Seller Center; SKU đã kiểm kê = số kiểm kê + nhập kho ± điều chỉnh − số đã bán sau đó."
+    "howItWorks": "Nhắc nhập hàng theo tồn kho trên sàn. Số bạn tự kiểm (kiểm kho + nhập ± điều chỉnh − đã bán sau đó) hiện riêng và được nhắc khi bị lệch. Mã không có trên sàn dùng số tự ghi. Ghi nhập kho không đổi tồn kho sàn; hãy bấm \"Sửa tồn kho sàn\"."
   },
   "mapping": {
     "intro": "Ghép sản phẩm của từng cửa hàng với mã SKU của bạn; cùng mã thì doanh số và tồn kho được gộp. Sản phẩm đã có SKU người bán trên Seller Center sẽ tự ghép.",
@@ -206,6 +211,7 @@
     "addInbound": "Nhập kho / kiểm kê",
     "needCode": "Hãy đặt mã cho nó trong \"Ghép SKU\" trước khi ghi tồn kho.",
     "cost": "Giá nhập (tính lợi nhuận)",
+    "costShared": "Giá vốn dùng chung toàn phần mềm: sửa ở đây thì quảng cáo, KOC và tồn kho của cùng mẫu đều đổi theo.",
     "costPlaceholder": "Giá vốn mỗi cái"
   },
   "errors": {
@@ -218,7 +224,8 @@
   "addShop": "Thêm cửa hàng",
   "updateCookie": "Dán cookie để đăng nhập",
   "cookieSaved": "Đã cập nhật đăng nhập của {shop}, đang đồng bộ lại",
-  "sharedLogin": "Đăng nhập cửa hàng được quản lý chung ở mục \"Quản lý cửa hàng\" bên trái và dùng chung với Quản lý nhà sáng tạo; cập nhật ở đâu cũng được.",
-  "manageShops": "Quản lý cửa hàng",
-  "showMore": "Hiện thêm 100 ({n} còn lại)"
+  "sharedLogin": "Đăng nhập cửa hàng được quản lý chung ở mục \"Tài khoản shop\" bên trái và dùng chung với Quản lý nhà sáng tạo; cập nhật ở đâu cũng được.",
+  "manageShops": "Tài khoản shop",
+  "showMore": "Hiện thêm 100 ({n} còn lại)",
+  "amountScope": "Đã trừ đơn bị hủy, chưa trừ hoàn tiền. Các ngày cũ hơn lấy từ báo cáo cửa hàng, gồm cả đơn hủy sau đó."
 }

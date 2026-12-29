@@ -20,7 +20,7 @@ const byShopId = (ctx: Ctx, rows: Any[]) => (rows || []).filter((row) => ctx.can
 const byShopKey = (ctx: Ctx, rows: Any[]) => (rows || []).filter((row) => ctx.canShop(row.shopKey))
 const each = (path: string, merge: Each['merge'], more: Partial<Each> = {}): Each => ({ at: path, merge, ...more })
 
-/* ================================================================== 店铺、销售与库存 */
+/* ================================================================== 店铺、库存补货 */
 const moneyOf = async (ctx: Ctx) => (await import('../money/rates')).shopMoneyPlan(ctx.shops)
 
 /** 几家店合在一起的看板：只拿他的店重新算一遍，和电脑端用同一个算法 */
@@ -326,6 +326,12 @@ const storeEdits: Record<string, Spec> = {
   restore: { shop: { args: (ctx, args) => ownBatch(ctx, args[0]?.batchId) }, profit: same },
 }
 
+/** 首图效果：建议按店去掉别家的；拍法的点击率只拿他的店重新算 */
+const imageResults: Record<string, Spec> = {
+  advice: { shop: { result: (ctx, value) => ({ ...value, products: Object.fromEntries(Object.entries(value?.products || {}).filter(([key]) => ctx.canShop(key.slice(0, key.lastIndexOf(':'))))) }) }, profit: same },
+  looks: { shop: { result: async (ctx) => (await import('../image-results/service')).imageResultsService.looks(ctx.keys) }, profit: same },
+}
+
 /** 款号：只拿他的店的商品和销量重新归一遍 */
 async function codeInput(ctx: Ctx) {
   const [{ productCodesService, matchSkuCodes }, { sellerInventoryService: service }] = await Promise.all([import('../product-codes/service'), import('../seller-inventory/service')])
@@ -573,6 +579,12 @@ const ownPrefix = (pick: (args: Any[]) => unknown[]) => (ctx: Ctx, args: Any[]) 
   const ids = pick(args)
   if (!ids.length || ids.some((id) => !ctx.canShop(String(id || '').split(':')[0]))) refuse(REFUSED_ITEM)
 }
+/** 达人和别的店的往来：只看部分店铺的成员看不到没给他的店 */
+const ownLinks = (ctx: Ctx, rows: Any) => list(rows).map((row) => ({
+  ...row,
+  links: row.links && list(row.links).filter((link) => ctx.canShop(link.shopId)),
+  fit: row.fit?.shopId && !ctx.canShop(row.fit.shopId) ? { ...row.fit, shopId: undefined, shopName: undefined } : row.fit,
+}))
 const outreachCall = (profit: Spec['profit'] = same): Spec => ({ shop: { args: async (ctx, args) => { if (!ctx.canShop(await ctx.outreachShop(String(args[0] || '')))) refuse(REFUSED_ITEM) } }, profit })
 const rateOf = (value: Any, fulfilled: number, overdue: number) => ({ ...value, fulfillmentRate: fulfilled + overdue ? fulfilled / (fulfilled + overdue) : undefined })
 /** 只去掉成本那条，会剩下「要人看、又没写原因」的行，等于告诉他是成本：要人看的原因都不说 */
@@ -591,7 +603,7 @@ function reviewTotals(results: Any[]) {
 
 const tiktokCreatorHub: Record<string, Spec> = {
   listShops: { shop: { result: (ctx, value) => list(value).filter((shop) => ctx.canShop(shop.id)) }, profit: same },
-  cnyRates: plain, listTemplates: plain, getSettings: plain, outreachSettings: plain, outreachRewrite: plain,
+  cnyRates: plain, listTemplates: plain, getSettings: plain, getAutoSync: plain, outreachSettings: plain, outreachRewrite: plain, outreachChinese: plain,
   syncSamples: hubShop('0', hubProfit), syncShop: hubShop('0.id', hubProfit), getSyncProgress: hubShop('0'), listSyncJobs: hubShop('0'),
   listVideos: hubRows('postedAt', hubProfit), listVideosText: hubText('postedAt', hubProfit), listOrders: hubRows('createdAt', hubProfit), listCrm: hubRows('lastAt', hubProfit), listSamples: hubRows('createdAt', hubProfit),
   poolRows: hubRows('lastSeenAt'), poolRowsText: hubText('lastSeenAt'), listPool: hubRows('lastSeenAt'), listMyCreators: hubRows('lastAt', hubProfit), listMyCreatorsText: hubText('lastAt', hubProfit),
@@ -644,20 +656,36 @@ const tiktokCreatorHub: Record<string, Spec> = {
     if (costOverride != null) refuse('需要店主开通「看成本和利润」')
     return [rest]
   }, profit: hubProfit },
-  saveProfile: hubShop('0.shopId'), saveContact: hubShop('0.shopId'), logContact: hubShop('0.shopId'), getCreatorDetail: hubShop('0.shopId', hubProfit),
+  saveProfile: hubShop('0.shopId'), saveContact: hubShop('0.shopId'), logContact: hubShop('0.shopId'), getCreatorDetail: { shop: { args: oneShop('0.shopId'), result: (ctx, value) => (value?.links ? { ...value, links: list(value.links).filter((link: Any) => ctx.canShop(link.shopId)) } : value) }, profit: hubProfit },
   setPoolStar: { shop: { args: ownPrefix(idsOf) }, profit: same },
   setListMembers: { shop: { args: ownPrefix(idsOf) }, profit: same },
   saveToLibrary: hubShop('0.shopId'), platformQuota: hubShop('0.shopId'),
-  marketBrowse: hubShop('0.query.shopId'), marketPickStart: hubShop('0.query.shopId'), marketPickProgress: hubShop('0'), marketPickStop: hubShop('0'), marketPickResult: hubShop('0'), marketWarm: hubShop('0'),
+  marketBrowse: { shop: { args: oneShop('0.query.shopId'), result: (ctx, value) => ({ ...value, rows: ownLinks(ctx, value?.rows) }) }, profit: same },
+  marketMeta: hubShop('0.shopId'), marketPickStart: hubShop('0.query.shopId'), marketPickProgress: hubShop('0'), marketPickStop: hubShop('0'), marketPickResult: { shop: { args: oneShop('0'), result: (ctx, value) => (Array.isArray(value) ? ownLinks(ctx, value) : value?.rows ? { ...value, rows: ownLinks(ctx, value.rows) } : value) }, profit: same }, marketWarm: hubShop('0'),
   importStart: hubShop('0.shopId'), importProgress: hubShop('0'), importStop: hubShop('0'),
   // 邀约、私信、邀约组
   outreachPlan: hubShop('0.shopId'), outreachCreate: hubShop('0.shopId'), outreachProducts: hubShop('0.shopId'),
-  outreachList: hubRows('createdAt'), outreachMarks: hubRows('lastAt'), outreachConversations: hubRows('lastAt'), outreachFunnel: hubShop('0', (value) => {
+  setOwnAccount: hubShop('0.shopId'),
+  creatorPicks: {
+    shop: {
+      args: canOne('0'), each: each('0', async (results) => (await import('../../../shared/creatorPicks')).mergePicks(results)),
+      // 在他看不到的店出的单，不能从「另一家店会卖」里露出来
+      result: (ctx, value) => value?.groups && { ...value, groups: Object.fromEntries(Object.entries(value.groups).map(([group, part]: Any) => {
+        const rows = list(part?.rows).filter((item) => !item.fromShopId || ctx.canShop(item.fromShopId)).map((item) => ({ ...item, row: ownLinks(ctx, [item.row])[0] }))
+        return [group, { total: group === 'cross' ? rows.length : part.total, rows }]
+      })) },
+    },
+    profit: (value) => value?.groups && { ...value, groups: Object.fromEntries(Object.entries(value.groups).map(([group, part]: Any) => [group, { ...part, rows: list(part?.rows).map(({ net: _net, netComplete: _complete, ...item }: Any) => item) }])) },
+  },
+  outreachProductFacts: hubShop('0.shopId', (value) => Object.fromEntries(Object.entries(value || {}).map(([id, item]: Any) => { const { sampleCost: _sampleCost, shippingUnknown: _shipping, perOrder: _perOrder, breakEvenOrders: _orders, ...rest } = item; return [id, rest] }))),
+  repeatCandidates: { shop: { args: canOne('0'), each: each('0', (results) => ({ verdict: results[0]?.verdict, rows: concat(results.map((item) => item.rows)).sort((a, b) => b.orders - a.orders) })), result: (ctx, value) => ({ ...value, rows: byShopId(ctx, list(value?.rows)) }) }, profit: (value) => ({ ...value, rows: list(value?.rows).map(({ net: _net, complete: _complete, ...row }: Any) => row) }) },
+  repeatStart: { shop: { args: ownPrefix((args) => list(args[0]?.shops).map((item) => item?.shopId)) }, profit: same },
+  outreachToday: hubRows('at'), outreachList: hubRows('createdAt'), outreachMarks: hubRows('lastAt'), outreachConversations: hubRows('lastAt'), outreachFunnel: hubShop('0', (value) => {
     const clean = hubProfit({ ...value, compare: undefined })
     // 按佣金比例比效果里只去掉回报
     return { ...clean, compare: value?.compare && { ...value.compare, commissions: list(value.compare.commissions).map((item) => ({ ...item, roi: undefined })) }, batches: list(clean.batches).map((item, index) => ({ ...item, commission: value.batches[index].commission })) }
   }),
-  outreachDetail: outreachCall(), outreachPause: outreachCall(), outreachResume: outreachCall(), outreachStop: outreachCall(), outreachRetry: outreachCall(), outreachRemove: outreachCall(),
+  outreachDetail: outreachCall(), outreachPause: outreachCall(), outreachResume: outreachCall(), outreachStop: outreachCall(), outreachFollow: outreachCall(), outreachRetry: outreachCall(), outreachRemove: outreachCall(),
   groupsSummary: hubShop('0'), groupsSync: hubShop('0'), groupsList: hubShop('0.shopId'), groupsPreview: hubShop('0.shopId'), groupsStart: hubShop('0.shopId'), fillPlan: hubShop('0.shopId'), fillStart: hubShop('0.shopId'),
   // 样品
   samplesReview: {
@@ -915,5 +943,5 @@ const media: Record<string, Spec> = {
 /** 设置里有飞书推送的地址和密钥，任何成员都不给 */
 const contentHub: Record<string, Spec> = { latestBriefs: { clean: (value) => ({ daily: value.daily, weekly: value.weekly }) } }
 
-export const TEAM_SCOPE_METHODS: Record<string, Record<string, Spec>> = { sellerInventory, storeProducts, storeEdits, productCodes, listingDrafts, tiktokPublisher, tiktokCreatorHub, tiktokGmvMax, mixStudio, media, contentHub }
+export const TEAM_SCOPE_METHODS: Record<string, Record<string, Spec>> = { sellerInventory, storeProducts, storeEdits, imageResults, productCodes, listingDrafts, tiktokPublisher, tiktokCreatorHub, tiktokGmvMax, mixStudio, media, contentHub }
 export type { Invoke }

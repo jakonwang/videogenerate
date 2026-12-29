@@ -1,0 +1,28 @@
+/* 消息页第 2 批：建议回复先写好、右边 8 项资料。基础样式在 creator-outreach.css，这里多写一层类名盖过它 */
+.ch-page .ci .ci-grid { grid-template-columns: 300px minmax(0, 1fr) 348px; height: max(420px, calc(100vh - 250px)); }
+.ch-page .ci .ci-order { padding: 6px 14px; font-size: 12px; color: var(--km-muted); border-bottom: 1px solid var(--km-line); }
+.ch-page .ci .ci-ai { margin-bottom: 12px; border-color: var(--km-border); background: var(--km-canvas); max-height: 60%; overflow-y: auto; flex: none; }
+.ch-page .ci .ci-ai__h .vg-icon-btn { margin-left: auto; }
+.ch-page .ci .ci-ai small { font-size: 12px; color: var(--km-muted); line-height: 1.5; }
+.ch-page .ci .ci-ai__out { font-size: 14px; line-height: 1.6; color: var(--km-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-page .ci .ci-ai__mean { font-size: 13px; line-height: 1.55; color: var(--km-body); }
+.ch-page .ci .ci-ai__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ch-page .ci .ci-ai__acts .vg-btn--primary { margin-left: auto; }
+.ch-page .ci .ci-ai + .ci-cmp { margin-top: 0; }
+.ch-page .ci .ci-note { margin: 0 16px; font-size: 12px; color: var(--km-muted); }
+.ch-page .ci .ci-cmp { flex: none; }
+.ch-page .ci .ci-ft, .ch-page .ci .ci-ft__r { flex-wrap: wrap; }
+.ch-page .ci .ci-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+.ch-page .ci .ci-stats div { padding: 0; border: 0; background: transparent; min-width: 0; }
+.ch-page .ci .ci-stats b { overflow-wrap: anywhere; }
+.ch-page .ci .ci-stats b.is-none { color: var(--km-muted); font-weight: 400; font-size: 13px; }
+.ch-page .ci .ci-deal { display: flex; gap: 10px; align-items: center; }
+.ch-page .ci .ci-deal > span { min-width: 0; }
+.ch-page .ci .ci-deal b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.45; }
+.ch-page .ci .ci-deal small { color: var(--km-muted); font-size: 12px; }
+.ch-page .ci .ci-switch { position: relative; }
+.ch-page .ci .ci-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+@media (max-width: 1280px) {
+  .ch-page .ci .ci-grid { grid-template-columns: 230px minmax(0, 1fr) 230px; }
+  .ch-page .ci .ci-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

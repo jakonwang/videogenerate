@@ -65,7 +65,7 @@ export type StoreFilter = (typeof STORE_FILTERS)[number]
 export const STORE_SORTS = ['views', 'sold', 'price', 'stock', 'changed', 'created'] as const
 export type StoreSort = (typeof STORE_SORTS)[number]
 
-export type StoreQuery = { platform?: ShopPlatformId | ''; shopKey?: string; q?: string; filter?: StoreFilter; sort?: StoreSort; asc?: boolean; offset?: number; limit?: number }
+export type StoreQuery = { platform?: ShopPlatformId | ''; shopKey?: string; q?: string; filter?: StoreFilter; sort?: StoreSort; asc?: boolean; offset?: number; limit?: number; /** 只看这些商品（`店铺:商品编号`），比如「图片该换」 */ keys?: string[] }
 export type StorePage<T> = { rows: T[]; total: number }
 export type StoreCounts = Record<StoreFilter, number>
 

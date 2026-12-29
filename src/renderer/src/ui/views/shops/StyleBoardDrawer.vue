@@ -2,10 +2,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Clapperboard, LoaderCircle, Megaphone, Package, X } from 'lucide-vue-next'
+import { Clapperboard, ImagePlus, LoaderCircle, Megaphone, Package, Tag, X } from 'lucide-vue-next'
+import { vNeed } from '@/lib/teamNeed'
+import { can } from '@/lib/teamAccess'
 import type { StyleAction, StyleBaseline, StyleRow } from '../../../../../shared/styleBoard'
 import ProductStyleStats from '../../components/product/ProductStyleStats.vue'
 import { formatMoney } from '../product-research/productResearchUtils'
+import { OVERVIEW_ROUTES } from '../../../../../shared/overviewReport'
 import { fmtNumber, fmtPercent } from './shopFormat'
 
 /** 一个款的全部数据和下一步。 */
@@ -15,6 +18,18 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const busy = ref(false)
 const hasStore = Boolean(window.api.storeProducts)
+const canBrand = Boolean(window.api.brandTemplates) && can('brandTemplates.state')
+/** 这一款在各店在售的商品：换图、改价带着它们过去，直接选好 */
+const liveIds = ref<string[]>([])
+/** 这一款在各店的全部商品（下架的也算，可能还在投）：去投放页时只看它们 */
+const productIds = ref<string[]>([])
+onMounted(async () => {
+  if (!hasStore) return
+  const links = await window.api.storeProducts.style(props.row.code).catch(() => [])
+  liveIds.value = links.filter((item) => item.status === 'live').map((item) => item.id)
+  productIds.value = links.map((item) => item.productId)
+})
+const openGoods = (action?: 'price') => router.push({ path: '/launch', query: { q: props.row.code, pick: liveIds.value.join(','), ...(action ? { do: action } : {}) } })
 const error = ref('')
 
 const money = (value: number | undefined) => (value === undefined ? '—' : formatMoney(value, props.currency))
@@ -89,8 +104,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </ul>
           <div class="sbd__btns">
             <button type="button" class="vg-btn vg-btn--primary" :disabled="busy" data-testid="style-produce" @click="openProduct"><LoaderCircle v-if="busy" :size="14" class="vg-spin" /><Clapperboard v-else :size="14" />{{ row.productId ? t('shops.sb.produce') : t('shops.sb.archiveAndProduce') }}</button>
+            <button v-if="liveIds.length && canBrand" type="button" class="vg-btn" v-need="['products','editShopProducts']" data-testid="style-swap" @click="openGoods()"><ImagePlus :size="14" />{{ t('listing.goods.swap') }}</button>
+            <button v-if="liveIds.length" type="button" class="vg-btn" v-need="['products','editShopProducts']" data-testid="style-price" @click="openGoods('price')"><Tag :size="14" />{{ t('listing.goods.change.title.price') }}</button>
             <button v-if="hasStore" type="button" class="vg-btn" data-testid="style-store" @click="router.push({ path: '/launch', query: { q: row.code } })"><Package :size="14" />{{ t('listing.goods.openHere') }}</button>
-            <button type="button" class="vg-btn" @click="router.push('/plugins/tiktok-gmv-max-optimizer')"><Megaphone :size="14" />GMV Max</button>
+            <button type="button" class="vg-btn" data-testid="style-ads" @click="router.push(OVERVIEW_ROUTES.adProducts(productIds))"><Megaphone :size="14" />GMV Max</button>
           </div>
           <p v-if="error" class="sbd__error">{{ error }}</p>
 

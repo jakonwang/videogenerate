@@ -209,8 +209,8 @@ async function captionLine(base: Buffer, value: string, box: BrandBox | undefine
 }
 
 /** 主图：底图 + 品牌字 + 一行款名。字用深色还是浅色看放字那一块的实际亮度 */
-export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean; plain?: boolean; corner?: boolean; /** 礼盒小圆图 */ giftCardPath?: string; caption?: string; /** 成套：商品散在各处，外框盖住大半张图，不能拿它判断挡没挡 */ spread?: boolean }): Promise<string> {
-  const base = await cropped(input.basePath, MAIN, MAIN, input.zoom ? input.box : undefined)
+export async function renderBrandMain(input: { basePath: string; output: string; kit: BrandKit; name: string; box?: BrandBox; zoom: boolean; narrow?: boolean; plain?: boolean; /** 裁近时的松紧，不给按有品牌字的来 */ crop?: Parameters<typeof brandCrop>[1]; corner?: boolean; /** 礼盒小圆图 */ giftCardPath?: string; caption?: string; /** 成套：商品散在各处，外框盖住大半张图，不能拿它判断挡没挡 */ spread?: boolean }): Promise<string> {
+  const base = await cropped(input.basePath, MAIN, MAIN, input.zoom ? input.box : undefined, input.crop)
   if (input.corner) {
     const crop = brandCrop(input.zoom ? input.box : undefined)
     const box = input.box && { x: (input.box.x - crop.x) / crop.size, y: (input.box.y - crop.y) / crop.size, w: input.box.w / crop.size, h: input.box.h / crop.size }

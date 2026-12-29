@@ -1146,6 +1146,8 @@ html[data-app-theme][data-app-theme] body #app .gmv-workspace.gv-skin .gmv-dkpi.
 
 /* ---------- 统一布局：页头、列表卡片、增长计划 ---------- */
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-filterrow { margin-bottom: 16px; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-focus { flex-wrap: wrap; margin-bottom: 16px; }
+html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-focus .vg-btn { margin-left: auto; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-pagehead { margin-bottom: 16px; padding: 0; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-pagehead__time { color: var(--km-muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html[data-app-theme] body #app .gmv-workspace.gv-skin .gmv-pagehead__skel { display: inline-block; width: 84px; height: 14px; }

@@ -40,7 +40,7 @@ export const can = (call: ApiCall) => checkCall(call).ok
 /** 换成全部店铺就能用 = 是因为只负责部分店铺 */
 export const shopsBlocked = (call: ApiCall, access: TeamAccess | null = teamAccess.value) => Boolean(access?.shops) && checkCall(call, { ...access!, shops: null }).ok
 
-export type PageNeed = { /** 整页靠它的接口：限定店铺或看不到利润的人用不了，这页就不给 */ main?: ApiCall; owner?: true; features?: TeamFeature[]; level?: 'edit'; switch?: TeamSwitch }
+export type PageNeed = { /** 整页靠它的接口：限定店铺或看不到利润的人用不了，这页就不给。给几个 = 有一个能用就给（页面里再各自判断） */ main?: ApiCall | ApiCall[]; owner?: true; features?: TeamFeature[]; level?: 'edit'; switch?: TeamSwitch }
 const EVERYONE: PageNeed = {}
 const need = (...features: TeamFeature[]): PageNeed => ({ features })
 
@@ -66,7 +66,8 @@ const PAGES: Array<[need: PageNeed, ...paths: string[]]> = [
   [need('creators'), '/creators', '/plugins/tiktok-creator-hub'],
   [need('business'), '/shops', '/sales', '/plugins/seller-inventory', '/plugins/dianxiaomi-inventory'],
   [{ ...need('business'), main: 'contentHub.insights' }, '/insights'],
-  [{ ...need('business'), main: 'tiktokGmvMax.getLiveBoard' }, '/insights-live'],
+  // 全部直播要看得到利润；自己的直播号从「店铺」搬过来的，有经营权限就能看
+  [{ ...need('business'), main: ['tiktokGmvMax.getLiveBoard', 'liveAccounts.overview'] }, '/insights-live'],
   // 工具箱、手机「经营」：里面分属几个功能，有一个就能进，里面的入口再各自判断
   [need('create'), '/plugins', '/toolbox'],
   [need('business', 'creators', 'ads'), '/business'],
@@ -75,7 +76,7 @@ const BY_PATH = new Map(PAGES.flatMap(([rule, ...paths]) => paths.map((path) => 
 /** 同一个地址、不同标签属于不同功能 */
 const BY_TAB: Record<string, Record<string, PageNeed>> = {
   '/library': { models: need('create') },
-  '/business': { insights: { ...need('business'), main: 'contentHub.insights' }, shops: need('business'), creators: need('creators'), gmv: need('ads') },
+  '/business': { insights: { ...need('business'), main: 'contentHub.insights' }, shops: need('business'), goods: need('business', 'products'), creators: need('creators'), gmv: need('ads') },
 }
 
 /** 没登记返回 null */
@@ -99,8 +100,9 @@ export function pageDenied(to: string, access: TeamAccess | null = teamAccess.va
   const level = rule.level ?? 'view'
   if (rule.features && !rule.features.some((feature) => canFeature(access, feature, level))) return { kind: 'feature', feature: rule.features[0]!, level }
   if (rule.switch && !canSwitch(access, rule.switch)) return { kind: 'switch', name: rule.switch }
-  const main = rule.main ? checkCall(rule.main, access) : null
-  if (main && !main.ok) return main.missing ? { kind: 'switch', name: main.missing } : shopsBlocked(rule.main!, access) ? { kind: 'shops' } : { kind: 'closed' }
+  const calls = rule.main ? [rule.main].flat() : []
+  const first = calls[0] ? checkCall(calls[0], access) : null
+  if (first && !first.ok && !calls.some((call) => checkCall(call, access).ok)) return first.missing ? { kind: 'switch', name: first.missing } : shopsBlocked(calls[0]!, access) ? { kind: 'shops' } : { kind: 'closed' }
   return null
 }
 export const canOpen = (to: string) => !pageDenied(to)

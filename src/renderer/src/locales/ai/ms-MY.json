@@ -41,12 +41,20 @@
       "listings": "Senarai",
       "shops": "Kedai",
       "creators": "Pencipta",
-      "inventory": "Jualan & Stok",
+      "inventory": "Stok & tambah stok",
       "gmv": "GMV MAX",
-      "overview": "Gambaran Keseluruhan"
+      "overview": "Gambaran Keseluruhan",
+      "stores": "Setiap kedai",
+      "shopAccounts": "Akaun kedai",
+      "goods": "Produk kedai",
+      "launchNew": "Produk baharu",
+      "launchProgress": "Kemajuan",
+      "goodsAnalysis": "Analisis"
     },
     "library": "Aset",
-    "launch": "Urus Produk"
+    "launch": "Urus Produk",
+    "creators": "Pencipta",
+    "ads": "Iklan"
   },
   "tools": {
     "title": "Kotak Alat",
@@ -105,7 +113,7 @@
         "desc": "Jana tajuk, nilai jual dan imej, kemudian eksport helaian penyenaraian"
       },
       "seller-inventory": {
-        "name": "Jualan & Inventori",
+        "name": "Stok & tambah stok",
         "desc": "Jualan harian, amaran stok dan produk terlaris merentas kedai mengikut SKU"
       },
       "tiktok-creator-hub": {
@@ -791,7 +799,11 @@
     "platformSub": "Pemilihan produk · Video · Remix · Terbit · Iklan · semua di satu tempat",
     "slogan": "Video tular,",
     "slogan2": "lebih pantas dan mudah!",
-    "heroTags": { "clone": "Tiru video tular", "mix": "Remiks pukal", "publish": "Terbit automatik" },
+    "heroTags": {
+      "clone": "Tiru video tular",
+      "mix": "Remiks pukal",
+      "publish": "Terbit automatik"
+    },
     "kpiNotConnected": "Belum disambung",
     "toolVideo": "Buat video",
     "briefUpdated": "Dikemas kini hari ini {time}",
@@ -894,7 +906,7 @@
       "lastDays": "{count} hari",
       "refresh": "Muat semula",
       "totalGmv": "Jumlah GMV",
-      "totalGmvHint": "GMV iklan + GMV pencipta",
+      "totalGmvHint": "Jualan seluruh kedai dari pusat penjual: LIVE, video dan kad produk",
       "previous": "Sebelum {value}",
       "trend": "Trend perniagaan",
       "trendEmpty": "Sambungkan akaun iklan GMV MAX untuk melihat trend harian di sini",
@@ -923,7 +935,13 @@
       "more": "Butiran lanjut",
       "moreHint": "Cadangan AI, sebab buat semula, penerbitan dan ulasan mingguan",
       "times": "{value}x",
-      "perContent": "{value} / video"
+      "perContent": "{value} / video",
+      "yesterday": "Semalam",
+      "partAds": "Dari iklan",
+      "partAdsHint": "Jualan yang dikira untuk iklan, sebahagian daripada jumlah; pesanan sama mungkin juga daripada pencipta",
+      "partCreators": "Dari pencipta",
+      "partCreatorsHint": "Jualan daripada LIVE dan video pencipta, sebahagian daripada jumlah",
+      "basis": "Semua angka sehingga semalam. Jumlah ialah jualan seluruh kedai dari pusat penjual, termasuk pesanan yang dibatalkan kemudian. Iklan dan pencipta ialah sebahagian daripadanya dan boleh bertindih, jangan dicampur."
     }
   },
   "watermark": {

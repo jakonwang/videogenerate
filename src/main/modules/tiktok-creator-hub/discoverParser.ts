@@ -1,6 +1,6 @@
 // Creator marketplace search (affiliate "Find creators"): request body and response parsing.
 import type { CreatorHubDiscoverQuery, CreatorHubPoolCreator, CreatorHubTopVideo } from '../../../shared/creatorHub'
-import { MARKET_SORT_ALGORITHM, type CreatorHubMarketQuery } from '../../../shared/creatorHubFind'
+import { MARKET_SORT_ALGORITHM, type CreatorHubMarketCategory, type CreatorHubMarketQuery } from '../../../shared/creatorHubFind'
 
 /** The marketplace rejects pages larger than 20 (code 98001004). */
 export const DISCOVER_PAGE_SIZE = 20
@@ -21,6 +21,17 @@ function num(value: unknown) {
 /** 平台类目树：一级类目 ID → 二级类目 ID（marketplace/option，option_type 2） */
 export type CategoryTree = Record<string, string[]>
 
+/** 类目两级列表；平台字段名没有文档，名字常见的几种写法都认，认不出就留空（界面不显示没名字的） */
+export function parseCategoryList(json: any): CreatorHubMarketCategory[] {
+  const list = json?.options?.['2']?.option_list ?? json?.options?.[2]?.option_list
+  const nameOf = (item: any) => {
+    const raw = [item?.name, item?.option_name, item?.local_name, item?.label, item?.text, item?.title, item?.value].map((one) => (one && typeof one === 'object' ? one.value : one)).find((one) => typeof one === 'string' && one.trim() && !/^\d+$/.test(one.trim()))
+    return raw ? String(raw).trim().slice(0, 80) : ''
+  }
+  const clean = (rows: any): any[] => (Array.isArray(rows) ? rows : []).filter((item) => /^\d+$/.test(String(item?.id || '')))
+  return clean(list).map((item) => ({ id: String(item.id), name: nameOf(item), children: clean(item.option_children).map((child) => ({ id: String(child.id), name: nameOf(child) })) }))
+}
+
 /** 读 marketplace/option 的返回，整理成类目树 */
 export function parseCategoryTree(json: any): CategoryTree {
   const list = json?.options?.['2']?.option_list ?? json?.options?.[2]?.option_list
@@ -40,6 +51,9 @@ export function parseCategoryTree(json: any): CategoryTree {
 export function categoryFilter(ids: string[], tree?: CategoryTree) {
   const list: Array<{ string_list: string[] }> = []
   for (const id of ids) {
+    // 只选了某个二级类目：「一级:二级」
+    const [parent, child] = id.split(':')
+    if (child) { list.push({ string_list: [parent, child] }); continue }
     const children = tree?.[id]
     if (children?.length) children.forEach((child) => list.push({ string_list: [id, child] }))
     else list.push({ string_list: [id] })
@@ -49,7 +63,7 @@ export function categoryFilter(ids: string[], tree?: CategoryTree) {
 
 export function discoverBody(query: CreatorHubDiscoverQuery, cursor: DiscoverCursor = { page: 0 }, tree?: CategoryTree) {
   const filter: Record<string, unknown> = {}
-  const categories = (query.categoryIds || []).map(String).filter((id) => /^\d+$/.test(id))
+  const categories = (query.categoryIds || []).map(String).filter((id) => /^\d+(:\d+)?$/.test(id))
   if (categories.length) filter.category_list = categoryFilter(categories, tree)
   const min = Math.max(0, Math.round(Number(query.followersMin) || 0))
   const max = Math.round(Number(query.followersMax) || 0)
@@ -90,7 +104,7 @@ export function marketBody(query: CreatorHubMarketQuery, cursor: DiscoverCursor 
 function topVideos(raw: unknown): CreatorHubTopVideo[] {
   const list = val(raw)
   if (!Array.isArray(list)) return []
-  return list.slice(0, 3).map((item: any) => ({
+  return list.slice(0, 5).map((item: any) => ({
     itemId: String(item?.item_id || item?.video?.id || ''),
     title: String(item?.name || '').trim().slice(0, 200),
     plays: num(item?.play_cnt) || 0,
@@ -99,6 +113,19 @@ function topVideos(raw: unknown): CreatorHubTopVideo[] {
     postedAt: num(item?.release_date) ? Number(item.release_date) * 1000 : undefined,
     products: Array.isArray(item?.video_products) ? item.video_products.map((product: any) => String(product?.name || '')).filter(Boolean).slice(0, 3) : [],
   })).filter((video) => video.itemId)
+}
+
+/**
+ * 样品履约率。写法没有文档，几种都认：「85%」、0.85、85、8500（万分之几，和互动率一样）。
+ * 0 分不清是真的 0 还是没寄过，按没读到算。
+ */
+export function parseFulfillmentRate(raw: unknown) {
+  const value = val(raw)
+  const text = String((value && typeof value === 'object' ? (value as { value?: unknown }).value : value) ?? '').trim()
+  const parsed = Number(text.replace('%', '').replace(',', '.'))
+  if (!text || !Number.isFinite(parsed) || parsed <= 0) return undefined
+  const rate = text.includes('%') ? parsed / 100 : parsed <= 1 ? parsed : parsed <= 100 ? parsed / 100 : parsed / 10_000
+  return rate <= 1 ? rate : undefined
 }
 
 /** Parses one search page into pool creators (local fields left at their defaults). */
@@ -134,6 +161,7 @@ export function parseDiscoverPage(json: any, shopId: string, now = Date.now()) {
       // Rates come in basis points of a percent: 77 = 0.77%.
       engagementRate: engagement != null ? engagement / 10_000 : undefined,
       liveAvgViewers: num(val(item?.ec_live_avg_uv)) || 0,
+      marketFulfillmentRate: parseFulfillmentRate(item?.sample_fulfillment_rate),
       videoGpmMin: num(gpm?.minimal) || undefined,
       videoGpmMax: num(gpm?.maximum) || undefined,
       topGender: Array.isArray(gender) && gender[0]?.key ? { key: String(gender[0].key), share: genderShare != null ? genderShare / 10_000 : undefined } : undefined,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { CREATOR_HUB_DEFAULT_SETTINGS, type CreatorHubCrmRow, type CreatorHubOrder, type CreatorHubSample, type CreatorHubVideo } from '../src/shared/creatorHub'
 import { costKey, isShipped, sampleCostParts } from '../src/shared/creatorHubFulfillment'
 import { buildMoneyLines, cleanMoneyDays, finishMoney, isDeadOrder, keptRatio, looseOrderKey, moneyState, moneyWindow, orderCommissions, sortMoneyRows, sumMoneys, tallyMoney, type CreatorMoneyRow, type MoneyFacts, type OrderPart, type OrderSettlement } from '../src/shared/creatorMoney'
-import { buildLedger, cleanLevelRules, findSparkCode, inSmartList, LEVEL_RULES_DEFAULT, ledgerBoard, ledgerTotals, levelChanges, matchFilter, nextStep, previewRules, worthAds } from '../src/shared/creatorLedger'
+import { buildLedger, cleanLevelRules, findSparkCode, inSmartList, isQuiet, LEVEL_RULES_DEFAULT, ledgerAction, ledgerBoard, ledgerTotals, levelChanges, matchFilter, nextStep, previewRules, ruleLevel, withRepeat, worthAds } from '../src/shared/creatorLedger'
 
 const DAY = 86_400_000
 const now = Date.UTC(2026, 11, 18)
@@ -105,6 +105,10 @@ assert.deepEqual(levelChanges(rows, input.local), [{ key: `${shop}:lazy`, from: 
 // 手动定的等级不被规则改
 const manual = buildLedger({ ...input, local: { [`${shop}:lazy`]: { levelManual: 'A' } } }).rows.find((row) => row.creatorId === 'lazy')!
 assert.equal(manual.level, 'A')
+
+// 你移出过复投名单的，够条件也不放回；等级照样算
+const movedOut = buildLedger({ ...input, local: { [`${shop}:star`]: { repeatOff: true } } }).rows.find((row) => row.creatorId === 'star')!
+assert.deepEqual([movedOut.level, movedOut.repeat, movedOut.stage], ['A', false, 'ordered'])
 
 // 明细：按商品拆开、时间线
 const d = detail(`${shop}:star`)!
@@ -300,6 +304,52 @@ assert.ok(!worth.has(`${shop}:v3`))
   assert.ok(few.short && !few.previous)
   assert.equal(cleanMoneyDays('90'), 90)
   assert.equal(cleanMoneyDays(5), 30)
+}
+
+// 等级旁边写的原因
+{
+  const base = { gmv30: 0, sampleBack: undefined, ruleUnsure: false, videos: 0, orders: 0, noVideo: 0, lastOrderAt: undefined }
+  const rules = cleanLevelRules(LEVEL_RULES_DEFAULT)
+  const need = rules.upA.gmv30
+  assert.deepEqual(ruleLevel({ ...base, gmv30: need, orders: 1, videos: 1, lastOrderAt: now }, 'C', rules, now).why, { kind: 'gmv', value: need, need })
+  assert.deepEqual(ruleLevel({ ...base, gmv30: 1, orders: 1, videos: 1, lastOrderAt: now }, 'C', rules, now).why, { kind: 'sold', value: 1, need }, '没升 A：差在哪')
+  assert.equal(ruleLevel({ ...base, noVideo: 99 }, 'B', rules, now).why.kind, 'noVideo')
+  assert.equal(ruleLevel({ ...base, orders: 1, lastOrderAt: now - 999 * DAY }, 'A', cleanLevelRules({ ...rules, decayA: { ...rules.decayA, on: true } }), now).why.kind, 'decay')
+  assert.equal(ruleLevel({ ...base }, 'C', rules, now).why.kind, 'score')
+}
+
+// 达人账一行：订单、寄几发几、平台履约率、最近视频；没读到履约率不当 0
+{
+  const { rows } = buildLedger({ ...input, now, rates: new Map([['star', 0.86]]), askCode: new Set([`${shop}:v1`]) })
+  const star = rows.find((row) => row.creatorId === 'star')!, lazy = rows.find((row) => row.creatorId === 'lazy')!, fan = rows.find((row) => row.creatorId === 'fan')!
+  assert.equal(star.platformRate, 0.86)
+  assert.equal(lazy.platformRate, undefined)
+  assert.equal(star.rangeOrders, 2)
+  assert.equal(star.lastVideoAt, now - 3 * DAY)
+  assert.ok((star.missingGmv || 0) > 0, 'p2 没填进价')
+
+  // 下一步：拉黑的不给，多次拿样不发的别再寄，有视频值得投又没码的先要码
+  assert.equal(ledgerAction({ ...star, blocked: true }, now), undefined)
+  assert.equal(ledgerAction(lazy, now), 'drop')
+  assert.equal(star.askCode, 1)
+  assert.equal(ledgerAction(star, now), 'askCode')
+  const plain = { ...star, askCode: undefined }
+  assert.equal(ledgerAction(plain, now), 'fillCost', '进价没填先填进价')
+  const clear = { ...plain, costMissing: false, missingGmv: 0, missingSamples: 0, net: 10 }
+  assert.equal(ledgerAction({ ...clear, level: 'A' }, now, true), 'otherShop')
+  assert.equal(ledgerAction({ ...clear, net: -5, adSpend: 8 }, now), 'stopAds')
+  assert.equal(ledgerAction({ ...clear, net: -50, adSpend: 8 }, now), 'newStyle', '亏的不是广告：不叫停广告')
+
+  // 停更：出过单、14 到 120 天没发；没出过单的不算
+  assert.equal(isQuiet({ orders: 1, lastVideoAt: now - 14 * DAY }, now), true)
+  assert.equal(isQuiet({ orders: 1, lastVideoAt: now - 13 * DAY }, now), false)
+  assert.equal(isQuiet({ orders: 1, lastVideoAt: now - 121 * DAY }, now), false)
+  assert.equal(isQuiet(fan, now), false)
+
+  // 只改这一行：加进、移出复投后和整张重算的阶段一样
+  const off = withRepeat({ ...star, repeat: true, stage: 'longterm' }, false, now)
+  assert.equal(off.stage, 'ordered')
+  assert.equal(withRepeat(off, true, now).stage, 'longterm')
 }
 
 console.log('creator-ledger smoke ok')

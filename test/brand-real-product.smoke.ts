@@ -72,7 +72,7 @@ async function main() {
     const { brandTemplatesService: service, setBrandTemplatesTestDependencies } = await import('../src/main/modules/brand-templates/service')
     const photo = path.join(root, 'photo.png')
     await sharp({ create: { width: 600, height: 600, channels: 3, background: '#eee' } }).png().toFile(photo)
-    const images: Array<{ prompt: string; platformOnly?: boolean }> = []
+    const images: Array<{ prompt: string; platformOnly?: boolean; redraw?: boolean }> = []
     let wearChecks = 0
     let picks = 0
     setBrandTemplatesTestDependencies({
@@ -93,8 +93,8 @@ async function main() {
         }
         return { content: JSON.stringify({ refs: [1, 2], category: 'bracelet', subject: 'silver bracelet', name: 'Lắc tay', moodTitle: 'a', moodText: 'b', craftTitle: 'c', craftText: 'd', specs: [] }) }
       },
-      image: async ({ prompt, outputPath, platformOnly }) => {
-        images.push({ prompt, platformOnly })
+      image: async ({ prompt, outputPath, platformOnly, redraw }) => {
+        images.push({ prompt, platformOnly, redraw })
         await mkdir(path.dirname(outputPath), { recursive: true })
         const source = /placed onto the scene by hand/.test(prompt) ? prompt && outputPath.replace(/-fuse\.png$/, '-paste.png') : ''
         if (source && existsSync(source)) await sharp(source).png().toFile(outputPath)
@@ -111,6 +111,7 @@ async function main() {
     assert.equal(images.filter((entry) => /empty set/i.test(entry.prompt)).length, 1, 'the empty scene is made once and reused')
     assert.ok(images.filter((entry) => /placed onto the scene by hand/.test(entry.prompt)).every((entry) => entry.platformOnly), 'fusion goes to the platform')
     assert.equal(item.shots.wear.tries, 1, 'wear was redrawn once')
+    assert.ok(images.every((entry) => !entry.redraw), 'a photo with a hand is redrawn by the same model')
     assert.equal(item.shots.wear.check, 'ok')
     assert.equal(item.status, 'done')
     // 内置模板的空场景存起来了，下次不再出

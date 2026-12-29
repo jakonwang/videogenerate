@@ -146,7 +146,7 @@
     }
   },
   "title": "Toko",
-  "subtitle": "Kelola semua login TikTok Shop di satu tempat. Login yang sama dipakai oleh Creator Hub dan Penjualan & Stok; perbarui sekali di sini, keduanya ikut memakainya.",
+  "subtitle": "Kelola semua login TikTok Shop di satu tempat. Login yang sama dipakai oleh Creator Hub dan Stok & restok; perbarui sekali di sini, keduanya ikut memakainya.",
   "add": "Tambah toko",
   "emptyTitle": "Belum ada toko",
   "emptyDesc": "Klik \"Tambah toko\" lalu tempel cookie login yang diekspor dari Seller Center atau Affiliate Center.",
@@ -155,7 +155,7 @@
   "cookieExpires": "Cookie kedaluwarsa",
   "lastVerified": "Terakhir dicek",
   "useCreatorHub": "Creator Hub",
-  "useSales": "Penjualan & Stok",
+  "useSales": "Stok & restok",
   "lastSync": "Sinkron: {time}",
   "syncFailed": "Sinkron terakhir gagal",
   "updateCookie": "Perbarui cookie",
@@ -171,7 +171,7 @@
   "removeConfirm": "Hapus \"{name}\"? Login dan data Creator Hub-nya akan dihapus; impor cookie lagi untuk memakainya.",
   "added": "{name} ditambahkan",
   "updated": "Login untuk {name} diperbarui",
-  "sharedHint": "Cookie disimpan terenkripsi hanya di komputer ini dan tidak pernah diunggah. Saat login kedaluwarsa, Creator Hub dan Penjualan & Stok akan memberi tahu; perbarui di sini.",
+  "sharedHint": "Cookie disimpan terenkripsi hanya di komputer ini dan tidak pernah diunggah. Saat login kedaluwarsa, Creator Hub dan Stok & restok akan memberi tahu; perbarui di sini.",
   "hubTitle": "Toko",
   "hubSubtitle": "Bisnis harian tiap toko dalam sekali lihat. Buka toko untuk melihat tren, trafik, sumber penjualan, dan produk. Sinkron baca-saja dari Seller Center.",
   "syncAll": "Sinkron semua toko",
@@ -239,7 +239,7 @@
   "calendar": "Kalender GMV harian",
   "topSkus": "Produk teratas",
   "stockSummary": "Habis {out} · Restok {reorder}",
-  "openSales": "Buka Penjualan & Stok",
+  "openSales": "Buka Stok & restok",
   "dailyTable": "Detail harian",
   "todayTag": "hari ini",
   "analysisTitle": "Analisis",
@@ -416,7 +416,7 @@
     "openSeller": "Buka di Seller Center",
     "dailyTitle": "GMV harian",
     "showMore": "Tampilkan 50 lagi (sisa {n})",
-    "note": "Dari Data Compass Seller Center → Kartu produk, dihitung per orang dan diperbarui setiap hari untuk hari sebelumnya. Jumlah orang dari beberapa hari bisa tumpang tindih, jadi rasio lebih bisa diandalkan. Stok dan saran restok berasal dari Penjualan & Inventaris dan membutuhkan kode SKU produk.",
+    "note": "Dari Data Compass Seller Center → Kartu produk, dihitung per orang dan diperbarui setiap hari untuk hari sebelumnya. Jumlah orang dari beberapa hari bisa tumpang tindih, jadi rasio lebih bisa diandalkan. Stok dan saran restok berasal dari Stok & restok dan membutuhkan kode SKU produk.",
     "dash": {
       "vsPrev": "vs {n} hari sebelumnya",
       "total": "Semua produk",
@@ -706,11 +706,13 @@
       "rough": "{n} hari tanpa data per pesanan, diperkirakan dari penjualan harian.",
       "stray": "Akun iklan “{name}” menghabiskan {amount} tapi tidak cocok dengan toko mana pun, belum dikurangi.",
       "adsExtra": "Potongan iklan sering lebih tinggi dari biaya (pajak dll.). Untuk toko ini belum bisa dihitung, jadi belum dikurangi.",
-      "unknownMoney": "{n} catatan penyelesaian berjenis tidak dikenal ({types}, total {amount}) belum dihitung."
+      "unknownMoney": "{n} catatan penyelesaian berjenis tidak dikenal ({types}, total {amount}) belum dihitung.",
+      "adsGo": "Cek otorisasi iklan"
     },
     "adsExtra": "Iklan ekstra",
     "adsExtraNote": "{rate} di atas biaya (pajak dll.)",
     "adsExtraUnknown": "Belum bisa dihitung",
     "adsExtraNone": "Tidak ada potongan iklan"
-  }
+  },
+  "syncCreators": "Sinkronkan data kreator"
 }

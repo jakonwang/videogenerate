@@ -125,12 +125,12 @@ async function stock(command: any) {
   const seen = new Set(selling.map((item) => item.code))
   const unknown = wanted.filter((code) => !seen.has(code))
   const group = (state: SupplyState) => rows.filter((row) => row.state === state)
-  const brief = (state: SupplyState) => group(state).slice(0, limit).map((row) => ({ code: row.code, title: row.code ? undefined : row.title, sold7: row.units7, stock: row.stock, counted: row.counted, daysLeft: row.daysLeft, why: row.flags.map((flag) => SUPPLY_FLAG_ZH[flag]) }))
+  const brief = (state: SupplyState) => group(state).slice(0, limit).map((row) => ({ code: row.code, title: row.code ? undefined : row.title, sold7: row.units7, stock: row.stock, counted: row.counted, countedStock: row.countedStock, daysLeft: row.daysLeft, why: row.flags.map((flag) => SUPPLY_FLAG_ZH[flag]) }))
   return {
     do: 'stock', status: 'done' as const,
     message: [`要补 ${group('buy').length} 款（到货 ${data.leadDays} 天、多备 ${data.safetyDays} 天）`, ...(['check', 'unsure', 'loss'] as const).flatMap((state) => (group(state).length ? [`${SUPPLY_STATE_ZH[state]} ${group(state).length} 款`] : [])), unknown.length ? `${unknown.join('、')} 还算不出（一周卖不到 3 件，或没有这个款）` : '', data.staleShops.length ? `${data.staleShops.join('、')} 的数据没跟上，数可能旧了` : ''].filter(Boolean).join('；'),
     detail: {
-      restock: group('buy').slice(0, limit).map((row) => ({ code: row.code, title: row.title, shops: row.shops, sold7: row.units7, stock: row.stock, counted: row.counted, daysLeft: row.daysLeft, buy: row.suggest, variants: row.variants, why: row.flags.length ? row.flags.map((flag) => SUPPLY_FLAG_ZH[flag]) : undefined })),
+      restock: group('buy').slice(0, limit).map((row) => ({ code: row.code, title: row.title, shops: row.shops, sold7: row.units7, stock: row.stock, counted: row.counted, countedStock: row.countedStock, daysLeft: row.daysLeft, buy: row.suggest, variants: row.variants, why: row.flags.length ? row.flags.map((flag) => SUPPLY_FLAG_ZH[flag]) : undefined })),
       countFirst: brief('check'), unsure: brief('unsure'), losing: brief('loss'),
       daysLeft: selling.slice(0, wanted.length ? MAX_CODES : limit).map(({ title, units7, ...item }) => ({ ...item, title: item.code ? undefined : title, sold7: units7 })),
       neverCounted: rows.filter((row) => row.flags.includes('never')).map((row) => row.code), cannotTell: data.skipped, unknown,

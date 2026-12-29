@@ -16,7 +16,7 @@ const load = () => (props.detail ? import('@desktop-views/ShopDetailView.vue') :
         <div class="vg-empty">
           <span class="vg-empty__icon"><Building2 :size="22" /></span>
           <h3>店铺需要电脑端在线</h3>
-          <p>电脑上次同步的经营摘要可以先在「经营数据 → 店铺」里查看。</p>
+          <p>电脑上次同步的经营摘要可以先在「经营数据」里查看。</p>
           <button type="button" class="vg-btn vg-btn--primary" @click="router.push('/business?tab=shops')">查看店铺摘要</button>
         </div>
       </div>

@@ -68,6 +68,8 @@ type Deps = {
     createFromLaunch: (input: any) => Promise<Listing>
     get: (id: string) => Promise<Listing | null>
     update: (input: { id: string; patch: any }) => Promise<Listing | null>
+    addImages: (input: { id: string; paths: string[]; target: 'description' }) => Promise<unknown>
+    applyImages: (input: { id: string; main: string[]; description: string[]; spare: string[]; skuImages?: Record<string, string> }) => Promise<unknown>
     publish: (input: { ids: string[]; shopKeys: string[]; mode: 'draft' | 'live' }) => Promise<unknown>
     recommendCategories: (input: { shopKey: string; draftId: string; lang?: string }) => Promise<{ recent: Array<{ id: string; path: string[] }>; suggested: Array<{ id: string; path: string[] }> }>
     categoryAttributes: (input: { shopKey: string; categoryId: string; lang?: string }) => Promise<ListingAttribute[]>
@@ -98,6 +100,8 @@ const defaultDeps: Deps = {
     createFromLaunch: async (input) => (await import('../listing-drafts/service')).listingDraftsService.createFromLaunch(input),
     get: async (id) => (await import('../listing-drafts/service')).listingDraftsService.get(id) as Promise<Listing | null>,
     update: async (input) => (await import('../listing-drafts/service')).listingDraftsService.update(input) as Promise<Listing | null>,
+    addImages: async (input) => (await import('../listing-drafts/service')).listingDraftsService.addImages(input),
+    applyImages: async (input) => (await import('../listing-drafts/service')).listingDraftsService.applyBrandImages(input),
     publish: async (input) => (await import('../listing-drafts/service')).listingDraftsService.publish(input),
     recommendCategories: async (input) => (await import('../listing-drafts/service')).listingDraftsService.recommendCategories(input as any),
     categoryAttributes: async (input) => (await import('../listing-drafts/service')).listingDraftsService.categoryAttributes(input as any),
@@ -170,7 +174,9 @@ export function planLaunchPublish(job: LaunchJob, item: LaunchItem): LaunchItemP
   for (const market of job.markets) {
     const target = job.targets?.[market]
     if (!target?.shopKey) continue
-    const kept = old?.listings.find((entry) => entry.market === market && entry.shopKey === target.shopKey && entry.status !== 'failed')
+    const last = old?.listings.find((entry) => entry.market === market && entry.shopKey === target.shopKey)
+    // 失败的重跑：接着用原来那份草稿（人补过的价格、属性都在里面），不另建一份空的
+    const kept = last?.status === 'failed' ? last.draftId && { ...last, status: 'creating' as const, error: undefined, at } : last
     listings.push(kept || { market, shopKey: target.shopKey, shopName: target.shopName || target.shopKey, status: 'creating', at })
   }
   const posts: LaunchPost[] = []
@@ -267,37 +273,78 @@ async function fillCategory(draft: Listing, shopKey: string, item: LaunchItem) {
 const missingText = (draft: Listing) => {
   const names: Record<string, string> = { title: '标题', images: '主图', skus: '价格', description: '详情', logistics: '包裹重量尺寸', category: '类目', attributes: '必填属性' }
   const missing = (draft.checks || []).filter((check) => check.blocking && !check.ok).map((check) => names[check.key] || check.key)
-  return missing.length ? `缺${missing.join('、')}，到「上架草稿」补齐后会自动接着发` : ''
+  return missing.length ? `缺${missing.join('、')}，到「上新 · 编辑资料」补齐后会自动接着发` : ''
 }
 
-async function createListing(job: LaunchJob, item: LaunchItem, entry: LaunchListingState) {
+/** 详情图：排好的长图；没排（跳过了）就用做图带出来的越南语详情图 */
+const detailImages = (item: LaunchItem, market: LaunchMarket) => item.longImages?.[market]?.slices || (market === 'VN' ? item.brandDetail : undefined) || []
+
+/** 草稿建好以后又重做了图：换成新的，价格、属性这些人补过的不动 */
+async function refreshImages(draft: Listing, item: LaunchItem, entry: LaunchListingState): Promise<Listing | null> {
+  if (!item.imagesAt || !item.images.length || entry.imagesAt === item.imagesAt) return draft
+  const description = detailImages(item, entry.market)
+  await deps.listing.applyImages({
+    id: draft.id,
+    main: item.images,
+    description: description.length ? description : draft.descriptionImages || [],
+    spare: [],
+    skuImages: Object.fromEntries((item.variants || []).flatMap((variant) => (variant.image ? [[variant.id, variant.image]] : []))),
+  })
+  entry.imagesAt = item.imagesAt
+  return await deps.listing.get(draft.id)
+}
+
+/** 标题详情跳过了也照样建草稿：标题空着，停在「缺资料」等人补，不会拿款号当标题发出去 */
+async function createListing(job: LaunchJob, item: LaunchItem, entry: LaunchListingState, costCny?: number) {
   const copy = item.copy[entry.market]
-  if (!copy?.titles.length) throw new Error('这个国家还没有标题详情，先把「标题详情」做完')
   const settings = await settingsStore.read()
   const created = await deps.listing.createFromLaunch({
     jobId: job.id,
     itemId: item.id,
     market: entry.market,
-    title: copy.titles[0],
-    titleOptions: copy.titles,
-    description: copy.description,
+    title: copy?.titles[0] || '',
+    sourceTitle: item.productName,
+    titleOptions: copy?.titles || [],
+    description: copy?.description || '',
     images: item.images.length ? item.images : [item.sourceImagePath],
-    descriptionImages: item.longImages?.[entry.market]?.slices || [],
+    descriptionImages: detailImages(item, entry.market),
+    variants: item.variants || [],
     productId: item.productId,
     price: parsePrice(item.price),
-    stock: settings.stock,
+    ...(costCny ? { costCny } : {}),
+    stock: item.stock ?? settings.stock,
     sellerSku: `${item.productName.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 20)}-${item.id.slice(0, 6)}`.toUpperCase(),
     logistics: settings.logistics,
   })
   entry.draftId = created.id
+  // 拿回来的是重做图以前建的草稿：留空，下一步会换成新图
+  entry.imagesAt = item.imagesAt && created.createdAt >= item.imagesAt ? item.imagesAt : undefined
+  // 上次建到一半软件关了：拿回来的是那份草稿，类目选好过就不再选
+  if (created.category?.id) return
   await fillCategory(created, entry.shopKey, item).catch((error) => console.warn('[product-launch] auto category failed', messageOf(error)))
 }
 
-async function stepListing(job: LaunchJob, item: LaunchItem, entry: LaunchListingState, settings: LaunchPublishSettings) {
+/** 草稿建好以后才补写的标题详情：草稿里还空着的填进去，人写过的不动 */
+async function fillCopy(draft: Listing, item: LaunchItem, { market, shopKey }: LaunchListingState): Promise<Listing | null> {
+  const copy = item.copy[market]
+  if (draft.title.trim() || !copy?.titles.length) return draft
+  await deps.listing.update({ id: draft.id, patch: { title: copy.titles[0], ...(draft.description.trim() ? {} : { description: copy.description }) } })
+  const slices = detailImages(item, market)
+  if (slices.length && !draft.descriptionImages?.length) await deps.listing.addImages({ id: draft.id, paths: slices, target: 'description' })
+  const filled = await deps.listing.get(draft.id)
+  // 没有标题时类目多半没认出来，现在有标题了再认一次
+  if (!filled || filled.category?.id) return filled
+  await fillCategory(filled, shopKey, item).catch((error) => console.warn('[product-launch] auto category failed', messageOf(error)))
+  return await deps.listing.get(draft.id)
+}
+
+async function stepListing(job: LaunchJob, item: LaunchItem, entry: LaunchListingState, settings: LaunchPublishSettings, costCny?: number) {
   const now = deps.now()
-  if (entry.status === 'creating' && !entry.draftId) await createListing(job, item, entry)
+  if (entry.status === 'creating' && !(entry.draftId && (await deps.listing.get(entry.draftId)))) await createListing(job, item, entry, costCny)
   if (entry.status === 'creating' || entry.status === 'missing') {
-    const draft = entry.draftId ? await deps.listing.get(entry.draftId) : null
+    const found = entry.draftId ? await deps.listing.get(entry.draftId) : null
+    const fresh = found && (await refreshImages(found, item, entry))
+    const draft = fresh && (await fillCopy(fresh, item, entry))
     if (!draft) return Object.assign(entry, { status: 'failed', error: '上架草稿被删了', at: now })
     const missing = missingText(draft)
     if (missing) return Object.assign(entry, { status: 'missing', error: missing, at: entry.status === 'missing' ? entry.at : now })
@@ -442,14 +489,14 @@ async function stepPost(job: LaunchJob, item: LaunchItem, publish: LaunchItemPub
 }
 
 /** 往前推一步；返回这一步是不是全做完了 */
-export async function advanceLaunchPublish(job: LaunchJob, item: LaunchItem): Promise<boolean> {
+export async function advanceLaunchPublish(job: LaunchJob, item: LaunchItem, extra: { costCny?: number } = {}): Promise<boolean> {
   const publish = item.publish
   if (!publish) return true
   const settings = await settingsStore.read()
   for (const entry of publish.listings) {
     if (FINAL_LISTING.has(entry.status)) continue
     try {
-      await stepListing(job, item, entry, settings)
+      await stepListing(job, item, entry, settings, extra.costCny)
     } catch (error) {
       Object.assign(entry, { status: 'failed', error: messageOf(error), at: deps.now() })
     }

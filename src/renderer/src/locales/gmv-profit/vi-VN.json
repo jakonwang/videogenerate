@@ -49,7 +49,7 @@
   "fillCost": "Nhập giá vốn",
   "edit": "Sửa",
   "cancel": "Hủy",
-  "note": "Biên lợi nhuận đã trừ giá nhập, vận chuyển, lưu kho, phí sàn và hoa hồng KOC, tổn thất hoàn hàng; giá vốn mặc định của cửa hàng dùng cho sản phẩm chưa nhập riêng.",
+  "note": "Biên lợi nhuận đã trừ giá nhập, vận chuyển, lưu kho, phí sàn và hoa hồng KOC, tổn thất hoàn hàng; giá vốn mặc định của cửa hàng dùng cho sản phẩm chưa nhập riêng. Giá vốn dùng chung toàn phần mềm: sửa ở đây thì quảng cáo, KOC và tồn kho của cùng mẫu đều đổi theo.",
   "storeDrawerTitle": "Giá vốn mặc định của cửa hàng",
   "storeDrawerHint": "Sản phẩm chưa nhập giá vốn riêng sẽ dùng số này.",
   "noStores": "Chưa có dữ liệu cửa hàng, hãy đồng bộ trước.",

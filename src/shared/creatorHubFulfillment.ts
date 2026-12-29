@@ -31,11 +31,18 @@ export function isShipped(sample: Pick<CreatorHubSample, 'stage' | 'hasSampleOrd
 }
 
 export function classifySample(sample: CreatorHubSample, settings: CreatorHubSettings, now = Date.now()): CreatorHubSampleFulfillment {
-  if (sample.stage === 'completed') return 'fulfilled'
+  // 平台还没改状态，但已经查到他发的视频：也算发了
+  if (sample.stage === 'completed' || sample.postedAt) return 'fulfilled'
   if (!isShipped(sample)) return sample.stage === 'cancelled' ? 'excluded' : 'not_shipped'
   // 还在路上：交视频的倒计时没开始
   if (sample.stage === 'shipped' && !sample.fulfillmentExpireAt) return 'pending'
-  return sampleDeadline(sample, settings) <= now ? 'overdue' : 'pending'
+  return sampleDeadline(sample, settings) <= now || (sample.stage === 'awaiting_content' && sample.platformOverdue) ? 'overdue' : 'pending'
+}
+
+/** 还能催的样品：到货等视频（awaiting）、到期还没发（overdue）；发过的、平台已经关掉的都不算 */
+export function videoTodo(sample: CreatorHubSample, settings: CreatorHubSettings, now = Date.now()): 'awaiting' | 'overdue' | undefined {
+  if (sample.stage !== 'awaiting_content' || sample.postedAt) return undefined
+  return classifySample(sample, settings, now) === 'overdue' ? 'overdue' : 'awaiting'
 }
 
 export function costKey(shopId: string, productId: string, skuId?: string) {
@@ -53,6 +60,16 @@ export function sampleCostParts(sample: Pick<CreatorHubSample, 'shopId' | 'produ
 export function sampleCost(sample: CreatorHubSample, costs: Map<string, CreatorHubProductCost>) {
   return sampleCostParts(sample, costs)?.total
 }
+
+/** 没填成本的商品：寄出过、又有样品算不出成本的，按商品数（总览、审核、样品成本都用这一种算法） */
+export function missingCostProducts(samples: CreatorHubSample[], costs: Map<string, CreatorHubProductCost>): Set<string> {
+  const out = new Set<string>()
+  for (const sample of samples) if (isShipped(sample) && sampleCost(sample, costs) == null) out.add(costKey(sample.shopId, sample.productId))
+  return out
+}
+
+/** 发视频比例：发了 ÷（发了 + 到期没发），还没到期的不算（所有页面都用这一种） */
+export const postedRate = (fulfilled: number, overdue: number) => (fulfilled + overdue ? fulfilled / (fulfilled + overdue) : undefined)
 
 export function creatorStats(samples: CreatorHubSample[], costList: CreatorHubProductCost[], settings: CreatorHubSettings, now = Date.now()): CreatorHubCreatorStat[] {
   const costs = new Map(costList.map((item) => [item.id, item]))
@@ -103,8 +120,7 @@ export function creatorStats(samples: CreatorHubSample[], costList: CreatorHubPr
     }
   }
   for (const stat of byCreator.values()) {
-    const due = stat.fulfilled + stat.overdue
-    stat.fulfillmentRate = due ? stat.fulfilled / due : undefined
+    stat.fulfillmentRate = postedRate(stat.fulfilled, stat.overdue)
   }
   return [...byCreator.values()]
 }
@@ -119,6 +135,5 @@ export function summarize(stats: CreatorHubCreatorStat[]) {
     acc.sampleCost += item.sampleCost
     return acc
   }, { applications: 0, shipped: 0, fulfilled: 0, overdue: 0, pending: 0, sampleCost: 0 })
-  const due = total.fulfilled + total.overdue
-  return { ...total, creators: stats.length, fulfillmentRate: due ? total.fulfilled / due : undefined }
+  return { ...total, creators: stats.length, fulfillmentRate: postedRate(total.fulfilled, total.overdue) }
 }

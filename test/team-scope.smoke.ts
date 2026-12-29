@@ -238,6 +238,14 @@ async function main() {
   assert.deepEqual([records.running, records.batches[0].counts, records.batches[0].canRestore], [false, { done: 1, running: 0 }, false])
   await noProfit(SE, 'planInfo planChange infoChoices fillInfo setShelf remove rewriteTitles rewriteDetails exportSheetFile changeSkus changeTitles changeDetails applySheet readDetails copyTargets planCopy copy removed bringBack importSheetFile records stop retry restore', [{}])
 
+  const IR = 'imageResults'
+  const { setImageResultsTestDependencies } = await import('../src/main/modules/image-results/service')
+  setImageResultsTestDependencies({ now: () => now, shops: async () => ['shop-a', 'shop-b'].map((shopKey) => ({ shopKey, timezone: 'Asia/Ho_Chi_Minh' })), dataVersion: async () => 1, swaps: async () => [], items: async () => [], drafts: async () => [] })
+  await shop(IR, 'advice', { out: { products: { 'shop-a:p-a1': { advice: 'swap' }, 'shop-b:p-b1': { advice: 'ok' } }, updatedAt: 1 }, keep: 'shop-a:p-a1' })
+  await shop(IR, 'looks', { out: [{ category: 'ring', look: 'cup', products: 9, viewers: 99999 }] })
+  assert.deepEqual(await run(A, IR, 'looks', [], [{ category: 'ring', look: 'cup', products: 9 }]), [], '全部店合计的数不能给他，只拿他的店重新算')
+  await noProfit(IR, 'advice looks')
+
   const PC = 'productCodes'
   await shop(PC, 'links', { ok: ['A-9'], out: rowsBy('shopKey'), keep: '甲' })
   await shop(PC, 'ofProducts', { ok: [['p-a1', 'p-b1']].map(() => ['p-a1']), out: { 'p-a1': 'A-1', 'p-b1': 'A-2' }, keep: 'p-a1' })
@@ -328,11 +336,11 @@ async function main() {
   const money = Object.fromEntries('commission previousCommission commissionBase actualCommissionBase estCommission actualCommission adsCommission estAdsCommission standardRate adsRate sampleCost sampleCostMissing missingCost productsMissingCost sampleRoi costOverride costManualAbove cost costMissing wastedCost net roi spend commissionPaid'.split(' ').map((key) => [key, SECRET]))
   await shop(CH, 'listShops', { out: rowsBy('id'), keep: '甲' })
   await shop(CH, 'listContacts', { out: rowsBy('shopId'), keep: '甲' })
-  await shop(CH, 'cnyRates listTemplates getSettings outreachSettings outreachRewrite', { ok: [{}] })
+  await shop(CH, 'cnyRates listTemplates getSettings getAutoSync outreachSettings outreachRewrite outreachChinese', { ok: [{}] })
   await shop(CH, 'createList', { ok: ['名单'], out: { id: 'l1', name: '名单', count: 5555 }, keep: 'l1' })
   // 列表：没选店时只查他的店，几家店的接起来
   const perShop = (shopId?: string) => [{ shopId, name: `行 ${shopId}` }, { shopId: 'shop-b', name: '乙店' }]
-  for (const method of 'listVideos listOrders listCrm listSamples poolRows listPool listMyCreators outreachList outreachMarks outreachConversations inboxSummary listCosts sampleCosts'.split(' ')) {
+  for (const method of 'listVideos listOrders listCrm listSamples poolRows listPool listMyCreators outreachList outreachMarks outreachConversations inboxSummary listCosts sampleCosts outreachToday'.split(' ')) {
     await shop(CH, method, { ok: ['shop-a'], bad: [['shop-b']], out: perShop, keep: '行 shop-a' })
     assert.deepEqual((await run(AC, CH, method, [], perShop)).map((row: any) => row.shopId).sort(), ['shop-a', 'shop-c'], method)
     assert.deepEqual(calls.map((item) => item[0]).sort(), ['shop-a', 'shop-c'], '一家一家查，不查全部')
@@ -364,17 +372,30 @@ async function main() {
   await shop(CH, 'getOverview', { ok: ['shop-a'], bad: [['shop-b']], out: overview })
   await shop(CH, 'getFulfillment', { ok: ['shop-a'], bad: [['shop-b']], out: { settings: {}, creators: [] } })
   assert.deepEqual((await run(AC, CH, 'getFulfillment', [], { settings: { days: 1 }, creators: [] })).settings, { days: 1 })
+  // 老达人名单：几家店接起来按出单排；广场上别的店的往来，看不到的店去掉
+  const old = (shopId: string) => ({ verdict: 'ok', rows: [{ shopId, key: `${shopId}:1`, orders: shopId === 'shop-a' ? 2 : 9 }, { shopId: 'shop-b', key: 'shop-b:1', orders: 5555 }] })
+  await shop(CH, 'repeatCandidates', { ok: ['shop-a'], bad: [['shop-b']], out: old, keep: 'shop-a:1' })
+  assert.deepEqual((await run(AC, CH, 'repeatCandidates', [], old)).rows.map((row: any) => row.key), ['shop-c:1', 'shop-a:1'])
+  await profit(CH, 'repeatCandidates', [], { rows: [{ shopId: 'shop-a', key: 'shop-a:1', orders: 77, net: SECRET, complete: true }] }, 77)
+  const linked = [{ creatorId: '1', links: [{ shopId: 'shop-a', shopName: '甲' }, { shopId: 'shop-b', shopName: '乙店' }], fit: { level: 'strong', reason: 'sales', shopId: 'shop-b', shopName: '乙店', orders: 3 } }]
+  await shop(CH, 'marketBrowse', { ok: [{ query: { shopId: 'shop-a' } }], bad: [[{ query: { shopId: 'shop-b' } }]], out: { rows: linked }, keep: '甲' })
+  await shop(CH, 'marketPickResult', { ok: ['shop-a'], bad: [['shop-b']], out: linked, keep: '甲' })
+  const people = (rows: any[]) => ({ groups: { back: { total: rows.length, rows }, cross: { total: rows.length, rows }, fresh: { total: 0, rows: [] } }, at: 1 })
+  await shop(CH, 'creatorPicks', { ok: ['shop-a'], bad: [['shop-b']], out: people([{ row: { id: 'shop-a:1', creatorId: '1', shopId: 'shop-a' }, orders: 77 }]), keep: 'shop-a:1' })
+  const picked = await run(A, CH, 'creatorPicks', ['shop-a'], people([{ row: { creatorId: '1', shopId: 'shop-a' }, orders: 77 }, { row: { creatorId: '2', shopId: 'shop-a' }, orders: 5555, fromShopId: 'shop-b', fromShopName: '乙店' }]))
+  assert.ok(!JSON.stringify(picked).includes('乙店') && picked.groups.cross.total === 1, '看不到的店出的单不露出来')
   // 指定一家店的
   const onlyFirst = Object.keys(HUB).filter((name) => !tested.shop.has(`${CH}.${name}`))
   const spots: Record<string, any[][]> = {
     '0': [['shop-a', {}], ['shop-b', {}]], '0.shopId': [[{ shopId: 'shop-a' }], [{ shopId: 'shop-b' }]], '0.id': [[{ id: 'shop-a' }], [{ id: 'shop-b' }]], '0.query.shopId': [[{ query: { shopId: 'shop-a' } }], [{ query: { shopId: 'shop-b' } }]],
     task: [['o-a'], ['o-b']], ids: [[{ ids: ['shop-a:1'] }], [{ ids: ['shop-a:1', 'shop-b:1'] }]], id: [[{ id: 'shop-a:1' }], [{ id: 'shop-b:1' }]], key: [[{ key: 'shop-a:1' }], [{ key: 'shop-b:1' }]], keys: [[{ keys: ['shop-a:1'] }], [{ keys: ['shop-b:1'] }]], list: [[['shop-a:1']], [['shop-b:1']]],
+    shops: [[{ shops: [{ shopId: 'shop-a' }] }], [{ shops: [{ shopId: 'shop-a' }, { shopId: 'shop-b' }] }]],
   }
   const spotOf: Record<string, string> = {
     ...Object.fromEntries('syncSamples getSyncProgress listSyncJobs marketPickProgress marketPickStop marketPickResult marketWarm importProgress importStop outreachFunnel groupsSummary groupsSync samplesRules samplesRulesPreview samplesRefresh samplesEffect inboxRefresh inboxAutoSettings levelRules outreachVerified'.split(' ').map((name) => [name, '0'])),
-    ...Object.fromEntries('saveProfile saveContact logContact getCreatorDetail saveToLibrary platformQuota importStart outreachPlan outreachCreate outreachProducts groupsList groupsPreview groupsStart fillPlan fillStart samplesStart samplesNudge inboxList inboxThread inboxSuggest inboxTranslate inboxSend inboxSetCategory inboxArchive'.split(' ').map((name) => [name, '0.shopId'])),
-    ...Object.fromEntries('outreachDetail outreachPause outreachResume outreachStop outreachRetry outreachRemove'.split(' ').map((name) => [name, 'task'])),
-    syncShop: '0.id', marketBrowse: '0.query.shopId', marketPickStart: '0.query.shopId', setPoolStar: 'ids', setListMembers: 'ids', updateSample: 'id', setLevel: 'key', setRepeat: 'keys', removePool: 'list',
+    ...Object.fromEntries('saveProfile saveContact logContact getCreatorDetail saveToLibrary platformQuota marketMeta importStart outreachPlan outreachCreate outreachProducts outreachProductFacts setOwnAccount groupsList groupsPreview groupsStart fillPlan fillStart samplesStart samplesNudge inboxList inboxThread inboxSuggest inboxTranslate inboxSend inboxSetCategory inboxArchive'.split(' ').map((name) => [name, '0.shopId'])),
+    ...Object.fromEntries('outreachDetail outreachPause outreachResume outreachStop outreachFollow outreachRetry outreachRemove'.split(' ').map((name) => [name, 'task'])),
+    syncShop: '0.id', marketBrowse: '0.query.shopId', marketPickStart: '0.query.shopId', setPoolStar: 'ids', setListMembers: 'ids', updateSample: 'id', setLevel: 'key', setRepeat: 'keys', removePool: 'list', repeatStart: 'shops',
   }
   for (const name of onlyFirst) {
     const [ok, bad] = spots[spotOf[name] || ''] || assert.fail(`${name} 没写测试`)
@@ -391,6 +412,8 @@ async function main() {
   await profit(CH, 'samplesReview', [], { rows: [{ ...row, reasons: [{ code: 'costMissing', value: SECRET }, { code: 'fans' }] }], todo: { missingCost: SECRET, pending: 1 } }, 'fans')
   await profit(CH, 'samplesRulesPreview', ['shop-a', { costManualAbove: SECRET, minFans: 5 }], (_id: string, rules: any) => ({ rules, reasons: { cost: SECRET, fans: 1 } }), 'fans')
   await profit(CH, 'outreachFunnel', ['shop-a'], { compare: { commissions: [{ rate: 12, roi: SECRET }] }, batches: [{ commission: 15, sampleCost: SECRET, commissionPaid: SECRET, net: SECRET, roi: SECRET }] }, 15)
+  await profit(CH, 'creatorPicks', ['shop-a'], people([{ row: { id: 'shop-a:1', creatorId: '1', shopId: 'shop-a' }, orders: 77, net: SECRET, netComplete: true }]), 77)
+  await profit(CH, 'outreachProductFacts', [{ shopId: 'shop-a', productIds: ['p1'] }], { p1: { stock: 77, sampleCost: SECRET, perOrder: SECRET, breakEvenOrders: SECRET } }, 77)
   await profit(CH, 'updateSample', [{ id: 'shop-a:1', status: 'done' }], row, 77)
   await assert.rejects(run(POOR, CH, 'updateSample', [{ id: 'shop-a:1', costOverride: 1 }], {}), /成本和利润/)
   assert.equal((await run(POOR, CH, 'samplesEffect', ['shop-a'], { summary: { cost: SECRET } })).summary.cost, 0, '页面按金额显示，要是数字')

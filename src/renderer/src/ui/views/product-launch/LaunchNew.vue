@@ -1,32 +1,42 @@
 <script setup lang="ts">
+import { vFloatMenu } from '@/lib/floatMenu'
 import { vNeed } from '@/lib/teamNeed'
 import { isOwner, has } from '@/lib/teamAccess'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BellRing, Check, Clapperboard, Clock3, FileText, GalleryVertical, Globe, ImagePlus, Images, LoaderCircle, Minus, MousePointerClick, Package, PauseCircle, Plus, Search, Send, ShieldCheck, Timer, TriangleAlert, Upload, X, Zap } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { BellRing, Check, Clapperboard, Clock3, Ellipsis, FileText, FolderOpen, GalleryVertical, Globe, ImagePlus, Images, Link2, LoaderCircle, Merge, Minus, MousePointerClick, Package, PauseCircle, PenLine, Send, ShieldCheck, SlidersHorizontal, Sparkles, Split, Timer, Trash2, TriangleAlert, Upload, X, Plus } from 'lucide-vue-next'
 import ProductSelectDialog from '@/ui/components/ProductSelectDialog.vue'
+import KmFold from '../../components/km/KmFold.vue'
+import LookPicker from './LookPicker.vue'
+import ListingImageViewer from './ListingImageViewer.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { productCategoryLabel, productCategoryOptions } from '../../../../../shared/productCategories'
-import { LAUNCH_LISTING_IMAGES, LAUNCH_PUBLISH_MODES, LAUNCH_VIDEO_ENGINES, LAUNCH_MARKETS, LAUNCH_MAX_ITEMS, LAUNCH_MAX_TITLES, LAUNCH_MAX_VIDEOS, launchCostEstimate, launchSummary, normalizeLaunchOptions, type LaunchMarket, type LaunchPublishMode, type LaunchTargets, type LaunchVideoEngine } from '../../../../../shared/productLaunch'
+import { BRAND_CATEGORIES, type BrandCategory } from '../../../../../shared/brandTemplates'
+import { storeProductId } from '../../../../../shared/shopPlatform'
+import { launchDrafts as drafts, type LaunchPhotoDraft as Draft } from './launchDrafts'
+import { launchImagesPerProduct, LAUNCH_GROUP_MAX_PHOTOS, LAUNCH_MAX_PHOTOS, LAUNCH_PUBLISH_MODES, LAUNCH_VIDEO_ENGINES, LAUNCH_MARKETS, LAUNCH_MAX_ITEMS, LAUNCH_MAX_TITLES, LAUNCH_MAX_VIDEOS, launchCostEstimate, launchSummary, normalizeLaunchOptions, type LaunchMarket, type LaunchPhotoGroup, type LaunchPublishMode, type LaunchTargets, type LaunchVideoEngine } from '../../../../../shared/productLaunch'
 import { MATRIX_ACCOUNT_DEFAULTS } from '../../../../../shared/publishMatrix'
 import type { ListingShopOption } from '../../../../../shared/listingDraft'
 
-type Draft = { key: string; source: 'upload' | 'library'; productId?: string; path: string; name: string; price: string; sellingPoints: string }
 type Product = { id: string; name: string; type?: string; coverImagePath?: string; images?: Array<{ filePath: string; isCover?: boolean }> }
 
-const emit = defineEmits<{ created: [jobId: string] }>()
+/** 上新：拖实拍照片（自动按款分组）、从我的款式选、贴 1688 链接，都从这里开始。做好后到「进度」看图 */
+const props = defineProps<{ /** 「图片风格」里填了品牌名没有；网页版不用填 */ brandReady: boolean; giftBox: boolean; /** 能贴 1688 链接（网页版不行） */ canLink: boolean; more?: boolean }>()
+const emit = defineEmits<{ created: [jobId: string]; link: []; style: [] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`ai.launch.${key}`, params)
+const n = (key: string, params: Record<string, unknown> = {}) => t(`listing.start.${key}`, params)
+const router = useRouter()
+/** 网页版在服务器上做图，还是旧的那套：一张照片一款，没有首图风格、价格和库存 */
+const classic = !window.api.productLaunch.groupPhotos
 
-const source = ref<'upload' | 'library'>('upload')
-const drafts = ref<Draft[]>([])
-const category = ref('general')
 const products = ref<Product[]>([])
 const pickerOpen = ref(false)
 const markets = ref<LaunchMarket[]>(['VN'])
 const doImages = ref(true)
 const doCopy = ref(true)
-const doVideos = ref(true)
+const doVideos = ref(classic)
 const doDetail = ref(true)
 const pickRefs = ref(false)
 const publishMode = ref<LaunchPublishMode>('afterReview')
@@ -51,7 +61,18 @@ const howSteps = computed(() => ['product', 'images', ...(pickRefs.value && doIm
 const error = ref('')
 const dragging = ref(false)
 
-const options = computed(() => normalizeLaunchOptions({ images: doImages.value, copy: doCopy.value, videos: doVideos.value, titleCount: titleCount.value, videoCount: videoCount.value, videoEngine: videoEngine.value, detail: doDetail.value, pickRefs: pickRefs.value }))
+/* ---- 首图风格、价格、库存、出完图 ---- */
+const looks = ref<string[]>([])
+const priceMode = ref<'cost' | 'fixed' | 'each'>(classic ? 'each' : 'cost')
+const fixedPrice = ref('')
+const stock = ref(10)
+const autoApprove = ref(false)
+const brandCategoryOf = (value: string): BrandCategory => ((BRAND_CATEGORIES as readonly string[]).includes(value) ? (value as BrandCategory) : 'other')
+const lookCategories = computed(() => [...new Set(drafts.value.map((draft) => brandCategoryOf(draft.category)))])
+const engine = computed(() => ({ classic, giftBox: props.giftBox }))
+const noCost = computed(() => (priceMode.value === 'cost' ? drafts.value.filter((draft) => !(Number(draft.cost) > 0)).length : 0))
+
+const options = computed(() => normalizeLaunchOptions({ images: doImages.value, copy: doCopy.value, videos: doVideos.value, titleCount: titleCount.value, videoCount: videoCount.value, videoEngine: videoEngine.value, detail: doDetail.value, pickRefs: pickRefs.value, autoApprove: autoApprove.value }))
 const mode = computed<LaunchPublishMode>(() => (publishSupported.value ? publishMode.value : 'draft'))
 const targetOf = (market: LaunchMarket) => targets.value[market] || { accounts: [] }
 /** 只把选了的国家带上 */
@@ -63,14 +84,14 @@ const days = computed(() => {
   const posts = drafts.value.length * videoCount.value * Object.values(chosenTargets.value).filter((target) => target?.accounts.length).length
   return posts ? Math.max(1, Math.ceil(posts / (usedAccounts.value.size * daily.value))) : 0
 })
-const summary = computed(() => launchSummary({ itemCount: drafts.value.length, markets: markets.value.length, options: options.value }))
+const summary = computed(() => launchSummary({ itemCount: drafts.value.length, markets: markets.value.length, options: options.value, ...engine.value }))
 /** 出图模型的单价（云端价目表）；没登录拿不到就只写「按实际扣点」 */
 const imagePoints = ref<number[]>([])
 const videoPoints = ref<number[]>([])
 const balance = ref<{ balance: number; unlimited: boolean } | null>(null)
 /** 内部版打开了「ChatGPT 订阅优先」：图片和文案多半不扣点，别提示余额不够 */
 const ownFirst = ref(false)
-const estimate = computed(() => launchCostEstimate({ products: drafts.value.length, options: options.value, imagePoints: imagePoints.value, videoPoints: videoPoints.value }))
+const estimate = computed(() => launchCostEstimate({ products: drafts.value.length, options: options.value, imagePoints: imagePoints.value, videoPoints: videoPoints.value, ...engine.value }))
 const estimateText = computed(() => {
   const { min, max } = estimate.value
   if (min === null || max === null) return ''
@@ -78,9 +99,11 @@ const estimateText = computed(() => {
 })
 const short = computed(() => Boolean(!(ownFirst.value && !estimate.value.videoCalls) && balance.value && !balance.value.unlimited && estimate.value.min !== null && balance.value.balance < estimate.value.min))
 const categories = computed(() => productCategoryOptions(products.value.map((product) => product.type)))
-const canStart = computed(() => drafts.value.length > 0 && !busy.value && (doImages.value || doCopy.value || doVideos.value) && (!doCopy.value || markets.value.length > 0) && (mode.value === 'draft' || Object.keys(chosenTargets.value).length > 0) && (mode.value !== 'auto' || autoAck.value))
+const canStart = computed(() => drafts.value.length > 0 && !busy.value && !grouping.value && (classic || !doImages.value || props.brandReady) && (doImages.value || doCopy.value || doVideos.value) && (!doCopy.value || markets.value.length > 0) && (mode.value === 'draft' || Object.keys(chosenTargets.value).length > 0) && (mode.value !== 'auto' || autoAck.value))
 const blockedReason = computed(() => {
   if (!drafts.value.length) return k('needProduct')
+  if (grouping.value) return n('grouping')
+  if (!classic && doImages.value && !props.brandReady) return n('needBrand')
   if (!doImages.value && !doCopy.value && !doVideos.value) return k('needOutput')
   if (doCopy.value && !markets.value.length) return k('needMarket')
   if (mode.value !== 'draft' && !Object.keys(chosenTargets.value).length) return k('needTargets')
@@ -88,31 +111,86 @@ const blockedReason = computed(() => {
   return ''
 })
 
-let seq = 0
+let seq = Date.now()
 const IMAGE_EXT = /\.(png|jpe?g|webp)$/i
 const baseName = (path: string) => (path.split(/[\\/]/).pop() || '').replace(/\.[^.]+$/, '')
 const cover = (product: Product) => product.coverImagePath || product.images?.find((image) => image.isCover)?.filePath || product.images?.[0]?.filePath || ''
 const messageOf = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
+const blank = () => ({ key: `d${(seq += 1)}`, note: '', price: '', cost: '', sellingPoints: '' })
+const draftOf = (group: LaunchPhotoGroup): Draft => ({ ...blank(), source: 'upload', paths: group.paths, name: group.name, category: group.category === 'other' ? 'general' : group.category, note: group.note, quality: group.quality, same: group.sameProduct })
+const single = (path: string): Draft => ({ ...blank(), source: 'upload', paths: [path], name: baseName(path), category: 'general' })
 
-function addUploads(paths: string[]) {
+const grouping = ref(0)
+async function groupsOf(paths: string[]): Promise<Draft[]> {
+  if (classic) return paths.map(single)
+  const { groups } = await window.api.productLaunch.groupPhotos({ paths })
+  return groups.map(draftOf)
+}
+async function addUploads(paths: string[]) {
+  if (grouping.value) return
   error.value = ''
-  const images = paths.filter((path) => IMAGE_EXT.test(path))
-  if (paths.length && !images.length) error.value = k('onlyImages')
-  const room = LAUNCH_MAX_ITEMS - drafts.value.length
-  if (images.length > room) error.value = k('tooMany', { max: LAUNCH_MAX_ITEMS })
-  drafts.value.push(...images.slice(0, Math.max(0, room)).map((path) => ({ key: `d${(seq += 1)}`, source: 'upload' as const, path, name: baseName(path), price: '', sellingPoints: '' })))
+  const known = new Set(drafts.value.flatMap((draft) => draft.paths))
+  const images = [...new Set(paths)].filter((path) => IMAGE_EXT.test(path) && !known.has(path))
+  if (paths.length && !images.length) { error.value = paths.some((path) => IMAGE_EXT.test(path)) ? n('already') : k('onlyImages'); return }
+  if (!images.length) return
+  const batch = images.slice(0, LAUNCH_GROUP_MAX_PHOTOS)
+  grouping.value = batch.length
+  try {
+    const found = await groupsOf(batch)
+    const room = Math.max(0, LAUNCH_MAX_ITEMS - drafts.value.length)
+    drafts.value = [...drafts.value, ...found.slice(0, room)]
+    if (images.length > batch.length) error.value = n('tooManyPhotos', { max: LAUNCH_GROUP_MAX_PHOTOS })
+    if (found.length > room) error.value = k('tooMany', { max: LAUNCH_MAX_ITEMS })
+  } catch (cause) {
+    error.value = messageOf(cause)
+  } finally {
+    grouping.value = 0
+  }
 }
 
-async function pickImages() {
-  const paths = (await window.api.pickFiles({ title: k('pickTitle'), filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }], multiple: true })) as string[]
-  addUploads(paths || [])
-}
-
+const choosePhotos = async () => ((await window.api.pickFiles({ title: k('pickTitle'), filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }], multiple: true })) as string[]) || []
+const pickImages = async () => addUploads(await choosePhotos())
 function onDrop(event: DragEvent) {
   dragging.value = false
-  const files = Array.from(event.dataTransfer?.files || [])
-  addUploads(files.map((file) => window.api.getPathForFile(file)).filter(Boolean))
+  void addUploads(Array.from(event.dataTransfer?.files || []).map((file) => window.api.getPathForFile(file)).filter(Boolean))
 }
+
+/* ---- 改这一款：改名字和品类、换照片、加照片、拆开、合并、去掉 ---- */
+const editing = ref('')
+const menu = ref('')
+const patch = (key: string, next: Partial<Draft>) => { drafts.value = drafts.value.map((draft) => (draft.key === key ? { ...draft, ...next } : draft)) }
+async function changePhotos(draft: Draft) {
+  menu.value = ''
+  const paths = (await choosePhotos()).filter((path) => IMAGE_EXT.test(path)).slice(0, LAUNCH_MAX_PHOTOS)
+  if (!paths.length || grouping.value) return
+  error.value = ''
+  grouping.value = paths.length
+  try {
+    const found = await groupsOf(paths)
+    patch(draft.key, { source: 'upload', productId: undefined, paths, quality: found[0]?.quality, note: found[0]?.note || draft.note, same: found[0]?.same || draft.same })
+  } catch (cause) { error.value = messageOf(cause) } finally { grouping.value = 0 }
+}
+async function addPhotos(draft: Draft) {
+  menu.value = ''
+  const paths = (await choosePhotos()).filter((path) => IMAGE_EXT.test(path))
+  patch(draft.key, { paths: [...new Set([...draft.paths, ...paths])].slice(0, LAUNCH_MAX_PHOTOS) })
+}
+function split(draft: Draft) {
+  menu.value = ''
+  if (drafts.value.length + draft.paths.length - 1 > LAUNCH_MAX_ITEMS) { error.value = k('tooMany', { max: LAUNCH_MAX_ITEMS }); return }
+  drafts.value = drafts.value.flatMap((entry) => (entry.key === draft.key ? draft.paths.map((path, index) => ({ ...draft, ...(index ? { key: blank().key, same: undefined } : {}), paths: [path], name: index ? `${draft.name} ${index + 1}` : draft.name })) : [entry]))
+}
+const above = (draft: Draft) => { const at = drafts.value.indexOf(draft); return at > 0 && drafts.value[at - 1].source === 'upload' && draft.source === 'upload' ? drafts.value[at - 1] : undefined }
+function merge(draft: Draft) {
+  menu.value = ''
+  const target = above(draft)
+  if (!target) return
+  patch(target.key, { paths: [...new Set([...target.paths, ...draft.paths])].slice(0, LAUNCH_MAX_PHOTOS) })
+  remove(draft.key)
+}
+const lookAtSame = (draft: Draft) => router.push({ query: { item: storeProductId('tiktok', draft.same!.shopKey, draft.same!.productId) } })
+const viewer = ref<{ images: string[]; index: number; title: string } | null>(null)
+const QUALITY = { ok: 'success', dark: 'warning', blurry: 'warning', small: 'warning' } as const
 
 function pickProducts(ids: string[]) {
   pickerOpen.value = false
@@ -122,13 +200,18 @@ function pickProducts(ids: string[]) {
     .filter((id) => !have.has(id))
     .map((id) => products.value.find((product) => product.id === id))
     .filter((product): product is Product => Boolean(product))
-    .map((product) => ({ key: `d${(seq += 1)}`, source: 'library' as const, productId: product.id, path: cover(product), name: product.name, price: '', sellingPoints: '' }))
+    .map((product): Draft => ({ ...blank(), source: 'library', productId: product.id, paths: [cover(product)].filter(Boolean), name: product.name, category: product.type || 'general' }))
   drafts.value = [...kept, ...added].slice(0, LAUNCH_MAX_ITEMS)
 }
 
 function remove(key: string) {
+  menu.value = ''
   drafts.value = drafts.value.filter((draft) => draft.key !== key)
 }
+const closeMenu = (event: PointerEvent) => { if (menu.value && !(event.target as HTMLElement).closest('.ln__menu')) menu.value = '' }
+const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') menu.value = '' }
+onMounted(() => { window.addEventListener('pointerdown', closeMenu); window.addEventListener('keydown', onKey) })
+onBeforeUnmount(() => { window.removeEventListener('pointerdown', closeMenu); window.removeEventListener('keydown', onKey) })
 
 function toggleMarket(code: LaunchMarket) {
   markets.value = markets.value.includes(code) ? markets.value.filter((item) => item !== code) : [...markets.value, code]
@@ -179,14 +262,21 @@ async function start() {
       markets: [...markets.value],
       options: { ...options.value },
       publishMode: mode.value,
+      ...(classic ? {} : {
+        looks: [...looks.value],
+        stock: Math.max(0, Math.round(Number(stock.value) || 0)),
+        ...(priceMode.value === 'cost' ? { pricing: { mode: 'cost' as const } } : priceMode.value === 'fixed' && fixedPrice.value.trim() ? { pricing: { mode: 'fixed' as const, price: fixedPrice.value.trim() } } : {}),
+      }),
       targets: JSON.parse(JSON.stringify(chosenTargets.value)),
       items: drafts.value.map((draft) => ({
         source: draft.source,
         productId: draft.productId,
-        imagePath: draft.source === 'upload' ? draft.path : undefined,
+        imagePath: draft.source === 'upload' ? draft.paths[0] : undefined,
+        ...(draft.source === 'upload' && !classic ? { imagePaths: [...draft.paths] } : {}),
         name: draft.name.trim(),
-        category: category.value,
-        price: draft.price.trim(),
+        category: draft.category,
+        price: priceMode.value === 'each' ? draft.price.trim() : '',
+        ...(priceMode.value === 'cost' && Number(draft.cost) > 0 ? { costCny: Number(draft.cost) } : {}),
         sellingPoints: draft.sellingPoints.trim(),
       })),
     })
@@ -241,64 +331,79 @@ async function loadTargets() {
     window.api.tiktokPublisher.matrixAccounts().catch(() => []),
   ])
   shops.value = Array.isArray(shopRows) ? shopRows : []
+  // 只有一个店就直接选上；上次选的店已经删了就清掉
+  const own = shopsFor('VN')
+  if (own.length && !own.some((shop) => shop.shopKey === targetOf('VN').shopKey)) setShop('VN', own.length === 1 ? own[0].shopKey : '')
   accounts.value = (Array.isArray(connections) ? connections : []).map((item: any) => ({ uid: String(item.uid), name: String(item.name || item.uid) })).filter((item) => item.uid)
   if (matrix.length) daily.value = Math.min(...matrix.map((item) => item.dailyLimit))
 }
 </script>
 
 <template>
-  <div class="ln">
+  <div class="ln" :class="{ 'is-classic': classic }">
     <div class="ln__main">
       <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="error = ''"><X :size="14" /></button></div>
 
-      <!-- 1 选商品 -->
-      <section class="vg-card ln__card">
-        <div class="ln__step"><span class="ln__no">1</span><h2>{{ k('step1') }}</h2><p>{{ k('step1Hint') }}</p></div>
-        <nav class="gs-tabs" :aria-label="k('step1')">
-          <button type="button" class="gs-tab" :class="{ 'is-active': source === 'upload' }" @click="source = 'upload'"><Upload :size="15" />{{ k('fromUpload') }}</button>
-          <button type="button" class="gs-tab" :class="{ 'is-active': source === 'library' }" @click="source = 'library'"><Package :size="15" />{{ k('fromLibrary') }}</button>
-        </nav>
-
-        <div v-if="source === 'upload'" class="ln__drop" :class="{ 'is-over': dragging }" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
-          <ImagePlus :size="22" />
-          <span>{{ k('dropHint') }}</span>
-          <button type="button" class="vg-btn vg-btn--sm" @click="pickImages"><Plus :size="14" />{{ k('pickImages') }}</button>
-        </div>
-        <div v-else class="ln__drop">
-          <Search :size="22" />
-          <span>{{ k('libraryHint') }}</span>
-          <button type="button" class="vg-btn vg-btn--sm" @click="pickerOpen = true"><Package :size="14" />{{ k('pickProducts') }}</button>
-        </div>
-
-        <ul v-if="drafts.length" class="ln__items">
-          <li v-for="draft in drafts" :key="draft.key" class="ln__item">
-            <span class="ln__thumb"><img v-if="draft.path" :src="thumbnailUrl(draft.path, 96)" alt="" /><Package v-else :size="22" /></span>
-            <div class="ln__fields">
-              <label class="ln__field ln__field--name"><span>{{ k('name') }}</span><input v-model="draft.name" class="vg-input vg-input--sm" :disabled="draft.source === 'library'" maxlength="60" /></label>
-              <label class="ln__field"><span>{{ k('price') }}</span><input v-model="draft.price" class="vg-input vg-input--sm" :placeholder="k('pricePlaceholder')" maxlength="40" /></label>
-              <label class="ln__field ln__field--wide"><span>{{ k('sellingPoints') }}</span><input v-model="draft.sellingPoints" class="vg-input vg-input--sm" :placeholder="k('sellingPointsPlaceholder')" maxlength="300" /></label>
-            </div>
-            <span class="vg-chip">{{ draft.source === 'upload' ? k('tagUpload') : k('tagLibrary') }}</span>
-            <button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('remove')" @click="remove(draft.key)"><X :size="14" /></button>
-          </li>
-        </ul>
-        <label v-if="drafts.some((draft) => draft.source === 'upload')" class="ln__category">
-          <span>{{ k('category') }}</span>
-          <select v-model="category" class="vg-select vg-select--sm">
-            <option v-for="item in categories" :key="item" :value="item">{{ productCategoryLabel(item, String(locale)) }}</option>
-          </select>
-          <small>{{ k('categoryHint') }}</small>
-        </label>
+      <section class="ln__drop" :class="{ 'is-over': dragging }" data-testid="launch-drop" @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop">
+        <ImagePlus :size="28" />
+        <span class="ln__drop-text"><b>{{ n('dropTitle') }}</b><small>{{ n(classic ? 'dropHintClassic' : 'dropHint') }}</small></span>
+        <span class="ln__drop-acts">
+          <button type="button" class="vg-btn" :disabled="Boolean(grouping)" data-testid="launch-pick-photos" @click="pickImages"><Upload :size="15" />{{ n('pickPhotos') }}</button>
+          <button type="button" class="vg-btn" data-testid="launch-pick-library" @click="pickerOpen = true"><FolderOpen :size="15" />{{ n('pickLibrary') }}</button>
+          <button v-if="canLink" type="button" class="vg-btn" data-testid="launch-1688" @click="emit('link')"><Link2 :size="15" />{{ n('paste1688') }}</button>
+        </span>
       </section>
 
+      <div v-if="!classic && !brandReady" class="vg-notice vg-notice--warning" data-testid="launch-need-brand"><TriangleAlert :size="14" /><span>{{ n('needBrandHint') }}</span><button type="button" class="vg-btn vg-btn--sm" @click="emit('style')">{{ n('fillBrand') }}</button></div>
+
+      <section class="vg-card vg-card--flush ln__list">
+        <header><h2>{{ drafts.length ? n('listTitle', { count: drafts.length }) : n('listEmpty') }}</h2><p v-if="drafts.length">{{ n('listHint') }}</p></header>
+        <ul v-if="drafts.length">
+          <li v-for="draft in drafts" :key="draft.key" class="ln__item" data-testid="launch-draft">
+            <div class="ln__item-row">
+              <button type="button" class="ln__thumb" :disabled="!draft.paths.length" :aria-label="draft.name" @click="viewer = { images: draft.paths, index: 0, title: draft.name }"><img v-if="draft.paths[0]" :src="thumbnailUrl(draft.paths[0], 96)" alt="" /><Package v-else :size="22" /><em v-if="draft.paths.length > 1">{{ draft.paths.length }}</em></button>
+              <button type="button" class="ln__name" :title="n('edit')" @click="editing = editing === draft.key ? '' : draft.key"><b>{{ draft.name || k('name') }}</b><small>{{ [productCategoryLabel(draft.category, String(locale)), draft.note].filter(Boolean).join(' · ') }}</small></button>
+              <label v-if="!classic && priceMode === 'cost'" class="ln__money"><span>{{ n('cost') }}</span><input v-model="draft.cost" type="number" min="0" step="0.1" class="vg-input vg-input--sm" placeholder="¥" data-testid="launch-cost" /></label>
+              <label v-else-if="priceMode === 'each'" class="ln__money"><span>{{ n('price') }}</span><input v-model="draft.price" class="vg-input vg-input--sm" :placeholder="k('pricePlaceholder')" maxlength="40" /></label>
+              <span class="ln__tags">
+                <template v-if="draft.quality && draft.quality !== 'ok'"><em class="km-tag warning">{{ n(`quality.${draft.quality}`) }}</em><button type="button" class="vg-btn vg-btn--sm" @click="changePhotos(draft)">{{ n('changePhotos') }}</button></template>
+                <template v-else-if="draft.same"><em class="km-tag info" :title="draft.same.title">{{ n('same') }}</em><button type="button" class="vg-btn vg-btn--sm" data-testid="launch-same" @click="lookAtSame(draft)">{{ n('lookSame') }}</button></template>
+                <em v-else-if="draft.quality" class="km-tag" :class="QUALITY[draft.quality]">{{ n('quality.ok') }}</em>
+                <em v-else-if="draft.source === 'library'" class="km-tag neutral">{{ k('tagLibrary') }}</em>
+              </span>
+              <span class="ln__menu vg-menu-wrap">
+                <button type="button" class="vg-icon-btn" aria-haspopup="menu" :aria-expanded="menu === draft.key" :aria-label="n('more')" data-testid="launch-draft-more" @click="menu = menu === draft.key ? '' : draft.key"><Ellipsis :size="16" /></button>
+                <span v-if="menu === draft.key" v-float-menu class="vg-menu" role="menu">
+                  <button type="button" role="menuitem" @click="(editing = draft.key), (menu = '')"><PenLine :size="15" />{{ n('edit') }}</button>
+                  <button type="button" role="menuitem" @click="changePhotos(draft)"><Images :size="15" />{{ n('changePhotos') }}</button>
+                  <button v-if="!classic && draft.source === 'upload'" type="button" role="menuitem" :disabled="draft.paths.length >= LAUNCH_MAX_PHOTOS" @click="addPhotos(draft)"><ImagePlus :size="15" />{{ n('addPhotos') }}</button>
+                  <button v-if="draft.paths.length > 1" type="button" role="menuitem" @click="split(draft)"><Split :size="15" />{{ n('split') }}</button>
+                  <button v-if="!classic && above(draft)" type="button" role="menuitem" @click="merge(draft)"><Merge :size="15" />{{ n('merge') }}</button>
+                  <button type="button" role="menuitem" class="danger" data-testid="launch-draft-remove" @click="remove(draft.key)"><Trash2 :size="15" />{{ k('remove') }}</button>
+                </span>
+              </span>
+            </div>
+            <div v-if="editing === draft.key" class="ln__fields">
+              <label class="ln__field"><span>{{ k('name') }}</span><input v-model="draft.name" class="vg-input vg-input--sm" :disabled="draft.source === 'library'" maxlength="60" /></label>
+              <label class="ln__field ln__field--small"><span>{{ k('category') }}</span><select v-model="draft.category" class="vg-select vg-select--sm" :disabled="draft.source === 'library'"><option v-for="item in categories" :key="item" :value="item">{{ productCategoryLabel(item, String(locale)) }}</option></select></label>
+              <label class="ln__field ln__field--wide"><span>{{ k('sellingPoints') }}</span><input v-model="draft.sellingPoints" class="vg-input vg-input--sm" :placeholder="k('sellingPointsPlaceholder')" maxlength="300" /></label>
+            </div>
+          </li>
+        </ul>
+        <p v-if="grouping" class="ln__grouping" role="status"><LoaderCircle :size="16" class="vg-spin" />{{ n('groupingCount', { count: grouping }) }}</p>
+        <p v-else-if="!drafts.length" class="ln__none">{{ n('emptyHint') }}</p>
+      </section>
+
+      <KmFold :title="n('moreTitle')" :desc="n('moreDesc', { markets: markets.map((code) => k(`market.${code}`)).join('、'), mode: k(`mode.${mode}`), videos: doVideos ? k('videosCount', { count: videoCount }) : n('noVideos') })" :icon="SlidersHorizontal" :open="more || classic" testid="launch-more">
+      <div class="ln__more">
       <!-- 2 要做什么 -->
-      <section class="vg-card ln__card">
-        <div class="ln__step"><span class="ln__no">2</span><h2>{{ k('step2') }}</h2><p>{{ k('step2Hint') }}</p></div>
+      <section class="ln__card">
+        <div class="ln__step"><h2>{{ k('step2') }}</h2><p>{{ k('step2Hint') }}</p></div>
         <div class="ln__tiles">
           <div class="ln__tile" :class="{ 'is-on': doImages }">
             <button type="button" class="ln__tile-head" :aria-pressed="doImages" @click="doImages = !doImages"><span class="ln__icon"><Images :size="18" /></span><b>{{ k('outImages') }}</b><span class="ln__check" :class="{ 'is-on': doImages }"><Check v-if="doImages" :size="11" /></span></button>
-            <span class="ln__tile-desc">{{ k('outImagesDesc') }}</span>
-            <div class="ln__tile-foot"><span>{{ k('perProduct') }}</span><b>{{ k('imagesFixed', { count: LAUNCH_LISTING_IMAGES }) }}</b></div>
+            <span class="ln__tile-desc">{{ classic ? k('outImagesDesc') : n('outImages') }}</span>
+            <div class="ln__tile-foot"><span>{{ k('perProduct') }}</span><b>{{ k('imagesFixed', { count: launchImagesPerProduct(engine) }) }}</b></div>
           </div>
           <div class="ln__tile" :class="{ 'is-on': doDetail && doCopy, 'is-off': !doCopy }">
             <button type="button" class="ln__tile-head" :aria-pressed="doDetail && doCopy" :disabled="!doCopy" @click="doDetail = !doDetail"><span class="ln__icon"><GalleryVertical :size="18" /></span><b>{{ k('outDetail') }}<i class="ln__new">{{ k('newTag') }}</i></b><span class="ln__check" :class="{ 'is-on': doDetail && doCopy }"><Check v-if="doDetail && doCopy" :size="11" /></span></button>
@@ -328,8 +433,8 @@ async function loadTargets() {
       </section>
 
       <!-- 3 国家 -->
-      <section class="vg-card ln__card">
-        <div class="ln__step"><span class="ln__no">3</span><h2>{{ k('step3') }}</h2><p>{{ k('step3Hint') }}</p></div>
+      <section class="ln__card">
+        <div class="ln__step"><h2>{{ k('step3') }}</h2><p>{{ k('step3Hint') }}</p></div>
         <div class="ln__markets">
           <button v-for="market in LAUNCH_MARKETS" :key="market.code" type="button" class="ln__market" :class="{ 'is-on': markets.includes(market.code) }" :aria-pressed="markets.includes(market.code)" @click="toggleMarket(market.code)">
             <span class="ln__cc">{{ market.code }}</span>
@@ -340,8 +445,8 @@ async function loadTargets() {
       </section>
 
       <!-- 4 怎么发 -->
-      <section class="vg-card ln__card">
-        <div class="ln__step"><span class="ln__no">4</span><h2>{{ k('step4') }}</h2><p>{{ k('step4Hint') }}</p></div>
+      <section class="ln__card">
+        <div class="ln__step"><h2>{{ k('step4') }}</h2><p>{{ k('step4Hint') }}</p></div>
         <div class="ln__modes" role="radiogroup" :aria-label="k('step4')">
           <button v-for="item in LAUNCH_PUBLISH_MODES" :key="item" type="button" role="radio" class="ln__mode" :class="{ 'is-on': mode === item, 'is-off': item !== 'draft' && !publishSupported }" :aria-checked="mode === item" :disabled="item !== 'draft' && !publishSupported" :data-testid="`launch-mode-${item}`" @click="chooseMode(item)">
             <span class="ln__mode-head"><span class="ln__radio" /><b>{{ k(`mode.${item}`) }}</b><span v-if="item === 'afterReview'" class="vg-pill vg-pill--accent">{{ k('recommended') }}</span><span v-else-if="item === 'auto' && !autoAck" class="vg-pill vg-pill--amber">{{ k('riskTag') }}</span></span>
@@ -375,36 +480,50 @@ async function loadTargets() {
           </div>
         </div>
       </section>
-    </div>
-
-    <aside class="ln__side">
-      <section class="vg-card ln__card ln__summary">
-        <h2>{{ k('summaryTitle') }}</h2>
-        <div class="ln__row"><span>{{ k('sumProducts') }}</span><b>{{ summary.products }}</b></div>
-        <div class="ln__row"><span>{{ k('sumImages') }}</span><b>{{ summary.images }}</b></div>
+      <section class="ln__card ln__facts">
         <div class="ln__row"><span>{{ k('sumDetails') }}</span><b>{{ summary.details }}</b></div>
-        <div class="ln__row"><span>{{ k('sumLongImages') }}</span><b class="ln__hl">{{ summary.longImages }}</b></div>
+        <div class="ln__row"><span>{{ k('sumLongImages') }}</span><b>{{ summary.longImages }}</b></div>
         <div class="ln__row"><span>{{ k('sumTitles') }}</span><b>{{ summary.titles }}</b></div>
         <div class="ln__row"><span>{{ k('sumVideos') }}</span><b>{{ summary.videos }}</b></div>
-        <div v-if="days" class="ln__row"><span>{{ k('sumDays') }}</span><b class="ln__hl">{{ k('daysCount', { count: days }) }}</b></div>
+        <div v-if="days" class="ln__row"><span>{{ k('sumDays') }}</span><b>{{ k('daysCount', { count: days }) }}</b></div>
         <small v-if="days" class="ln__days"><BellRing :size="12" />{{ k('daysHint', { accounts: usedAccounts.size, limit: daily, videos: summary.videos, days }) }}</small>
-        <div v-if="estimateText && drafts.length" class="ln__estimate" :class="{ 'is-short': short }" data-testid="launch-estimate">
-          <span>{{ k('estimate') }}</span>
-          <b>{{ estimateText }}</b>
-          <small v-if="balance">{{ balance.unlimited ? k('balanceUnlimited') : k('balance', { points: balance.balance }) }}<template v-if="short"> · {{ k('balanceShort') }}</template></small>
-          <small v-if="ownFirst" data-testid="launch-own-first">{{ k('ownFirst') }}</small>
-        </div>
-        <p class="ln__cost"><FileText :size="14" />{{ estimateText && drafts.length ? k(estimate.videoCalls ? 'costDetailLivePhoto' : 'costDetail', { calls: estimate.imageCalls, videos: estimate.videoCalls }) : k('costHint') }}</p>
-        <button type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" v-need="mode === 'draft' && !Object.keys(chosenTargets).length ? 'spendPoints' : ['spendPoints', 'publishOut', 'editShopProducts']" :disabled="!canStart" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Zap v-else :size="16" />{{ k('start') }}</button>
-        <small class="ln__foot">{{ blockedReason || k('startHint') }}</small>
+        <p class="ln__how"><b>{{ k('howTitle') }}</b>{{ howSteps.map((key) => k(`howStep.${key}`)).join(' → ') }}</p>
       </section>
-      <section class="vg-card ln__card">
-        <h2>{{ k('howTitle') }}</h2>
-        <ol class="ln__how">
-          <template v-for="(key, index) in howSteps" :key="key"><li :class="{ 'is-new': ['pick', 'detail', 'publish'].includes(key) }"><span class="ln__no ln__no--sm">{{ index + 1 }}</span>{{ k(`howStep.${key}`) }}</li></template>
-        </ol>
-      </section>
+      </div>
+      </KmFold>
+    </div>
+
+    <aside v-if="!classic" class="vg-card ln__side" data-testid="launch-side">
+      <header><h2>{{ n('lookTitle') }}</h2><small v-if="lookCategories.length === 1">{{ t(`listing.brand.lookFor.${lookCategories[0]}`) }}</small></header>
+      <p>{{ n('lookHint') }}</p>
+      <LookPicker v-model="looks" :categories="lookCategories" />
+      <dl>
+        <div><dt>{{ n('perProduct') }}</dt><dd>{{ n(giftBox ? 'shotsGift' : 'shots') }}</dd></div>
+        <div v-if="publishSupported"><dt>{{ n('shop') }}</dt><dd>
+          <select v-if="shopsFor('VN').length" class="vg-select vg-select--sm" :value="targetOf('VN').shopKey || ''" :aria-label="n('shop')" data-testid="launch-shop" @change="setShop('VN', ($event.target as HTMLSelectElement).value)"><option value="">{{ k('noShop') }}</option><option v-for="shop in shopsFor('VN')" :key="shop.shopKey" :value="shop.shopKey">{{ shop.name }}{{ shop.loggedIn ? '' : ` · ${k('shopLoggedOut')}` }}</option></select>
+          <small v-else>{{ k('noVnShop') }}</small>
+        </dd></div>
+        <div><dt>{{ n('price') }}</dt><dd><select v-model="priceMode" class="vg-select vg-select--sm" :aria-label="n('price')" data-testid="launch-price-mode"><option v-for="item in ['cost', 'fixed', 'each']" :key="item" :value="item">{{ n(`priceMode.${item}`) }}</option></select></dd></div>
+        <div v-if="priceMode === 'fixed'"><dt>{{ n('fixedPrice') }}</dt><dd><input v-model="fixedPrice" class="vg-input vg-input--sm" inputmode="numeric" placeholder="378000" maxlength="20" :aria-label="n('fixedPrice')" /></dd></div>
+        <div><dt>{{ n('stock') }}</dt><dd><input v-model="stock" type="number" min="0" class="vg-input vg-input--sm" :aria-label="n('stock')" data-testid="launch-stock" /></dd></div>
+        <div><dt>{{ n('after') }}</dt><dd><select v-model="autoApprove" class="vg-select vg-select--sm" :aria-label="n('after')" data-testid="launch-after"><option :value="false">{{ n('afterLook') }}</option><option :value="true">{{ n('afterAuto') }}</option></select></dd></div>
+      </dl>
+      <p v-if="drafts.length && noCost">{{ n('noCost', { count: noCost }) }}</p>
+      <p v-else-if="autoApprove">{{ n('afterAutoHint') }}</p>
     </aside>
+
+    <div class="km-actionbar ln__bar">
+      <b>{{ n('count', { products: drafts.length, images: summary.images }) }}</b>
+      <span>{{ blockedReason || n(classic ? 'barHintClassic' : 'barHint') }}</span>
+      <div class="km-actionbar__right">
+        <span v-if="estimateText && drafts.length" class="ln__estimate" :class="{ 'is-short': short }" data-testid="launch-estimate" :title="n(estimate.videoCalls ? 'costDetailVideos' : 'costDetail', { calls: estimate.imageCalls, max: estimate.maxImageCalls, videos: estimate.videoCalls })">
+          {{ k('estimate') }} <b>{{ estimateText }}</b>
+          <small v-if="ownFirst" data-testid="launch-own-first">{{ k('ownFirst') }}</small>
+          <small v-else-if="balance">{{ balance.unlimited ? k('balanceUnlimited') : k('balance', { points: balance.balance }) }}<template v-if="short"> · {{ k('balanceShort') }}</template></small>
+        </span>
+        <button type="button" class="vg-btn vg-btn--primary vg-btn--lg" v-need="mode === 'draft' && !Object.keys(chosenTargets).length ? 'spendPoints' : ['spendPoints', 'publishOut', 'editShopProducts']" :disabled="!canStart" data-testid="launch-start" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ n('start') }}</button>
+      </div>
+    </div>
 
     <div v-if="riskOpen" class="vg-scope vg-backdrop" @click.self="riskOpen = false" @keydown.esc="riskOpen = false">
       <section class="vg-dialog" role="dialog" aria-modal="true" aria-labelledby="launch-risk-title">
@@ -420,37 +539,71 @@ async function loadTargets() {
       </section>
     </div>
 
+    <ListingImageViewer v-if="viewer" :images="viewer.images" :index="viewer.index" :title="viewer.title" @update:index="viewer.index = $event" @close="viewer = null" />
     <ProductSelectDialog :open="pickerOpen" :products="products" multiple :selected-ids="drafts.filter((draft) => draft.productId).map((draft) => draft.productId!)" @close="pickerOpen = false" @select="pickProducts([$event])" @select-many="pickProducts" />
   </div>
 </template>
 
 <style scoped>
-.ln { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; min-height: 0; }
-.ln__main { flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.ln__side { flex: 1 1 280px; max-width: 340px; min-width: 260px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; }
-.ln__card { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; }
-.ln__card h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--theme-text); }
+.ln { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: 1fr auto; gap: 14px; align-items: start; }
+.ln.is-classic { grid-template-columns: minmax(0, 1fr); }
+.ln__main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ln__main h2, .ln__side h2 { margin: 0; color: var(--km-text); font-size: 16px; font-weight: 600; }
+.ln__drop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 20px 22px; border: 1px dashed var(--km-control); border-radius: var(--km-radius-lg); background: var(--km-panel); color: var(--km-brand-text); }
+.ln__drop.is-over { border-color: var(--km-brand); background: var(--km-selected); }
+.ln__drop-text { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 200px; }
+.ln__drop-text b { color: var(--km-text); font-size: 16px; font-weight: 600; }
+.ln__drop-text small { color: var(--km-muted); font-size: 13px; }
+.ln__drop-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.ln__list { overflow: visible; }
+.ln__list > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 16px 18px; }
+.ln__list > header p { margin: 0; color: var(--km-muted); font-size: 13px; }
+.ln__list ul { margin: 0; padding: 0; list-style: none; }
+.ln__item { border-top: 1px solid var(--km-line); }
+.ln__item-row { display: flex; align-items: center; gap: 14px; padding: 12px 18px; }
+.ln__thumb { position: relative; display: grid; place-items: center; width: 60px; height: 60px; flex: none; padding: 0; overflow: hidden; border: 0; border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-muted); cursor: zoom-in; }
+.ln__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ln__thumb em { position: absolute; right: 3px; bottom: 3px; min-width: 18px; padding: 0 4px; border-radius: var(--km-radius-sm); background: var(--km-panel); color: var(--km-text); font-size: 12px; font-style: normal; line-height: 18px; text-align: center; }
+.ln__name { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--km-text); font: inherit; text-align: left; cursor: pointer; }
+.ln__name > * { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.ln__name b { font-size: 14px; font-weight: 600; }
+.ln__name:hover b { color: var(--km-brand-text); }
+.ln__name small { color: var(--km-muted); font-size: 13px; }
+.ln__money { display: flex; flex: none; align-items: center; gap: 8px; color: var(--km-muted); font-size: 13px; }
+.ln__money .vg-input { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
+.ln__tags { display: flex; flex: none; align-items: center; gap: 10px; }
+.ln__tags em { font-style: normal; }
+.ln__menu { flex: none; }
+.ln__menu .vg-menu { min-width: 180px; text-align: left; }
+.ln__menu .vg-menu button { width: 100%; }
+.ln__fields { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 18px 14px 92px; }
+.ln__field { display: flex; flex: 1 1 160px; flex-direction: column; gap: 4px; min-width: 0; color: var(--km-muted); font-size: 12px; }
+.ln__field--small { flex: 0 1 130px; }
+.ln__field--wide { flex: 2 1 240px; }
+.ln__grouping, .ln__none { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 26px 18px; border-top: 1px solid var(--km-line); color: var(--km-muted); font-size: 13px; }
+
+.ln__side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+.ln__side header { display: flex; align-items: center; justify-content: space-between; }
+.ln__side header small, .ln__side p, .ln__side dd small { margin: 0; color: var(--km-muted); font-size: 13px; line-height: 1.6; }
+.ln__side dl { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 0; padding-top: 14px; border-top: 1px solid var(--km-line); }
+.ln__side dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 13px; }
+.ln__side dt { flex: none; color: var(--km-muted); }
+.ln__side dd { min-width: 0; margin: 0; color: var(--km-text); text-align: right; }
+.ln__side dd .vg-select, .ln__side dd .vg-input { width: 180px; }
+.ln__side dd .vg-input { text-align: right; font-variant-numeric: tabular-nums; }
+
+.ln__bar { grid-column: 1 / -1; align-self: end; margin-top: 0; }
+.ln__bar > b { flex: none; color: var(--km-text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ln__estimate b { color: var(--km-text); font-variant-numeric: tabular-nums; }
+.ln__estimate small { margin-left: 8px; font-size: 12px; }
+.ln__estimate.is-short small { color: var(--km-warning); }
+
+.ln__more { display: flex; flex-direction: column; gap: 22px; }
+.ln__card { display: flex; flex-direction: column; gap: 14px; }
 .ln__step { display: flex; align-items: center; gap: 10px; }
-.ln__step p { margin: 0 0 0 auto; font-size: 12px; color: var(--theme-text-muted); }
-.ln__no { display: inline-grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; background: var(--theme-accent-soft); color: var(--theme-control-selected-text); font-size: 12px; font-weight: 700; }
-.ln__no--sm { width: 18px; height: 18px; font-size: 12px; }
-
-.ln__drop { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1.5px dashed var(--theme-border-control); border-radius: 8px; background: var(--theme-input); color: var(--theme-text-muted); font-size: 13px; }
-.ln__drop > svg { color: var(--km-brand-text); flex-shrink: 0; }
-.ln__drop > span { flex: 1; min-width: 0; }
-.ln__drop.is-over { border-color: var(--theme-accent); background: color-mix(in srgb, var(--theme-accent) 8%, var(--theme-input)); }
-
-.ln__items { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.ln__item { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-panel-soft); }
-.ln__thumb { display: grid; place-items: center; width: 56px; height: 56px; flex-shrink: 0; overflow: hidden; border-radius: 8px; background: #fff; color: var(--theme-text-muted); }
-.ln__thumb img { width: 100%; height: 100%; object-fit: contain; }
-.ln__fields { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.ln__field { display: flex; flex-direction: column; gap: 3px; flex: 1 1 120px; min-width: 0; font-size: 12px; color: var(--theme-text-muted); }
-.ln__field--name { flex-basis: 160px; }
-.ln__field--wide { flex: 2 1 220px; }
-.ln__category { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--theme-text-secondary); flex-wrap: wrap; }
-.ln__category select { width: auto; min-width: 140px; }
-.ln__category small { color: var(--theme-text-muted); font-size: 12px; }
+.ln__more h2 { font-size: 14px; }
+.ln__step p { margin: 0 0 0 auto; color: var(--km-muted); font-size: 12px; }
 
 .ln__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .ln__tile { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-panel); }
@@ -512,28 +665,27 @@ button.ln__mode { font: inherit; text-align: left; cursor: pointer; }
 .ln__rules b { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--theme-text); }
 .ln__rules b svg { color: var(--km-brand-text); }
 .ln__rules small { font-size: 12px; color: var(--theme-text-muted); }
-.ln__hl { color: var(--theme-control-selected-text) !important; }
 .ln__days { display: flex; gap: 6px; align-items: flex-start; padding-top: 8px; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
 .ln__days svg { flex-shrink: 0; margin-top: 2px; }
-.ln__how li.is-new { color: var(--theme-control-selected-text); }
 .ln__risk ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--theme-text-secondary); }
 .ln__radio { width: 16px; height: 16px; flex-shrink: 0; box-sizing: border-box; border: 1.5px solid var(--theme-border-control); border-radius: 50%; }
 .ln__mode.is-on .ln__radio { border: 5px solid var(--theme-accent); }
 
-.ln__summary { gap: 4px; }
-.ln__summary h2 { margin-bottom: 6px; }
-.ln__row { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--theme-divider); font-size: 13px; color: var(--theme-text-secondary); }
-.ln__row b { font-size: 16px; color: var(--theme-text); font-variant-numeric: tabular-nums; }
-.ln__estimate { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--theme-accent) 35%, transparent); border-radius: 8px; background: var(--km-panel); }
-.ln__estimate span, .ln__estimate small { font-size: 12px; color: var(--theme-text-muted); }
-.ln__estimate b { font-size: 22px; font-weight: 700; color: var(--theme-control-selected-text); font-variant-numeric: tabular-nums; }
-.ln__estimate.is-short { border-color: color-mix(in srgb, var(--theme-warning-text) 45%, transparent); }
-.ln__estimate.is-short small { color: var(--theme-warning-text); }
-.ln__cost { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0; font-size: 12px; line-height: 1.5; color: var(--theme-text-muted); }
-.ln__cost svg { flex-shrink: 0; margin-top: 2px; }
-.ln__foot { margin-top: 6px; text-align: center; font-size: 12px; color: var(--theme-text-muted); }
-.ln__how { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--theme-text-secondary); }
-.ln__how li { display: flex; align-items: center; gap: 8px; }
+.ln__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 20px; }
+.ln__row { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--km-line); color: var(--km-muted); font-size: 13px; }
+.ln__row b { color: var(--km-text); font-size: 14px; font-variant-numeric: tabular-nums; }
+.ln__days, .ln__how { grid-column: 1 / -1; }
+.ln__how { margin: 10px 0 0; color: var(--km-muted); font-size: 13px; line-height: 1.6; }
+.ln__how b { margin-right: 10px; color: var(--km-text); font-weight: 600; }
 
-@media (max-width: 900px) { .ln__side { position: static; max-width: none; } .ln__where-row { grid-template-columns: 1fr; } }
+@media (max-width: 1240px) {
+  .ln { grid-template-columns: minmax(0, 1fr) 312px; }
+  .ln__side dd .vg-select, .ln__side dd .vg-input { width: 150px; }
+  .ln__step p { display: none; }
+}
+@media (max-width: 1080px) {
+  .ln { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .ln__side { position: static; }
+}
+@media (max-width: 900px) { .ln__where-row { grid-template-columns: 1fr; } .ln__item-row { flex-wrap: wrap; } }
 </style>

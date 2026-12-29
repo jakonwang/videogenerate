@@ -42,7 +42,7 @@ declare module '@desktop-src/ui/navigation/SectionTabs.vue' {
   export default component
 }
 declare module '@desktop-src/ui/navigation/sectionTabs' {
-  type GroupKey = 'aiVideo' | 'production' | 'library' | 'products' | 'shops' | 'insights'
+  type GroupKey = 'aiVideo' | 'production' | 'library' | 'products' | 'insights' | 'goods' | 'creators' | 'ads'
   export const lastSectionTab: (key: GroupKey) => { key: string; to: string }
   export const sectionActive: (key: GroupKey, path: string) => boolean
 }

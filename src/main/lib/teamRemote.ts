@@ -11,7 +11,7 @@ import { SYNC_MAX_FILE_BYTES } from '../../shared/cloud/sync'
 import { relayKeyOfChannel } from '../../shared/cloud/teamRules'
 
 /** 整个在店主电脑上执行的功能 */
-const OWNER_COMPUTER = new Set(['sellerInventory', 'storeProducts', 'storeEdits', 'productCodes', 'brandTemplates', 'listingDrafts', 'productLaunch', 'tiktokCreatorHub', 'tiktokGmvMax', 'tiktokPublisher', 'liveAccounts'])
+const OWNER_COMPUTER = new Set(['sellerInventory', 'storeProducts', 'storeEdits', 'imageResults', 'productCodes', 'brandTemplates', 'listingDrafts', 'productLaunch', 'tiktokCreatorHub', 'tiktokGmvMax', 'tiktokPublisher', 'liveAccounts'])
 /** 内容中心别的都用本机的，只有经营数据在店主电脑上 */
 const OWNER_METHODS = new Set(['overview', 'insights', 'listBriefs', 'latestBriefs', 'generateBrief'].map((name) => `contentHub.${name}`))
 /** 平时用本机的；上新、上架页面要的是店主电脑上的那份，参数里带 { ownerComputer: true } */

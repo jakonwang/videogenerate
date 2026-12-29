@@ -749,6 +749,8 @@ function productAnalysisData(range: { startDate: string; endDate: string }, camp
 }
 
 export function productPage(input?: {
+  /** 只看这几个商品（从提醒、商品抽屉点过来） */
+  productIds?: string[]
   page?: number
   pageSize?: number
   startDate?: string
@@ -776,10 +778,12 @@ export function productPage(input?: {
   const campaignMap = new Map(campaigns.map((item) => [item.id, item]))
   const { data: profitData, creativeCounts } = productAnalysisData(range, campaigns.map((item) => item.id))
   const query = String(input?.search || '').trim().toLowerCase()
+  const onlyProducts = input?.productIds?.length ? new Set(input.productIds.map(String)) : null
   const rows = mergeGmvMaxProductInsights(analyzeProductIntelligence(campaigns, Date.now(), profitData, creativeCounts), campaigns).filter((item) => {
     const campaign = campaignMap.get(item.campaignId)
     const seriesNames = (item.promotionSeries || []).map((series) => series.campaignName).join(' ')
     const haystack = `${item.productName || ''} ${item.productId} ${item.categoryName || ''} ${item.catalogStatus || ''} ${item.gmvMaxAdsStatus || ''} ${campaign?.name || ''} ${seriesNames} ${item.campaignId} ${item.storeId}`.toLowerCase()
+    if (onlyProducts && !onlyProducts.has(String(item.productId))) return false
     if (query && !haystack.includes(query)) return false
     if (input?.state && input.state !== 'all' && item.state !== input.state) return false
     if (input?.allocationState && input.allocationState !== 'all' && item.allocationState !== input.allocationState) return false

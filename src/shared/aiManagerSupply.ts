@@ -17,7 +17,7 @@ export const SUPPLY_RULES = {
   burstShare: 0.6,
   /** 近 30 天扣掉广告费还亏，亏到成交的这么多才算「明显亏」 */
   lossShare: 0.1,
-  /** 盘点推出来的数和后台差这么多：对不上 */
+  /** 你盘点的数和平台差这么多：对不上，先核对 */
   mismatch: 0.3,
   /** 近 30 天卖到这么多件还没建资料的才提 */
   gapUnits30: 30,
@@ -35,7 +35,7 @@ export const SUPPLY_RULES = {
 /** buy 要补；check 先数实物；unsure 看不准；loss 不建议补 */
 export type SupplyState = 'buy' | 'check' | 'unsure' | 'loss'
 export const SUPPLY_STATES: SupplyState[] = ['buy', 'check', 'unsure', 'loss']
-/** new 新款、few 卖得少、burst 靠某一天；links 几个链接各报各的库存、gap 盘点和后台对不上、never 卖得多但没盘点过 */
+/** new 新款、few 卖得少、burst 靠某一天；links 几个链接各报各的库存、gap 盘点和平台对不上、never 卖得多但没盘点过 */
 export type SupplyFlag = 'new' | 'few' | 'burst' | 'links' | 'gap' | 'never' | 'part'
 
 export type SupplyRestockRow = {
@@ -54,9 +54,12 @@ export type SupplyRestockRow = {
   whole7?: number
   /** 日均：近 7 天，不含今天 */
   daily: number
+  /** 平台库存，和「库存补货」页一样；平台上没有在卖的才是你盘点的数 */
   stock: number
-  /** 按你盘点过的数往后扣的 */
+  /** 盘点过 */
   counted: boolean
+  /** 从盘点那天往后扣，现在应该剩几件；只拿来和平台对照 */
+  countedStock?: number
   daysLeft: number
   state: SupplyState
   flags: SupplyFlag[]
@@ -64,7 +67,7 @@ export type SupplyRestockRow = {
   suggest: number | null
   /** 如果几个链接报的是同一堆货：库存其实只有这些、只够卖几天、要补多少 */
   shared?: { stock: number; daysLeft: number; suggest: number }
-  /** 盘点过的款，后台现在写着多少 */
+  /** 盘点过的款，平台现在写着多少（整款，不分规格） */
   backendStock?: number
   variants: Array<{ name: string; units7: number; stock: number; suggest: number }>
   /** 单件进价、按建议数算的货款（店铺币种，不含运费）；没填进价是 null */

@@ -1,5 +1,5 @@
 /* Creator hub: small layout refinements on top of the vg- UI kit (colours come from --km-* tokens only). */
-.ch-page .ch-shop-switch { width: 210px; }
+.ch-page .ch-shop-switch { width: 180px; height: var(--km-control-sm); }
 .ch-page .ch-table-scroll { overflow-x: auto; }
 .ch-page .ch-pager-wrap { padding: 0 14px 12px; }
 .ch-page .ch-search { width: 280px; max-width: 100%; }
@@ -14,22 +14,6 @@
 .ch-page .ch-cost-btn svg { color: var(--km-muted); }
 .ch-page .ch-cost-btn:hover { background: var(--km-raised); }
 
-.ch-page .ch-delta { margin-left: 8px; font-size: 13px; font-weight: 500; }
-.ch-page .ch-delta.is-up { color: var(--km-success); }
-.ch-page .ch-delta.is-down { color: var(--km-danger); }
-.ch-page .ch-overview-grid { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2.4fr); gap: 16px; align-items: start; }
-.ch-page .ch-overview-grid.is-single { grid-template-columns: minmax(0, 1fr); }
-.ch-page .ch-todos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; border-top: 1px solid var(--km-line); }
-.ch-page .ch-todo { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 62px; padding: 10px 18px; border: 0; background: none; box-shadow: 1px 0 0 var(--km-line), 0 1px 0 var(--km-line); color: var(--km-text); font: inherit; text-align: left; cursor: pointer; }
-.ch-page .ch-todo:hover { background: var(--km-hover); }
-.ch-page .ch-todo > svg { flex: none; }
-.ch-page .ch-todo > .vg-list__main { flex: 1; }
-.ch-page .ch-todo > b { font-size: 18px; font-weight: 600; }
-.ch-page .ch-todo > b.is-zero { color: var(--km-disabled); }
-.ch-page .ch-todo .tone-info { color: var(--km-info); }
-.ch-page .ch-todo .tone-warning { color: var(--km-warning); }
-.ch-page .ch-todo .tone-danger { color: var(--km-danger); }
-.ch-page .ch-todo .tone-neutral { color: var(--km-muted); }
 .ch-page .ch-login { align-items: center; }
 .ch-page .ch-login > span { flex: 1; }
 .ch-page .ch-funnel { display: flex; flex-direction: column; gap: 10px; }
@@ -101,14 +85,13 @@
 .ch-page .ch-star, .ch-detail .ch-star { color: var(--km-warning); margin-left: 4px; vertical-align: -1px; }
 .ch-page .ch-sub { font-size: 12px; }
 .ch-page .ch-flags { gap: 4px; max-width: 220px; }
-@media (max-width: 1000px) { .ch-page .ch-todos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) {
   .ch-page .ch-sumbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Creator detail dialog (teleported, so not under .ch-page) */
 .ch-detail .ch-detail__avatar { width: 44px; height: 44px; }
-.ch-detail .ch-detail__badges { gap: 6px; margin-top: 6px; }
+.ch-detail .ch-detail__badges { gap: 6px; }
 .ch-detail .ch-detail__section { display: flex; flex-direction: column; gap: 10px; }
 .ch-detail .ch-detail__section + .ch-detail__section { padding-top: 14px; border-top: 1px solid var(--km-line); }
 .ch-detail .ch-detail__title { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
@@ -118,8 +101,8 @@
 .ch-detail .ch-detail__stats { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .ch-detail .ch-detail__stats .vg-stat { padding: 10px 12px; }
 .ch-detail .ch-detail__value { font-size: 16px; }
-.ch-detail .ch-detail__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.ch-detail .ch-detail__kv { margin-top: 12px; font-size: 12px; }
+.ch-detail .ch-detail__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.ch-detail .ch-detail__kv { font-size: 12px; }
 .ch-detail .ch-detail__source { margin: 0 4px 4px 0; }
 .ch-detail .ch-detail__table { max-height: 260px; }
 .ch-detail .ch-detail__cell { display: inline-block; max-width: 260px; text-align: left; }
@@ -135,8 +118,19 @@
 .ch-detail .ch-tone-amber { color: var(--km-warning); }
 .ch-detail .ch-tone-red { color: var(--km-danger); }
 /* Contact is the main action of the dialog: shown first, separated from what follows. */
-.ch-detail .ch-detail__section.ch-detail__section--contact { order: -1; padding-top: 0; border-top: 0; padding-bottom: 14px; border-bottom: 1px solid var(--km-line); }
-.ch-detail .ch-contact-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 右侧资料：不盖住左边，层级比弹窗低（发邀约的弹窗要在它上面） */
+.ch-side { position: fixed; inset: 0; z-index: 1900; display: flex; justify-content: flex-end; pointer-events: none; }
+.ch-side > .ch-detail.vg-dialog { pointer-events: auto; width: min(560px, 100vw); max-width: none; height: 100%; max-height: none; border-radius: 0; border-width: 0 0 0 1px; }
+.ch-detail .vg-dialog__title { min-width: 0; flex: 1; }
+.ch-detail .ch-detail__who { min-width: 0; }
+.ch-detail .ch-detail__tools { display: flex; gap: 6px; flex: none; }
+.ch-detail .ch-detail__tools .is-active { color: var(--km-warning); }
+.ch-detail .ch-detail__why { font-size: 13px; color: var(--km-body); }
+.ch-detail .ch-detail__nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; }
+.ch-detail .ch-detail__nums > div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ch-detail .ch-detail__nums small { font-size: 12px; color: var(--km-muted); }
+.ch-detail .ch-detail__nums b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.ch-detail .ch-contact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ch-detail .ch-contact-log { max-height: 180px; overflow-y: auto; }
 .ch-detail .ch-contact-log .vg-list__item { padding: 6px 4px; }
 @media (max-width: 900px) {
@@ -151,7 +145,6 @@
 .ch-chip-btn { cursor: pointer; }
 .ch-chip-btn:hover { border-color: color-mix(in srgb, var(--km-brand) 38%, transparent); color: var(--km-brand-text); }
 @media (max-width: 1700px) {
-  .ch-page .ch-overview-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .ch-steps { margin: 0; padding-left: 18px; list-style: decimal; display: flex; flex-direction: column; gap: 4px; color: var(--km-body); font-size: 12px; }
@@ -169,3 +162,14 @@
 html[data-app-theme] body #app .ch-page .ch-stats .vg-stat__value.is-long { font-size: 16px; line-height: 27px; }
 .ch-page .ch-name { display: flex; align-items: center; }
 .ch-page .ch-name svg { flex-shrink: 0; }
+/* 「数据到几点」：跟在标签行右边，不单独占一行 */
+.ch-page .ch-datatime { display: inline-flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.ch-page .ch-datatime .km-tag { max-width: 360px; flex-shrink: 1; min-width: 0; }
+/* 标签放不下时（越南语最长）宁可换行，也别把后面几个标签挤没了 */
+.ch-page > .km-tabrow { flex-wrap: wrap; row-gap: 0; }
+.ch-page > .km-tabrow > .vg-tabs { flex: 1 1 auto; max-width: 100%; }
+/* 窄窗口先保住标签：统计区间收进鼠标提示 */
+@media (max-width: 1400px) {
+  .ch-page .ch-datatime .km-tag { max-width: 240px; }
+}
+.vg-scope .ch-stale { color: var(--km-warning); font-size: 12px; }

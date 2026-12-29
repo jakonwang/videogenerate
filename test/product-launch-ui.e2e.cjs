@@ -42,12 +42,19 @@ async function main() {
         { shotId: 'v3', style: 'inUse', status: 'failed', error: '生成失败' },
       ],
     }],
+  }, {
+    id: 'skipped-job', title: 'C-31', markets: ['VN'], options: { images: true, copy: true, videos: false, videoCount: 3, titleCount: 2, detail: true }, publishMode: 'afterReview', targets: { VN: { shopKey: 's1', shopName: 'LUMÉE JEWELRY', accounts: [] } }, createdAt: at - 50000, updatedAt: at,
+    items: [{
+      id: 'skipped-item', source: 'upload', productId: 'p-c31', productName: 'C-31', category: 'general', sourceImagePath: image, images: shots4, copy: {}, videos: [],
+      stages: { product: done(), images: done(), pick: { status: 'skipped', updatedAt: at }, copy: { status: 'skipped', updatedAt: at }, detail: done({ done: 0, total: 1 }), videos: { status: 'skipped', updatedAt: at }, review: { status: 'skipped', updatedAt: at }, publish: done({ done: 1 }) },
+      publish: { listings: [{ market: 'VN', shopKey: 's1', shopName: 'LUMÉE JEWELRY', status: 'failed', error: '这个国家还没有标题详情，先把「标题详情」做完', at }], posts: [] },
+    }],
   }] }))
   const errors = []
   let app
   try {
     app = await electron.launch({
-      args: [process.env.VG_E2E_MAIN || '.'],
+      args: ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', process.env.VG_E2E_MAIN || '.'],
       cwd: join(__dirname, '..'),
       env: { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir },
     })
@@ -60,19 +67,18 @@ async function main() {
 
     // Sidebar entry opens the page.
     await page.getByText('商品管理', { exact: true }).first().click({ timeout: 30000 })
-    await page.getByRole('button', { name: '新建上新' }).first().click()
     await page.waitForSelector('[data-testid="product-launch"]')
-    // 默认是粘贴 1688 链接；原来的白底图 / 商品库流程从这里进
-    await page.waitForSelector('[data-testid="listing-new"]')
-    await page.getByRole('button', { name: '上传白底图 / 从我的款式选' }).click()
-    await page.waitForSelector('text=要 AI 做什么')
+    await page.evaluate(() => { window.location.hash = '#/launch?pane=classic' })
+    await page.waitForSelector('[data-testid="launch-drop"]')
     const form = await page.locator('[data-testid="product-launch"]').innerText()
-    for (const label of ['商品管理', '选商品', '要 AI 做什么', '卖到哪些国家', '做好以后怎么发', '这次会做出', '开始上新', '越南', '泰国', '先存草稿']) {
+    for (const label of ['商品管理', '把实拍照片拖进来', '从我的款式选', '贴 1688 链接', '首图风格', '更多设置', '卖到哪些国家', '开始做图和资料', '越南', '泰国', '先存草稿']) {
       assert.ok(form.includes(label), `form shows ${label}`)
     }
-    assert.ok(!/ai\.launch\./.test(form), 'no untranslated keys on the form')
-    assert.ok(await page.getByRole('button', { name: '开始上新' }).isDisabled(), 'start is disabled without products')
+    assert.ok(!/ai\.launch\.|listing\./.test(form), 'no untranslated keys on the form')
+    assert.ok(await page.locator('[data-testid="launch-start"]').isDisabled(), 'start is disabled without products')
     await page.getByRole('button', { name: /泰国/ }).click()
+    // 视频默认不做，要点一下
+    await page.getByRole('button', { name: /带货视频|视频/ }).and(page.locator('.ln__tile-head')).click()
     // Video engine: tk创意室 by default, 图生视频 on click.
     assert.equal(await page.getByRole('radio', { name: 'tk创意室' }).getAttribute('aria-checked'), 'true')
     await page.getByRole('radio', { name: '图生视频' }).click()
@@ -85,14 +91,19 @@ async function main() {
     await page.evaluate((id) => { window.location.hash = `#/launch?job=${id}` }, job.id)
     await page.waitForSelector('text=只重跑这一步', { timeout: 30000 })
     const progress = await page.locator('[data-testid="product-launch"]').innerText()
-    for (const label of ['帆布托特包', '建档', '商品图', '标题详情', '视频', '审核', '出错了', '跳过这一步']) {
+    for (const label of ['帆布托特包', '建档', '商品图', '标题详情', '视频', '审核', '出错了', '直接用实拍原图']) {
       assert.ok(progress.includes(label), `progress shows ${label}`)
     }
     assert.ok(!/ai\.launch\./.test(progress), 'no untranslated keys on progress')
     await page.screenshot({ path: join(shots, 'launch-progress.png'), fullPage: true })
 
-    // History tab lists it.
+    // 返回到「进度」，这一条在里面；「历史记录」里也有
     await page.getByRole('button', { name: '返回' }).click()
+    await page.waitForSelector('[data-testid="launch-progress"]')
+    await page.locator('[data-testid="progress-state-all"]').click()
+    await page.waitForSelector('[data-testid="progress-row"] >> text=帆布托特包')
+    await page.locator('[data-testid="launch-records"]').click()
+    await page.locator('[data-testid="records-launch"]').click()
     await page.waitForSelector('[data-testid="launch-history"] >> text=帆布托特包')
     assert.ok((await page.locator('[data-testid="product-launch"]').innerText()).includes('帆布托特包'))
     await page.screenshot({ path: join(shots, 'launch-history.png'), fullPage: true })
@@ -108,6 +119,18 @@ async function main() {
     await page.waitForSelector('[data-testid="launch-banned"]')
     assert.ok((await page.locator('[data-testid="launch-banned"]').innerText()).includes('ดีที่สุด'))
     await page.screenshot({ path: join(shots, 'launch-result.png'), fullPage: true })
+
+    // 标题详情跳过、商品没上成的旧记录：不能写「已完成」，要能重跑；重跑后建出草稿，点「去补资料」进编辑，上新列表里也有
+    await page.evaluate(() => { window.location.hash = '#/launch?job=skipped-job' })
+    await page.waitForSelector('[data-testid="launch-copy-skipped"]', { timeout: 30000 })
+    assert.ok((await page.locator('[data-testid="product-launch"]').innerText()).includes('有出错'))
+    await page.screenshot({ path: join(shots, 'launch-skipped-before.png') })
+    await page.getByRole('button', { name: '只重跑这一步' }).click()
+    await page.waitForSelector('[data-testid="launch-missing"]', { timeout: 60000 })
+    await page.screenshot({ path: join(shots, 'launch-skipped-after.png') })
+    await page.getByRole('button', { name: '去补资料' }).first().click()
+    await page.waitForSelector('[data-testid="listing-editor"] >> text=C-31', { timeout: 30000 })
+    await page.screenshot({ path: join(shots, 'launch-skipped-editor.png') })
 
     const relevant = errors.filter((error) => !/favicon|ERR_FILE_NOT_FOUND|cloud|net::/i.test(error))
     assert.deepEqual(relevant, [], 'no renderer errors')

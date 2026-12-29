@@ -136,7 +136,7 @@ const text = (value: unknown) => String(value ?? '').trim()
 /** 原因给用户看：平台的代号换成一句话，代号留在日志里 */
 function reasonOf(error: unknown) {
   const message = text((error as Error)?.message || error)
-  if (/LOGIN_REQUIRED|登录过期/.test(message)) return '这个店铺的商家后台登录过期了，先到「店铺管理」重新登录，再点「重试」'
+  if (/LOGIN_REQUIRED|登录过期/.test(message)) return '这个店铺的商家后台登录过期了，先到「店铺账号」重新登录，再点「重试」'
   if (/NEEDS_VERIFY/.test(message)) return 'TikTok 要求拖一下滑块验证：打开这个店的商家后台拖完，再回来点「重试」'
   return /^SELLER_|^\w+: code=/.test(message) ? '商家后台没有响应，稍后再试' : message || '没改成'
 }
@@ -229,7 +229,7 @@ async function changeOne(row: StoreEdit, context: PlatformContext) {
       const adapter = shopPlatform(platformOf(shop))
       return await deps.session(shop, adapter.editPaths, (session) => adapter.readDetail(contextOf(shop, session), source.productId)).catch((error) => {
         // 过期的是原来的店，不是正在排队的这个店
-        if (isLogin(error)) throw own(`「${shop.name}」的商家后台要重新登录：到「店铺管理」登录后，再点「重试」`)
+        if (isLogin(error)) throw own(`「${shop.name}」的商家后台要重新登录：到「店铺账号」登录后，再点「重试」`)
         if (stopsShop(error)) throw own(`「${shop.name}」要拖一下滑块验证：打开它的商家后台拖完，再点「重试」`)
         throw error
       })

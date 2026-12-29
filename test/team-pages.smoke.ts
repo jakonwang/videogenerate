@@ -20,7 +20,7 @@ for (const path of [...all, '/没有这页']) assert.equal(pageDenied(path, null
 
 const editor = as('editor')
 assert.ok(open(editor, '/clone/abc') && open(editor, '/garment-studio?x=1') && open(editor, '/'))
-for (const path of ['/billing', '/producer', '/plugins/tiktok-gmv-max-optimizer', '/shops', '/ai-manager', '/没有这页']) assert.ok(!open(editor, path), `剪辑打不开 ${path}`)
+for (const path of ['/billing', '/producer', '/plugins/tiktok-gmv-max-optimizer', '/shops', '/insights-live', '/ai-manager', '/没有这页']) assert.ok(!open(editor, path), `剪辑打不开 ${path}`)
 assert.ok(open(as('advertiser'), '/gmv') && !open(as('advertiser'), '/publish-x'))
 assert.ok(open(as('creatorCare'), '/creators') && !open(as('creatorCare'), '/sales'))
 assert.deepEqual(pageDenied('/ai-manager', as('advertiser')), { kind: 'switch', name: 'approve' })
@@ -32,7 +32,9 @@ const noProfit = as('deputy', { switches: deputy.switches.filter((name) => name 
 for (const path of ['/ai-manager', '/insights', '/insights-live']) {
   assert.ok(open(deputy, path), `${path} 全部店铺能看`)
   assert.deepEqual(pageDenied(path, oneShop), { kind: 'shops' }, `${path} 限定店铺`)
-  assert.deepEqual(pageDenied(path, noProfit), { kind: 'switch', name: 'seeProfit' }, `${path} 看不到利润`)
+  // 直播页里「自己的直播号」不用看利润：看不到利润的人也能进，只是没有「全部直播」
+  if (path === '/insights-live') assert.ok(open(noProfit, path) && !checkCall('tiktokGmvMax.getLiveBoard', noProfit).ok && checkCall('liveAccounts.overview', noProfit).ok)
+  else assert.deepEqual(pageDenied(path, noProfit), { kind: 'switch', name: 'seeProfit' }, `${path} 看不到利润`)
 }
 assert.deepEqual(pageDenied('/production/mix/insights', oneShop), { kind: 'shops' })
 // 商品管理留着（店铺商品、上架草稿按店过滤），里面的一键上新关掉

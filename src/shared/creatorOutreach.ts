@@ -3,15 +3,16 @@
  * 这里只放类型和不碰平台的小函数：跳过谁、拆组、估时间、填话术变量。
  */
 import { renderTemplate } from './creatorHubContacts'
+import type { EffectStage, FitLevel, GoodsKind } from './creatorFit'
 
 /** groups = 对平台上已有邀约组的批量操作（清理 / 结束 / 改商品 / 续期），一个组一行 */
 export type OutreachKind = 'invite' | 'message' | 'groups' | 'samples'
 /** running = 在发；verify = 平台要拖滑块，这个店暂停了；paused = 用户点了暂停 */
 export type OutreachTaskStatus = 'running' | 'paused' | 'verify' | 'done' | 'stopped'
 export type OutreachItemStatus = 'queued' | 'running' | 'done' | 'skipped' | 'failed' | 'stopped'
-/** accepted / sampled / talked：自动跟进时，达人已接受、申请了样品、或者邀约后已经私信过，不再跟进；groupFull：补满时组都满了 */
-export type OutreachSkip = 'invited90d' | 'collaborated' | 'blocked' | 'messaged' | 'messageLimit' | 'duplicate' | 'dailyLimit' | 'accepted' | 'sampled' | 'talked' | 'groupFull'
-export const OUTREACH_SKIPS: OutreachSkip[] = ['invited90d', 'collaborated', 'blocked', 'messaged', 'messageLimit', 'duplicate', 'dailyLimit', 'accepted', 'sampled', 'talked', 'groupFull']
+/** accepted / sampled / talked：自动跟进时，达人已接受、申请了样品、或者邀约后已经私信过，不再跟进；groupFull：补满时组都满了；conflict：平台没把这位加进组（多半已在同商品的邀约里）；taskMax：一个任务最多 2000 人 */
+export type OutreachSkip = 'invited90d' | 'collaborated' | 'blocked' | 'messaged' | 'messageLimit' | 'duplicate' | 'dailyLimit' | 'accepted' | 'sampled' | 'talked' | 'groupFull' | 'conflict' | 'taskMax' | 'posted' | 'refused'
+export const OUTREACH_SKIPS: OutreachSkip[] = ['invited90d', 'collaborated', 'blocked', 'messaged', 'messageLimit', 'duplicate', 'dailyLimit', 'accepted', 'sampled', 'talked', 'groupFull', 'conflict', 'taskMax', 'posted', 'refused']
 
 /** 一个定向邀约组最多放这么多达人（和 ScoreHub 的做法一致） */
 export const INVITE_GROUP_MAX = 50
@@ -101,12 +102,22 @@ export type OutreachTask = {
   opOptions?: OutreachGroupOpOptions
   /** 邀约：没接受的人自动私信跟进 */
   follow?: OutreachFollow
+  /** 跟进关掉了（停了邀约、停了或删了跟进任务、或者自己关的）：不再建新的跟进 */
+  followOff?: boolean
+  /** 今天的量用完了，从这个时候接着发（店铺当地早上 9 点） */
+  resumeAt?: number
+  /** 平台额度满了 / 连不上网：到这个时候自动再试 */
+  holdUntil?: number
   /** 邀约：每一轮跟进建的私信任务 */
   followTasks?: string[]
   /** 跟进私信任务：跟的是哪次邀约、第几次 */
   followOf?: { taskId: string; round: number }
   /** 只在每天这个时间段里发（店铺当地时间） */
   window?: OutreachWindow
+  /** 先试发一小批，核对进组了才接着发 */
+  trial?: OutreachTrial
+  /** 给老达人发新品：合作过的也发；fallback = 平台不让再邀约时改发的私信；waitFor = 等那个任务试出结果 */
+  repeat?: { fallback?: string; waitFor?: string; messageTask?: string }
   /** 软件按规则自动建的（自动审核、自动催视频） */
   auto?: 'review' | 'nudge'
   createdAt: number
@@ -114,7 +125,15 @@ export type OutreachTask = {
   finishedAt?: number
 }
 
+/** state：sending 在发这一小批；passed 核对过，接着发；failed 进组太少，停下等你看（点继续就照发） */
+export type OutreachTrial = { size: number; pass: number; state: 'sending' | 'passed' | 'failed'; joined?: number; checkedAt?: number }
+export const TRIAL_SIZE = 50
+/** 试发的人里至少这么多进了组才算正常 */
+export const TRIAL_PASS = 45
+
 export type OutreachItem = {
+  /** 发的时候判断的适合程度（效果页看选人准不准） */
+  fit?: FitLevel
   id: string
   taskId: string
   shopId: string
@@ -136,10 +155,14 @@ export type OutreachItem = {
   sampleAction?: 'approve' | 'reject'
   rejectReason?: number
   productTitle?: string
+  /** 催视频：这条私信催的是哪几份样品（申请编号）；真发出去才算催过 */
+  nudgeFor?: string[]
   /** 平台说在排队审批（稍后生效） */
   sampleQueued?: boolean
   /** 提交到一半软件关了：接着办之前先看平台上还在不在待审；邀约先看平台上建没建好 */
   recheck?: boolean
+  /** 邀约：这一批里有平台不收的人，拆小了重发，一次最多几个 */
+  part?: number
   /** 邀约：上次要建的组叫什么（往已有的组里加人就没有） */
   inviteName?: string
   /** 续期：这个组要续到哪天。重跑按这个核对，不会再往后多续一次 */
@@ -153,19 +176,33 @@ export type OutreachMark = { shopId: string; creatorId: string; invitedAt?: numb
 export type OutreachTaskRow = OutreachTask & { shopName: string; counts: OutreachCounts; total: number; nextAt?: number }
 export type OutreachTaskDetail = { task: OutreachTaskRow; items: OutreachItem[] }
 
-export type OutreachCreator = { creatorId: string; handle: string; nickname: string; avatar?: string; invitedIn90d?: boolean; collaborated?: boolean; blocked?: boolean }
+export type OutreachCreator = { fit?: FitLevel; creatorId: string; handle: string; nickname: string; avatar?: string; invitedIn90d?: boolean; collaborated?: boolean; blocked?: boolean; /** 催视频：这条私信催的是哪几份样品 */ nudgeFor?: string[] }
 
-export type OutreachPlanInput = { shopId: string; kind: OutreachKind; creators: OutreachCreator[] }
+export type OutreachPlanInput = {
+  shopId: string; kind: OutreachKind; creators: OutreachCreator[]
+  /** 超出今天上限的人排到后面几天接着发；不带就跳过 */
+  spread?: boolean
+  /** 给老达人发新品：合作过、90 天内邀约过的也发 */
+  repeat?: boolean
+}
 export type OutreachPlan = {
   kind: OutreachKind
   shopId: string
   total: number
   ready: number
   skipped: Partial<Record<OutreachSkip, number>>
+  /** 具体是谁被跳过（最多 200 位） */
+  skippedWho?: Array<{ creatorId: string; skip: OutreachSkip }>
   /** 今天这个店还能发多少（已经算上排队里的） */
   leftToday: number
+  /** 今天发几人；剩下的每天最多 perDay 人，还要 laterDays 天（0 = 今天就能发完） */
+  today: number
+  perDay: number
+  laterDays: number
   groups: number
   seconds: number
+  /** 列表里没带、发之前要看的：中位播放、履约率、最近的视频在卖哪类 */
+  known?: Record<string, { medianViews?: number; rate?: number; goods?: GoodsKind }>
   /** 平台自己的额度（读不到就没有） */
   platform?: OutreachPlatformQuota
 }
@@ -224,6 +261,8 @@ export type OutreachStartInput = OutreachPlanInput & {
   sampleAutoReview?: boolean
   follow?: OutreachFollow
   window?: OutreachWindow
+  /** 先试发 50 人，正常再发剩下的 */
+  trial?: boolean
 }
 
 /* ------------------------------------------------------------ 第二期：邀约组、跟进、定时 */
@@ -518,12 +557,28 @@ export type OutreachFunnel = {
   sold: number
   gmv: number
   currency?: string
+  /** 接受了邀约、或者申请了样品的人 */
+  responded: number
+  /** 寄出了样品；拿样的人里发了视频的；发视频的人里出单的 */
+  shipped: number
+  shippedPosted: number
+  postedSold: number
+  /** 人掉在哪一步 */
+  stage: EffectStage
+  /** 选人准不准：发的时候判断过适合程度的人 */
+  fit: Array<{ level: FitLevel; invited: number; responded: number }>
+  /** 邀约组数据到什么时候（几家店取最早的） */
+  groupsAt?: number
   batches: Array<OutreachBatchEffect>
   /** 第五期：话术 / 佣金 / 商品哪个更划算 */
   compare?: OutreachCompare
 }
 
 export type OutreachBatchEffect = {
+  responded: number; shipped: number; shippedPosted: number; postedSold: number
+  stage: EffectStage
+  /** 「很适合」的占多少；没判断过就没有 */
+  strongShare?: number
   taskId: string; name: string; shopId?: string; shopName: string; at: number; commission?: number; invited: number; sampled: number; posted: number; sold: number; gmv: number
   /** 话术开头（比较用） */
   message?: string
@@ -537,7 +592,7 @@ export type OutreachBatchEffect = {
   costMissing?: boolean
 }
 export type OutreachCompare = {
-  messages: Array<{ text: string; invited: number; sampled: number; rate: number }>
+  messages: Array<{ text: string; invited: number; responded: number; rate: number }>
   commissions: Array<{ commission: number; invited: number; sampled: number; rate: number; roi?: number }>
   products: Array<{ productId: string; title: string; shipped: number; sold: number; rate: number }>
 }
@@ -553,9 +608,10 @@ export type OutreachProductList = { total: number; rows: OutreachProductOption[]
 /* ------------------------------------------------------------ 小函数 */
 
 /** 达人在这个店里能不能发；返回跳过原因 */
-export function skipReason(kind: OutreachKind, creator: OutreachCreator, mark: OutreachMark | undefined, now: number): OutreachSkip | undefined {
+export function skipReason(kind: OutreachKind, creator: OutreachCreator, mark: OutreachMark | undefined, now: number, repeat = false): OutreachSkip | undefined {
   if (creator.blocked) return 'blocked'
   if (kind === 'invite') {
+    if (repeat) return undefined
     if (creator.collaborated) return 'collaborated'
     if (creator.invitedIn90d || (mark?.invitedAt && now - mark.invitedAt < INVITE_COOLDOWN_DAYS * DAY)) return 'invited90d'
     return undefined
@@ -566,23 +622,26 @@ export function skipReason(kind: OutreachKind, creator: OutreachCreator, mark: O
   return undefined
 }
 
-/** 选中的达人里哪些发、哪些跳过 */
-export function planOutreach(input: { kind: OutreachKind; creators: OutreachCreator[]; marks: Map<string, OutreachMark>; busy: Set<string>; leftToday: number; settings: OutreachSettings; now: number }) {
+/** 选中的达人里哪些发、哪些跳过；spread = 超出今天上限的人也收下，后面几天发 */
+export function planOutreach(input: { kind: OutreachKind; creators: OutreachCreator[]; marks: Map<string, OutreachMark>; busy: Set<string>; leftToday: number; spread?: boolean; repeat?: boolean; settings: OutreachSettings; now: number }) {
   const skipped: Partial<Record<OutreachSkip, number>> = {}
   const ready: OutreachCreator[] = []
   const seen = new Set<string>()
-  const skip = (reason: OutreachSkip) => { skipped[reason] = (skipped[reason] || 0) + 1 }
+  /** 具体是谁被跳过 */
+  const skippedWho: Array<{ creatorId: string; skip: OutreachSkip }> = []
+  const skip = (reason: OutreachSkip, creatorId: string) => { skipped[reason] = (skipped[reason] || 0) + 1; skippedWho.push({ creatorId, skip: reason }) }
   for (const creator of input.creators) {
     const id = String(creator.creatorId || '').trim()
     if (!/^\d+$/.test(id)) continue
-    if (seen.has(id) || input.busy.has(id)) { skip('duplicate'); continue }
+    if (seen.has(id) || input.busy.has(id)) { skip('duplicate', id); continue }
     seen.add(id)
-    const reason = skipReason(input.kind, creator, input.marks.get(id), input.now)
-    if (reason) skip(reason)
-    else if (ready.length >= Math.min(input.leftToday, OUTREACH_TASK_MAX)) skip('dailyLimit')
+    const reason = skipReason(input.kind, creator, input.marks.get(id), input.now, input.repeat)
+    if (reason) skip(reason, id)
+    else if (ready.length >= OUTREACH_TASK_MAX) skip('taskMax', id)
+    else if (!input.spread && ready.length >= input.leftToday) skip('dailyLimit', id)
     else ready.push({ ...creator, creatorId: id })
   }
-  return { ready, skipped }
+  return { ready, skipped, skippedWho }
 }
 
 export function estimateSeconds(kind: OutreachKind, count: number, settings: OutreachSettings) {
@@ -646,6 +705,25 @@ export function countItems(items: Array<Pick<OutreachItem, 'status'>>): Outreach
   const counts = emptyCounts()
   for (const item of items) counts[item.status] += 1
   return counts
+}
+
+/** 店铺当地那天的 0 点 */
+export function shopDayStart(now: number, offsetHours: number) {
+  const shift = offsetHours * 3_600_000
+  return Math.floor((now + shift) / DAY_MS) * DAY_MS - shift
+}
+
+/** 今天发不完的，后面还要几天：前面还排着 ahead 人，这次 count 人 */
+export function spreadDays(input: { count: number; ahead: number; left: number; perDay: number }) {
+  const today = Math.min(input.count, Math.max(0, input.left - input.ahead))
+  const rest = input.count - today
+  return { today, laterDays: rest > 0 ? Math.ceil((Math.max(0, input.ahead - input.left) + rest) / Math.max(1, input.perDay)) : 0 }
+}
+
+/** 邀约到期日：分几天发的，后面建的组跟着往后推，每个组的有效天数一样 */
+export function groupEndAt(task: Pick<OutreachTask, 'endAt' | 'createdAt'>, now: number, offsetHours: number) {
+  const end = task.endAt || task.createdAt + 30 * DAY_MS
+  return end + Math.max(0, shopDayStart(now, offsetHours) - shopDayStart(task.createdAt, offsetHours))
 }
 
 /** 当天（本地时间）0 点 */

@@ -12,7 +12,7 @@ import type {
   CreatorHubTier,
   CreatorHubVideo,
 } from './creatorHub'
-import { creatorStats, isShipped, classifySample } from './creatorHubFulfillment'
+import { creatorStats, isShipped, classifySample, missingCostProducts, postedRate, videoTodo } from './creatorHubFulfillment'
 import { isDeadOrder } from './creatorMoney'
 
 function creatorKey(shopId: string, creatorId: string, handle?: string) {
@@ -146,7 +146,7 @@ export function buildCrm(input: {
 function emptyShopOverview(shopId: string): CreatorHubShopOverview {
   return {
     shopId, gmv: 0, refundedGmv: 0, commission: 0, orders: 0, itemsSold: 0, videos: 0, lives: 0, creatorsWithSales: 0, creatorsPosting: 0,
-    pendingReview: 0, awaitingContent: 0, overdueSamples: 0, productsMissingCost: 0, sampleFunnel: { applications: 0, shipped: 0, fulfilled: 0, withSales: 0 },
+    pendingReview: 0, awaitingContent: 0, awaitingOverdue: 0, overdueSamples: 0, productsMissingCost: 0, sampleFunnel: { applications: 0, shipped: 0, fulfilled: 0, withSales: 0 },
   }
 }
 
@@ -193,32 +193,27 @@ export function buildOverview(input: {
 
   // Creator + product pairs that produced affiliate orders, to close the sample funnel.
   const sold = new Set(input.orders.filter((order) => order.productId && !isDeadOrder({ settlementStatus: order.settlementStatus ?? 0, actualCommissionBase: order.actualCommissionBase })).map((order) => `${order.shopId}:${order.creatorId}:${order.productId}`))
-  const costKeys = new Set(input.costs.map((cost) => `${cost.shopId}:${cost.productId}`))
-  const missingCost = new Map<string, Set<string>>()
   for (const sample of input.samples) {
     const shop = shopOf(sample.shopId)
     const state = classifySample(sample, input.settings, now)
     shop.sampleFunnel.applications += 1
     if (sample.stage === 'pending_review') shop.pendingReview += 1
-    if (sample.stage === 'awaiting_content') shop.awaitingContent += 1
+    const todo = videoTodo(sample, input.settings, now)
+    if (todo === 'awaiting') shop.awaitingContent += 1
+    if (todo === 'overdue') shop.awaitingOverdue += 1
     if (state === 'overdue') shop.overdueSamples += 1
     if (state === 'fulfilled' || state === 'overdue' || state === 'pending') {
       shop.sampleFunnel.shipped += 1
-      if (!costKeys.has(`${sample.shopId}:${sample.productId}`) && sample.costOverride == null) {
-        const set = missingCost.get(sample.shopId) || new Set<string>()
-        set.add(sample.productId)
-        missingCost.set(sample.shopId, set)
-      }
     }
     if (state === 'fulfilled') {
       shop.sampleFunnel.fulfilled += 1
       if (sold.has(`${sample.shopId}:${sample.creatorId}:${sample.productId}`)) shop.sampleFunnel.withSales += 1
     }
   }
-  for (const [shopId, set] of missingCost) shopOf(shopId).productsMissingCost = set.size
+  const costs = new Map(input.costs.map((cost) => [cost.id, cost]))
+  for (const key of missingCostProducts(input.samples, costs)) shopOf(key.slice(0, key.indexOf(':'))).productsMissingCost += 1
   for (const shop of shops.values()) {
-    const due = shop.sampleFunnel.fulfilled + shop.overdueSamples
-    shop.fulfillmentRate = due ? shop.sampleFunnel.fulfilled / due : undefined
+    shop.fulfillmentRate = postedRate(shop.sampleFunnel.fulfilled, shop.overdueSamples)
     if (!hasPrevious.has(shop.shopId)) { shop.previousGmv = undefined; shop.previousCommission = undefined; shop.previousOrders = undefined }
   }
 
@@ -237,6 +232,7 @@ export function buildOverview(input: {
     totals.creatorsPosting += shop.creatorsPosting
     totals.pendingReview += shop.pendingReview
     totals.awaitingContent += shop.awaitingContent
+    totals.awaitingOverdue += shop.awaitingOverdue
     totals.overdueSamples += shop.overdueSamples
     totals.productsMissingCost += shop.productsMissingCost
     totals.sampleFunnel.applications += shop.sampleFunnel.applications
@@ -248,20 +244,24 @@ export function buildOverview(input: {
     if (shop.previousOrders != null) totals.previousOrders = (totals.previousOrders || 0) + shop.previousOrders
     if (shop.window && (!totals.window || shop.window.end > totals.window.end)) totals.window = shop.window
   }
-  const due = totals.sampleFunnel.fulfilled + totals.overdueSamples
-  totals.fulfillmentRate = due ? totals.sampleFunnel.fulfilled / due : undefined
+  totals.fulfillmentRate = postedRate(totals.sampleFunnel.fulfilled, totals.overdueSamples)
   return { totals, shops: list, currency: input.money?.currency }
 }
 
+/** 联盟订单合计，口径和订单页一样：取消单不算进订单数、成交和佣金，订单数按订单号数；部分退款的单按原价算 */
 export function orderSummary(orders: CreatorHubOrder[]) {
-  return orders.reduce((acc, order) => {
-    acc.orders += 1
-    acc.amount += order.amount
-    acc.estCommission += order.estCommission
-    acc.actualCommission += order.actualCommission || 0
-    acc.adsCommission += order.estAdsCommission
-    if (order.refundQuantity > 0 || order.returnQuantity > 0) acc.refunded += 1
-    if (order.settledAt) acc.settled += 1
-    return acc
-  }, { orders: 0, amount: 0, estCommission: 0, actualCommission: 0, adsCommission: 0, refunded: 0, settled: 0 })
+  const key = (order: CreatorHubOrder) => `${order.shopId}:${order.orderId || order.id}`
+  const alive = orders.filter((order) => !isDeadOrder(order))
+  const count = (rows: CreatorHubOrder[]) => new Set(rows.map(key)).size
+  const sum = (pick: (order: CreatorHubOrder) => number | undefined) => alive.reduce((total, order) => total + (pick(order) || 0), 0)
+  return {
+    orders: count(alive),
+    cancelled: count(orders) - count(alive),
+    amount: sum((order) => order.amount),
+    estCommission: sum((order) => order.estCommission),
+    actualCommission: sum((order) => order.actualCommission),
+    adsCommission: sum((order) => order.estAdsCommission),
+    refunded: count(alive.filter((order) => order.refundQuantity > 0 || order.returnQuantity > 0)),
+    settled: count(alive.filter((order) => order.settledAt)),
+  }
 }

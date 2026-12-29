@@ -1,5 +1,5 @@
 {
-  "title": "Penjualan & Stok",
+  "title": "Stok & isi ulang",
   "subtitle": "Gabungkan penjualan, omzet, dan stok semua toko berdasarkan kode SKU Anda sendiri, dapatkan pengingat restok, dan temukan produk terlaris. Sinkronisasi baca-saja dari Seller Center TikTok Shop.",
   "back": "Kembali ke kotak alat",
   "allShops": "Semua toko",
@@ -43,7 +43,7 @@
     "skuUnit": "SKU"
   },
   "tabs": {
-    "overview": "Ringkasan",
+    "overview": "Isi ulang hari ini",
     "daily": "Penjualan harian",
     "stock": "Stok",
     "mapping": "Pemetaan SKU",
@@ -98,7 +98,12 @@
     "stockNone": "Belum diatur",
     "inbound": "Stok masuk",
     "detail": "Detail",
-    "total": "Total"
+    "total": "Total",
+    "book": "Catatan {n}",
+    "bookDiff": "Catatan sendiri {book}, selisih {diff} dari platform",
+    "bookSame": "Sama dengan catatan sendiri",
+    "editPlatform": "Ubah stok platform",
+    "editPlatformHint": "Ubah stok SKU ini di platform lewat Manajemen produk"
   },
   "risk": {
     "out": "Habis",
@@ -147,10 +152,10 @@
     "save": "Simpan",
     "saved": "Tersimpan",
     "ledgerTitle": "Buku stok",
-    "ledgerEmpty": "Belum ada catatan. Lakukan satu kali \"Hitung\" per SKU; stok lalu berkurang otomatis sesuai penjualan.",
+    "ledgerEmpty": "Belum ada catatan. Hitung stok tiap SKU sekali; penjualan akan dikurangi otomatis dan dibandingkan dengan stok platform.",
     "remove": "Hapus",
     "confirmRemove": "Hapus catatan stok ini?",
-    "howItWorks": "SKU yang belum pernah dihitung menampilkan stok Seller Center. SKU yang sudah dihitung memakai: hitungan + stok masuk ± penyesuaian − unit terjual sejak itu."
+    "howItWorks": "Pengingat isi ulang mengikuti stok platform. Hitungan Anda (hitung stok + masuk ± penyesuaian − terjual sesudahnya) ditampilkan terpisah dan ditandai bila berbeda. SKU yang tidak ada di platform memakai catatan sendiri. Mencatat barang masuk tidak mengubah stok platform; gunakan \"Ubah stok platform\"."
   },
   "mapping": {
     "intro": "Petakan produk tiap toko ke kode SKU Anda sendiri. Penjualan dan stok dengan kode yang sama akan digabung. Produk yang punya Seller SKU di Seller Center dipetakan otomatis.",
@@ -205,6 +210,7 @@
     "addInbound": "Stok masuk / hitung",
     "needCode": "Beri kode di \"Pemetaan SKU\" dulu untuk mencatat stok.",
     "cost": "Harga satuan (untuk laba)",
+    "costShared": "Harga modal dipakai bersama: ubah di sini, halaman iklan, kreator, dan stok untuk model yang sama ikut berubah.",
     "costPlaceholder": "Biaya per unit"
   },
   "errors": {
@@ -217,7 +223,8 @@
   "addShop": "Tambah toko",
   "updateCookie": "Tempel cookie untuk login",
   "cookieSaved": "Login {shop} diperbarui; menyinkronkan lagi",
-  "sharedLogin": "Login toko dikelola di satu tempat di \"Toko\" pada sidebar dan dipakai bersama dengan Creator Hub; perbarui di mana saja, semua ikut terbarui.",
-  "manageShops": "Toko",
-  "showMore": "Tampilkan 100 lagi (sisa {n})"
+  "sharedLogin": "Login toko dikelola di satu tempat di \"Akun toko\" pada sidebar dan dipakai bersama dengan Creator Hub; perbarui di mana saja, semua ikut terbarui.",
+  "manageShops": "Akun toko",
+  "showMore": "Tampilkan 100 lagi (sisa {n})",
+  "amountScope": "Pesanan batal sudah dikurangi, pengembalian dana belum. Tanggal lebih lama dari laporan toko dan termasuk yang batal kemudian."
 }

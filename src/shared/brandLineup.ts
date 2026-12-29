@@ -4,7 +4,7 @@
  */
 import { parseLooseJson } from './looseJson'
 import { cautiousSizeMm, cleanSizeMm, productSizeRule } from './productSize'
-import { BRAND_CATEGORIES, BRAND_LIVE_MAX_MAIN, BRAND_MAX_COVERS, BRAND_SHOTS, brandShotKey, isWornTemplate, type BrandBox, type BrandCategory, type BrandItem, type BrandShot, type BrandShotState, type BrandTemplate } from './brandTemplates'
+import { BRAND_CATEGORIES, BRAND_LIVE_MAX_MAIN, BRAND_SHOTS, LIFE_LOOKS, brandCovers, isLifeTemplate, isWornTemplate, type BrandBox, type BrandCategory, type BrandItem, type BrandShot, type BrandShotState, type BrandTemplate } from './brandTemplates'
 
 /** 一个商品最多画几种颜色 / 款 */
 export const BRAND_MAX_OPTIONS = 10
@@ -27,7 +27,7 @@ export type BrandOption = {
   valueIds: string[]
 }
 /** 一套里的一件；一对耳环算一件 */
-export type BrandPart = { category: BrandCategory; subject: string; sizeMm?: number; photos: string[]; /** 在第一张照片里的位置 */ box?: BrandBox; /** 从合照里裁出来放大的这一件（第一种颜色的） */ closeup?: string }
+export type BrandPart = { category: BrandCategory; subject: string; sizeMm?: number; /** 大小是资料写明或人填的，不是 AI 估的 */ sizeSure?: boolean; photos: string[]; /** 在第一张照片里的位置 */ box?: BrandBox; /** 从合照里裁出来放大的这一件（第一种颜色的） */ closeup?: string }
 export type BrandLineup = { set: boolean; options: BrandOption[]; parts: BrandPart[] }
 
 /** 要单独画的那几种：包装不同的、没有照片的不画 */
@@ -52,8 +52,8 @@ export function lineupOf(item: Pick<BrandItem, 'lineup' | 'refs' | 'category' | 
  * 主图最多 9 张：放不下时先去掉佩戴、手持、细节，每种颜色的单独图一定留着（规格图要用）。
  */
 export function planBrandShots(input: { templateIds: string[]; shots: readonly BrandShot[]; giftBox?: boolean; lineup?: BrandLineup }): Record<string, BrandShotState> {
-  const covers = Array.from(new Set(input.templateIds)).slice(0, BRAND_MAX_COVERS)
-  const templateId = covers[0]
+  const covers = brandCovers(input.templateIds)
+  const templateId = covers[0]?.templateId
   const out: Record<string, BrandShotState> = {}
   if (!templateId) return out
   const wants = (shot: BrandShot) => input.shots.includes(shot)
@@ -61,7 +61,7 @@ export function planBrandShots(input: { templateIds: string[]; shots: readonly B
   const multi = isMultiLineup(input.lineup)
   const main = multi ? options[0]?.id : undefined
   const add = (key: string, state: Omit<BrandShotState, 'status' | 'templateId'>, template = templateId) => { out[key] = { status: 'pending', templateId: template, ...state } }
-  for (const id of covers) add(brandShotKey('cover', id), { shot: 'cover', ...(main ? { optionId: main } : {}) }, id)
+  for (const cover of covers) add(cover.key, { shot: 'cover', ...(main ? { optionId: main } : {}) }, cover.templateId)
   if (!multi) {
     for (const shot of BRAND_SHOTS) if (shot !== 'cover' && wants(shot)) add(shot, { shot })
     if (input.giftBox) add('gift', { shot: 'gift' })
@@ -89,8 +89,8 @@ export function planBrandShots(input: { templateIds: string[]; shots: readonly B
   return out
 }
 
-/** 礼盒放哪：手链、戒指放手后面的桌上；耳环、项链、成套的桌子不在画面里，用角落小圆图 */
-export const brandGiftPlace = (lineup: BrandLineup): 'card' | 'scene' => (lineup.set || ['necklace', 'earring'].includes(lineup.parts[0]?.category) ? 'card' : 'scene')
+/** 礼盒放哪：戒指放手后面的桌上；耳环、项链、成套用角落小圆图。手链也用小圆图：礼盒要进画面镜头就得拉远，手链只剩画面三成宽（2026-12-29） */
+export const brandGiftPlace = (lineup: BrandLineup): 'card' | 'scene' => (lineup.set || ['necklace', 'earring', 'bracelet'].includes(lineup.parts[0]?.category) ? 'card' : 'scene')
 
 /* ------------------------------------------------------------------ 看图 */
 
@@ -120,7 +120,7 @@ export function parseBrandLineup(raw: string, images: string[], values: BrandSpe
   const parts = list(json.parts).slice(0, BRAND_MAX_PARTS).map((part): BrandPart => {
     const category = categoryOf(part?.category)
     const subject = line(part?.subject, 500)
-    return { category, subject, sizeMm: cautiousSizeMm(category, part?.sizeMm?.value ?? part?.sizeMm, part?.sizeMm?.stated === true, subject), photos: pick(part?.photos), box: boxOf(part?.box) }
+    return { category, subject, sizeMm: cautiousSizeMm(category, part?.sizeMm?.value ?? part?.sizeMm, part?.sizeMm?.stated === true, subject), ...(part?.sizeMm?.stated === true ? { sizeSure: true } : {}), photos: pick(part?.photos), box: boxOf(part?.box) }
   }).filter((part) => part.subject)
   const taken = new Set<string>()
   const options = list(json.options).slice(0, 30).map((option, index): BrandOption => {
@@ -161,7 +161,10 @@ export function cleanBrandLineup(input: BrandLineup | undefined, images: string[
   if (bare) throw new Error(`「${bare.name}」还没选照片。没有照片就改成「不单独出图」`)
   const parts = list(input?.parts).slice(0, BRAND_MAX_PARTS).map((part): BrandPart => {
     const category = categoryOf(part?.category)
-    return { category, subject: line(part?.subject, 500), sizeMm: cleanSizeMm(category, part?.sizeMm), photos: own(part?.photos), closeup: before?.parts.find((entry) => entry.closeup && entry.closeup === part?.closeup && entry.category === category)?.closeup }
+    const sizeMm = cleanSizeMm(category, part?.sizeMm)
+    // 没改过的 AI 估的大小，还是不算准
+    const guessed = before?.parts.find((entry) => entry.category === category && !entry.sizeSure)
+    return { category, subject: line(part?.subject, 500), sizeMm, ...(sizeMm && (!guessed || guessed.sizeMm !== sizeMm) ? { sizeSure: true } : {}), photos: own(part?.photos), closeup: before?.parts.find((entry) => entry.closeup && entry.closeup === part?.closeup && entry.category === category)?.closeup }
   })
   if (!parts.length) throw new Error('至少留一件商品')
   if (parts.some((part) => !part.subject)) {
@@ -176,7 +179,7 @@ export function buildCloseupPrompt(parts: BrandPart[], colors = 0) {
   const from = parts.length + 1
   return [
     `Images 1-${parts.length} show the pieces of one jewelry product, one image per piece: ${parts.map((part, index) => `image ${index + 1} = the ${NOUN[part.category]}`).join(', ')}. Ignore other pieces at the edge of an image.`,
-    'For each piece count carefully along the piece from one end to the other: every motif in order (filled or open), petals per motif, the exact number of small stones or links between each two neighboring motifs, then chain type, slider, clasp and what hangs at the ends. Give exact numbers, never "several" or "single or multiple".',
+    'For each piece count carefully along the piece from one end to the other: every motif in order (filled or open), petals per motif, the exact number of small stones between each two neighboring motifs (plain chain is just "plain chain": never count its links), then chain type, slider, clasp and what hangs at the ends. Give exact numbers, never "several" or "single or multiple".',
     colors ? `Images ${from}-${parts.length + colors} show the ${colors} versions of this product, one image per version. For each write the color of the METAL (yellow gold, rose gold or silver: look at the plain chain and the slider) and of the stones or petals (say pale, light or deep), exactly as seen${parts.length > 1 ? '; if the pieces of the set have different metals, name the metal of each piece' : ''}.` : '',
     `Reply with JSON only: {"pieces":[{"count":"your count in order","subject":"English, under 60 words, exactly what the piece looks like with those counts${colors ? '; construction only, name no color of metal, petals or stones' : ' and colors'}"}]${colors ? ',"versions":["English, under 20 words: metal color and stone color"]' : ''}}, both in the order of the images.`,
   ].filter(Boolean).join('\n')
@@ -185,6 +188,36 @@ export function parseCloseups(raw: string, count: number, colors = 0): { subject
   const json = parseLooseJson(raw) as Record<string, any> | null
   const [pieces, versions] = [list(json?.pieces), list(json?.versions)]
   return { subjects: pieces.length === count ? pieces.map((piece) => line(piece?.subject, 500)) : [], looks: versions.length === colors ? versions.map((entry) => line(entry, 160)) : [] }
+}
+
+/** 店里的图可能是 AI 画的：回到「我的款式」里的实拍图，找出整件和装饰那一段在哪 */
+export const buildRealLocatePrompt = (count: number, category: BrandCategory) =>
+  [
+    `${count > 1 ? `Images 1-${count} are photos` : 'Image 1 is a photo'} of one real ${NOUN[category]}.`,
+    'Pick the photo that shows it largest, sharpest and most complete, and give two tight bounding boxes in that photo, as [ymin, xmin, ymax, xmax] in 0-1000:',
+    '"whole": the whole product with chain, clasp and every dangle. "decor": only the decorated section from its first to its last motif or stone, without the plain chain.',
+    `Reply with JSON only: {"best": <1-${count}, or 0 if none clearly shows it>, "whole": [..], "decor": [..]}`,
+  ].join('\n')
+export function parseRealLocate(raw: string, count: number): { index: number; whole: BrandBox; decor?: BrandBox } | null {
+  const json = parseLooseJson(raw) as Record<string, any> | null
+  const index = Math.round(Number(json?.best)) - 1
+  const whole = boxOf(json?.whole, 0.05)
+  return index >= 0 && index < count && whole ? { index, whole, decor: boxOf(json?.decor, 0.03) } : null
+}
+export const buildRealCountPrompt = (category: BrandCategory, closeup: boolean) =>
+  [
+    `Image 1 shows one real ${NOUN[category]}.${closeup ? ' Image 2 is its decorated section, enlarged: count there.' : ''} It is a casual phone photo with a warm yellowish cast: name the true colors under neutral light (metal that looks slightly yellow or beige only because of the light is silver-tone).`,
+    'Count carefully along the piece from left to right: every motif and stone in order, petals per motif, the exact number of small stones between each two neighboring motifs (plain chain is just "plain chain": never count its links), then chain type, slider or clasp and what hangs at the ends. Give exact numbers, never "several".',
+    'Reply with JSON only: {"count":"your count in order, left to right","subject":"English, under 70 words, exactly what the piece looks like with those counts and colors, in order from left to right"}',
+  ].join('\n')
+export const parseRealCount = (raw: string) => line((parseLooseJson(raw) as Record<string, any> | null)?.subject, 600)
+
+/** 换成实拍图：出图和核对都看它，不再看店里那几张 */
+export function lineupFromReal(item: Pick<BrandItem, 'lineup' | 'refs' | 'category' | 'subject' | 'sizeMm'>, real: { whole: string; decor?: string; subject: string }): BrandLineup {
+  const now = lineupOf(item)
+  const [option] = now.options
+  const packs = (item.lineup?.options || []).filter((entry) => entry.id !== option.id)
+  return { set: false, options: [{ ...option, name: option.name || '默认', look: '', photos: [real.whole] }, ...packs], parts: [{ ...now.parts[0], ...(real.subject ? { subject: real.subject } : {}), photos: [real.whole], closeup: real.decor }] }
 }
 
 /* ------------------------------------------------------------------ 参考图和提示词 */
@@ -230,7 +263,7 @@ export function brandShotRefs(input: { lineup: BrandLineup; state: Pick<BrandSho
     // 同一款不同颜色，只有一张照片时可能是叠着拍的：结构照第一种来。有两张以上就照它自己的
     const lead = lineup.options[0]
     if (option !== lead && photos.length < 2 && option.kind === 'color' && lead.kind === 'color' && lead.photos[0] && !photos.includes(lead.photos[0]) && !lineup.set) add([lead.photos[0]], `the same design in another color, laid out clearly: take the number and order of motifs, stones and links from here, but NEVER its color`)
-    for (const entry of closeups) add([entry.closeup!], `the real ${NOUN[entry.category]} of this set, enlarged: count its parts here`)
+    for (const entry of closeups) add([entry.closeup!], `the real ${NOUN[entry.category]}${lineup.set ? ' of this set' : ''}, enlarged: count its parts here`)
   }
   const refs: BrandShotRefs = { paths, lines, productCount: paths.length }
   if (input.scenePath) {
@@ -246,14 +279,25 @@ export function brandShotRefs(input: { lineup: BrandLineup; state: Pick<BrandSho
 const versionName = (option: BrandOption) => option.look || option.name
 
 const LUXE_LOOK =
-  'Quiet-luxury fine jewelry campaign photograph, square, 100mm lens, refined and restrained like a high-end jewelry house. One large soft window light from the left, gentle falloff, low-contrast warm neutral palette, precise crisp sparkle on the stones, everything else calm.'
+  'Fine jewelry campaign photograph, square, 100mm lens, refined like a high-end jewelry house. Bright, clean and airy: one large soft daylight window from the left, fresh luminous skin, white and ivory tones that stay clean, never grey, beige-brown or dim. The jewelry is the brightest and sharpest thing in the photo with precise crisp sparkle on the stones, clearly standing out from everything around it.'
 const PERSON =
   'Anonymous elegant adult woman in her late twenties, eyes outside the frame, luminous skin with real fine pores and even tone, slender neck, relaxed shoulders, natural correct anatomy, short neat sheer nude nails. Tasteful and modest. No other jewelry.'
 
+/** 不写清楚，重画用的模型会画出青筋、皱纹、偏暗的手（2026-12-29） */
+const HAND = 'Every visible hand, wrist and forearm belongs to a young adult woman of about twenty-two: slim and soft with smooth, fair, bright, even-toned skin. No bulging veins, no visible tendons, no wrinkles, no age spots, no arm hair, not tanned, not in shadow.'
+
 type Style = { look: string; surface: string; backdrop: string; cloth: string }
 export const isLuxeTemplate = (id: string) => id === 'luxe'
+/** 按颜色件数写提示词、一张一张核对的模板 */
+export const isCheckedTemplate = (id: string) => isLuxeTemplate(id) || isLifeTemplate(id)
+
+/** 店里点击高的首图都像随手拍的：不修图、不摆道具，商品靠深色头发、灰墙、黑毛衣衬出来 */
+const LIFE_LOOK =
+  'A REAL casual photo taken by a customer or a friend on a recent phone, square, not an advertisement, not a studio photo and not a render: natural imperfect framing, true skin texture, real light with a clear direction, normal contrast with real dark tones, slight phone-lens depth. No retouched glow, no beige studio, no silk satin, no props arranged for the photo. The jewelry is in sharp focus and catches the light with small real sparkles.'
+const LIFE_PERSON = 'She is an original anonymous young adult Asian woman of about twenty-two with fair, even, natural skin, eyes and upper face always outside the frame, correct natural anatomy, short natural soft pink nails. Modest everyday clothes. No other jewelry.'
 function styleOf(template: BrandTemplate): Style {
-  if (isLuxeTemplate(template.id)) return { look: LUXE_LOOK, surface: 'smooth ivory silk satin with a few soft broad folds', backdrop: 'Plain warm greige background.', cloth: 'ivory silk satin' }
+  if (isLifeTemplate(template.id)) return { look: LIFE_LOOK, surface: 'a dark charcoal wool sweater laid smooth on a table by a window', backdrop: 'Behind it an ordinary room or a plain mid-grey wall, softly out of focus.', cloth: 'dark charcoal knit' }
+  if (isLuxeTemplate(template.id)) return { look: LUXE_LOOK, surface: 'smooth ivory silk satin with a few soft broad folds', backdrop: 'Bright softly blurred ivory-white background.', cloth: 'ivory silk satin' }
   return {
     look: 'Photorealistic premium jewelry advertising photograph, square, 100mm lens, shallow depth of field, true-to-life metal and materials.',
     surface: template.scenePath ? 'the surface shown in the scene image' : `this setting: ${template.scene.replace(/The product rests on/gi, 'the jewelry rests on')}`,
@@ -262,11 +306,20 @@ function styleOf(template: BrandTemplate): Style {
   }
 }
 
+/** 每个商品轮着用，一店的首图别全是同一个姿势 */
+const BRACELET_POSE = [
+  'the forearm rises diagonally from the lower left to the upper right, back of the wrist to the camera, fingers outside the frame',
+  'the forearm comes in from the right side and lies almost level, the relaxed hand going out of the frame on the left',
+  'the forearm stands upright from the bottom edge, the hand softly bent and mostly outside the top of the frame',
+]
+/** 抽绳扣、尾珠画在手腕侧面时，链子总会断开挂着 */
+const BRACELET_FIT = 'It is closed and sits snugly around the wrist: on both sides the plain chain follows the curve of the arm and disappears behind it. The clasp, slider and loose tail ends are at the back of the wrist and NOT visible; no chain hangs loose or ends in mid-air. The whole visible bracelet, plain chain included, rests flat ON the skin and follows the round shape of the wrist like a watch strap: a gentle even curve from one edge of the wrist to the other. It never sags into a deep U or V like a necklace, never stands up from the skin, never hangs from a finger. Only small charms may dangle from it.'
+
 /** 单件戴着的近景 */
-const wornCloseup = (category: BrandCategory, cloth: string): string =>
+const wornCloseup = (category: BrandCategory, cloth: string, pose = 0): string =>
   ({
     necklace: `Close-up of collarbones and lower neck, cut just below the lips. A modest ${cloth} neckline runs along the bottom edge. The chain is fine and falls in a natural V, the pendant hangs by gravity in the hollow between the collarbones, slightly below the centre. Nothing covers the necklace.`,
-    bracelet: `Tight close-up of only one slender wrist and relaxed hand resting on ${cloth}, a ${cloth} cuff pushed back a little, no face and no torso; the wrist fills about a third of the image height. The decorated section of the bracelet runs across the middle of the frame facing the camera, in full focus, the whole visible length inside the frame.`,
+    bracelet: `Very tight close-up of only one slender wrist, no face and no torso: ${BRACELET_POSE[pose % BRACELET_POSE.length]}. The camera is so close that the wrist is about 65% as wide as the image, and the decorated section runs across the middle of the frame facing the camera, spanning about 60% of the image width, in full focus. A little ${cloth} only at the edge. ${BRACELET_FIT}`,
     earring: `Tight side view of one ear, jawline and upper neck, dark silky hair tucked back behind the ear, a ${cloth} collar at the bottom edge. Exactly one earring is visible, hanging naturally from the lobe in the centre, the whole ear inside the frame.`,
     ring: `Close-up of one slender relaxed hand resting on ${cloth}, fingers gently together. The ring sits on the ring finger with its ornament facing the camera in the centre.`,
     other: `The product is worn or held the way it is meant to be used, in the centre and shot close, ${cloth} clothing.`,
@@ -274,14 +327,14 @@ const wornCloseup = (category: BrandCategory, cloth: string): string =>
 
 const WORN_ALT: Record<BrandCategory, (cloth: string) => string> = {
   necklace: (cloth) => `Slightly wider view from the chin to the upper chest, body turned three-quarters, modest ${cloth} blouse with an open collar, the pendant in the centre. Nothing covers the necklace.`,
-  bracelet: (cloth) => `Tight crop of only the forearms and hands, no face and no torso above the chest: the hand of the wrist wearing the bracelet rests lightly on the opposite forearm, ${cloth} sleeves pushed back. The wrist fills about a third of the image height and the decorated section faces the camera in the centre, in full focus.`,
+  bracelet: (cloth) => `Tight crop of only the forearms and hands, no face and no torso above the chest: the hand of the wrist wearing the bracelet rests lightly on the opposite forearm, ${cloth} sleeves pushed back. The wrist is about half as wide as the image and the decorated section faces the camera in the centre, spanning about 45% of the image width, in full focus. ${BRACELET_FIT}`,
   earring: (cloth) => `Three-quarter view from the cheekbone to the shoulder, eyes outside the frame, hair pinned back, ${cloth} blouse; one earring clearly visible in the centre.`,
   ring: (cloth) => `The hand holds the edge of a ${cloth} collar, fingers relaxed, the ring in the centre facing the camera.`,
   other: (cloth) => `The product in use, seen a little wider, ${cloth} clothing.`,
 }
 const HELD: Record<BrandCategory, string> = {
   necklace: 'A slender hand lifts the chain gently with the fingers, the pendant hangs free in front of the palm.',
-  bracelet: 'A slender hand comes in from one side and holds only the plain end of the bracelet between thumb and index finger; the whole decorated section hangs freely below the hand in one open curve, facing the camera, nothing wrapped around or threaded between the fingers.',
+  bracelet: 'A slender open hand, palm up and relaxed, seen from above, fills the frame; no neck, no torso. The closed bracelet lies on it: the decorated section stretches in one gentle curve across the fingers, facing the camera, spanning about 55% of the image width; the plain chain continues in one unbroken loop and rests in the palm. Nothing hangs in the air, nothing is threaded between the fingers.',
   earring: 'The pair lies in the open palm of a slender hand, both fronts facing the camera.',
   ring: 'A slender hand holds the ring between thumb and index finger, the ornament facing the camera.',
   other: 'A slender hand holds the product at its true size.',
@@ -303,6 +356,9 @@ function wornSet(parts: BrandPart[], cloth: string) {
 
 const sizesOf = (parts: BrandPart[], place: 'worn' | 'hand' | 'alone') => parts.map((part) => productSizeRule({ kind: part.category, place: part.category === 'other' && place === 'worn' ? 'hand' : place, mm: part.sizeMm, text: part.subject })).filter(Boolean).join('\n')
 
+/** 普通链条有几节没人数得准，也不影响款式；以前写进描述里的也去掉（C-31 的「17 links」白重画了两次） */
+export const noLinkCount = (subject: string) => String(subject || '').replace(/\b(?:about |exactly )?\d+ (?:(?:plain|small|tiny|fine|oval|round|cable|box|chain|metal|silver-tone|gold-tone)[ -])*links?\b/gi, 'plain chain')
+
 /** 这张图里该出现什么：写进出图和核对的提示词 */
 export function brandShotContent(lineup: BrandLineup, state: Pick<BrandShotState, 'shot' | 'optionId' | 'part'>) {
   const option = lineup.options.find((entry) => entry.id === state.optionId) || lineup.options[0]
@@ -316,12 +372,15 @@ export function brandShotContent(lineup: BrandLineup, state: Pick<BrandShotState
   return { parts, text: `exactly ${pieces(parts)}${many ? `, ${lineup.set && parts.length > 1 ? 'all ' : ''}in the version ${versionName(option)}` : ''}` }
 }
 
-export function buildLineupImagePrompt(input: { lineup: BrandLineup; state: Pick<BrandShotState, 'shot' | 'optionId' | 'part' | 'fix'>; template: BrandTemplate; refs: BrandShotRefs }): string {
+export function buildLineupImagePrompt(input: { lineup: BrandLineup; state: Pick<BrandShotState, 'shot' | 'optionId' | 'part' | 'fix' | 'look'>; template: BrandTemplate; refs: BrandShotRefs; /** 首图用第几种姿势 */ pose?: number }): string {
   const { lineup, state, template, refs } = input
   const style = styleOf(template)
   const content = brandShotContent(lineup, state)
   const category = content.parts[0].category
-  const person = PERSON
+  const life = isLifeTemplate(template.id)
+  const who = life ? LIFE_PERSON : PERSON
+  const look = life && state.shot === 'cover' && !lineup.set ? LIFE_LOOKS[category].find((entry) => entry.id === state.look) || LIFE_LOOKS[category][0] : undefined
+  const person = category === 'bracelet' || category === 'ring' || state.shot === 'hold' || lineup.set || look ? `${who} ${HAND}` : who
   let place = ''
   let sizes = ''
   let withPerson = true
@@ -329,8 +388,11 @@ export function buildLineupImagePrompt(input: { lineup: BrandLineup; state: Pick
     withPerson = false
     place = `Still life: ${lineup.set ? 'all pieces of the set are arranged together with clear space between them' : 'the product is the single hero just below the centre'}, spanning about 60% of the image width, fully inside the frame, on ${style.surface}.`
     sizes = sizesOf(content.parts, 'alone')
+  } else if (look) {
+    place = `${look.scene}${category === 'bracelet' ? ` The BACK of the wrist faces the camera, never the inner side; no blue veins. The camera is close: the wrist alone is more than half as wide as the image. The whole decorated section faces the camera, spanning about 60% of the image width, every stone separate, in sharp focus. ${BRACELET_FIT}` : category === 'ring' ? ' The band goes straight around the finger. The camera is very close: only the fingers and knuckles are in the frame, the ring finger alone is about a quarter as wide as the image.' : ''}`
+    sizes = sizesOf(content.parts, 'worn')
   } else if (state.shot === 'cover') {
-    place = `${lineup.set ? wornSet(lineup.parts, style.cloth) : wornCloseup(category, style.cloth)} ${style.backdrop}`
+    place = `${lineup.set ? wornSet(lineup.parts, style.cloth) : wornCloseup(category, style.cloth, input.pose)} ${style.backdrop}`
     sizes = sizesOf(content.parts, 'worn')
   } else if (state.shot === 'wear') {
     place = `${WORN_ALT[category](style.cloth)} ${style.backdrop}`
@@ -348,8 +410,8 @@ export function buildLineupImagePrompt(input: { lineup: BrandLineup; state: Pick
     if (state.shot === 'group') place = lineup.options.length > 1
       ? `Still life ${on}: the ${lineup.set ? 'sets lie side by side, each set kept together' : 'versions lie side by side in the same pose'}, evenly spaced, not touching or crossing each other, all the same real size, all fully inside the frame and all in sharp focus.`
       : `Flat lay ${on}: every piece of the set is laid out neatly, complete with chain and clasp, not touching or crossing each other, fully inside the frame and all in sharp focus.`
-    else if (state.shot === 'gift') place = `Still life ${on}: the ${lineup.set ? 'pieces lie' : 'product lies'} in front, large and in sharp focus, taking most of the width. Behind stands the brand gift packaging, complete, not cut off by the frame, slightly out of focus.`
-    else if (state.shot === 'macro') place = `Extreme macro ${on}: the main ornament fills about 75% of the frame at a slight angle, razor-sharp on the ornament and softly blurred behind.`
+    else if (state.shot === 'gift') place = `Still life ${on}: the ${lineup.set ? 'pieces lie' : 'product lies'} in the lower half, large and in sharp focus, taking about 75% of the width. Behind it, further back and small, stands the brand gift packaging, slightly out of focus: the WHOLE packaging including the full loops of any ribbon handles is inside the frame with empty space above it, its total height at most 40% of the image height. Never crop the top of the bag.`
+    else if (state.shot === 'macro') place = `Extreme macro ${on}: only the main ornament and the parts right next to it, the ornament fills about 60% of the frame at a slight angle, razor-sharp, resting naturally on the surface with real contact shadows; the rest of the piece runs out of the frame softly out of focus.`
     else place = `Still life ${on}: ${lineup.set ? 'the pieces of the set lie side by side, one left and one right, with clear empty space between them, never overlapping, crossing or lying inside each other' : 'the whole product is laid out in a relaxed natural curve'}, centred, spanning about 70% of the image width, fully inside the frame, in sharp focus.`
   }
   const sceneGift = Boolean(refs.gift && state.shot === 'cover')
@@ -358,14 +420,15 @@ export function buildLineupImagePrompt(input: { lineup: BrandLineup; state: Pick
     ...(withPerson ? [person] : []),
     refs.lines.join(' '),
     `The photo shows ${content.text}, and no other jewelry or product.`,
-    ...content.parts.map((part) => `${content.parts.length > 1 ? `The ${NOUN[part.category]}` : 'Product'}: ${part.subject || 'as in the reference images'}.`),
+    ...content.parts.map((part) => `${content.parts.length > 1 ? `The ${NOUN[part.category]}` : 'Product'}: ${noLinkCount(part.subject) || 'as in the reference images'}.`),
     lineup.options.length > 1 ? 'The versions differ only as described above. The color words are just labels: match the real hue, lightness and saturation of the reference photo of that version (a pale color stays pale), and do not mix colors between versions.' : '',
-    'Copy the jewelry EXACTLY from its reference photos: same number and order of motifs, same petal and stone counts, and between every two neighboring motifs exactly as many small stones or links as in the photo, no more and no fewer; same metal color, chain type and clasp. Do not redesign, simplify, add or remove anything. If a part is not visible in the photos, keep it out of view instead of inventing it. Ignore people, hands, props, text, logos and watermarks in the product photos.',
+    'Copy the jewelry EXACTLY from its reference photos: same number and order of motifs, same petal and stone counts, and between every two neighboring motifs exactly as many small stones as in the photo, no more and no fewer; plain chain between motifs only keeps about the same length; same metal color, chain type and clasp. Do not redesign, simplify, add or remove anything. If a part is not visible in the photos, keep it out of view instead of inventing it. Ignore people, hands, props, text, logos and watermarks in the product photos.',
+    lineup.options.length > 1 ? '' : 'The product photos may be casual phone photos with a yellow or dark color cast: ignore the cast and show the metal and stones in clean neutral daylight, in the colors described above. Silver-tone metal is cool bright white silver, never yellowish, champagne or gold.',
     place,
     sizes,
     sceneGift ? `On the table behind the hand the brand gift packaging from image ${refs.gift} stands small and slightly out of focus, about 24% of the image width, complete and not cut off by the frame, same shape, color and printing; it never touches or covers the jewelry.` : '',
     refs.gift ? 'No text except what is printed on the brand packaging itself.' : 'No text, no letters, no logo, no watermark, no packaging.',
-    'One top corner and the bottom strip of the image are calm and free of jewelry. No frame, no border, no collage.',
+    `${life ? '' : 'One top corner and the bottom strip of the image are calm and free of jewelry. '}No frame, no border, no collage.`,
     state.fix ? `A previous attempt was rejected for this mistake, do not repeat it: ${state.fix}` : '',
   ].filter(Boolean).join('\n')
 }
@@ -376,15 +439,17 @@ export function buildLineupCheckPrompt(input: { lineup: BrandLineup; state: Pick
   const { refs } = input
   const content = brandShotContent(input.lineup, input.state)
   const names = content.parts.map((part) => NOUN[part.category])
+  const worn = input.person && input.state.shot !== 'hold' && content.parts.some((part) => part.category === 'bracelet')
   const sizes = input.person ? content.parts.map((part) => productSizeRule({ kind: part.category, place: 'any', mm: part.sizeMm, text: part.subject }).split(' The product photos are macro')[0]).filter(Boolean) : []
   return [
     `${refs.lines.slice(0, refs.lines.length - (refs.scene ? 1 : 0) - (refs.gift ? 1 : 0)).join(' ')} These are the REAL product.`,
     `Image ${refs.productCount + 1} is a NEW photo to inspect. It must show ${content.text}.`,
-    ...content.parts.map((part) => `The ${NOUN[part.category]}: ${part.subject}.`),
-    'First count in the real photos, then count in the new photo, naming every motif along the piece one by one in order (1 filled, 2 open, ...) and the stones in every gap (2, 2, ...): how many separate pieces, how many motifs are visible, petals per motif, small stones or links between two neighboring motifs, strands. Write both counts down before you judge. Parts hidden behind the body or outside the frame are fine. Ignore background, light and camera angle.',
-    'Set "same" to false if a count differs where it can be seen clearly, a color or version is wrong, a piece is missing or extra, a motif has another shape, the chain is broken, the anatomy of a hand, ear or neck is wrong, or a ring band does not go straight around the finger.',
+    ...content.parts.map((part) => `The ${NOUN[part.category]}: ${noLinkCount(part.subject)}.`),
+    'First count in the real photos, then count in the new photo, naming every motif along the piece one by one in order (1 filled, 2 open, ...) and the stones in every gap (2, 2, ...): how many separate pieces, how many motifs are visible, petals per motif, small stones between two neighboring motifs, strands. Also name the outline of every stone and motif in both (heart, round, oval, drop, square, flower, bow ...): a heart that became round, or any other changed outline, is a difference. Write both counts down before you judge. Parts hidden behind the body or outside the frame are fine. Never count the links of plain chain: a longer, shorter, finer or coarser stretch of plain chain is fine. Tiny plain metal connecting rings do not count: never reject for one ring more or less, nor for a slightly different tint of a single tiny stone. Ignore background, light and camera angle.',
+    content.parts.some((part) => part.category === 'earring') ? 'Earrings are sold as a pair: one worn while the other ear is out of view, or one worn and the other held in the fingers, is correct.' : '',
+    `Set "same" to false if a count differs where it can be seen clearly, a color or version is wrong, a piece is missing or extra, a motif or stone has another shape, the chain is broken, ${worn ? 'the bracelet does not rest on the wrist (it sags in a deep U or V, stands up from the skin or hangs in the air; small dangling charms are fine; note "链子没贴着手腕"), ' : ''}the anatomy of a hand, ear or neck is wrong, or a ring band does not go straight around the finger.`,
     `${input.gift ? 'The gift bag and gift box with their printed brand logo and name belong in this photo and are correct; any other' : 'Any'} visible text or logo in the NEW photo is also a mistake; text in the real photos does not matter.`,
-    sizes.length ? `Check the size on the body too. ${sizes.join(' ')} Only if a piece is drawn more than 1.6 times that size, set "same" to false with the note "商品画得太大".` : '',
+    sizes.length ? `Check the size on the body too. ${sizes.join(' ')} Only if a piece is drawn more than ${content.parts.every((part) => part.sizeSure) ? '1.6' : '2.3'} times that size, set "same" to false with the note "商品画得太大".` : '',
     'Reply with one JSON object only, in this key order:',
     `{"real":"counts in the real photos","photo":"counts in the new photo","pieces":[{"piece":"${names.join('|')}","same":true|false,"box":[ymin,xmin,ymax,xmax]}],"same":true|false,"note":"if false: the problem in Simplified Chinese, under 25 characters, else empty","box":[ymin,xmin,ymax,xmax]}`,
     'pieces: one entry per separate piece in the new photo. Boxes are tight, 0-1000; for a necklace only the pendant, not the plain chain. The last box covers all pieces together.',
@@ -413,7 +478,7 @@ export function parseLineupCheck(raw: string): BrandLineupVerdict | null {
 /* ------------------------------------------------------------------ 太小就放大重画 */
 
 /** 画面里这么小的首饰，整张重画多半还是错：裁出来放大单独画 */
-const SMALL_SIDE = 0.34
+const SMALL_SIDE = 0.46
 export function zoomArea(wrong: BrandLineupVerdict['wrong']): { x: number; y: number; size: number; piece: string } | null {
   if (wrong.length !== 1) return null
   const { box, piece } = wrong[0]
@@ -430,8 +495,8 @@ export function buildZoomFixPrompt(input: { lineup: BrandLineup; state: Pick<Bra
   const option = input.lineup.options.find((entry) => entry.id === input.state.optionId) || input.lineup.options[0]
   return [
     `Image 1 is a close crop of a jewelry photo. ${input.refCount > 1 ? `Images 2-${input.refCount + 1} are` : 'Image 2 is'} the real product.`,
-    `Redraw the crop at much higher detail and correct ONLY the ${NOUN[part.category]} so that it is exactly the real one: ${part.subject}${input.lineup.options.length > 1 ? `, version ${versionName(option)}` : ''}.`,
-    'Same number and order of motifs, same petal and stone counts, between every two neighboring motifs exactly as many small stones or links as in the real product.',
+    `Redraw the crop at much higher detail and correct ONLY the ${NOUN[part.category]} so that it is exactly the real one: ${noLinkCount(part.subject)}${input.lineup.options.length > 1 ? `, version ${versionName(option)}` : ''}.`,
+    'Same number and order of motifs, same petal and stone counts, between every two neighboring motifs exactly as many small stones as in the real product.',
     input.note ? `What is wrong now: ${input.note}.` : '',
     'Keep the position, size, angle and drape of the jewelry, and keep the skin, hand, fabric, background, light, colors and framing of image 1 unchanged, so the crop can be put back into the photo without a visible seam.',
     'No text, no logo, no extra jewelry.',

@@ -146,7 +146,7 @@
     }
   },
   "title": "Shops",
-  "subtitle": "Manage every TikTok Shop login in one place. The same login is used by Creator Hub and Sales & Inventory; update it here once and both use it.",
+  "subtitle": "Manage every TikTok Shop login in one place. The same login is used by Creator Hub and Stock & restock; update it here once and both use it.",
   "add": "Add shop",
   "emptyTitle": "No shops yet",
   "emptyDesc": "Click \"Add shop\" and paste the login cookies exported from Seller Center or Affiliate Center.",
@@ -155,7 +155,7 @@
   "cookieExpires": "Cookies expire",
   "lastVerified": "Last checked",
   "useCreatorHub": "Creator Hub",
-  "useSales": "Sales & Inventory",
+  "useSales": "Stock & restock",
   "lastSync": "Sync: {time}",
   "syncFailed": "Last sync failed",
   "updateCookie": "Update cookies",
@@ -171,7 +171,7 @@
   "removeConfirm": "Delete \"{name}\"? Its login and Creator Hub data are removed; import cookies again to use it.",
   "added": "Added {name}",
   "updated": "Login for {name} updated",
-  "sharedHint": "Cookies are stored encrypted on this computer only and never uploaded. When a login expires, Creator Hub and Sales & Inventory both say so; update it here.",
+  "sharedHint": "Cookies are stored encrypted on this computer only and never uploaded. When a login expires, Creator Hub and Stock & restock both say so; update it here.",
   "hubTitle": "Shops",
   "hubSubtitle": "Every shop's daily business at a glance. Open a shop for trends, traffic, where sales come from, and products. Read-only sync from Seller Center.",
   "syncAll": "Sync all shops",
@@ -239,7 +239,7 @@
   "calendar": "Daily GMV calendar",
   "topSkus": "Top products",
   "stockSummary": "Sold out {out} · Restock {reorder}",
-  "openSales": "Open Sales & Inventory",
+  "openSales": "Open Stock & restock",
   "dailyTable": "Daily details",
   "todayTag": "today",
   "analysisTitle": "Analysis",
@@ -706,11 +706,13 @@
       "rough": "{n} days have no order-level data and are estimated from daily sales.",
       "stray": "Ad account “{name}” spent {amount} but matches no shop, so it is not deducted.",
       "adsExtra": "Ad charges are often higher than spend (tax etc.). It cannot be worked out for this shop yet, so it is not deducted.",
-      "unknownMoney": "{n} settlement records of an unknown type ({types}, {amount} in total) are not included."
+      "unknownMoney": "{n} settlement records of an unknown type ({types}, {amount} in total) are not included.",
+      "adsGo": "Check ad authorization"
     },
     "adsExtra": "Extra charges",
     "adsExtraNote": "{rate} above spend (tax etc.)",
     "adsExtraUnknown": "Cannot tell yet",
     "adsExtraNone": "No ad charges"
-  }
+  },
+  "syncCreators": "Sync creator data"
 }

@@ -78,7 +78,7 @@ export type GrowthStyle = {
   amount30: number
   live: boolean
   skus: Array<GrowthSku & { units7: number }>
-  /** 折成单件后每天卖几件（盘点过的库存要用） */
+  /** 折成单件后每天卖几件（按盘点往后扣要用） */
   byDate: Map<string, number>
   /** 近 7 天每天几单（旧的在前） */
   orders7: number[]
@@ -157,9 +157,13 @@ export type GrowthRestock = {
   kind: GrowthKind
   shops: string[]
   units7: number
-  /** 后台库存（或你在「销售与库存」里盘点过的数） */
+  /** 平台库存（和「库存补货」页同一个数）；平台上没有在卖的，才用你盘点的数 */
   stock: number
   counted: boolean
+  /** 盘点过的：从盘点那天往后扣到现在，应该剩几件。只拿来对照，不顶替平台库存 */
+  countedStock?: number
+  /** 库存用的是平台的数 */
+  onPlatform: boolean
   /** 照现在的卖法还能卖几天 */
   daysLeft: number
   suggest: number
@@ -192,9 +196,10 @@ export function growthRestock(styles: GrowthStyle[], source: GrowthSource, setti
       parts.set(variant, part)
     }
     const units7 = sum([...parts.values()].map((part) => part.units7))
-    const stock = ledger ?? sum([...parts.values()].map((part) => part.stock))
+    // 以平台库存为准：能不能卖看的是平台上的数。盘点的单独给，对不上由 supply.ts 提示
+    const stock = style.live ? sum([...parts.values()].map((part) => part.stock)) : ledger!
     // 各个链接都分了颜色规格才按规格算；有的分有的不分，对不上，就合在一起算
-    const split = ledger === undefined && parts.size > 1 && !parts.has('')
+    const split = style.live && parts.size > 1 && !parts.has('')
     const variants = split ? [...parts].map(([name, part]) => ({ name, units7: Math.round(part.units7), stock: Math.round(part.stock), suggest: part.units7 > 0 ? need(part.units7, part.stock) : 0 })).filter((part) => part.suggest > 0).sort((a, b) => b.suggest - a.suggest) : []
     const suggest = split ? sum(variants.map((part) => part.suggest)) : need(units7, stock)
     if (suggest <= 0) {
@@ -207,7 +212,7 @@ export function growthRestock(styles: GrowthStyle[], source: GrowthSource, setti
       key: style.key, code: style.code, title: style.title, image: style.image, kind: style.kind,
       shops: [...style.shops].map((key) => names.get(key) || '').filter(Boolean),
       // 只有几个规格缺时，数字也只说这几个，不拿别的规格的库存混进来
-      units7: sum(short.map((part) => part.units7)), stock: sum(short.map((part) => Math.max(0, part.stock))), counted: ledger !== undefined,
+      units7: sum(short.map((part) => part.units7)), stock: sum(short.map((part) => Math.max(0, part.stock))), counted: ledger !== undefined, ...(ledger === undefined ? {} : { countedStock: Math.round(ledger) }), onPlatform: style.live,
       daysLeft: Math.max(0, Math.floor(Math.min(...short.map((part) => Math.max(0, part.stock) / (part.units7 / 7))))),
       suggest, variants: variants.slice(0, 12), packs: style.packs,
     })

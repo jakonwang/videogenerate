@@ -12,18 +12,22 @@ import {
   type CreatorMoneyQuery,
   type CreatorMoneyReport,
   type CreatorMoneyRow,
+  type MoneyLine,
   type MoneyMissing,
   type MoneyShopInfo,
 } from '../../../shared/creatorMoney'
+import { breakEvenOrders, PER_ORDER_DAYS, perOrderNet, type ProductFacts } from '../../../shared/productFacts'
 import { ensureCnyRates, shopMoneyPlan } from '../money/rates'
 import { readUnitCosts } from '../money/unitCosts'
 import { openReadonly } from '../tiktok-gmv-max/settlementBreakEven'
 import { offload } from './hubWorker'
+import { isOwnCreator } from './ownAccounts'
 import { gapDays, shopFacts, type ShopFacts } from './moneyFacts'
 import { creatorHubRepo } from './repo'
 
 const breathe = () => new Promise<void>((resolve) => setImmediate(resolve))
 const MISSING_MAX = 200
+const DAY = 86_400_000
 
 async function load(shopId?: string) {
   const ids = shopId ? [shopId] : creatorHubRepo.listShops().map((shop) => shop.id)
@@ -51,6 +55,7 @@ const direct = {
     const days = cleanMoneyDays(payload.days)
     const { list, plan } = await load(payload.shopId)
     const unit = readUnitCosts()
+    const isOwn = isOwnCreator()
     const shops: MoneyShopInfo[] = []
     const missing = new Map<string, MoneyMissing>()
     let creators = 0
@@ -76,11 +81,18 @@ const direct = {
         adTotal: adTotal ?? undefined,
       })
       await breathe()
-      for (const money of tallyMoney(facts, range, 'creator').values()) {
+      const handles = new Map(facts.lines.map((line) => [line.creatorId, line.handle]))
+      const mine = { gmv: 0, orders: 0, accounts: 0 }
+      let sellers = 0
+      for (const [key, money] of tallyMoney(facts, range, 'creator')) {
         if (!money.orders && !money.samples && !money.adSpend) continue
+        const creatorId = key.slice(shop.id.length + 1)
+        if (money.orders && isOwn({ creatorId, handle: handles.get(creatorId) })) { mine.gmv += money.gmv; mine.orders += money.orders; mine.accounts += 1 }
+        else if (money.orders) sellers += 1
         creators += 1
         if (moneyState(money) === 'lose') losing += 1
       }
+      Object.assign(shops[shops.length - 1]!, { sellers, own: mine.accounts ? mine : undefined })
       const add = (productId: string, title: string, gmv: number, units: number, samples: number, unitCost?: number) => {
         const key = `${shop.id}:${productId}`
         const row = missing.get(key) || { shopId: shop.id, productId, title: title || productId, gmv: 0, units: 0, samples: 0, weight: 0, unitCost }
@@ -135,6 +147,8 @@ const direct = {
     const { list, plan } = await load(query.shopId)
     const text = String(query.q || '').trim().toLowerCase()
     const rows: CreatorMoneyRow[] = []
+    const own: CreatorMoneyRow[] = []
+    const isOwn = by === 'creator' ? isOwnCreator() : () => false
     for (const { facts, shop, currency, coveredFrom } of list) {
       const { range } = moneyWindow(days, now, coveredFrom, shop.timezone)
       const info = new Map<string, { name: string; handle?: string; avatar?: string }>()
@@ -151,7 +165,7 @@ const direct = {
         const who = info.get(id)
         if (query.only && query.only !== 'all' && moneyState(money) !== query.only) continue
         if (text && !`${who?.name || ''} ${who?.handle || ''} ${id}`.toLowerCase().includes(text)) continue
-        rows.push({ key, shopId: shop.id, id, currency, name: who?.name || id, handle: who?.handle, avatar: who?.avatar, money })
+        ;(isOwn({ creatorId: id, handle: who?.handle }) ? own : rows).push({ key, shopId: shop.id, id, currency, name: who?.name || id, handle: who?.handle, avatar: who?.avatar, money })
       }
       await breathe()
     }
@@ -163,7 +177,32 @@ const direct = {
       const images = thumbs(slice.map((row) => row.id))
       for (const row of slice) row.avatar = images.get(row.id)
     }
-    return { rows: slice, total: sorted.length, page }
+    return { rows: slice, total: sorted.length, page, ...(own.length ? { own: sortMoneyRows(own, query.sort, query.dir === 1 ? 1 : -1, plan.shopFactor) } : {}) }
+  },
+
+  /** 几款商品：多少达人卖过、寄 1 份多少钱、卖几单回本（口径见 shared/productFacts.ts） */
+  async product(payload: { shopId: string; productIds: string[] }): Promise<ProductFacts> {
+    const now = Date.now()
+    const facts = await shopFacts(payload.shopId)
+    const sellers = await creatorHubRepo.productSellers(payload.shopId, now - 30 * DAY, payload.productIds)
+    const unit = readUnitCosts()
+    const shipping = new Map<string, number>()
+    for (const cost of creatorHubRepo.listCosts(payload.shopId)) if (!cost.shippingUnknown) shipping.set(cost.productId, Math.max(shipping.get(cost.productId) || 0, cost.shippingCost || 0))
+    const wanted = new Map<string, MoneyLine[]>(payload.productIds.map((id) => [id, []]))
+    for (const line of facts.facts.lines) wanted.get(line.productId)?.push(line)
+    const out: ProductFacts = {}
+    for (const [id, lines] of wanted) {
+      // 几个规格进价不一样、没有按商品填的：用真实卖出去的平均每份
+      let units = 0
+      let spent = 0
+      for (const line of lines) if (line.cost != null && line.units > 0) { units += line.units; spent += line.cost }
+      const goods = unit.costOf({ shopKey: payload.shopId, productId: id })?.cost ?? (units ? spent / units : undefined)
+      const ship = shipping.get(id)
+      const sampleCost = goods == null ? undefined : goods + (ship || 0)
+      const perOrder = perOrderNet(lines, now - PER_ORDER_DAYS * DAY)
+      out[id] = { creators30: sellers.get(id) || 0, sampleCost, shippingUnknown: goods != null && ship == null ? true : undefined, perOrder, breakEvenOrders: breakEvenOrders(sampleCost, perOrder), currency: facts.currency }
+    }
+    return out
   },
 }
 
@@ -172,6 +211,7 @@ export const creatorMoneyService = {
   report: (payload: Parameters<typeof direct.report>[0] = {}) => offload('money.report', [payload], () => direct.report(payload)),
   rows: (query: CreatorMoneyQuery) => offload('money.rows', [query], () => direct.rows(query)),
   map: (payload: Parameters<typeof direct.map>[0] = {}) => offload('money.map', [payload], () => direct.map(payload)),
+  product: (payload: Parameters<typeof direct.product>[0]) => offload('money.product', [payload], () => direct.product(payload)),
   /** 总览漏斗用：这些达人带成了哪些商品 */
   soldPairs: (shopId: string | undefined, since: number, creatorIds: string[]) => offload('money.soldPairs', [shopId, since, creatorIds], () => creatorHubRepo.soldPairs(shopId, since, creatorIds)),
 }

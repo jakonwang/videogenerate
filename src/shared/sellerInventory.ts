@@ -1,5 +1,5 @@
 /**
- * Sales & inventory (销售与库存): one unified SKU code merges sales from every TikTok Shop
+ * Sales & inventory (库存补货): one unified SKU code merges sales from every TikTok Shop
  * seller backend the user has logged in to, and keeps a stock ledger per code.
  *
  * Data sources (all read-only, from the seller center):
@@ -292,9 +292,14 @@ export type SiCodeSummary = {
   orders7: number
   growth7?: number
   avgDaily: number
+  /** 平台库存；平台上没有这个款时才用自己记的 */
   stock?: number
   stockSource: 'ledger' | 'platform' | 'none'
   platformStock: number
+  /** 自己盘点 + 入库 ± 调整 − 之后卖出；没盘点过就没有。只看一家店时不给（账是几家店合着记的） */
+  bookStock?: number
+  /** 自己记的 − 平台的；一样或缺一边就没有 */
+  stockDiff?: number
   daysLeft?: number
   reorderPoint: number
   suggestQty: number
@@ -496,6 +501,8 @@ export type BuildDashboardInput = {
   moves: SiStockMove[]
   skuSettings: SiSkuSettings[]
   settings: SiSettings
+  /** 只看其中一家店：自己记的账是几家合着的，不拿来比 */
+  oneShop?: boolean
 }
 
 export function buildDashboard(input: BuildDashboardInput): SiDashboard {
@@ -591,8 +598,11 @@ export function buildDashboard(input: BuildDashboardInput): SiDashboard {
     const avgDaily = units14 / window
     const moves = acc.mapped ? movesByCode.get(acc.key) || [] : []
     const ledger = ledgerStock(moves, acc.unitsByDate)
-    const stockSource: SiCodeSummary['stockSource'] = ledger !== undefined ? 'ledger' : acc.hasPlatform ? 'platform' : 'none'
-    const effectiveStock = ledger ?? (acc.hasPlatform ? acc.platformStock : undefined)
+    const stockSource: SiCodeSummary['stockSource'] = acc.hasPlatform ? 'platform' : ledger !== undefined ? 'ledger' : 'none'
+    // 以平台库存为准：能不能卖看的是平台上的数。自己记的单独给，对不上就提示
+    const effectiveStock = acc.hasPlatform ? acc.platformStock : ledger
+    const bookStock = input.oneShop && acc.hasPlatform ? undefined : ledger
+    const stockDiff = acc.hasPlatform && bookStock !== undefined && bookStock !== acc.platformStock ? bookStock - acc.platformStock : undefined
     const reorderPoint = Math.ceil(avgDaily * (leadDays + safetyDays))
     const suggestQty = Math.max(0, Math.ceil(avgDaily * (leadDays + safetyDays + input.settings.coverDays) - Math.max(0, effectiveStock ?? 0)))
     const { risk, daysLeft } = classifyRisk({ stock: effectiveStock, avgDaily, leadDays, reorderPoint, units30 })
@@ -621,6 +631,8 @@ export function buildDashboard(input: BuildDashboardInput): SiDashboard {
       stock: effectiveStock,
       stockSource,
       platformStock: acc.platformStock,
+      bookStock,
+      stockDiff,
       daysLeft,
       reorderPoint,
       suggestQty: risk === 'out' || risk === 'urgent' || risk === 'reorder' ? suggestQty : 0,
@@ -641,7 +653,7 @@ export function buildDashboard(input: BuildDashboardInput): SiDashboard {
   }
 
   // Codes with neither sales nor stock in the window are noise for the list.
-  const visible = items.filter((item) => item.units30 > 0 || (item.stock ?? 0) > 0 || item.stockSource === 'ledger')
+  const visible = items.filter((item) => item.units30 > 0 || (item.stock ?? 0) > 0 || item.stockSource === 'ledger' || item.bookStock !== undefined)
   visible.sort((a, b) => b.amount7 - a.amount7 || b.units30 - a.units30 || a.key.localeCompare(b.key))
   const lastSyncAt = input.shops.reduce<number | undefined>((latest, shop) => Math.max(latest || 0, shop.state.lastSyncAt || 0) || latest, undefined)
   return {

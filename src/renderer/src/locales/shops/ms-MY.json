@@ -146,7 +146,7 @@
     }
   },
   "title": "Kedai",
-  "subtitle": "Urus setiap log masuk TikTok Shop di satu tempat. Log masuk yang sama digunakan oleh Hab Pencipta dan Jualan & Inventori; kemas kini sekali di sini dan kedua-duanya akan menggunakannya.",
+  "subtitle": "Urus setiap log masuk TikTok Shop di satu tempat. Log masuk yang sama digunakan oleh Hab Pencipta dan Stok & tambah stok; kemas kini sekali di sini dan kedua-duanya akan menggunakannya.",
   "add": "Tambah kedai",
   "emptyTitle": "Belum ada kedai",
   "emptyDesc": "Klik \"Tambah kedai\" dan tampal kuki log masuk yang dieksport dari Pusat Penjual atau Pusat Afiliasi.",
@@ -155,7 +155,7 @@
   "cookieExpires": "Kuki tamat tempoh",
   "lastVerified": "Semakan terakhir",
   "useCreatorHub": "Hab Pencipta",
-  "useSales": "Jualan & Inventori",
+  "useSales": "Stok & tambah stok",
   "lastSync": "Segerak: {time}",
   "syncFailed": "Segerak terakhir gagal",
   "updateCookie": "Kemas kini kuki",
@@ -171,7 +171,7 @@
   "removeConfirm": "Padam \"{name}\"? Log masuk dan data Hab Pencipta akan dibuang; import kuki semula untuk menggunakannya.",
   "added": "{name} ditambah",
   "updated": "Log masuk untuk {name} dikemas kini",
-  "sharedHint": "Kuki disimpan secara disulitkan di komputer ini sahaja dan tidak pernah dimuat naik. Apabila log masuk tamat tempoh, Hab Pencipta dan Jualan & Inventori akan memaklumkan; kemas kini di sini.",
+  "sharedHint": "Kuki disimpan secara disulitkan di komputer ini sahaja dan tidak pernah dimuat naik. Apabila log masuk tamat tempoh, Hab Pencipta dan Stok & tambah stok akan memaklumkan; kemas kini di sini.",
   "hubTitle": "Kedai",
   "hubSubtitle": "Perniagaan harian setiap kedai sepintas lalu. Buka kedai untuk trend, trafik, sumber jualan dan produk. Segerak baca sahaja dari Pusat Penjual.",
   "syncAll": "Segerak semua kedai",
@@ -239,7 +239,7 @@
   "calendar": "Kalendar GMV harian",
   "topSkus": "Produk teratas",
   "stockSummary": "Habis dijual {out} · Stok semula {reorder}",
-  "openSales": "Buka Jualan & Inventori",
+  "openSales": "Buka Stok & tambah stok",
   "dailyTable": "Butiran harian",
   "todayTag": "hari ini",
   "analysisTitle": "Analisis",
@@ -706,11 +706,13 @@
       "rough": "{n} hari tiada data setiap pesanan, dianggar daripada jualan harian.",
       "stray": "Akaun iklan “{name}” membelanjakan {amount} tetapi tidak sepadan dengan mana-mana kedai, belum ditolak.",
       "adsExtra": "Caj iklan selalunya melebihi kos (cukai dll.). Kedai ini belum dapat dikira, jadi belum ditolak.",
-      "unknownMoney": "{n} rekod penyelesaian jenis tidak dikenali ({types}, jumlah {amount}) belum dikira."
+      "unknownMoney": "{n} rekod penyelesaian jenis tidak dikenali ({types}, jumlah {amount}) belum dikira.",
+      "adsGo": "Semak kebenaran iklan"
     },
     "adsExtra": "Caj tambahan",
     "adsExtraNote": "{rate} melebihi kos (cukai dll.)",
     "adsExtraUnknown": "Belum dapat dikira",
     "adsExtraNone": "Tiada caj iklan"
-  }
+  },
+  "syncCreators": "Segerak data pencipta"
 }

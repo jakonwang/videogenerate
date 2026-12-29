@@ -22,7 +22,7 @@ export const INVITE_ONCE = 20
 const PROBLEM: Record<string, string> = { empty: '没写内容', tooLong: '太长了', link: '有链接，平台会拒', phone: '有电话号码，平台会拒', email: '有邮箱，平台会拒' }
 const SKIP: Record<OutreachSkip, string> = {
   invited90d: '90 天内邀约过', collaborated: '已经合作过', blocked: '拉黑了', messaged: '一天内刚私信过', messageLimit: '连发 5 条没回，平台不让再发', duplicate: '已经在排队，或写重复了',
-  dailyLimit: '今天到上限了', accepted: '已经接受了', sampled: '已经申请样品了', talked: '有话还没回他', groupFull: '邀约组满了',
+  dailyLimit: '今天到上限了', accepted: '已经接受了', sampled: '已经申请样品了', talked: '有话还没回他', posted: '已经发视频了', groupFull: '邀约组满了', conflict: '已在同商品的邀约里', taskMax: '一次最多 2000 位', refused: '平台不让再邀约，改发私信',
 }
 
 /* ------------------------------------------------------------------ 看 */
@@ -50,7 +50,7 @@ async function readCreators(command: any, context: ClaudeSkillContext) {
         return {
           handle: row.handle, nickname: hideContacts(row.nickname), level: row.levelManual || row.level, blocked: row.blocked || undefined, suggestBlock: row.blockHint || undefined, followers: row.followers,
           gmv30: row.gmv30, ordersAll: row.orders, lastVideoAt: when(posted), quietDays: posted ? Math.floor((now - posted) / DAY) : '没有视频记录',
-          samples: { shipped: row.samplesShipped, noVideoOverdue: row.noVideo, waitingVideo: own.filter((item) => item.sample.stage === 'awaiting_content' && !item.overdue).length },
+          samples: { shipped: row.samplesShipped, noVideoOverdue: row.noVideo, waitingVideo: own.filter((item) => item.sample.stage === 'awaiting_content' && !item.postedAt && !item.overdue).length },
           lastContactAt: when(contacted) || '没有记录', unanswered: Boolean(talk?.unreply && !talk.lastFromMe && !talk.archived),
         }
       }),
@@ -140,7 +140,7 @@ async function send(what: 'message' | 'invite', shop: Shop, input: OutreachStart
     await deps.recordAction({ ...action, status: 'failed', result: `没发：${why}` })
     throw new Error(`没发：${why}`)
   }
-  await deps.recordAction({ ...action, status: 'done', taskIds: [id], result: '已交给达人中心排队发，在「邀约与消息 → 任务」看进度' })
+  await deps.recordAction({ ...action, status: 'done', taskIds: [id], result: '已交给达人中心排队发，在「消息 → 任务」看进度' })
   const deadline = context.now() + SEND_WAIT
   let task = await deps.task(id)
   const open = () => task.items.some((item) => item.status === 'queued' || item.status === 'running')
@@ -153,7 +153,7 @@ async function send(what: 'message' | 'invite', shop: Shop, input: OutreachStart
   const ok = detail.filter((item) => item.ok).length
   const waiting = detail.filter((item) => item.waiting).length
   const unsure = detail.filter((item) => item.unsure).length
-  const notes = [waiting ? `${waiting} 位还在排队，软件会在当地白天接着发，别再下一次${['paused', 'verify'].includes(task.status) ? '（任务停住了，去「邀约与消息 → 任务」看）' : ''}` : '', unsure ? `${unsure} 位说不准发没发出去，先到平台看` : ''].filter(Boolean)
+  const notes = [waiting ? `${waiting} 位还在排队，软件会在当地白天接着发，别再下一次${['paused', 'verify'].includes(task.status) ? '（任务停住了，去「消息 → 任务」看）' : ''}` : '', unsure ? `${unsure} 位说不准发没发出去，先到平台看` : ''].filter(Boolean)
   return { do: what, status: ok === input.creators.length ? 'done' as const : ok || waiting || unsure ? 'partial' as const : 'failed' as const, message: [`${shop.name}：${ok}/${input.creators.length} 位发好`, ...notes].join('，'), detail: detail.map(({ handle, state }) => ({ handle, state })) }
 }
 

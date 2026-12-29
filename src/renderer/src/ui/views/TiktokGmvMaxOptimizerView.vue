@@ -700,12 +700,16 @@ const activeNavigationLabel = computed(() => {
   if (entry) return entry.label;
   if (activeTab.value === "academy") return t("gmvV2.nav.academy");
   if (activeTab.value === "settings") return t("gmvV2.nav.settings");
+  // 新手模式的导航里没有这几页，但会从提醒直接跳进来：照样写对页名
+  const own = activeTab.value === "growth" ? "products" : activeTab.value;
+  if (activeTab.value !== "help" && te(`gmvV2.nav.${own}`)) return t(`gmvV2.nav.${own}`);
   return t("gmvMaxV2.navigation.help");
 });
 /** 类型和搜索单独占一行的页面；推广系列、商品两页放在表格上方 */
 const FILTER_ROW_TABS: TabId[] = ["overview", "creatives", "profit"];
 const activeNavigationIcon = computed(() => {
   if (activeTab.value === "growth") return Package;
+  if (activeTab.value === "campaigns") return Megaphone;
   if (activeModule.value) return activeModule.value.icon;
   if (activeTab.value === "academy") return GraduationCap;
   if (activeTab.value === "settings") return Settings2;
@@ -2759,6 +2763,36 @@ async function openCostFromRoute() {
   const existing = findItem();
   if (existing) openProduct(existing);
 }
+/** ?campaigns=计划编号,… / ?productId=商品编号,… / ?q=搜索词，可带 &days=近几天（到昨天）。用完从地址里去掉，再点同一个链接还管用 */
+const ownPath = route.path;
+function openAdsFromRoute(mounted = false) {
+  if (route.path !== ownPath || route.query.tab === "profit") return;
+  const text = (key: string) => (typeof route.query[key] === "string" ? (route.query[key] as string).trim() : "");
+  const ids = (key: string) => text(key).split(",").map((id) => id.trim()).filter(Boolean).slice(0, 50);
+  const campaigns = ids("campaigns");
+  const products = ids("productId");
+  const search = text("q");
+  if (!campaigns.length && !products.length && !search) return;
+  const days = Math.min(90, Math.trunc(Number(text("days"))) || 0);
+  void router.replace({ path: route.path });
+  closeDrawer();
+  if (search && !campaigns.length && !products.length) searchText.value = search;
+  adFocus.value = campaigns.length ? { kind: "campaigns", ids: campaigns } : products.length ? { kind: "products", ids: products } : null;
+  let datesChanged = false;
+  if (days > 0) {
+    const day = (ago: number) => { const date = new Date(); date.setDate(date.getDate() - ago); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
+    datesChanged = startDate.value !== day(days) || endDate.value !== day(1);
+    startDate.value = day(days);
+    endDate.value = day(1);
+  }
+  activeTab.value = products.length && !campaigns.length ? "growth" : "campaigns";
+  void loadActiveData(true);
+  // 刚进页面的，下面本来就会读看板
+  if (datesChanged && !mounted) void loadDashboard();
+  if (campaigns.length === 1) void openCampaignWorkspace(campaigns[0]);
+}
+watch(() => [route.query.campaigns, route.query.productId, route.query.q], () => openAdsFromRoute());
+
 watch(
   () => route.query.tab,
   (tab) => {
@@ -3342,7 +3376,16 @@ async function loadSopWorkspace() {
 async function loadCampaignPage(page = campaignPage.value) {
   campaignDataLoading.value = true;
   errorText.value = "";
-  const input = {
+  const only = adFocus.value?.kind === "campaigns" ? adFocus.value.ids : null;
+  const input = only ? {
+    page,
+    pageSize: campaignPageSize.value,
+    startDate: startDate.value,
+    endDate: endDate.value,
+    campaignIds: [...only],
+    sortBy: campaignSortBy.value,
+    sortDirection: campaignSortDirection.value,
+  } : {
     page,
     pageSize: campaignPageSize.value,
     startDate: startDate.value,
@@ -3441,7 +3484,16 @@ async function loadListEntryPage(page = listEntryPage.value.page) {
 async function loadProductPage(page = productPage.value.page) {
   productLoading.value = true;
   errorText.value = "";
-  const input = {
+  const only = adFocus.value?.kind === "products" ? adFocus.value.ids : null;
+  const input = only ? {
+    page,
+    pageSize: productPage.value.pageSize,
+    startDate: startDate.value,
+    endDate: endDate.value,
+    productIds: [...only],
+    sortBy: productSortBy.value,
+    sortDirection: productSortDirection.value,
+  } : {
     page,
     pageSize: productPage.value.pageSize,
     startDate: startDate.value,
@@ -3671,6 +3723,28 @@ const filtersActive = computed(
  */
 async function applyDataFilters() {
   await loadActiveData(true);
+}
+
+/* 从总览的提醒、商品抽屉点过来：只看那几个计划 / 商品。这时你存着的筛选先不用；动了任何一个筛选就回到平常的样子 */
+const adFocus = ref<{ kind: "campaigns" | "products"; ids: string[] } | null>(null);
+const adFocusShown = computed(() => (adFocus.value && activeTab.value === (adFocus.value.kind === "campaigns" ? "campaigns" : "growth") ? adFocus.value : null));
+const adFocusText = computed(() => {
+  const focus = adFocusShown.value;
+  if (!focus) return "";
+  const loading = focus.kind === "campaigns" ? campaignDataLoading.value : productLoading.value;
+  const found = focus.kind === "campaigns" ? campaignDataPage.value.total : productPage.value.total;
+  const key = focus.kind === "campaigns" ? "Campaigns" : "Products";
+  return !loading && !found ? t(`gmvV2.filters.focusNo${key}`) : t(`gmvV2.filters.focus${key}`, { count: focus.kind === "campaigns" && !loading ? found : focus.ids.length });
+});
+watch(
+  [selectedStore, selectedType, searchText, campaignStatus, campaignPacingState, minCampaignSpend, minCampaignOrders, minCampaignRoi, minCampaignUtilization, productCampaign, productState, productAllocation, minProductSpend, minProductOrders, minProductRoi, minProductScore],
+  () => { adFocus.value = null; },
+  { flush: "sync" },
+);
+function leaveAdFocus() {
+  const kind = adFocus.value?.kind;
+  adFocus.value = null;
+  void (kind === "products" ? loadProductPage(1) : loadCampaignPage(1));
 }
 
 function toggleCampaignSort(field: typeof campaignSortBy.value) {
@@ -4874,6 +4948,12 @@ async function importCosts(event: Event) {
 }
 
 watch(activeTab, (value) => {
+  // 去了别的页：不再只看那几个，账户总览等页面用的是同一份数据
+  if (adFocus.value && value !== (adFocus.value.kind === "campaigns" ? "campaigns" : "growth")) {
+    adFocus.value = null;
+    loadedData.delete("campaigns");
+    loadedData.delete("growth:products");
+  }
   if (value === "sop") void loadSopWorkspace();
   // The account overview reads its period totals from the campaign page.
   if ((value === "campaigns" || value === "overview") && !loadedData.has("campaigns"))
@@ -4990,6 +5070,7 @@ watch(
 onMounted(() => {
   restoreSavedFilters();
   void openCostFromRoute();
+  openAdsFromRoute(true);
   window.addEventListener("keydown", handleWorkspaceKeydown);
   removeSyncProgressListener = window.api.tiktokGmvMax.onSyncProgress(
     (progress) => {
@@ -5826,6 +5907,11 @@ provide(GMV_WORKSPACE_KEY, {
           <button v-if="filtersActive" type="button" class="vg-btn vg-btn--sm vg-btn--ghost" data-testid="gmv-clear-filters" @click="clearFilters">
             {{ t("gmvV2.filters.clear") }}
           </button>
+        </div>
+
+        <div v-if="adFocusShown" class="vg-scope km-banner gmv-focus" role="status" data-testid="gmv-focus">
+          <Filter :size="16" /><span>{{ adFocusText }}</span>
+          <button type="button" class="vg-btn vg-btn--sm" data-testid="gmv-focus-all" @click="leaveAdFocus">{{ t(adFocusShown.kind === "campaigns" ? "gmvV2.filters.showAllCampaigns" : "gmvV2.filters.showAllProducts") }}</button>
         </div>
 
         <GmvV2Today

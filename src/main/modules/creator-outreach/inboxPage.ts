@@ -17,6 +17,8 @@ import { isOffline } from '../tiktok-creator-hub/backend'
 const PAGE_USES = 40
 const RELOAD_MS = 30 * 60_000
 const LOAD_TIMEOUT_MS = 45_000
+/** 会话列表最多往前读这么多 */
+export const LIST_CAP = 1000
 
 export type InboxRawConversation = {
   conversationId: string
@@ -36,7 +38,7 @@ export type ReplyCheck = (rows: InboxRawMessage[]) => string | null
 
 export type InboxPageHandle = {
   /** canStop：有用户在等就读到这里先停（stopped），调用方排到后面再读一遍 */
-  list: (max: number, canStop?: boolean) => Promise<{ rows: InboxRawConversation[]; unreply?: number; stopped?: boolean }>
+  list: (max: number, canStop?: boolean) => Promise<{ rows: InboxRawConversation[]; unreply?: number; stopped?: boolean; more?: boolean }>
   thread: (conversationId: string) => Promise<InboxRawMessage[]>
   /** seenAt：你看的是哪条消息；打开聊天后对方又说话了、或已经回过，就不发 */
   /** check：拿平台上刚读到的聊天再看一遍，返回原因就不发（自动回复用） */
@@ -140,6 +142,19 @@ const LIST_HELPERS = `
   };
   const contactOf = (card) => { let f = fiberOf(card); for (let i = 0; f && i < 6; i += 1, f = f.return) { const c = f.memoizedProps && f.memoizedProps.contact; if (c && c.conversationId) return c; } return null; };
   const scroller = () => { const v = document.querySelector('.arco-list-content.arco-list-virtual'); if (v && v.scrollHeight > v.clientHeight + 10) return v; let el = document.querySelector('[class*="contactCard"]'); while (el && el !== document.body) { const s = getComputedStyle(el); if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 10) return el; el = el.parentElement; } return null; };
+  // 往下多读一批（一批 20 个）；没有更多了返回 false
+  const loadMore = async () => {
+    const props = listProps(), box = scroller();
+    if (!props || !box) return false;
+    const before = props.dataSource.length;
+    box.scrollTop = box.scrollHeight;
+    box.dispatchEvent(new Event('scroll'));
+    const grew = () => { if (window.__kmListStop) return true; const p = listProps(); return p && p.dataSource.length > before ? true : null; };
+    await waitFor(grew, 4000);
+    // 滚动没触发加载：直接叫列表的「到底了」（和用户滚到底一样，只是读下一批）
+    if (!grew() && typeof props.onReachBottom === 'function') { try { props.onReachBottom(); } catch (e) { /* ignore */ } await waitFor(grew, 5000); }
+    return (listProps() || props).dataSource.length > before;
+  };
   const msgText = (m) => {
     if (!m) return { text: '', card: false };
     const content = typeof m.content === 'string' ? m.content : '';
@@ -166,18 +181,12 @@ const READ_LIST = `async (max) => {
   if (!ready) return { ok: false, reason: location.pathname.includes('/seller/im') ? 'NO_LIST' : 'LOGIN' };
   if (ready === 'empty' || !ready.dataSource) return { ok: true, rows: [] };
   const box = scroller();
-  for (let round = 0; round < 10; round += 1) {
+  let more = Boolean(box);
+  for (let round = 0; round < Math.ceil(max / 10) + 2; round += 1) {
     const props = listProps();
     if (window.__kmListStop) break;
     if (!props || props.dataSource.length >= max || !box) break;
-    const before = props.dataSource.length;
-    box.scrollTop = box.scrollHeight;
-    box.dispatchEvent(new Event('scroll'));
-    const grew = () => { if (window.__kmListStop) return true; const p = listProps(); return p && p.dataSource.length > before ? true : null; };
-    await waitFor(grew, 4000);
-    // 滚动没触发加载：直接叫列表的「到底了」（和用户滚到底一样，只是读下一批）
-    if (!grew() && typeof props.onReachBottom === 'function') { try { props.onReachBottom(); } catch (e) { /* ignore */ } await waitFor(grew, 5000); }
-    if ((listProps() || props).dataSource.length === before) break;
+    if (!(await loadMore())) { more = false; break; }
   }
   if (box) box.scrollTop = 0;
   const props = listProps();
@@ -201,7 +210,7 @@ const READ_LIST = `async (max) => {
   });
   const tab = [...document.querySelectorAll('span, div, button')].map((el) => (el.childElementCount === 0 ? textOf(el) : '')).find((text) => /^(not replied|chưa trả lời|未回复|ยังไม่ตอบ)\\s*\\(\\d+\\)$/i.test(text));
   const unreply = tab ? Number(tab.replace(/\\D+/g, '')) : undefined;
-  return { ok: true, rows, unreply, stopped: Boolean(window.__kmListStop) };
+  return { ok: true, rows, unreply, more, stopped: Boolean(window.__kmListStop) };
 }`
 
 /** 页面里：把这个会话滚进可见区，返回它的位置（主进程用真实鼠标点） */
@@ -211,8 +220,13 @@ const FIND_CARD = `async (id) => {
   const find = () => [...document.querySelectorAll('[class*="contactCard"]')].find((card) => { const c = contactOf(card); return c && String(c.conversationId) === id; });
   let card = find();
   if (!card) {
-    const props = listProps();
-    const index = props ? props.dataSource.findIndex((c) => String(c.conversationId) === id) : -1;
+    window.__kmListStop = false;
+    const indexOf = () => { const p = listProps(); return p ? p.dataSource.findIndex((c) => String(c.conversationId) === id) : -1; };
+    // 旧会话不在已读出来的这几屏里：接着往下找
+    const until = Date.now() + 80000;
+    let index = indexOf();
+    while (index < 0 && Date.now() < until && !verify() && (await loadMore())) index = indexOf();
+    if (verify()) return { ok: false, reason: 'VERIFY' };
     const box = scroller();
     const first = document.querySelector('[class*="contactCard"]');
     if (index < 0 || !box || !first) return { ok: false, reason: 'NO_CONVERSATION' };
@@ -382,7 +396,7 @@ async function create(target: ShopTarget): Promise<Made> {
   /** 会话的位置；有公告弹窗盖着就先关掉（一次可能弹几个） */
   async function uncovered(conversationId: string) {
     for (let round = 0; ; round += 1) {
-      const point = await step<{ ok: boolean; x: number; y: number }>(`(${FIND_CARD})(${JSON.stringify(conversationId)})`)
+      const point = await step<{ ok: boolean; x: number; y: number }>(`(${FIND_CARD})(${JSON.stringify(conversationId)})`, 110_000)
       const cover = await step<{ ok: boolean; covered: boolean; close?: { x: number; y: number } }>(`(${FIND_COVER})(${JSON.stringify({ x: point.x, y: point.y })})`)
       if (!cover.covered) return point
       if (!cover.close || round >= 3) throw new Error('INBOX_COVERED')
@@ -421,8 +435,8 @@ async function create(target: ShopTarget): Promise<Made> {
       await fresh()
       const watch = canStop ? setInterval(() => { if (userWaiting(ownerOf(target.id))) void run(contents, 'window.__kmListStop = true').catch(() => undefined) }, 400) : undefined
       try {
-        const result = await step<{ ok: boolean; rows: InboxRawConversation[]; unreply?: number; stopped?: boolean }>(`(${READ_LIST})(${Math.max(1, Math.min(500, Math.round(max)))})`, 90_000)
-        return { rows: result.rows.filter((row) => row.conversationId && row.handle), unreply: result.unreply, stopped: result.stopped }
+        const result = await step<{ ok: boolean; rows: InboxRawConversation[]; unreply?: number; stopped?: boolean; more?: boolean }>(`(${READ_LIST})(${Math.max(1, Math.min(LIST_CAP, Math.round(max)))})`, 90_000 + Math.max(0, max - 120) * 400)
+        return { rows: result.rows.filter((row) => row.conversationId && row.handle), unreply: result.unreply, stopped: result.stopped, more: result.more }
       } finally {
         clearInterval(watch)
       }

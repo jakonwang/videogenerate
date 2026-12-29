@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { brokenAvatars } from './brokenAvatars'
-import { AlertTriangle, ArrowDownUp, CheckCircle2, Clock3, Package, Percent, Search, Users, Wallet } from 'lucide-vue-next'
+import { ArrowDownUp, Search, Users } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { ut } from '@/lib/uiText'
 import type { CreatorHubCreatorStat, CreatorHubFulfillmentReport, CreatorHubShop } from '../../../../../shared/creatorHub'
 import ChPager from './ChPager.vue'
+import ChStatLine, { type StatItem } from './ChStatLine.vue'
 import { initialOf, formatCount, formatDate, formatMoney, formatMoneyShort, formatPercent, rateTone, shopMoney, sumMoney } from './creatorHubFormat'
 
 const props = defineProps<{ report: CreatorHubFulfillmentReport | null; shops: CreatorHubShop[]; showShop: boolean }>()
@@ -24,6 +25,16 @@ const summary = computed(() => props.report?.summary)
 const sampleCost = computed(() => sumMoney(props.report?.creators || [], (item) => item.sampleCost, (item) => item.shopId, props.shops))
 /** 还有几份寄出的样品没填成本（没算进合计） */
 const missingCost = computed(() => (props.report?.creators || []).reduce((sum, item) => sum + item.missingCost, 0))
+
+const stats = computed<StatItem[]>(() => [
+  { key: 'rate', label: t('creatorHub.fulfillment.overallRate'), value: formatPercent(summary.value?.fulfillmentRate), title: t('creatorHub.fulfillment.rateHint') },
+  { key: 'creators', label: t('creatorHub.fulfillment.creators'), value: formatCount(summary.value?.creators || 0) },
+  { key: 'shipped', label: t('creatorHub.fulfillment.shipped'), value: formatCount(summary.value?.shipped || 0) },
+  { key: 'fulfilled', label: t('creatorHub.fulfillment.fulfilled'), value: formatCount(summary.value?.fulfilled || 0) },
+  { key: 'overdue', label: t('creatorHub.fulfillment.overdue'), value: formatCount(summary.value?.overdue || 0), tone: summary.value?.overdue ? 'warn' : undefined },
+  { key: 'pending', label: t('creatorHub.fulfillment.pending'), value: formatCount(summary.value?.pending || 0) },
+  { key: 'cost', label: t('creatorHub.fulfillment.sampleCost'), value: summary.value?.shipped && missingCost.value >= summary.value.shipped ? t('creatorHub.samples.noCost') : formatMoneyShort(sampleCost.value.value, sampleCost.value.currency), title: formatMoney(sampleCost.value.value, sampleCost.value.currency), sub: missingCost.value ? t('creatorHub.fulfillment.missingCost', { count: missingCost.value }) : undefined },
+])
 
 const filtered = computed(() => {
   const q = filters.q.trim().toLowerCase()
@@ -46,17 +57,8 @@ function toggleSort(key: SortKey) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-fulfillment">
-    <div class="vg-stats ch-ful">
-      <div class="vg-stat"><span class="vg-stat__icon"><Percent :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.overallRate') }}</span><span class="vg-stat__value">{{ formatPercent(summary?.fulfillmentRate) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Users :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.creators') }}</span><span class="vg-stat__value">{{ formatCount(summary?.creators || 0) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--blue"><Package :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.shipped') }}</span><span class="vg-stat__value">{{ formatCount(summary?.shipped || 0) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon"><CheckCircle2 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.fulfilled') }}</span><span class="vg-stat__value">{{ formatCount(summary?.fulfilled || 0) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--red"><AlertTriangle :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.overdue') }}</span><span class="vg-stat__value">{{ formatCount(summary?.overdue || 0) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--amber"><Clock3 :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.pending') }}</span><span class="vg-stat__value">{{ formatCount(summary?.pending || 0) }}</span></div></div>
-      <div class="vg-stat"><span class="vg-stat__icon vg-stat__icon--violet"><Wallet :size="17" /></span><div class="vg-stat__body"><span class="vg-stat__label">{{ t('creatorHub.fulfillment.sampleCost') }}</span><span class="vg-stat__value" :title="formatMoney(sampleCost.value, sampleCost.currency)">{{ summary?.shipped && missingCost >= summary.shipped ? t('creatorHub.samples.noCost') : formatMoneyShort(sampleCost.value, sampleCost.currency) }}</span><small v-if="missingCost" class="vg-muted" :title="t('creatorHub.fulfillment.missingCostHint')">{{ t('creatorHub.fulfillment.missingCost', { count: missingCost }) }}</small></div></div>
-    </div>
-
     <div class="km-filterrow">
+      <slot name="nav" />
       <button type="button" class="km-filter__item" :class="{ 'is-on': filters.onlyDue }" :aria-pressed="filters.onlyDue" @click="filters.onlyDue = !filters.onlyDue">{{ t('creatorHub.fulfillment.onlyDue') }}</button>
       <div class="km-filterrow__right">
         <div class="vg-search">
@@ -65,6 +67,8 @@ function toggleSort(key: SortKey) {
         </div>
       </div>
     </div>
+
+    <ChStatLine :items="stats" />
 
     <section class="vg-card vg-card--flush">
       <div v-if="!report?.creators.length" class="vg-empty">
@@ -79,7 +83,7 @@ function toggleSort(key: SortKey) {
               <tr>
                 <th>{{ t('creatorHub.samples.colCreator') }}</th>
                 <th v-if="showShop">{{ t('creatorHub.samples.colShop') }}</th>
-                <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'fulfillmentRate' }" @click="toggleSort('fulfillmentRate')">{{ t('creatorHub.fulfillment.colRate') }}<ArrowDownUp :size="12" /></span></th>
+                <th class="num"><span class="ch-sort" :title="t('creatorHub.fulfillment.rateHint')" :class="{ 'is-active': sort.key === 'fulfillmentRate' }" @click="toggleSort('fulfillmentRate')">{{ t('creatorHub.fulfillment.colRate') }}<ArrowDownUp :size="12" /></span></th>
                 <th class="num">{{ t('creatorHub.samples.colPlatformRate') }}</th>
                 <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'shipped' }" @click="toggleSort('shipped')">{{ t('creatorHub.fulfillment.colShipped') }}<ArrowDownUp :size="12" /></span></th>
                 <th class="num">{{ t('creatorHub.fulfillment.colFulfilled') }}</th>
@@ -106,7 +110,7 @@ function toggleSort(key: SortKey) {
                   <span v-if="item.fulfillmentRate != null" class="vg-pill" :class="`vg-pill--${rateTone(item.fulfillmentRate)}`">{{ formatPercent(item.fulfillmentRate) }}</span>
                   <span v-else class="vg-muted">{{ t('creatorHub.fulfillment.notDue') }}</span>
                 </td>
-                <td class="num vg-muted">{{ formatPercent(item.platformFulfillmentRate) }}</td>
+                <td class="num"><b class="vg-num cl-rate" :class="item.platformFulfillmentRate != null ? `is-${rateTone(item.platformFulfillmentRate)}` : 'is-none'">{{ item.platformFulfillmentRate != null ? formatPercent(item.platformFulfillmentRate) : t('creatorHub.find.rate.unknown') }}</b></td>
                 <td class="num">{{ item.shipped }}</td>
                 <td class="num">{{ item.fulfilled }}</td>
                 <td class="num"><span :class="{ 'ch-error-line': item.overdue > 0 }">{{ item.overdue }}</span></td>

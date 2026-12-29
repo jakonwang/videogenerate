@@ -1,7 +1,7 @@
 import { desktopPages } from './layout'
 import { can, canOpen } from '@desktop-src/lib/teamAccess'
 import type { Component } from 'vue'
-import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Users, Wand2, Zap } from 'lucide-vue-next'
+import { BarChart3, Boxes, Building2, Captions, Clapperboard, Copy, Download, Droplets, Film, FolderOpen, ImagePlus, Images, Inbox, LayoutGrid, LayoutTemplate, ListChecks, Megaphone, Package, PackageSearch, Replace, Rocket, ScanSearch, Scissors, Send, Shirt, Sparkles, Stamp, Users, Wand2, Zap } from 'lucide-vue-next'
 
 /**
  * 手机端模块清单（与桌面端一一对应）。phase 表示计划在第几阶段上线；
@@ -25,7 +25,7 @@ export const MODULES: MobileModule[] = [
   { key: 'tasks', name: '任务中心', description: '正在跑和失败的任务汇总', icon: ListChecks, group: 'library', phase: 2, route: '/tasks' },
   { key: 'models', name: '模特库', description: '模特形象资料，与电脑端同步', icon: Users, group: 'library', phase: 1, route: desktopPages ? '/models' : '/library?tab=models' },
 
-  ...(desktopPages ? [] : [{ key: 'launch', name: '一键上新', description: '放白底图，自动出商品图、详情长图、各国标题和视频', icon: Zap, group: 'create' as const, phase: 2 as const, route: '/launch' }]),
+  ...(desktopPages ? [] : [{ key: 'launch', name: '上新', description: '放白底图，自动出商品图、详情长图、各国标题和视频', icon: Zap, group: 'create' as const, phase: 2 as const, route: '/launch' }]),
   { key: 'clone', name: '复刻', description: '对标视频拆解，AI 生成同款', icon: Copy, group: 'create', phase: 2, route: '/clone' },
   { key: 'producer', name: 'AI 制片人', description: '一句话安排整条生产线', icon: Wand2, group: 'create', phase: 2, route: '/producer' },
   { key: 'product-images', name: '商品图素材', description: 'AI 生成商品主图、上身图、特写', icon: ImagePlus, group: 'create', phase: 2, route: '/product-images' },
@@ -44,17 +44,19 @@ export const MODULES: MobileModule[] = [
   { key: 'live-slicer', name: '直播切片', description: '直播录像按时长切成短视频', icon: Scissors, group: 'create', phase: 3, route: '/tools/slice' },
   { key: 'download', name: '链接下载', description: '粘贴分享链接，下载无水印视频', icon: Download, group: 'create', phase: 3, route: '/tools/download' },
 
-  { key: 'publish', name: '视频发布', description: '打开 TikTok / 抖音发布页，或保存视频', icon: Send, group: 'sell', phase: 4, route: '/publish' },
+  // 店铺经营：叫法和顺序跟电脑端侧边栏一样，经营数据 → 商品管理 → 达人管理 → 广告投放
   { key: 'insights', name: '经营数据', description: '生产线产出、通过率和发布复盘', icon: BarChart3, group: 'sell', phase: 4, route: desktopPages ? '/insights' : '/business?tab=insights' },
-  { key: 'gmv-max', name: 'GMV Max', description: '投放诊断、调价审批、素材与利润（电脑端执行）', icon: Rocket, group: 'sell', phase: 4, route: '/gmv' },
+  { key: 'shops', name: '各店', description: '每个店铺每天的经营、利润和要处理的事', icon: Building2, group: 'sell', phase: 4, route: desktopPages ? '/shops' : '/business?tab=shops' },
+  { key: 'goods', name: '商品管理', description: '上新、进度和补货提醒', icon: Package, group: 'sell', phase: 4, route: desktopPages ? '/launch' : '/business?tab=goods' },
+  { key: 'sales', name: '库存补货', description: '统一 SKU 的销量、库存预警和爆款', icon: Boxes, group: 'sell', phase: 4, route: desktopPages ? '/sales' : '/business?tab=goods' },
+  { key: 'creator-hub', name: '达人管理', description: '达人带货、样品履约待办', icon: PackageSearch, group: 'sell', phase: 4, route: '/creators' },
+  { key: 'gmv-max', name: '广告投放', description: 'GMV MAX：投放诊断、调价审批、素材与利润（电脑端执行）', icon: Rocket, group: 'sell', phase: 4, route: '/gmv' },
+  { key: 'publish', name: '视频发布', description: '打开 TikTok / 抖音发布页，或保存视频', icon: Send, group: 'sell', phase: 4, route: '/publish' },
   { key: 'creative-studio', name: 'tk创意室', description: '场景图换上商品出短视频，电脑用 TikTok 创意账号代跑', icon: Megaphone, group: 'sell', phase: 4, route: '/creative' },
-  { key: 'creator-hub', name: '达人中心', description: '达人带货、样品履约待办', icon: PackageSearch, group: 'sell', phase: 4, route: '/creators' },
-  { key: 'shops', name: '店铺', description: '每个店铺每天的经营、利润和要处理的事', icon: Building2, group: 'sell', phase: 4, route: desktopPages ? '/shops' : '/business?tab=shops' },
-  { key: 'sales', name: '销售与库存', description: '统一 SKU 的销量、库存预警和爆款', icon: Boxes, group: 'sell', phase: 4, route: desktopPages ? '/sales' : '/business?tab=shops' },
 ]
 
 /** 成员只列有权限的功能；店主全部 */
-export const openModules = () => MODULES.filter((item) => (!item.route || canOpen(item.route)) && (item.name !== '一键上新' || can('productLaunch.list')))
+export const openModules = () => MODULES.filter((item) => (!item.route || canOpen(item.route)) && (item.key !== 'launch' || can('productLaunch.list')))
 
 export const PHASE_LABEL: Record<MobileModule['phase'], string> = {
   1: '第一阶段',

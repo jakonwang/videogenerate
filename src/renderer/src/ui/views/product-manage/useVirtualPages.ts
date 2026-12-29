@@ -134,14 +134,19 @@ export function useVirtualPages<T>(options: {
   /** 列表盒子的大小变了（窗口缩放、右侧面板打开） */
   const width = ref(0)
   let observer: ResizeObserver | null = null
+  let sizeFrame = 0
   watch(options.scroller, (box) => {
     observer?.disconnect()
     if (!box) return
+    // 等下一帧再改：在回调里当场改列表，浏览器会报 ResizeObserver loop
     observer = new ResizeObserver(() => {
-      // 详情页盖住列表时宽高是 0，保持原样，回来时不用重排
-      if (!box.clientHeight) return
-      height.value = box.clientHeight
-      width.value = box.clientWidth
+      cancelAnimationFrame(sizeFrame)
+      sizeFrame = requestAnimationFrame(() => {
+        // 详情页盖住列表时宽高是 0，保持原样，回来时不用重排
+        if (!box.clientHeight) return
+        height.value = box.clientHeight
+        width.value = box.clientWidth
+      })
     })
     observer.observe(box)
   })
@@ -150,6 +155,7 @@ export function useVirtualPages<T>(options: {
     token += 1
     observer?.disconnect()
     cancelAnimationFrame(frame)
+    cancelAnimationFrame(sizeFrame)
   })
 
   return { total, loaded, items, visible, totalHeight, width, scrollTop, onScroll, reload, reveal, clear }

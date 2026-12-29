@@ -5,7 +5,7 @@
   "allShops": "すべてのショップ（{count}）",
   "noShopNotice": "ショップがまだありません。先にショップの Cookie をインポートしてから、サンプルを同期してください。",
   "tabs": {
-    "fulfillment": "履行状況",
+    "fulfillment": "投稿率",
     "samples": "サンプル",
     "costs": "サンプル費用",
     "shops": "ショップ",
@@ -13,7 +13,11 @@
     "discover": "クリエイターを探す",
     "videos": "動画",
     "creators": "クリエイター",
-    "orders": "注文"
+    "orders": "注文",
+    "today": "今日",
+    "find": "クリエイターを探す",
+    "sampling": "サンプル",
+    "effect": "クリエイター収支"
   },
   "actions": {
     "back": "プラグインに戻る",
@@ -68,17 +72,19 @@
     "rename": "名前を変更",
     "remove": "ショップを削除",
     "removeTitle": "ショップを削除",
-    "removeConfirm": "「{name}」を削除すると、ログイン、サンプル、クリエイターライブラリ、タグとメモ、連絡先、動画、注文、成績がこのアプリから消えます。元に戻せません。「販売と在庫」も同じログインを使うため、再登録が必要です。TikTok 側のデータは変わりません。",
+    "removeConfirm": "「{name}」を削除すると、ログイン、サンプル、クリエイターライブラリ、タグとメモ、連絡先、動画、注文、成績がこのアプリから消えます。元に戻せません。「在庫・補充」も同じログインを使うため、再登録が必要です。TikTok 側のデータは変わりません。",
     "backend": {
       "affiliate": "Via Affiliate Center",
       "seller": "Via Seller Center"
     },
-    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works"
+    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works",
+    "goAccounts": "ショップアカウントで管理",
+    "manage": "管理"
   },
   "cookie": {
     "addTitle": "ショップを追加",
     "updateTitle": "「{name}」の Cookie を更新",
-    "subtitle": "ショップのログイン Cookie をインポートします。保存前にどのショップのものかを確認します。同じログインはクリエイターハブと販売・在庫で共通なので、一度更新すれば両方に反映されます。",
+    "subtitle": "ショップのログイン Cookie をインポートします。保存前にどのショップのものかを確認します。同じログインはクリエイターハブと在庫・補充で共通なので、一度更新すれば両方に反映されます。",
     "step1": "Chrome に Cookie-Editor 拡張機能をインストールし、Chrome でこのショップの Seller Center（seller-vn.tiktok.com）または Affiliate Center（affiliate.tiktok.com）にログインします。どちらも同じログインです。",
     "step2": "Seller Center または Affiliate Center のページで Cookie-Editor を開き、Export をクリックして JSON を選びます（クリップボードにコピーされます）。",
     "step3": "下に貼り付けるか、エクスポートした .json ファイルを選択してください。",
@@ -120,10 +126,13 @@
     "noCost": "原価未入力",
     "override": "個別",
     "sub": {
-      "review": "Review",
-      "ship": "Shipping & nudges",
-      "effect": "Results",
-      "records": "All records"
+      "review": "審査待ち",
+      "ship": "発送待ち",
+      "effect": "効果",
+      "records": "すべての記録",
+      "nudge": "動画の催促",
+      "fulfillment": "投稿率",
+      "costs": "サンプル原価"
     },
     "todo": {
       "pending": "To review",
@@ -174,22 +183,35 @@
       "costAbout": "sample cost about {cost}",
       "clearPick": "Clear",
       "dlgTitle": "Review sample requests",
-      "started": "Processing {n} requests. See progress in Outreach.",
+      "started": "Processing {n} requests. See progress in 「メッセージ」.",
       "taskName": "Approve {a} reject {r}",
       "keepCol": "Left for you",
       "reasonLabel": "Reason",
       "rejectNote": "A rejected creator cannot request this product again for 30 days.",
-      "shipNote": "Ship the {n} approved samples within 7 days (Shipping & nudges counts down).",
+      "shipNote": "Ship the {n} approved samples within 7 days (発送待ち counts down).",
       "leftToday": "{n} more can be approved today under your rules.",
       "batchNote": "The platform takes at most {max} per call; this runs in {n} batches.",
       "checkAfter": "Each batch is checked after it runs. Slider checks pause for you to solve.",
-      "over7": "Over 7 days"
+      "over7": "Over 7 days",
+      "dropped": "絞り込みを変えたため、表示外の選択 {n} 件を解除しました",
+      "suggestTip": "今の絞り込みに出ている {n} 件だけを処理します",
+      "approveList": "承認する申請",
+      "rejectList": "却下する申請",
+      "listHint": "チェックを外すと今回は処理しません",
+      "flagged": "{n} 件は承認の提案外です。確認してください",
+      "applyAt": "{date} 申請",
+      "avgPlays": "平均 {n}",
+      "colOne": "この原価",
+      "colPlays": "再生数の中央値",
+      "gmvHidden": "未公表",
+      "startedStay": "{n} 件の処理を始めました。終わると自動で更新されます"
     },
     "verdictTab": {
       "all": "Pending",
       "approve": "Approve",
       "reject": "Reject",
-      "review": "Needs you"
+      "review": "Needs you",
+      "any": "すべて"
     },
     "verdict": {
       "approve": "Approve",
@@ -207,7 +229,8 @@
       "costMissing": "Sample cost missing",
       "dailyMax": "Daily limit of {max} reached",
       "cannotApprove": "The platform cannot approve this now",
-      "levelC": "Level C, needs your review"
+      "levelC": "Level C, needs your review",
+      "noVideoPosted": "未投稿 {n} 回、投稿済み {posted} 回"
     },
     "rejectReason": {
       "1": "Creator does not meet requirements",
@@ -224,7 +247,7 @@
       "platformOnWarn": "The platform auto approval is also on. Only one should run, so the app will not auto review.",
       "title": "Auto review rules",
       "whoTitle": "Who qualifies",
-      "whoHint": "All checked conditions must hold",
+      "whoHint": "チェックした条件をすべて満たす必要があります。投稿が未投稿より多い既存クリエイターは自動で断らず、確認待ちにします",
       "followersMin": {
         "pre": "At least",
         "post": "followers"
@@ -256,7 +279,7 @@
         "suggest": "Only mark as suggested"
       },
       "passHint": {
-        "approve": "Logged under Outreach",
+        "approve": "Logged under 「メッセージ」",
         "suggest": "The app will not approve for you"
       },
       "failTitle": "When it does not",
@@ -317,12 +340,17 @@
       "today": "today",
       "autoNext": "Auto reminder {n} on {when}",
       "dueNext": "Due {when}",
-      "sent": "Queued {n} reminder messages. See progress in Outreach.",
+      "sent": "Queued {n} reminder messages. See progress in 「メッセージ」.",
       "dayN": "day {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Remind",
       "nudgeN": "Message {n}",
-      "deadlineOnArrival": "到着後に開始"
+      "deadlineOnArrival": "到着後に開始",
+      "postedWait": "{date} 投稿済み、プラットフォームの更新待ち",
+      "awaitingNote": "プラットフォームの動画データは1〜2日遅れます。同期後、同じ商品の動画が見つかったサンプルは自動で「Video posted」に移ります。",
+      "queued": "送信待ち",
+      "queuedNext": "催促を送信待ち（送信後に回数へ反映）",
+      "sentStay": "催促メッセージ {n} 件を予約しました。順番に送ります"
     },
     "nudge": {
       "savedOn": "Auto reminders are on",
@@ -336,8 +364,8 @@
       "firstPost": "days after arrival, send:",
       "secondPre": "If still none",
       "secondPost": "days later, send once more:",
-      "autoNote": "Uses the DM pace and quota. Skips people messaged today or with 5 unanswered messages.",
-      "sendNote": "One DM task per product, same pace and quota as DMs. People messaged today are skipped.",
+      "autoNote": "先に状態を更新し、投稿済みの人には送りません。店舗の現地時間 9:00～21:00 に送信します。今日送った人と、5 通送って返信がない人は除きます。",
+      "sendNote": "先に状態を更新し、投稿済みの人には送りません。店舗の現地時間 9:00～21:00 に送信し、実際に送ったものだけを数えます。今日メッセージを送った人は除きます。",
       "footTip": "Slider checks pause for you to solve",
       "turnOff": "Turn off",
       "empty": "The message cannot be empty"
@@ -377,7 +405,7 @@
       "noteNoSale": "posted, no sales",
       "noteNoSaleYet": "posted, no sales yet",
       "toList": "Add to list",
-      "ruleNote": "再送する：投稿あり、販売あり、利益が出ている（原価不足の場合は売上がサンプル原価の 5 倍以上）。送らない：2 回以上受け取って投稿なし、または 3 回以上投稿して販売なし。利益は概要ページと同じ計算です。",
+      "ruleNote": "再送する：投稿あり、販売あり、利益が出ている（原価不足の場合は売上がサンプル原価の 5 倍以上）。送らない：2 回以上受け取って投稿なし、または 3 回以上投稿して販売なし。利益は「投資と回収」と同じ計算です。",
       "noCostYet": "No sample costs yet",
       "videosN": " ({n})",
       "wastedHintNoCost": "No video or no sales",
@@ -391,24 +419,56 @@
     },
     "retry": "再試行",
     "noShipping": "送料未入力",
-    "costMissingN": "{n} 件は原価未入力",
-    "costMissingHint": "{n} 件は原価未入力のため、上の合計に含まれていません。"
+    "costMissingN": "サンプル {n} 件は原価未入力",
+    "costMissingHint": "サンプル {n} 件は原価未入力のため、上の合計に含まれていません。",
+    "record": {
+      "col": "当店での実績",
+      "line": "発送 {s} · 投稿 {f}",
+      "lineShop": "当店：発送 {s} · 投稿 {f}",
+      "earn": "利益 {n}",
+      "lose": "赤字 {n}",
+      "gmv": "売上 {n}",
+      "noSale": "売上なし",
+      "first": "初めてのサンプル申請",
+      "none": "サンプル発送なし",
+      "failed": "読み込めません",
+      "failedTip": "実績を読み込めませんでしたが、審査はできます",
+      "tip": "当店：サンプル発送 {s} 件、投稿 {f} 件、期限超過で未投稿 {o} 件",
+      "tipNet": "直近90日：売上 {gmv}、利益 {net}",
+      "tipNoNet": "直近90日の売上 {gmv}。原価が未入力のため利益は計算できません",
+      "tipGmv": "直近90日の売上 {gmv}"
+    },
+    "line": {
+      "unit": "件",
+      "working": "処理中",
+      "progress": "進み具合を見る",
+      "sorted": "期限が近い順",
+      "expiring": "2 日以内に自動キャンセル",
+      "shipFirst": "件、最短であと {days} 日",
+      "late": "件、7 日超 {n} 件",
+      "sent": "発送済み",
+      "posted": "投稿済み",
+      "overdue": "期限切れ",
+      "spent": "サンプル費用",
+      "missing": "原価未入力",
+      "missingOf": "件（{n} 商品）"
+    }
   },
   "fulfillment": {
-    "overallRate": "全体の履行率",
+    "overallRate": "全体の投稿率",
     "creators": "クリエイター",
     "shipped": "発送済みサンプル",
     "fulfilled": "履行済み",
     "overdue": "期限超過",
     "pending": "期間内",
     "sampleCost": "サンプル費用合計",
-    "rule": "計算方法：発送したサンプルは、クリエイターが関連動画または LIVE を投稿すると履行済みになります。期限はプラットフォームの値を使い、ない場合は 申請日 + 配送 {buffer} 日 + 投稿 {window} 日 で見積もります。履行率 = 履行済み ÷（履行済み + 期限超過）。期限前、配送中、到着前にキャンセルされたものは含みません。",
+    "rule": "計算方法：発送したサンプルは、クリエイターが関連動画または LIVE を投稿すると履行済みになります。期限はプラットフォームの値を使い、ない場合は 申請日 + 配送 {buffer} 日 + 投稿 {window} 日 で見積もります。投稿率 = 履行済み ÷（履行済み + 期限超過）。期限前、配送中、到着前にキャンセルされたものは含みません。",
     "windowDays": "投稿期間（日）",
     "bufferDays": "配送バッファ（日）",
     "search": "クリエイターを検索",
     "onlyDue": "期限超過のサンプルがあるクリエイターのみ",
     "emptyTitle": "評価できるクリエイターがまだいません",
-    "colRate": "履行率",
+    "colRate": "投稿率",
     "colShipped": "発送済み",
     "colFulfilled": "履行済み",
     "colOverdue": "期限超過",
@@ -416,14 +476,23 @@
     "colCost": "サンプル費用",
     "colLastApplied": "最終申請",
     "notDue": "期限前",
-    "missingCost": "原価未入力 {count} 件",
-    "missingCostHint": "これらの商品は原価未入力のため合計に含まれていません"
+    "missingCost": "サンプル {count} 件は原価未入力",
+    "missingCostHint": "これらの商品は原価未入力のため合計に含まれていません",
+    "rateHint": "投稿率 = 投稿済み ÷（投稿済み + 期限超過で未投稿）。期限前のものは含みません"
+  },
+  "costInput": {
+    "unread": "この数字は読み取れません。{sample} のように入力してください",
+    "lowUsual": "他の商品よりかなり低い金額です（通常 {money}）。",
+    "lowPrice": "販売価格より低すぎます（販売価格 {money}）。",
+    "lowZeros": "0 が足りないのでは？",
+    "again": "正しければ、もう一度保存してください。",
+    "confirm": "正しいので保存"
   },
   "costs": {
     "search": "商品名または ID を検索",
     "onlyMissing": "費用未設定の商品のみ",
     "missing": "費用未設定の発送済み商品 {count} 件",
-    "hint": "商品ごとにサンプル 1 個分の費用と送料（ショップ通貨）を入力してください。その商品のすべてのサンプルに適用されます。個別のサンプルは「サンプル」で変更できます。",
+    "hint": "商品ごとにサンプル 1 個分の費用と送料（ショップ通貨）を入力してください。その商品のすべてのサンプルに適用されます。個別のサンプルは「サンプル」で変更できます。仕入れ値は全体で共通です。ここで変更すると、同じ品番の広告・クリエイター・在庫にも反映されます。",
     "emptyTitle": "商品がまだありません",
     "colSamples": "申請数",
     "colShipped": "発送済み",
@@ -450,7 +519,7 @@
     "cookieImported": "「{name}」を追加しました。データを同期中です",
     "cookieMerged": "「{name}」は既に存在するため、Cookie を更新しました",
     "costSaved": "費用を保存しました",
-    "settingsSaved": "履行ルールを保存しました",
+    "settingsSaved": "設定を保存しました",
     "syncedAll": "「{name}」を同期しました：サンプル {samples}、クリエイター {creators}、動画 {videos}、注文 {orders}",
     "syncedPartly": "「{name}」を同期しましたが、次の部分が失敗しました：{stages}。後で再試行できます。",
     "profileSaved": "保存しました",
@@ -542,7 +611,14 @@
     "noHistory": "このショップとの協業はまだありません（またはデータ未同期）。",
     "noSamples": "サンプルなし",
     "noShopVideos": "期間内にこのショップの商品を含む動画はありません",
-    "profileTitle": "タグとメモ"
+    "profileTitle": "タグとメモ",
+    "fulfillTitle": "履行",
+    "weSent": "送付",
+    "posted": "投稿済み",
+    "overdue": "期限超過",
+    "pieces": "{n} 件",
+    "editProfile": "連絡先とタグを編集",
+    "notSaved": "未保存。スターを付けると保存されます"
   },
   "contact": {
     "title": "連絡先",
@@ -634,7 +710,11 @@
     "AI_TIMEOUT": "AIの応答に時間がかかりすぎました。もう一度お試しください。",
     "SAMPLE_NOT_FOUND": "このサンプル記録が見つかりません。同期してから確認してください。",
     "SPARK_UNKNOWN": "この認証コードの記録が見つかりません。更新して確認してください。",
-    "SYNC_TRUNCATED": "データが多すぎるため {detail} 件までしか読み込めませんでした。集計日数を短くして再同期してください"
+    "SPARK_NO_ADS": "この店舗には接続中の TikTok 広告アカウントがありません。広告ページで再接続してください。",
+    "SPARK_NO_TOOL": "現在の広告権限ではコードで動画を追加できません。再接続してからお試しください。",
+    "SPARK_REFUSED": "TikTok がこのコードを受け付けませんでした：{detail}",
+    "SYNC_TRUNCATED": "データが多すぎるため {detail} 件までしか読み込めませんでした。集計日数を短くして再同期してください",
+    "SYNC_SHORT": "プラットフォームには約 {all} 件ありますが、今回は {got} 件しか読めなかったため、前のデータを残しました。しばらくしてから再同期してください。"
   },
   "sync": {
     "stage": {
@@ -646,36 +726,24 @@
     "rangeTitle": "同期範囲",
     "rangeHint": "1回の同期で取得する日数です。クリエイター実績と動画は一昨日までの丸1日単位、注文は注文日で集計します。日数が多いほど同期に時間がかかります。",
     "analyticsDays": "クリエイターと動画（日）",
-    "orderDays": "注文（日）"
+    "orderDays": "注文（日）",
+    "autoTitle": "毎日自動で同期",
+    "autoHour": "店舗の現地時間",
+    "autoHint": "アプリを開いている間、毎日この時刻にサンプル・クリエイター・動画・注文を更新します。「AI 店長」と同じスイッチです。",
+    "autoNone": "このスイッチを読み込めません。パソコンのアプリを最新版に更新してからお試しください。"
   },
   "overview": {
     "emptyTitle": "ショップデータはまだありません",
     "window": "期間 {start}〜{end}",
-    "noAnalytics": "クリエイターと動画のデータはまだ同期されていません。先にショップを同期してください。",
     "gmv": "クリエイターGMV",
     "commission": "推定コミッション",
-    "orders": "注文数",
-    "refunds": "返金",
-    "content": "動画 / LIVE",
-    "creators": "販売・投稿したクリエイター",
-    "todoTitle": "ToDo",
-    "todoReview": "審査待ちのサンプル",
-    "todoReviewHint": "バックエンドで承認するか、サンプルで確認してください",
-    "todoOverdue": "期限超過のサンプル",
-    "todoOverdueHint": "発送済みで期限を過ぎてもコンテンツ未投稿",
-    "todoAwaiting": "コンテンツ待ち",
-    "todoAwaitingHint": "発送済み、投稿期間内",
-    "todoCost": "コスト未設定の発送済み商品",
-    "todoCostHint": "サンプルコストとROIを正確に出すために必要です",
-    "todoShops": "対応が必要なショップ",
     "funnelTitle": "サンプルファネル",
     "funnelApplications": "申請",
     "funnelShipped": "発送済み",
     "funnelFulfilled": "履行済み",
     "funnelWithSales": "売上あり",
     "funnelHint": "売上あり：履行済みサンプルのうち、同じクリエイターが注文同期範囲内に同じ商品を販売したもの。",
-    "fulfillmentRate": "履行率 {rate}",
-    "byShop": "ショップ別"
+    "fulfillmentRate": "投稿率 {rate}"
   },
   "videos": {
     "count": "動画",
@@ -736,6 +804,8 @@
     "actualCommission": "実際のコミッション",
     "adsCommission": "ショップ広告コミッション",
     "refunded": "返金された注文",
+    "cancelled": "キャンセルされた注文",
+    "rule": "注文数は注文番号で数えます。注文数・売上・コミッションに、キャンセルと全額返品の注文は含みません。一部返金の注文（{n} 件）は元の価格で計算し、「投資と回収」では返金分を差し引きます。",
     "viewOrders": "注文",
     "viewCreators": "クリエイター別",
     "search": "注文ID、クリエイター、商品で検索",
@@ -750,7 +820,8 @@
     "state": {
       "unsettled": "未精算",
       "settled": "精算済み",
-      "refunded": "返金済み"
+      "refunded": "返金済み",
+      "cancelled": "キャンセル済み"
     },
     "windowHint": "過去{days}日間の注文",
     "emptyTitle": "注文データはまだありません",
@@ -761,13 +832,72 @@
     "colState": "ステータス",
     "colCommissionTotal": "コミッション"
   },
+  "reach": {
+    "title": "{n} 人に連絡",
+    "keep": "閉じても残ります",
+    "col": {
+      "who": "クリエイター",
+      "views": "再生数の中央値",
+      "way": "連絡方法"
+    },
+    "way": {
+      "invite": "招待",
+      "message": "メッセージ",
+      "old": "この商品をメッセージで紹介",
+      "oldOff": "今回は送らない",
+      "skip": "スキップ：{why}"
+    },
+    "rest": "ほか {n} 人",
+    "oldToo": "{n} 人は協力済み。メッセージで紹介します",
+    "stock": "在庫 {n}",
+    "sold": "直近 28 日 {n} 件",
+    "creators": "直近 30 日 {n} 人が販売",
+    "sampleCost": "サンプル 1 個 約 {money}",
+    "back": {
+      "noCost": "仕入れ値が未入力",
+      "few": "回収件数はまだ計算できません",
+      "losing": "1 件ごとの利益が出ません"
+    },
+    "breakEven": "{n} 件で回収",
+    "change": "変更 / 追加",
+    "changeOne": "変更",
+    "pick": "商品を選ぶ",
+    "useThis": "これを使う",
+    "why": "受けてもらう理由",
+    "reason": {
+      "sold": "直近 28 日で {n} 件",
+      "soldFew": "注文が少ないため販売数は書きません",
+      "sample": "無料サンプル",
+      "praise": "最近の動画に触れる",
+      "praiseOld": "メッセージで最近の動画に触れる"
+    },
+    "text": "送る内容",
+    "partInvite": "招待 {n} 人",
+    "partOld": "メッセージ {n} 人",
+    "sees": "相手に見える内容",
+    "meaning": "意味：",
+    "autoTemplate": "自動作成",
+    "left": {
+      "invite": "今日あと {n} 人招待できます",
+      "message": "今日あと {n} 人にメッセージできます",
+      "today": "この {n} 人は今日中に送信"
+    },
+    "needProduct": "文面に商品と報酬率が入るため、先に商品を選んでください",
+    "followOn": "{d} 日返信がなければ再度連絡、最大 {n} 回",
+    "stay": "裏で順に送信し、このページに残ります",
+    "send": "{n} 人に送る",
+    "sent": "{n} 人を送信待ちに追加",
+    "seeProgress": "進み具合を見る",
+    "multiOld": "協力済みの人へのメッセージ"
+  },
   "outreach": {
-    "tab": "Outreach",
+    "tab": "メッセージ",
     "sub": {
-      "tasks": "Tasks",
-      "inbox": "Messages",
-      "effect": "Results",
-      "groups": "Invitation groups"
+      "unreply": "未返信",
+      "inbox": "すべてのチャット",
+      "tasks": "送信状況",
+      "groups": "招待グループ",
+      "effect": "招待の効果"
     },
     "kind": {
       "invite": "Invite",
@@ -791,7 +921,8 @@
       "verify": "Needs check",
       "done": "Done",
       "stopped": "Stopped",
-      "queued": "Queued"
+      "queued": "Queued",
+      "waiting": "待機中"
     },
     "itemStatus": {
       "queued": "Queued",
@@ -806,10 +937,18 @@
       "verify": "The platform wants a slider check",
       "login": "Shop login expired. Update the cookie, then resume",
       "quota": "The platform's invite quota for today is used up",
+      "quotaWait": "プラットフォームの上限に達しました。自動で再試行します",
+      "samplesOld": "サンプルの状態を更新できなかったため、まだ送っていません。30分後に自動で再試行します",
+      "offline": "ネットに接続できません。自動で再試行します",
+      "unavailable": "続けて数名が招待できませんでした。商品に原因がある可能性が高いです。商品を確認してから再開してください",
       "failures": "Stopped after 3 failures in a row",
-      "dailyLimit": "Today's limit is reached; continues after midnight",
+      "dailyLimit": "今日の上限に達しました。自動で続きを送ります",
       "shopMissing": "The shop was removed",
-      "window": "Outside the sending window; starts automatically"
+      "window": "Outside the sending window; starts automatically",
+      "trialLow": "試し送りの参加者が少なすぎるため停止しました",
+      "trialCheck": "試し送りの確認で接続できませんでした。後で自動的に再試行します",
+      "waitTrial": "別の店舗が 1 人に試した結果を待っています",
+      "repeatRefused": "過去に提携した人は再招待できないため、メッセージに切り替えました"
     },
     "skip": {
       "invited90d": "Invited in the last 90 days",
@@ -822,7 +961,11 @@
       "accepted": "Already accepted",
       "sampled": "Already requested a sample",
       "talked": "Chatted after the invitation",
-      "groupFull": "No room in the groups"
+      "groupFull": "No room in the groups",
+      "conflict": "プラットフォームが追加しませんでした。同じ商品で招待済みの可能性があります",
+      "taskMax": "1回の上限は2000人です。次回送ってください",
+      "posted": "動画を投稿済みのため催促不要",
+      "refused": "プラットフォームが再招待を許可しないため、メッセージに変更"
     },
     "bar": {
       "selected": "{count} selected",
@@ -833,7 +976,6 @@
       "message": "Send DM",
       "invite": "Invite",
       "more": "More",
-      "oneShop": "Pick one shop at the top first; outreach goes from one shop at a time",
       "limit": "At most {count} at a time"
     },
     "marks": {
@@ -891,9 +1033,13 @@
       "statGroups": "Groups",
       "groupsHint": "Up to 50 per group; group names get ①②③ added",
       "pace": "{batch} per batch, about {gap} s apart; {left} left today for this shop; about {time}",
+      "paceShort": "1回 {batch} 人、間隔は約 {gap} 秒",
+      "spread": "今日は {today} 人、残り {rest} 人は1日最大 {perDay} 人ずつ送り、{date} ごろ完了します。アプリを開いていれば自動で続きます",
+      "spreadFrom": "{start} から1日最大 {perDay} 人ずつ送り、{date} ごろ完了します。アプリを開いていれば自動で続きます",
+      "taskMax": "1回に送れるのは {max} 人までです。残り {count} 人は次回あらためて選んでください",
       "adjust": "Adjust",
       "noneLeft": "Everyone selected would be skipped; nothing to send",
-      "background": "Track progress in Outreach → Tasks. You can close this window and keep working",
+      "background": "Track progress in 「メッセージ」 → Tasks. You can close this window and keep working",
       "defaultTemplate": "Invite default",
       "sampleReview": "Sample requests",
       "reviewManual": "Review manually",
@@ -906,6 +1052,7 @@
       "content": "Message",
       "contentHint": "You can use each creator's name. The platform allows 5 messages before a reply",
       "pace": "About {gap} s per creator; {left} left today for this shop; about {time}",
+      "paceShort": "1人あたり約 {gap} 秒間隔",
       "start": "Start sending ({count})",
       "how": "The app opens each creator's page in this shop's backend and sends the message from the chat, just like you would"
     },
@@ -930,19 +1077,33 @@
       "colStatus": "Status",
       "colNext": "Next",
       "colCreated": "Created",
-      "progress": "{done}/{total}",
+      "progress": "送信済み {done} / 送信予定 {total}",
+      "progressDone": "完了 {done} / 全 {total}",
       "nextIn": "in {seconds} s",
-      "nextTomorrow": "Tomorrow",
+      "nextToday": "今日 {time}",
+      "nextTomorrow": "明日 {time}",
+      "nextSoon": "まもなく",
+      "nextResume": "{time} に再開",
+      "nextRetry": "{time} に再試行",
+      "shopLocal": "ショップ現地 {time}",
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",
       "stopConfirm": "Stop this task? Anything not sent yet won't be sent.",
+      "stopConfirmFollow": "停止すると未送信分は送られず、この招待の自動フォローも止まります。よろしいですか？",
+      "stopConfirmFollowTask": "停止すると未送信のフォローは送られず、その招待の自動フォローもオフになります。よろしいですか？",
       "retry": "Retry failed",
       "remove": "Delete record",
       "removeConfirm": "Delete this task's record? Anything already sent stays sent.",
+      "removeConfirmFollow": "この招待の記録を削除しますか？送信済みの分は取り消されず、以後の自動フォローも行いません。",
+      "removeConfirmFollowTask": "このフォローの記録を削除しますか？送信済みの分は取り消されず、その招待の自動フォローもオフになります。",
       "detail": "Details",
       "platformSkipped": "The platform says {count} were already invited or in conflict and were not added",
       "groups": "Invitation groups",
+      "groupsCount": "招待グループ {n} 個",
+      "expand": "すべて表示",
+      "collapse": "閉じる",
+      "skipWhy": "スキップした理由",
       "all": "All",
       "more": "{count} more, show more",
       "verifyTitle": "{shop}: the platform wants a slider check",
@@ -1009,7 +1170,71 @@
       "nProducts": "{n} products",
       "nGroups": "{n} groups",
       "incomplete": "原価が未入力",
-      "incompleteHint": "原価未入力の商品があるため、純利益は上限値です。原価を入力すると回収倍率を計算できます。"
+      "incompleteHint": "原価未入力の商品があるため、純利益は上限値です。原価を入力すると回収倍率を計算できます。",
+      "per100": "100 人中 {n} 人",
+      "per100Reply": "100 人中 {n} 人が反応",
+      "ofResponded": "反応した人の {rate}",
+      "ofShipped": "サンプルを受けた人の {rate}",
+      "ofPosted": "動画を投稿した人の {rate}",
+      "fewPeople": "{n} 人だけで少なすぎます",
+      "fitTitle": "人選は合っているか",
+      "fitNone": "このバージョン以降に送った招待から表示されます",
+      "msgTitle": "どの文面が良いか",
+      "where": "送ったあと、どこで離脱しているか",
+      "groupsAt": "招待データは {time} 時点、毎朝自動更新",
+      "emptyDays": "直近 {n} 日間に送った招待はありません",
+      "colStrong": "とても合う人の割合",
+      "colStage": "つまずき",
+      "colText": "文面",
+      "step": {
+        "creators": "招待済み",
+        "responded": "反応あり",
+        "shipped": "サンプル発送",
+        "posted": "動画を投稿",
+        "sold": "販売あり"
+      },
+      "view": {
+        "flow": "過程を見る",
+        "money": "投入と回収を見る"
+      },
+      "go": {
+        "find": "とても合う人を探す",
+        "tasks": "送信状況を見る",
+        "ship": "サンプルを送る",
+        "post": "動画を催促する",
+        "money": "投入と回収を見る"
+      },
+      "diag": {
+        "ok": "どの段階も正常",
+        "okDesc": "今のやり方を続け、とても合う人をさらに探しましょう。",
+        "few": "人数が少なく、まだ判断できません",
+        "fewDesc": "100 人に送ると、どこで離脱するかはっきり分かります。",
+        "early": "送ったばかりです。もう少し待ちましょう",
+        "earlyDesc": "反応には数日、サンプルから動画までは 2〜3 週間かかります。",
+        "respond": "問題は最初の段階：反応が少なすぎます",
+        "respondDesc": "まず人選を変え、次に文面を直しましょう。",
+        "respondTimes": "まず人選を変え、次に文面を直しましょう。「とても合う」人の反応は「あまり合わない」人の {times} 倍です。",
+        "ship": "問題はサンプル発送：反応したのに未発送です",
+        "shipDesc": "申請を審査して発送しましょう。長く放置すると取り消されます。",
+        "post": "問題は動画：サンプル受領後の投稿が少なすぎます",
+        "postDesc": "届いた人に催促し、次回は投稿しない人への発送を減らしましょう。",
+        "sell": "問題は最後の段階：動画は出ても売れていません",
+        "sellDesc": "売れやすい商品に変えて招待しましょう。どれが売れるか確認できます。"
+      },
+      "stage": {
+        "ok": "正常",
+        "few": "人数不足で判断保留",
+        "early": "送信直後",
+        "respond": "反応が少ない",
+        "ship": "サンプル未発送",
+        "post": "受領後の投稿なし",
+        "sell": "投稿しても売れない"
+      },
+      "days": {
+        "label": "招待を送った期間",
+        "recent": "直近 {n} 日",
+        "all": "全期間"
+      }
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Task not found; it may have been deleted.",
@@ -1047,6 +1272,8 @@
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending",
       "OUTREACH_PAGE_OFFLINE": "接続できず、プラットフォームのページが開けませんでした。接続後にもう一度お試しください。",
       "API_QUOTA": "今日の招待枠を使い切りました。明日続けてください。",
+      "API_UNAVAILABLE": "プラットフォームによると、このクリエイターまたは商品は現在招待できません。",
+      "OUTREACH_NO_REPLY": "プラットフォームの応答がありませんでした。数分後にもう一度お試しください。",
       "OUTREACH_RETRY_NONE": "すでに送信された可能性があるため自動では再送しません。先にプラットフォームで確認してください。"
     },
     "created": "Started: {count} creators queued",
@@ -1085,6 +1312,7 @@
     "follow": {
       "title": "Auto follow-up",
       "hint": "Message creators who have not accepted after a few days, up to 2 rounds",
+      "switchHint": "招待を停止するか、フォローのタスクを削除してもオフになります",
       "afterInvite": "After the invitation",
       "afterFirst": "After follow-up 1",
       "days": "Days",
@@ -1253,16 +1481,104 @@
       "productsNote": "Up to {max} products per group. Creators who accepted see the new products and commission.",
       "productsStart": "Apply {n} changes - {groups} groups",
       "tooNew": "{n} of the selected groups are less than {days} days old and will be left alone this time (creators need time to see the invitation). Set the days to 0 to clean them now."
+    },
+    "fit": {
+      "strong": "とても合う",
+      "maybe": "試す価値あり",
+      "weak": "あまり合わない"
+    },
+    "trial": {
+      "people": "{n} 人",
+      "dropWeak": "合わない {n} 人を外す",
+      "title": "送り方",
+      "trial": "まず {n} 人に試し、問題なければ残りも送る",
+      "recommended": "おすすめ",
+      "trialDesc": "1 グループだけ送って受理されるか確認。問題があっても影響は {n} 人だけ",
+      "all": "そのまま全員に送る",
+      "allDesc": "{n} 人に 1 日の上限内で送り、途中の確認はしません",
+      "stepSend": "1 グループ {n} 人に試し送り",
+      "stepSendBest": "いちばん合う {n} 人から",
+      "stepSendFirst": "一覧の先頭 {n} 人から",
+      "stepCheck": "送信後にプラットフォームで確認",
+      "stepCheckDesc": "この {n} 人が本当にグループに入ったか確認",
+      "stepRest": "{pass} 人以上入れば残り {rest} 人へ自動で送信",
+      "stepStop": "{pass} 人未満なら停止",
+      "stepStopDesc": "「今日」でお知らせし、残りの人には送りません",
+      "waitYou": "確認待ち",
+      "days": "約 {n} 日",
+      "followOn": "自動フォロー：オン",
+      "followOff": "自動フォロー：オフ",
+      "more": "その他の設定",
+      "start": "まず {n} 人に試す",
+      "sendRest": "残り {n} 人にも送る",
+      "openMessage": "代わりに送ったメッセージを見る",
+      "state": {
+        "sending": "{size} 人に試し送り中",
+        "passed": "試し送り {n}/{size} 人が参加、正常",
+        "failed": "試した {size} 人のうち参加は {n} 人だけ。残りは未送信"
+      }
+    },
+    "repeat": {
+      "title": "過去のクリエイターに新商品を送る",
+      "sub": "提携して販売実績のある人だけ",
+      "empty": "販売実績のある過去のクリエイターはまだいません",
+      "emptyDesc": "データを同期してください。販売が出た人がここに表示されます。",
+      "noProduct": "商品が未選択のため、この店舗の人には送りません",
+      "pick": "商品を選ぶ",
+      "change": "商品を変える",
+      "use": "これを使う",
+      "who": "対象",
+      "filter": {
+        "orders": "{n} 件以上販売",
+        "recent": "直近 {n} 日に動画投稿",
+        "same": "同じ種類を販売",
+        "sameOf": "同種を販売：{kinds}",
+        "noVideo": "サンプルのみで投稿しない人は除く"
+      },
+      "all": "該当者をすべて選択",
+      "matched": "該当 {n} 人",
+      "orders": "販売数",
+      "how": "連絡方法",
+      "followers": "フォロワー {n}",
+      "nobody": "該当者がいません。条件を減らしてみてください",
+      "way": {
+        "pickFirst": "先にこの店舗の商品を選択",
+        "expired": "店舗のログイン切れ、送信しません",
+        "invited": "この商品は招待済み、メッセージに変更",
+        "message": "メッセージ",
+        "invite": "招待"
+      },
+      "kind": {
+        "earring": "イヤリング",
+        "necklace": "ネックレス",
+        "bracelet": "ブレスレット",
+        "otherJewelry": "その他のジュエリー"
+      },
+      "firstTitle": "初回はまず 1 人だけ送ります",
+      "firstDesc": "過去の提携者を再招待できるかはまだ試していません。成功すれば残り {n} 人にも送り、できなければ全員に新商品紹介のメッセージを送ります。",
+      "firstOnly": "過去の提携者を再招待できるかはまだ試していません。できなければ新商品紹介のメッセージを送ります。",
+      "noInvite": "過去の提携者は再招待できないため、今回は全員に新商品紹介のメッセージを送ります。",
+      "texts": "送る文面を確認",
+      "text": {
+        "invite": "招待の文面",
+        "message": "メッセージの文面"
+      },
+      "startFirst": "まず 1 人に送る",
+      "foot": "{list}、各店舗のアカウントで送信",
+      "footShop": "{shop} {n} 人",
+      "footNone": "商品と相手を選ぶと送れます",
+      "created": "予約しました。「タスク」で進み具合を確認できます",
+      "net90": "直近90日の純利益"
     }
   },
   "find": {
     "src": {
       "market": "Creator marketplace",
-      "marketDesc": "All TikTok creators, live from the platform",
-      "my": "My creators",
-      "myDesc": "Applied for samples, collaborated, sold or contacted",
-      "library": "Creator library",
-      "libraryDesc": "Your saved lists and imports"
+      "marketDesc": "TikTok のクリエイターを直接検索します。何も送信しません",
+      "my": "取引あり",
+      "myDesc": "サンプル申請・提携・販売・連絡のあった人",
+      "library": "リスト",
+      "libraryDesc": "保存したリストと取り込んだ人"
     },
     "live": "LIVE",
     "live2": "Live",
@@ -1273,7 +1589,7 @@
     "clearCategory": "Clear categories",
     "followers": "Followers",
     "units": "Units sold",
-    "gmv30": "30-day GMV",
+    "gmv30": "直近 30 日の売上",
     "avgViews": "Avg views",
     "engagement": "Engagement",
     "audience": "Audience",
@@ -1300,15 +1616,17 @@
     "tplSaved": "Template \"{name}\" saved",
     "exclude": "Skip",
     "ex": {
-      "contacted": "Contacted by this shop in {days} days",
+      "contacted": "この店が {days} 日以内に連絡済み",
       "contactedOff": "Show contacted ones too",
       "contactedLabel": "Skip recently contacted",
-      "contactedHint": "Invited or messaged from KLIPMILL",
+      "contactedHint": "KLIPMILL から招待またはメッセージを送信済み、または招待の送信待ち",
       "platformInvited": "Invited in 90 days (platform)",
       "platformInvitedHint": "The platform shows this shop invited them in the last 90 days, from any tool",
-      "connected": "Already working with us",
+      "connected": "この店と提携済み",
       "connectedHint": "Applied for our samples or collaborated with this shop",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "otherShop": "他の店が {days} 日以内に連絡済み",
+      "otherShopHint": "あなたの他の店が KLIPMILL から招待またはメッセージを送信済み"
     },
     "exNote": "Skipped creators are hidden and never selected",
     "reset": "Clear",
@@ -1335,7 +1653,9 @@
       "followers": "Followers",
       "avgViews": "Avg views",
       "engagement": "Engagement",
-      "relevance": "Relevance"
+      "relevance": "Relevance",
+      "fit": "ジュエリー向き",
+      "fulfillment": "履行率"
     },
     "emptyTitle": "No matching creators",
     "emptyDesc": "Try another keyword or loosen the filters.",
@@ -1357,14 +1677,16 @@
         "units": "Units sold",
         "avgViews": "Avg views",
         "engagement": "Engagement",
-        "followers": "Followers"
+        "followers": "Followers",
+        "fit": "ジュエリー向き",
+        "fulfillment": "履行率の高い順"
       },
       "byFilter": "Current filters: ",
       "autoSkip": "Auto-skip: ",
       "noRules": "nobody",
       "reads": "About {reads} platform reads (20 each)",
       "about": "{time}",
-      "quotaNote": "Pick as many as you like. The platform limits new invites per day, so sending is spread over several days automatically.",
+      "quotaNote": "何人選んでもかまいません。招待は1日の上限に合わせて数日に分けて自動で送ります。1回に送れるのは2000人までで、残りは次回送ってください。",
       "reading": "{pages} reads done",
       "progress": "{picked} picked, {excluded} skipped",
       "left": "{time} left",
@@ -1409,7 +1731,8 @@
         "sources": "Source",
         "tags": "Tags & notes",
         "score": "Score",
-        "orders": "注文数"
+        "orders": "注文数",
+        "fulfillment": "履行率"
       },
       "rel": {
         "samples": "{count} samples",
@@ -1527,15 +1850,125 @@
       "waitingShow": "Show them",
       "waitingRemind": "Remind all"
     },
-    "splitNote": "TikTok は 1 回の検索で約 1,300 人までなので、{n} 回の細かい検索に分けて読み続けています"
+    "splitNote": "TikTok は 1 回の検索で約 1,300 人までなので、{n} 回の細かい検索に分けて読み続けています",
+    "repeatOpen": "以前の提携者に新商品を送る",
+    "goodsLabel": "売ってほしい商品",
+    "goods": {
+      "earring": "イヤリング",
+      "necklace": "ネックレス",
+      "bracelet": "ブレスレット",
+      "otherJewelry": "その他のジュエリー"
+    },
+    "fit": {
+      "col": "ジュエリー向きか",
+      "strong": "とても合う",
+      "maybe": "試す価値あり",
+      "weak": "あまり合わない",
+      "sum": "{loaded} 人を読み込み、とても合う {strong} 人、試す価値あり {maybe} 人",
+      "first": "合う人が先に並び、ページを進めると続きを読み込みます",
+      "goOn": "ページを進めると続きを読み込みます",
+      "pickStrong": "とても合う {n} 人を選択",
+      "allStrong": "全員「とても合う」",
+      "why": {
+        "sales": "{kinds}を販売、{shop} で {orders} 件",
+        "salesPlain": "{shop} で {orders} 件販売",
+        "sold": "動画 {total} 本中 {hits} 本が{kinds}",
+        "soldLive": "動画 {total} 本中 {hits} 本が{kinds}、ただし主に LIVE 販売",
+        "jewelry": "{kinds}は販売、選んだ商品はまだ",
+        "style": "{categories}を販売、ジュエリーは未確認",
+        "live": "LIVE で別の商品を販売、ジュエリー動画は未確認",
+        "other": "{categories}を販売、ジュエリーとは無関係",
+        "otherPlain": "ジュエリーと無関係の商品を販売",
+        "unknown": "動画とカテゴリの情報がありません"
+      }
+    },
+    "colSold": "最近の動画の商品",
+    "colSellBy": "販売方法",
+    "colShops": "自店との関係",
+    "noVideos": "動画の情報なし",
+    "noProducts": "動画に商品なし",
+    "plays": "{n} 回再生",
+    "notPublic": "非公開",
+    "sellBy": {
+      "video": "動画",
+      "live": "LIVE",
+      "both": "動画と LIVE"
+    },
+    "link": {
+      "orders": "{shop}：{n} 件販売",
+      "worked": "{shop} と提携済み",
+      "invited": "{shop} が {days} 日前に招待",
+      "invitedToday": "{shop} が今日招待",
+      "messaged": "{shop} が {days} 日前にメッセージ送信",
+      "messagedToday": "{shop} が今日メッセージ送信"
+    },
+    "catPick": {
+      "search": "カテゴリを検索",
+      "selling": "販売中のカテゴリ",
+      "near": "ジュエリーも売ることが多い",
+      "other": "その他",
+      "picked": "{n} 件選択",
+      "none": "該当するカテゴリなし",
+      "subs": "{name}の小カテゴリ",
+      "all": "{name}すべて",
+      "loading": "小カテゴリを読み込み中",
+      "noSubs": "小カテゴリがありません。すべてを選べます",
+      "multi": "複数選択できます",
+      "done": "完了"
+    },
+    "rate": {
+      "col": "履行率",
+      "tip": "サンプル受取後に期限内に投稿した割合（プラットフォーム公表値）。表示がない場合は未公表で、0 ではありません",
+      "unknown": "未公表",
+      "ours": "送付 {n}・投稿 {m}",
+      "none": "サンプル未送付",
+      "any": "履行率：指定なし",
+      "min": "履行率 {n}% 以上（未公表も含む）",
+      "only": "履行率 {n}% 以上のみ",
+      "hidden": "公表 {known} 人、基準未満の {n} 人は非表示"
+    },
+    "resort": "さらに読み込みました。並べ直す",
+    "useShop": "検索に使うショップ",
+    "postedDays": "{n} 日前",
+    "postedToday": "今日",
+    "unitsN": "{n} 点",
+    "avgOf": "平均 {n}",
+    "colViews": "再生",
+    "viewsTip": "上は中央値、下は平均",
+    "even": {
+      "by": "「{title}」で計算",
+      "noShip": "送料が未入力のため含まれていません"
+    }
   },
   "inbox": {
+    "oldestFirst": "待ち時間が長い順",
+    "autoWrite": "返信案を自動で用意",
+    "autoWriteHint": "未返信のチャットを開くと、メッセージごとに1回返信案を作成し、ポイントを使います。送信を押すまで送られません。",
+    "autoFailed": "返信案を作成できませんでした。「AI suggestion」で再試行するか、自分で書いてください。",
+    "asking": "相手の質問：",
+    "about": "こちらのこの文への返信：",
+    "needYou": "要確認",
+    "means": "意味：",
+    "writeMine": "自分で書く",
+    "sendNext": "送信して次へ",
+    "allDone": "返信しました。未返信はありません",
+    "suggesting": "作成中…",
+    "views": "再生数中央値",
+    "engagement": "反応率",
+    "ourOrders": "当店の注文",
+    "sellBy": "販売方法",
+    "women": "女性ファン",
+    "fans": "フォロワー {n}",
+    "tlInvite": "招待を送信",
+    "deal": "相談中の商品",
+    "dealRate": "手数料 {n}%",
+    "dealMore": "ほか {n} 点",
     "refresh": "Refresh now",
     "syncing": "Reading new messages…",
     "neverSynced": "Not read yet",
     "justSynced": "Synced just now",
     "syncedAgo": "Synced {n} min ago",
-    "platformUnreply": "{n} not replied on the platform",
+    "platformUnreply": "プラットフォームの未返信 {n} 件",
     "search": "Search creators or messages…",
     "filter": {
       "all": "All",
@@ -1571,8 +2004,8 @@
     "byAuto": "Auto-reply · ",
     "byApp": "Sent from app · ",
     "aiTitle": "AI suggested reply",
-    "another": "Another",
-    "useIt": "Use this",
+    "another": "別の言い方",
+    "useIt": "直してから送る",
     "placeholder": "Write your reply. It is translated into the creator's language before sending…",
     "willSend": "Will send ({lang}): ",
     "suggest": "AI suggestion",
@@ -1584,8 +2017,8 @@
     "pick": "Pick a conversation on the left",
     "followers": "Followers",
     "gmv30": "GMV 30d",
-    "rate": "Fulfillment",
-    "samplesWithUs": "Samples from us",
+    "rate": "投稿率",
+    "samplesWithUs": "サンプル",
     "todo": "To do",
     "noTodo": "Nothing to handle",
     "pendingSample": "Sample request pending",
@@ -1595,7 +2028,7 @@
       "review": "Needs your look"
     },
     "sampleStarted": "Started handling {n} sample requests",
-    "history": "History",
+    "history": "当店との進捗",
     "tlSample": "Requested sample: {title}",
     "tlVideo": "Posted a video",
     "tlOrders": "Brought {n} orders",
@@ -1622,7 +2055,7 @@
       "isOff": "Off",
       "hint": "Only the types turned on below are answered. Templates are translated into the creator's language when sent. You can use {name}, {commission} and {product}.",
       "note": {
-        "sample": "Says we will review soon, or tells them how to request",
+        "sample": "未申請なら申請方法を案内し、承認済み・発送済みなら実際の状況を返信します",
         "commission": "Answers with the invitation's commission",
         "yes": "Off by default: better to reply yourself"
       },
@@ -1633,16 +2066,18 @@
       "dailyPre": "Daily max",
       "dailyPost": "({n} today)",
       "windowPre": "Only in this time window (shop local time)",
-      "archiveRejected": "Archive conversations where the creator clearly declined",
+      "archiveRejected": "クリエイターが明確に辞退した会話を自動でアーカイブ",
       "watch": "When not on the message page, check every 5 min in the background and show a notice",
       "foot": "Auto-replies are sent through the Seller Center chat page, just like manual ones, and marked \"Auto-reply\"",
       "save": "Save",
-      "saved": "Auto-reply settings saved"
+      "saved": "Auto-reply settings saved",
+      "readFirst": "送信前にチャットをすべて読むため、プラットフォームでは既読になります。判断に迷うものは送らず、あなたに任せます。",
+      "archiveNote": "AI が辞退と判断したものだけ。キーワードでの推測はアーカイブしません"
     },
     "toast": {
-      "title": "{n} creators replied",
-      "open": "Reply",
-      "more": "and {n} more"
+      "title": "クリエイター {n} 人から返信がありました",
+      "open": "見る",
+      "more": "ほか {n} 人"
     },
     "card": {
       "title": "To reply",
@@ -1652,7 +2087,7 @@
       "unsynced": "Counts start after you open Messages"
     },
     "errors": {
-      "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_NO_CONVERSATION": "以前の会話まで探しましたが、見つかりませんでした。Seller Center で確認できます",
       "INBOX_COVERED": "プラットフォームのポップアップがチャット画面を覆っています。管理画面を開いて閉じてから、もう一度お試しください",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
@@ -1669,19 +2104,35 @@
       "INBOX_NO_SEND_BUTTON": "メッセージは送信されていません。受信箱から返信してください",
       "INBOX_TYPE_FAILED": "メッセージは送信されていません。受信箱から返信してください",
       "INBOX_NOT_SENT": "メッセージは送信されていません。受信箱から返信してください",
-      "INBOX_BAD_CATEGORY": "Unknown type"
-    }
+      "INBOX_BAD_CATEGORY": "Unknown type",
+      "INBOX_CHECK_FIRST": "前のメッセージが送信できたか未確認です。1分後にもう一度確認してください",
+      "INBOX_ALREADY_SENT": "このメッセージはすでに送信済みのため、再送していません",
+      "INBOX_CHINESE_TEXT": "中国語のままではクリエイターが読めません。翻訳してから送ってください"
+    },
+    "platformUnreplyRead": "プラットフォームの未返信は {n} 件、ここで読み込んだのは {m} 件",
+    "more": "さらに前を読み込む",
+    "moreBusy": "以前の会話を読み込んでいます。1分以上かかることがあります…",
+    "moreDone": "さらに {n} 件の会話を読み込みました",
+    "moreNone": "これより前の会話はありませんでした",
+    "stateUnsure": "確認待ち",
+    "stateLost": "未送信",
+    "check": "確認する",
+    "refill": "入力欄に戻す",
+    "refillConfirm": "入力欄に別の内容があります。このメッセージに置き換えますか？",
+    "sentUnsure": "送信を押しましたが、メッセージが表示されません。送信できたかまだ分かりません",
+    "checkedUnsure": "まだ表示されていません。1分後にもう一度確認してください",
+    "checkedLost": "確認しました。送信されていないので、再送できます",
+    "checkedSent": "確認しました。送信済みです"
   },
   "ledger": {
     "view": {
-      "lists": "リスト",
       "board": "段階ボード",
-      "rules": "ランクのルール"
+      "rules": "ランクのルール",
+      "back": "リストに戻る"
     },
     "search": "クリエイターを検索",
     "listPick": "リスト",
     "allCreators": "リスト：全クリエイター",
-    "refresh": "更新",
     "loading": "一人ずつ集計しています…",
     "smartTitle": "自動リスト（毎日更新）",
     "myTitle": "マイリスト",
@@ -1690,7 +2141,7 @@
     "smart": {
       "sold30": "直近30日に販売あり",
       "repeat": "継続リスト",
-      "roi3": "サンプル回収済み（利益 ≥ 3倍）",
+      "roi3": "サンプル回収済み",
       "noVideo": "サンプル後 動画なし",
       "repliedNoDeal": "返信あり・未提携",
       "bigNoSale": "フォロワー多・販売なし"
@@ -1706,11 +2157,6 @@
     "noBlocked": "ブロックなし",
     "headMeta": "{count}人・{time} 更新",
     "todayNew": "今日の新規 {n}人",
-    "stat": {
-      "gmv": "この人たちの売上",
-      "cost": "商品原価と手数料",
-      "invest": "支出合計（サンプル・報酬・広告）"
-    },
     "times": "{n}x",
     "pcs": "{n}",
     "pcsSample": "サンプル{n}点",
@@ -1722,7 +2168,16 @@
       "commission": "報酬",
       "gmv": "売上",
       "net": "純利益",
-      "level": "ランク"
+      "level": "ランク",
+      "levelWhy": "ランクと理由",
+      "sampleSpend": "サンプル費用",
+      "goodsCost": "商品原価",
+      "ads": "広告",
+      "back": "支出 1 あたり回収",
+      "lastVideo": "最新動画",
+      "next": "次の一手",
+      "sent": "発送サンプル",
+      "posted": "動画になったサンプル"
     },
     "stage": {
       "todo": "未連絡",
@@ -1739,13 +2194,13 @@
     "blockHintTip": "ルールの提案：サンプルを何度も受け取り動画なし。ブロックを検討（自動ではしません）",
     "costMissing": "原価が不足し、実際の利益はこれより少なくなります",
     "costMissingCount": "{n}人は原価が不足",
-    "netRule": "純利益 = 売上 − 商品原価 − 手数料 − サンプル − 報酬 − 広告。概要と同じ数字です",
+    "netRule": "純利益 = 売上 − 商品原価 − 手数料 − サンプル − 報酬 − 広告。「投資と回収」と同じ数字です",
     "emptyTitle": "このリストにはまだ誰もいません",
     "emptyDesc": "ショップを同期すると、サンプル・動画・注文から自動で作られます",
     "invite": "招待を送る",
     "message": "メッセージ",
     "addRepeat": "継続リストに追加",
-    "addToList": "別のリストに追加…",
+    "addToList": "リストに追加",
     "oneShop": "一度に選べるのは同じショップのクリエイターだけです",
     "repeatAdded": "{count}人を継続リストに追加しました",
     "repeatRemoved": "{count}人を継続リストから外しました",
@@ -1845,7 +2300,7 @@
       "rate": "報酬 {rate}",
       "noVideoYet": "発送済み・動画なし",
       "advice": "アドバイス",
-      "costNote": "概要・一覧と同じ数字。広告は本人の動画と一致した分だけ",
+      "costNote": "「投資と回収」・一覧と同じ数字。広告は本人の動画と一致した分だけ",
       "profile": "プロフィールを見る",
       "inviteNew": "新商品に招待",
       "inRepeat": "継続リストに追加済み",
@@ -1887,9 +2342,101 @@
       "saved": "ランクのルールを保存しました"
     },
     "samplesAll": "累計{n}点を発送",
-    "samplesIn": "サンプル {n} 個込み"
+    "samplesIn": "サンプル {n} 個込み",
+    "fixed": {
+      "all": "すべてのクリエイター",
+      "blocked": "ブロック済み"
+    },
+    "sum": {
+      "gmv": "売上"
+    },
+    "people": "{n} 人",
+    "unpick": "選択を解除",
+    "already": "すでにこのリストに入っています",
+    "why": {
+      "up": "昇格：{text}",
+      "down": "降格：{text}",
+      "lost": "30 日の売上が {n}、{need} に届かず",
+      "manual": "手動で設定",
+      "gmv": "30 日で {n} 販売",
+      "roi": "サンプル代の {n} 倍を回収",
+      "noVideo": "期限切れで動画なしのサンプル {n} 件",
+      "decay": "{n} 日間注文なし",
+      "sold": "動画投稿あり、販売実績あり",
+      "keep": "原価が未入力のため、元のランクを維持",
+      "score": "総合スコアによる評価",
+      "below": "動画と売上がまだ足りません"
+    },
+    "pick": {
+      "all": "すべて",
+      "earn": "黒字",
+      "quiet": "投稿停止",
+      "lose": "赤字",
+      "unsure": "不明"
+    },
+    "pickTip": {
+      "all": "このリストの全員",
+      "earn": "原価がそろっていて黒字",
+      "quiet": "売れた実績があるが 14 日以上新しい動画なし",
+      "lose": "純利益がマイナス",
+      "unsure": "原価が未入力の商品があり、利益は上限の目安"
+    },
+    "levelAny": "ランク指定なし",
+    "manageLists": "マイリストを管理",
+    "blockHintShort": "ブロック推奨",
+    "line": {
+      "orders": "注文",
+      "orderUnit": "件",
+      "ordersAll": "これまでの合計 {n} 件",
+      "samples": "サンプル",
+      "missing": "の売上は原価未入力",
+      "noSample": "発送なし",
+      "noVideo": "まだなし",
+      "notFilled": "未入力",
+      "daysAgo": "{n} 日前",
+      "today": "今日",
+      "spent": "支出 {money}"
+    },
+    "act": {
+      "askCode": "広告コードを依頼",
+      "newStyle": "新商品に招待",
+      "otherShop": "{shop} に招待",
+      "comeBack": "また撮影を依頼",
+      "fillCost": "原価を入力",
+      "stopAds": "広告を止めに行く",
+      "nudgeVideo": "動画を催促",
+      "tryOther": "別の商品を試す",
+      "drop": "もう送らない",
+      "followUp": "フォローする",
+      "invite": "招待する"
+    },
+    "actTip": {
+      "askCode": "広告に使える動画がありますがコードがありません。動画ページで依頼します",
+      "newStyle": "安定して売れています。新商品はまずこの人へ",
+      "otherShop": "この店ではよく売れ、別の店はまだ未連絡",
+      "comeBack": "売れた実績がありますが、しばらく投稿がありません",
+      "fillCost": "原価がないと損益が分かりません",
+      "stopAds": "広告が赤字です。広告ページで確認して止めてください。ここでは止まりません",
+      "nudgeVideo": "サンプル到着後まだ動画なし。サンプルのページで催促します",
+      "tryOther": "投稿しても売れていません。別の商品で招待します",
+      "drop": "何度も受け取って動画なし。開くとブロックできます",
+      "followUp": "途中で止まっています。メッセージで聞いてみましょう",
+      "invite": "まだ連絡していません。まず招待を送ります"
+    }
   },
   "spark": {
+    "apply": "広告アカウントに追加",
+    "applyAgain": "もう一度",
+    "applyTip": "この店舗の TikTok 広告アカウントにコードを追加します。予算の変更や広告の新規作成はしません",
+    "applied": "TikTok 広告アカウントに追加しました",
+    "applyFailed": "追加できませんでした",
+    "inAds": "広告アカウントに追加済み",
+    "inAdsUntil": "広告アカウントに追加済み · {date} まで",
+    "savedTo": "{date} 投稿の動画にコードを保存しました",
+    "savedPlain": "コードを保存しました",
+    "noVideo": "このコードを待っている動画がありません。動画ページで貼り付けてください。",
+    "auto": "コードを広告アカウントに自動追加",
+    "autoConfirm": "オンにすると、クリエイターからコードが届き次第、その店舗の TikTok 広告アカウントに追加します。予算は変えず広告も作りませんが、配信中の GMV MAX がこの動画を使う場合があります。以前届いたコードは手動で追加してください。オンにしますか？",
     "col": "Spark code",
     "all": "All",
     "worth": "Worth ads",
@@ -2027,5 +2574,228 @@
     "title": "まだ保存されていません",
     "text": "閉じると、入力した内容は失われます。",
     "ok": "保存せずに閉じる"
+  },
+  "dataTime": {
+    "at": "{time} 時点のデータ",
+    "stale": "{stages}は未更新（{date} のまま）",
+    "staleUnknown": "{stages}は未更新",
+    "never": "まだ同期していません",
+    "neverShops": "{names} はまだ同期していません"
+  },
+  "effect": {
+    "creators": "クリエイター一覧",
+    "money": "投資と回収",
+    "videos": "動画",
+    "orders": "アフィリエイト注文"
+  },
+  "today": {
+    "title": "今日やること",
+    "hint": "終わったものから消えます",
+    "unit": {
+      "review": "件",
+      "ship": "件",
+      "reply": "人",
+      "nudge": "件",
+      "stopped": "件",
+      "login": "店"
+    },
+    "time": {
+      "soon": "1 時間未満",
+      "hours": "{n} 時間",
+      "days": "{n} 日"
+    },
+    "day": {
+      "today": "今日 {time}",
+      "tomorrow": "明日 {time}"
+    },
+    "done": {
+      "title": "今日の完了：",
+      "review": "サンプル審査 {n}",
+      "reply": "返信 {n}",
+      "nudge": "動画の催促 {n}"
+    },
+    "review": {
+      "title": "審査待ちサンプル",
+      "go": "審査する",
+      "expiring": "{n} 件が今日期限",
+      "first": "最短で残り {time}",
+      "over": "{n} 件が期限超過、いつでも取り消される可能性"
+    },
+    "ship": {
+      "title": "発送待ち",
+      "go": "発送する",
+      "first": "最も急ぎは残り {time}",
+      "late": "最も急ぎのものは発送期限を過ぎています"
+    },
+    "reply": {
+      "title": "返信を待っています",
+      "go": "返信する",
+      "first": "最長で {time} 待ち",
+      "none": "最後のメッセージに未返信です"
+    },
+    "nudge": {
+      "title": "動画を催促できます",
+      "go": "催促する",
+      "sub": "到着から 7 日以上未投稿、催促は 2 回未満"
+    },
+    "stopped": {
+      "title": "招待が止まっています",
+      "any": "送信が止まっています",
+      "go": "理由を見る",
+      "left": "残り {n} 人に未送信"
+    },
+    "login": {
+      "title": "店舗のログイン期限切れ",
+      "go": "ログイン更新",
+      "sub": "同期できず、新着メッセージも届きません"
+    },
+    "unknown": {
+      "title": "今日の作業はまだ分かりません",
+      "samples": "{names} はサンプル未同期です",
+      "inbox": "{names} はメッセージ未読込です",
+      "openInbox": "メッセージを読む"
+    },
+    "clear": {
+      "title": "今日の作業はすべて完了",
+      "desc": "新しい申請やメッセージは自動でここに表示されます。",
+      "tomorrow": "明日は {n} 件の動画を催促できます。",
+      "go": "新しいクリエイターを探す"
+    },
+    "shops": {
+      "title": "{n} 店舗",
+      "review": "審査待ち",
+      "ship": "発送待ち",
+      "reply": "未返信",
+      "nudge": "催促可",
+      "gmv": "30 日間の売上",
+      "unknown": "未読込です（0 ではありません）",
+      "title30": "{n} 店舗の直近30日",
+      "colGmv": "売上",
+      "sellers": "注文があった達人",
+      "total": "合計",
+      "own": "自社 {money}"
+    },
+    "auto": {
+      "title": "ソフトが実行中",
+      "hint": "操作は不要です",
+      "invite": "招待を送信",
+      "message": "メッセージを送信",
+      "follow": "自動フォロー",
+      "sync": "自動同期",
+      "used": "今日 {used} / {limit} 人",
+      "leftToday": "、残り {n} 人は今日続けて送信",
+      "leftLater": "、残り {n} 人は翌日以降に送信",
+      "followSub": "{time} から、約 {n} 人",
+      "none": "送信中の招待やメッセージはありません"
+    },
+    "book": {
+      "title": "直近 30 日",
+      "go": "詳細を見る",
+      "gmv": "売上（返金控除後）"
+    },
+    "pick": {
+      "title": "今日連絡したい人",
+      "all": "{n}人にまとめて連絡",
+      "allHint": "新しい人には招待、取引済みの人にはメッセージ。送信前に確認できます",
+      "back": "以前は売れていたが最近止まった人",
+      "cross": "1店舗で売れていて、他店はまだの人",
+      "fresh": "同じ種類を売っている新しい人",
+      "people": "{n}人",
+      "more": "あと{n}人見る",
+      "sold": "{n}件販売",
+      "fromShop": "{shop} {n}件",
+      "quiet": "投稿なし",
+      "lastVideo": "最新の動画",
+      "plays": "再生の中央値",
+      "counting": "選んでいます。初回は数秒かかります…",
+      "none": {
+        "back": "売れている人は全員投稿を続けています",
+        "cross": "今は合う人がいません",
+        "fresh": "まだリストにいません。達人を一度検索すると出てきます"
+      }
+    }
+  },
+  "multi": {
+    "title": {
+      "message": "{n} 人にメッセージを送る",
+      "invite": "{n} 人を招待"
+    },
+    "sub": "{n} 店舗に分かれています。各店舗のアカウントで送信します",
+    "andMore": "{names} ほか計 {n} 人",
+    "skipped": "{names} をスキップ：{why}",
+    "expired": "ログイン期限切れ、更新後に送信",
+    "spread": "今日 {today} 人、残り {rest} 人は翌日以降",
+    "noProducts": "この店舗は商品が未選択です。「この店舗だけ送る」から選んでください",
+    "products": "前回選んだ {n} 商品、手数料 {rate}",
+    "single": "この店舗だけ送る",
+    "state": {
+      "wait": "確認中",
+      "send": "{n} 人に送信",
+      "sent": "予約済み",
+      "expired": "今回は送信しない",
+      "noProducts": "今回は送信しない",
+      "nobody": "送信できる人なし",
+      "failed": "読込失敗"
+    },
+    "content": "内容",
+    "template": "テンプレートを選ぶ",
+    "chinese": "中国語で意味を見る",
+    "mixed": "店舗の国が異なります。クリエイターが読める言語か確認してください。",
+    "foot": "店舗の現地時間 {from}–{to} に送信",
+    "footInvite": "店舗の現地時間 {from}–{to} に送信 · 30 日間有効、無料サンプル、自動フォローなし",
+    "send": "{n} 人に送る"
+  },
+  "cat": {
+    "600001": "日用品",
+    "600024": "キッチン用品",
+    "600154": "ホームテキスタイル",
+    "600942": "家電",
+    "601152": "レディース・下着",
+    "601303": "ムスリムファッション",
+    "601352": "靴",
+    "601450": "美容・パーソナルケア",
+    "601739": "スマホ・電子機器",
+    "601755": "パソコン・オフィス機器",
+    "602118": "ペット用品",
+    "602284": "ベビー・マタニティ",
+    "603014": "スポーツ・アウトドア",
+    "604206": "おもちゃ・ホビー",
+    "604453": "家具",
+    "604579": "工具・金物",
+    "604968": "住まいの改修",
+    "605196": "自動車・バイク",
+    "605248": "ファッション小物",
+    "700437": "食品・飲料",
+    "700645": "ヘルスケア",
+    "802184": "キッズファッション",
+    "824328": "メンズ・下着",
+    "824584": "バッグ・スーツケース",
+    "834312": "デジタル商品",
+    "951432": "コレクション",
+    "953224": "宝飾品"
+  },
+  "catSub": {
+    "costume": "アクセサリー（イヤリング、ネックレス、ブレスレット）",
+    "hair": "ヘアアクセサリー",
+    "wigs": "ウィッグ・エクステ",
+    "watches": "腕時計",
+    "eyewear": "メガネ",
+    "clothes": "服飾小物",
+    "wedding": "ウェディング小物",
+    "silver": "シルバー",
+    "gold": "ゴールド",
+    "platinum": "プラチナ・K ゴールド",
+    "pearl": "パール",
+    "crystal": "クリスタル",
+    "diamond": "ダイヤモンド",
+    "jade": "翡翠",
+    "amber": "琥珀",
+    "gems": "宝石"
+  },
+  "own": {
+    "tag": "自社アカウント",
+    "mark": "これは自分のアカウント",
+    "hint": "おすすめや順位には入りませんが、売上は合計に含まれます",
+    "line": "ほかに自社アカウント {n} 件、売上 {money}（順位には含めず）"
   }
 }

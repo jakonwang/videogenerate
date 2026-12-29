@@ -2,18 +2,19 @@
 import { vNeed } from '@/lib/teamNeed'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, Hourglass, LoaderCircle, MousePointerClick, Package, RotateCw, ShieldCheck, SkipForward, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Copy, Hourglass, LoaderCircle, MousePointerClick, Package, PenLine, RotateCw, ShieldCheck, SkipForward, X } from 'lucide-vue-next'
 import LaunchPickPanel from './LaunchPickPanel.vue'
 import LaunchLongPanel from './LaunchLongPanel.vue'
 import LaunchPublishPanel from './LaunchPublishPanel.vue'
 import { localMediaUrl, thumbnailUrl } from '@/lib/localMedia'
 import { LAUNCH_STAGES, itemStatus, type LaunchDetailCopy, type LaunchItem, type LaunchMarket, type LaunchStage } from '../../../../../shared/productLaunch'
 
-const props = defineProps<{ item: LaunchItem; markets: LaunchMarket[]; busy: boolean; videoCount: number; withLong: boolean }>()
+const props = defineProps<{ item: LaunchItem; markets: LaunchMarket[]; busy: boolean; videoCount: number; withLong: boolean; withCopy: boolean; withImages?: boolean }>()
 const emit = defineEmits<{
   retry: [stage: LaunchStage]
   skip: [stage: LaunchStage]
   inbox: []
+  look: []
   pick: [pick: { video?: string[]; long?: string[] }]
   rerender: [input: { market: LaunchMarket; detail?: LaunchDetailCopy; style?: 'paper' | 'ink' }]
   listing: [draftId: string]
@@ -21,6 +22,10 @@ const emit = defineEmits<{
 }>()
 /** 这一段不在流水线上显示（没打开的步骤） */
 const stages = computed(() => LAUNCH_STAGES.filter((stage) => !(['pick', 'detail', 'publish'].includes(stage) && props.item.stages[stage].status === 'skipped')))
+/** 图做好了，等你在「进度」里看过才往下做 */
+const waitingLook = computed(() => props.item.stages.images.status === 'waiting')
+/** 选了做图又跳过：上架用的是实拍原图 */
+const usesOriginal = computed(() => props.withImages && props.item.stages.images.status === 'skipped')
 const waitingPick = computed(() => props.item.stages.pick?.status === 'waiting')
 const hasLong = computed(() => Object.keys(props.item.longImages || {}).length > 0)
 const { t } = useI18n()
@@ -32,6 +37,10 @@ const market = ref<LaunchMarket>(props.markets[0] ?? 'VN')
 const copied = ref('')
 const failed = computed(() => LAUNCH_STAGES.find((stage) => props.item.stages[stage].status === 'failed'))
 const running = computed(() => LAUNCH_STAGES.find((stage) => props.item.stages[stage].status === 'running'))
+/** 在等人补资料的上架草稿：这时要人动手，不能只显示「发布中」 */
+const missing = computed(() => props.item.publish?.listings.find((entry) => entry.status === 'missing' && entry.draftId))
+/** 选了要写标题详情，但出错后跳过了 */
+const copySkipped = computed(() => props.withCopy && props.item.stages.copy.status === 'skipped' && !Object.keys(props.item.copy).length)
 const copy = computed(() => props.item.copy[market.value])
 const videos = computed(() => props.item.videos.filter((video) => video.status === 'done' && video.path))
 const hasResults = computed(() => props.item.images.length > 0 || Object.keys(props.item.copy).length > 0 || props.item.videos.length > 0 || hasLong.value || Boolean(props.item.publish))
@@ -46,6 +55,7 @@ const reviewWaiting = computed(() => props.item.stages.review.status === 'done' 
 function stageLabel(stage: LaunchStage) {
   const state = props.item.stages[stage]
   if (stage === 'review' && reviewWaiting.value) return k('stageReviewWaiting')
+  if (stage === 'images' && state.status === 'waiting') return t('listing.progress.state.look')
   if (stage === 'pick' && state.status === 'waiting') return k('stagePickWaiting')
   if (stage === 'pick' && state.status === 'done' && props.item.pickedVideo?.length) return k('stagePicked', { count: props.item.pickedVideo.length })
   if (stage === 'detail' && state.status === 'done') return `${k('stage.detail')} ${Object.keys(props.item.longImages || {}).length}`
@@ -93,9 +103,26 @@ async function copyText(value: string, key: string) {
     <div v-if="failed" class="li__error" role="alert">
       <span>{{ k('failedAt', { stage: k(`stage.${failed}`) }) }}{{ item.stages[failed].error }}</span>
       <span class="li__error-actions">
-        <button v-if="failed !== 'product'" type="button" class="vg-btn vg-btn--sm" :disabled="busy" v-need="'productLaunch.skip'" @click="emit('skip', failed)"><SkipForward :size="14" />{{ k('skipStage') }}</button>
+        <button v-if="failed !== 'product'" type="button" class="vg-btn vg-btn--sm" :disabled="busy" v-need="'productLaunch.skip'" @click="emit('skip', failed)"><SkipForward :size="14" />{{ failed === 'images' ? t('listing.progress.useOriginal') : k('skipStage') }}</button>
         <button type="button" class="vg-btn vg-btn--sm vg-btn--primary" :disabled="busy" v-need="'productLaunch.retry'" @click="emit('retry', failed)"><RotateCw :size="14" />{{ k('retryStage') }}</button>
       </span>
+    </div>
+
+    <div v-if="waitingLook" class="li__next" data-testid="launch-look">
+      <span>{{ t('listing.progress.lookHint') }}</span>
+      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="emit('look')">{{ t('listing.progress.goLook') }}</button>
+    </div>
+
+    <p v-if="usesOriginal" class="li__next" data-testid="launch-original"><span>{{ t('listing.progress.usesOriginal') }}</span></p>
+
+    <div v-if="copySkipped" class="li__next" data-testid="launch-copy-skipped">
+      <span>{{ k('copySkipped') }}</span>
+      <button type="button" class="vg-btn vg-btn--sm" :disabled="busy" v-need="'productLaunch.retry'" @click="emit('retry', 'copy')"><RotateCw :size="14" />{{ k('rewriteCopy') }}</button>
+    </div>
+
+    <div v-if="missing" class="li__next" data-testid="launch-missing">
+      <span>{{ missing.shopName }}：{{ missing.error }}</span>
+      <button type="button" class="vg-btn vg-btn--primary vg-btn--sm" @click="emit('listing', missing.draftId!)"><PenLine :size="14" />{{ k('goFix') }}</button>
     </div>
 
     <div v-if="open && hasResults" class="li__body">
@@ -139,7 +166,7 @@ async function copyText(value: string, key: string) {
 
     <LaunchLongPanel v-if="open && hasLong" :item="item" :markets="markets" :busy="busy" @rerender="emit('rerender', $event)" />
     <LaunchPublishPanel v-if="open && item.publish && (item.publish.listings.length || item.publish.posts.length)" :publish="item.publish" @listing="emit('listing', $event)" @plan="emit('plan')" />
-    <div v-if="item.stages.publish?.status === 'running' && !open" class="li__progress"><Hourglass :size="13" />{{ k('publishRunning') }}</div>
+    <div v-if="item.stages.publish?.status === 'running' && !open && !missing" class="li__progress"><Hourglass :size="13" />{{ k('publishRunning') }}</div>
 
     <div v-if="status === 'review'" class="li__next">
       <span>{{ k('reviewReady') }}</span>

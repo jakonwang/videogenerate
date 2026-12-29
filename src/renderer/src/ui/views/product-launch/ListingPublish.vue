@@ -77,7 +77,7 @@ async function cancel(id: string, shopKey: string) {
 
 const openSeller = (shopKey: string, productId?: string) => window.api.sellerInventory.openSellerCenter(shopKey, productId ? `/product/edit/${productId}` : '/product/manage')
 const router = useRouter()
-const goShops = () => router.push('/shops')
+const goShops = () => router.push('/shops/accounts')
 
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(async () => {
@@ -127,7 +127,7 @@ onUnmounted(() => timer && clearInterval(timer))
     </section>
 
     <section class="vg-card lpb__card">
-      <div class="lpb__head"><span class="lpb__ico"><Activity :size="15" /></span><h3>{{ k('progress') }}</h3></div>
+      <div class="lpb__head"><span class="lpb__ico"><Activity :size="15" /></span><h3>{{ k('publishProgress') }}</h3></div>
       <template v-for="draft in tracked" :key="draft.id">
         <div v-for="entry in draft.publishes" :key="entry.shopKey" class="lpb__flow">
           <span class="lpb__thumb"><img v-if="cover(draft)" :src="thumbnailUrl(cover(draft), 96)" alt="" /></span>

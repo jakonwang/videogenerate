@@ -113,7 +113,23 @@ function getWorker() {
   return current
 }
 
-function call<T>(method: string, args: unknown[] = []) {
+/** 投放这边改了进价：达人中心、库存补货那两份跟着改。表格导入可能改了很多款，整体对一遍 */
+function afterCostEdit(method: string, args: unknown[]) {
+  if (method !== 'saveProductCost' && method !== 'importProductCosts') return
+  void import('../money/costSync').then(({ costEdited, syncCosts }) => {
+    if (method === 'importProductCosts') return void syncCosts().catch((error) => console.warn('[cost-sync]', error instanceof Error ? error.message : error))
+    const productId = String((args[0] as { productId?: unknown } | undefined)?.productId || '')
+    if (productId) costEdited({ productIds: [productId] })
+  })
+}
+
+function call<T>(method: string, args: unknown[] = []): Promise<T> {
+  const result = send<T>(method, args)
+  result.then(() => afterCostEdit(method, args), () => undefined)
+  return result
+}
+
+function send<T>(method: string, args: unknown[] = []) {
   const id = ++sequence
   clearTimeout(idleTimer)
   return new Promise<T>((resolve, reject) => {

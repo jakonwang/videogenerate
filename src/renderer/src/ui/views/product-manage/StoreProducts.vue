@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { savedShop, rememberShop } from '@/lib/currentShop'
 import { vNeed } from '@/lib/teamNeed'
 import { isOwner } from '@/lib/teamAccess'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
@@ -10,6 +11,8 @@ import { NOSALE_VIEWS, STORE_FILTERS, STORE_SORTS, type StoreCounts, type StoreF
 import { syncStageText } from '../shops/shopFormat'
 import { freshnessText, friendlyStageError, friendlySyncError } from '../../../../../shared/sellerSyncText'
 import { useSyncWatcher } from '../shops/useSyncWatcher'
+import type { ImageAdviceRow } from '../../../../../shared/imageResults'
+import type { ProgressStore } from '../product-launch/useProgress'
 import type { ChangeKind } from '../../../../../shared/storeEdits'
 import type { SheetLang, SheetPlan } from '../../../../../shared/storeSheet'
 import ChangeDialog from './ChangeDialog.vue'
@@ -30,10 +33,11 @@ import { useVirtualPages } from './useVirtualPages'
 
 /**
  * 商品管理 · 店铺商品：所有店、所有平台的商品一处查。列表 / 大图 / 按款式三种看法。
- * 换图去「品牌模板」，补资料确认后在后台提交，认同款只改本机的款号。
- * 筛选写在地址里（?shop= &filter= &q= &view= &item= &todo=identity），别的页面可以直接跳过来。
+ * 选中后在右边直接换图（图片该不该换看点击率），补资料确认后在后台提交，认同款只改本机的款号。
+ * 筛选写在地址里（?shop= &filter= &q= &view= &item= &todo=identity &pick=选中的商品 &do=price），别的页面可以直接跳过来。
  */
-const emit = defineEmits<{ swap: [ids: string[]]; records: [] }>()
+const props = defineProps<{ store: ProgressStore; /** 限定店铺的成员还不能做图 */ canBrand: boolean }>()
+const emit = defineEmits<{ /** 换图开始做了，去进度看 */ started: []; records: []; templates: [ids: string[]]; kit: [] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.${key}`, params)
 const route = useRoute()
@@ -51,15 +55,21 @@ function remembered(): { view: GoodsView; sort: StoreSort; asc: boolean } {
   }
 }
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
-const filterOf = (value: unknown): StoreFilter => (STORE_FILTERS.includes(value as StoreFilter) ? (value as StoreFilter) : 'all')
+/** images = 图片该换：不在商品库里算，按点击率的结论挑 */
+type GoodsFilter = StoreFilter | 'images'
+const filterOf = (value: unknown): GoodsFilter => (value === 'images' || STORE_FILTERS.includes(value as StoreFilter) ? (value as GoodsFilter) : 'all')
 const viewOf = (value: unknown) => (GOODS_VIEWS.includes(value as GoodsView) ? (value as GoodsView) : undefined)
 
 const initial = remembered()
 const view = ref<GoodsView>(viewOf(route.query.view) || initial.view)
 const sort = ref<StoreSort>(initial.sort)
 const asc = ref(initial.asc)
-const shopKey = ref(text(route.query.shop))
-const filter = ref<StoreFilter>(filterOf(route.query.filter))
+// 没指定店就接着看上次选的那家（和达人、库存补货共用）；带着款号、商品跳来的看全部店，免得搜不到
+const lookingFor = () => Boolean(route.query.q || route.query.pick || route.query.item)
+/** shop=all：点名要看全部店，不接着看上次那家 */
+const shopOf = (value: unknown) => (value === 'all' ? '' : text(value))
+const shopKey = ref(shopOf(route.query.shop) || (route.query.shop === 'all' || lookingFor() ? '' : savedShop()))
+const filter = ref<GoodsFilter>(filterOf(route.query.filter))
 const keyword = ref(text(route.query.q))
 const opened = computed(() => text(route.query.item))
 const confirming = computed(() => route.query.todo === 'identity')
@@ -75,7 +85,36 @@ const searchBox = ref<HTMLInputElement | null>(null)
 const now = ref(Date.now())
 
 const baseQuery = (): StoreQuery => ({ shopKey: shopKey.value || undefined, q: keyword.value.trim() || undefined })
-const fullQuery = (): StoreQuery => ({ ...baseQuery(), filter: filter.value, sort: sort.value, asc: asc.value })
+const fullQuery = (): StoreQuery => ({ ...baseQuery(), ...(filter.value === 'images' ? { filter: 'live' as const, keys: swapKeys.value } : { filter: filter.value }), sort: sort.value, asc: asc.value })
+
+/* ---- 点击率：近 28 天，和同店同品类比 ---- */
+const advice = shallowRef<Record<string, ImageAdviceRow>>({})
+const swapCount = ref(0)
+const swapKeys = computed(() => Object.keys(advice.value).filter((key) => advice.value[key].advice === 'swap' || advice.value[key].advice === 'restore'))
+const adviceOf = (row: StoreProductRow) => advice.value[`${row.shopKey}:${row.productId}`]
+async function loadAdvice() {
+  // 老软件没有这个接口：点击率不显示，别的照常
+  const result = await window.api.imageResults?.advice().catch(() => null)
+  if (!result) return
+  advice.value = result.products
+  await Promise.all([loadSwapCount(), filter.value === 'images' ? list.reload(false) : undefined])
+}
+async function loadSwapCount() {
+  swapCount.value = swapKeys.value.length ? (await api.list({ ...baseQuery(), filter: 'live', keys: swapKeys.value, limit: 1 }).catch(() => null))?.total ?? 0 : 0
+}
+const percent = (value: number) => `${(value * 100).toFixed(1)}%`
+/** 换过图的和换图前比，没换过的和同类比 */
+function rateNote(row: StoreProductRow): { text: string; tone?: string } {
+  const item = adviceOf(row)
+  if (!item) return { text: '' }
+  if (item.advice === 'low') return { text: k('rate.low') }
+  if (item.advice === 'better') return { text: k('rate.better'), tone: 'is-up' }
+  if (item.advice === 'restore') return { text: k('rate.worse'), tone: 'is-down' }
+  if (item.ctr === undefined || item.peerCtr === undefined) return { text: '' }
+  return item.advice === 'swap' ? { text: k('rate.below'), tone: 'is-down' } : { text: k('rate.peer', { rate: percent(item.peerCtr) }) }
+}
+const ADVICE_TAG = { swap: 'warning', restore: 'danger', better: 'success', watch: 'info', low: 'neutral' } as const
+const adviceTag = (row: StoreProductRow) => { const item = adviceOf(row); return item && item.advice !== 'ok' ? { tone: ADVICE_TAG[item.advice], text: item.advice === 'watch' && !item.day ? k('advice.fresh') : k(`advice.${item.advice}`, { day: item.day || 1 }) } : null }
 
 /* ---- 长列表 ---- */
 type Row = StoreProductRow | StyleListRow
@@ -101,6 +140,7 @@ async function loadCounts() {
   const token = ++countToken
   const result = await api.counts(baseQuery()).catch(() => null)
   if (result && token === countToken) counts.value = result
+  void loadSwapCount()
 }
 async function refresh(top = false) {
   error.value = ''
@@ -116,7 +156,7 @@ async function loadPending() {
 
 /* ---- 同步 ---- */
 const { syncing, running, started, markLoaded } = useSyncWatcher({
-  refresh: async () => { await Promise.all([refresh(), loadShops()]) },
+  refresh: async () => { await Promise.all([refresh(), loadShops()]); void loadAdvice() },
   onFinished: (jobs) => {
     const failed = jobs.filter((job) => job.status === 'failed')
     if (failed.length) error.value = failed.map((job) => `${shops.value.find((shop) => shop.shopKey === job.shopKey)?.name || ''}：${friendlySyncError(job.error, locale.value)}`).join('\n')
@@ -160,13 +200,19 @@ const unreadWhy = computed(() => shops.value.filter((shop) => shop.counts.unknow
 const shopName = computed(() => shops.value.find((shop) => shop.shopKey === shopKey.value)?.name || k('allShops'))
 const platforms = computed(() => [...new Set(shops.value.map((shop) => shop.platform))])
 
+/** 选中的商品写进地址：刷新、从别的页面回来都还在；选得太多就不写 */
+const PICK_IN_URL = 30
+/** 正要去别的页，别再改地址 */
+let leaving = false
 function syncRoute() {
   const wanted: Record<string, string> = {}
   if (shopKey.value) wanted.shop = shopKey.value
   if (filter.value !== 'all') wanted.filter = filter.value
   if (keyword.value.trim()) wanted.q = keyword.value.trim()
-  const { shop, filter: oldFilter, q, view: oldView, ...rest } = route.query
-  if (!oldView && text(shop) === (wanted.shop || '') && text(oldFilter) === (wanted.filter || '') && text(q) === (wanted.q || '')) return
+  if (pickedIds.value.length && pickedIds.value.length <= PICK_IN_URL) wanted.pick = pickedIds.value.join(',')
+  const { shop, filter: oldFilter, q, view: oldView, pick, do: _do, ...rest } = route.query
+  if (leaving || (route.query.pane && route.query.pane !== 'store')) return
+  if (!oldView && !_do && text(pick) === (wanted.pick || '') && text(shop) === (wanted.shop || '') && text(oldFilter) === (wanted.filter || '') && text(q) === (wanted.q || '')) return
   void router.replace({ query: { ...rest, ...wanted } })
 }
 let typing: ReturnType<typeof setTimeout> | undefined
@@ -186,20 +232,22 @@ watch([view, sort, asc], (_next, [oldView]) => {
 /** 别的页面带着条件跳过来，或者按了后退 */
 watch(() => [route.query.shop, route.query.filter, route.query.q, route.query.view], ([shop, nextFilter, q, nextView]) => {
   if (route.query.pane && route.query.pane !== 'store') return
-  shopKey.value = text(shop)
+  shopKey.value = shopOf(shop)
   filter.value = filterOf(nextFilter)
   if (text(q) !== keyword.value.trim()) keyword.value = text(q)
   view.value = viewOf(nextView) || view.value
 })
+watch(() => [route.query.pick, route.query.do], takePicked)
 function sortBy(key: StoreSort) {
   if (sort.value === key) asc.value = !asc.value
   else { sort.value = key; asc.value = false }
 }
 function pickShop(key: string) {
   shopKey.value = key
+  rememberShop(key)
   shopMenu.value = false
 }
-const toggleFilter = (key: StoreFilter) => { filter.value = filter.value === key ? 'all' : key }
+const toggleFilter = (key: GoodsFilter) => { filter.value = filter.value === key ? 'all' : key }
 function resetFilters() {
   keyword.value = ''
   filter.value = 'all'
@@ -243,6 +291,23 @@ async function toggleAll() {
     allPicked.value = picked.value.size > 0
   } catch (cause) { error.value = messageOf(cause) }
 }
+watch(picked, syncRoute)
+/** 别的页面带着商品跳过来：选好，要改价就直接打开改价 */
+function takePicked() {
+  if (route.query.pane && route.query.pane !== 'store') return
+  const ids = text(route.query.pick).split(',').filter(Boolean)
+  if (ids.length && ids.join() !== pickedIds.value.join()) picked.value = new Set(ids)
+  if (ids.length && route.query.do === 'price') { changing.value = { kind: 'price', ids }; syncRoute() }
+}
+/** 行尾和详情里的换图：选中这一个，右边选风格 */
+function swapOne(ids: string[]) {
+  picked.value = new Set(ids)
+  if (opened.value) closeDetail()
+}
+function swapStarted() {
+  leaving = true
+  emit('started')
+}
 const pickMore = (ids: string[]) => { picked.value = new Set([...picked.value, ...ids]) }
 
 /* ---- 补资料 ---- */
@@ -283,6 +348,7 @@ function editsStarted() {
   filling.value = []
   changing.value = null
   copying.value = []
+  leaving = true
   clearSelection()
   emit('records')
 }
@@ -342,7 +408,7 @@ function without(key: 'item' | 'todo') {
   delete query[key]
   return query
 }
-const closeDetail = () => void router.replace({ query: without('item') })
+const closeDetail = () => void router.replace({ query: { ...without('item'), ...(pickedIds.value.length && pickedIds.value.length <= PICK_IN_URL ? { pick: pickedIds.value.join(',') } : {}) } })
 const openIdentity = () => void router.push({ query: { ...route.query, todo: 'identity' } })
 function closeIdentity() {
   void router.replace({ query: without('todo') })
@@ -435,6 +501,8 @@ onMounted(async () => {
   // 带来的店已经删了：回到全部店铺
   if (shopKey.value && shops.value.length && !shops.value.some((shop) => shop.shopKey === shopKey.value)) shopKey.value = ''
   void markLoaded()
+  takePicked()
+  void loadAdvice()
   // 认同款要比图片，等列表出来再算
   setTimeout(() => void loadPending(), 600)
 })
@@ -450,10 +518,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="gd" data-testid="store-products">
     <StoreIdentity v-if="confirming && !opened" @close="closeIdentity" @open="open" />
-    <StoreDetail v-if="opened" :id="opened" :position="position" :shops="shops" @close="closeDetail" @step="step" @swap="emit('swap', $event)" @fill="filling = $event" @change="(kind, ids) => (changing = { kind, ids })" @copy="copying = $event" @changed="codesChanged" @open="open" />
+    <StoreDetail :can-swap="canBrand" v-if="opened" :id="opened" :position="position" :shops="shops" @close="closeDetail" @step="step" @swap="swapOne" @fill="filling = $event" @change="(kind, ids) => (changing = { kind, ids })" @copy="copying = $event" @changed="codesChanged" @open="open" />
 
     <div v-show="!opened && !confirming" class="gd__main">
-      <KmStatusFilter :model-value="filter" :items="statusItems" @update:model-value="filter = $event as StoreFilter">
+      <KmStatusFilter :model-value="filter" :items="statusItems" @update:model-value="filter = $event as GoodsFilter">
         <label class="gd__find">
           <Search :size="16" />
           <input ref="searchBox" v-model="keyword" type="text" :placeholder="k('search')" :aria-label="k('search')" data-testid="goods-search" />
@@ -468,7 +536,7 @@ onBeforeUnmount(() => {
               <h6>{{ SHOP_PLATFORMS[platform]?.name }}</h6>
               <button v-for="shop in shops.filter((item) => item.platform === platform)" :key="shop.shopKey" type="button" role="menuitem" :class="{ 'is-on': shopKey === shop.shopKey }" @click="pickShop(shop.shopKey)"><PlatformMark :platform="shop.platform" /><span>{{ shop.name }}</span><small>{{ countText(shop.products, locale) }}</small></button>
             </template>
-            <button type="button" role="menuitem" class="gd__manage" @click="router.push('/shops?tab=accounts')"><Plus :size="14" />{{ k('manageShops') }}</button>
+            <button type="button" role="menuitem" class="gd__manage" @click="router.push('/shops/accounts')"><Plus :size="14" />{{ k('manageShops') }}</button>
           </div>
         </div>
         <span class="km-view" role="group" :aria-label="k('viewLabel')">
@@ -491,11 +559,11 @@ onBeforeUnmount(() => {
 
       <div class="gd__body">
         <section class="gd__sheet">
-          <div v-if="syncing || todoItems.length || pendingCount" class="gd__todos">
+          <div v-if="syncing || todoItems.length || pendingCount || swapCount || filter === 'images'" class="gd__todos">
             <small v-if="syncing" class="gd__progress"><LoaderCircle :size="13" class="vg-spin" /><span>{{ syncText }}</span></small>
             <template v-else>
               <small class="gd__label">{{ k('todo') }}</small>
-              <span class="km-filter"><button v-for="item in todoItems" :key="item.key" type="button" class="km-filter__item" :class="[item.tone, { 'is-on': filter === item.key }]" :title="k(`filterHint.${item.key}`)" :aria-pressed="filter === item.key" :data-testid="`goods-filter-${item.key}`" @click="toggleFilter(item.key)">{{ k(`filter.${item.key}`) }} <b>{{ countText(counts?.[item.key] ?? 0, locale) }}</b><X v-if="filter === item.key" :size="13" /></button></span>
+              <span class="km-filter"><button v-if="swapCount || filter === 'images'" type="button" class="km-filter__item pending" :class="{ 'is-on': filter === 'images' }" :title="k('filterHint.images')" :aria-pressed="filter === 'images'" data-testid="goods-filter-images" @click="toggleFilter('images')">{{ k('filter.images') }} <b>{{ countText(swapCount, locale) }}</b><X v-if="filter === 'images'" :size="13" /></button><button v-for="item in todoItems" :key="item.key" type="button" class="km-filter__item" :class="[item.tone, { 'is-on': filter === item.key }]" :title="k(`filterHint.${item.key}`)" :aria-pressed="filter === item.key" :data-testid="`goods-filter-${item.key}`" @click="toggleFilter(item.key)">{{ k(`filter.${item.key}`) }} <b>{{ countText(counts?.[item.key] ?? 0, locale) }}</b><X v-if="filter === item.key" :size="13" /></button></span>
             </template>
             <span class="gd__gap" />
             <button v-if="filter === 'info' && total && !picked.size" type="button" class="vg-btn vg-btn--sm" v-need="['products','editShopProducts']" data-testid="goods-fill-all" @click="fillAll"><ClipboardCheck :size="14" />{{ k('fill.entry', { count: countText(counts?.info ?? 0, locale) }) }}</button>
@@ -510,8 +578,10 @@ onBeforeUnmount(() => {
             <button type="button" class="is-right" @click="sortBy('price')">{{ k('col.price') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'price'" :size="12" /></button>
             <button type="button" class="is-right gd__c-stock" @click="sortBy('stock')">{{ k('col.stock') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'stock'" :size="12" /></button>
             <button type="button" class="is-right gd__c-views" :title="k('col.viewsHint')" @click="sortBy('views')">{{ k('col.views') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'views'" :size="12" /></button>
+            <span class="is-right gd__c-rate" :title="k('col.rateHint')">{{ k('col.rate') }}</span>
             <button type="button" class="is-right gd__c-sold" :title="k('col.soldHint')" @click="sortBy('sold')">{{ ut('k_lay_goods_orders28') }}<component :is="asc ? ArrowUp : ArrowDown" v-if="sort === 'sold'" :size="12" /></button>
             <span class="gd__c-status">{{ k('col.status') }}</span>
+            <span class="gd__c-image">{{ k('col.image') }}</span>
             <span />
           </div>
 
@@ -534,10 +604,12 @@ onBeforeUnmount(() => {
                   <span class="gd__num">{{ priceText(row.item.priceMin, row.item.currency) }}<small v-if="row.item.priceMax && row.item.priceMax > (row.item.priceMin || 0)">{{ k('upTo', { price: priceText(row.item.priceMax, row.item.currency) }) }}</small></span>
                   <span class="gd__num gd__c-stock" :class="{ 'is-empty': !row.item.stock && row.item.status === 'live' }">{{ countText(row.item.stock, locale) }}</span>
                   <span class="gd__num gd__c-views">{{ shortCount(row.item.views, locale) }}</span>
+                  <span class="gd__num gd__c-rate" data-testid="goods-rate">{{ adviceOf(row.item)?.ctr === undefined || adviceOf(row.item)?.advice === 'low' ? '—' : percent(adviceOf(row.item)!.ctr!) }}<small v-if="rateNote(row.item).text" :class="rateNote(row.item).tone">{{ rateNote(row.item).text }}</small></span>
                   <span class="gd__num gd__c-sold">{{ row.item.sold === null ? '—' : k('soldShort', { count: countText(row.item.sold, locale) }) }}</span>
                   <span class="gd__c-status gd__state"><em class="km-tag" :class="STATUS_TAGS[row.item.status]">{{ k(`status.${row.item.status}`) }}</em><small v-if="stateNote(row.item)">{{ stateNote(row.item) }}</small></span>
+                  <span class="gd__c-image"><em v-if="adviceTag(row.item)" class="km-tag" :class="adviceTag(row.item)!.tone" data-testid="goods-advice">{{ adviceTag(row.item)!.text }}</em></span>
                   <span class="gd__acts">
-                    <button v-if="SHOP_PLATFORMS[row.item.platform]?.capabilities.editImages && row.item.status === 'live'" type="button" :title="k('swap')" :aria-label="k('swap')" v-need="['products','editShopProducts']" @click.stop="emit('swap', [row.item.id])"><ImagePlus :size="15" /></button>
+                    <button v-if="canBrand && SHOP_PLATFORMS[row.item.platform]?.capabilities.editImages && row.item.status === 'live'" type="button" :title="k('swap')" :aria-label="k('swap')" v-need="['products','editShopProducts']" @click.stop="swapOne([row.item.id])"><ImagePlus :size="15" /></button>
                     <button v-if="isOwner()" type="button" :title="k('openSeller')" :aria-label="k('openSeller')" @click.stop="openEditor(row.item.id)"><ExternalLink :size="15" /></button>
                   </span>
                 </template>
@@ -577,7 +649,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-else-if="loaded" class="vg-empty gd__empty" data-testid="goods-empty">
-              <template v-if="!shops.length"><h3>{{ k('emptyShopTitle') }}</h3><p>{{ k('emptyShop') }}</p><button type="button" class="vg-btn" @click="router.push('/shops?tab=accounts')">{{ k('manageShops') }}</button></template>
+              <template v-if="!shops.length"><h3>{{ k('emptyShopTitle') }}</h3><p>{{ k('emptyShop') }}</p><button type="button" class="vg-btn" @click="router.push('/shops/accounts')">{{ k('manageShops') }}</button></template>
               <template v-else-if="counts && !counts.all && !keyword"><h3>{{ k('emptyTitle') }}</h3><p>{{ k('empty') }}</p><button type="button" class="vg-btn" :disabled="syncing" @click="syncNow"><RefreshCcw :size="14" :class="{ 'vg-spin': syncing }" />{{ syncing ? k('syncing') : k('sync') }}</button></template>
               <template v-else-if="view === 'style' && counts?.all && !keyword && filter === 'all'"><p>{{ k('emptyStyle') }}</p></template>
               <template v-else><p>{{ k('noMatch') }}</p><button type="button" class="vg-btn vg-btn--sm" @click="resetFilters">{{ k('reset') }}</button></template>
@@ -585,7 +657,7 @@ onBeforeUnmount(() => {
             <div v-else-if="!error" class="gd__skeleton" aria-hidden="true"><span v-for="n in 8" :key="n" /></div>
           </div>
         </section>
-        <SelectionPanel v-if="picked.size" :ids="pickedIds" :can-copy="shops.length > 1" @change="changing = { kind: $event, ids: pickedIds }" @copy="copying = pickedIds" @close="clearSelection" @more="pickMore" @swap="emit('swap', $event)" @fill="filling = pickedIds" @changed="codesChanged" @said="say" @open="open" @editor="openEditor" />
+        <SelectionPanel v-if="picked.size" :ids="pickedIds" :can-copy="shops.length > 1" @change="changing = { kind: $event, ids: pickedIds }" @copy="copying = pickedIds" @close="clearSelection" @more="pickMore" :store="props.store" :can-brand="canBrand" @started="swapStarted" @templates="emit('templates', $event)" @kit="emit('kit')" @fill="filling = pickedIds" @changed="codesChanged" @said="say" @open="open" @editor="openEditor" />
       </div>
     </div>
     <FillInfoDialog v-if="filling.length" :ids="filling" @close="filling = []" @started="editsStarted" />

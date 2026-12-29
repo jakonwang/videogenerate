@@ -1,3 +1,4 @@
+import { costEdited } from '../money/costSync'
 import { randomUUID } from 'node:crypto'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
 import {
@@ -761,6 +762,20 @@ function buildProductCards(input?: { days?: number; shopKey?: string }): PcOverv
   }
 }
 
+export type ShopSales = {
+  currency: string
+  gmv: number
+  previousGmv: number | null
+  orders: number
+  previousOrders: number | null
+  creatorGmv: number
+  previousCreatorGmv: number | null
+  /** 这段时间一天数据都没有的店 */
+  missingShops: string[]
+  /** 有数的店里，缺得最多的缺了几天 */
+  missingDays: number
+}
+
 export const sellerInventoryService = {
   listShops(): SiShop[] {
     return deps.listShops().map(toShop)
@@ -783,9 +798,57 @@ export const sellerInventoryService = {
         moves: repo.listMoves(),
         skuSettings: repo.listSkuSettings(),
         settings,
+        oneShop: shops.length < allShops.length,
       })
       return { ...board, currency }
     })
+  },
+
+  /**
+   * 经营数据总览用：全店成交（店铺后台的数，直播、视频、商品卡都在里面），到昨天为止的 `days` 天。
+   * 达人那部分是同一份数据里的达人直播 + 达人视频，所以一定是总成交的一部分。
+   * 上一期只比本期有数的那几天；对应的天缺了就不比，不把缺数看成下滑。
+   */
+  getShopSales(days: number): ShopSales | null {
+    const shops = deps.listShops()
+    if (!shops.length) return null
+    const money = shopMoneyPlan(shops)
+    const result: ShopSales = { currency: money.currency, gmv: 0, previousGmv: 0, orders: 0, previousOrders: 0, creatorGmv: 0, previousCreatorGmv: 0, missingShops: [], missingDays: 0 }
+    let comparable = true
+    for (const shop of shops) {
+      const today = zonedDate(deps.now(), tzOf(shop))
+      const from = shiftDate(today, -days)
+      const rows = repo.listShopDays(shop.id, shiftDate(from, -days), shiftDate(today, -1))
+      const current = rows.filter((row) => row.date >= from)
+      if (!current.length) { result.missingShops.push(shop.name); continue }
+      result.missingDays = Math.max(result.missingDays, days - current.length)
+      const wanted = new Set(current.map((row) => shiftDate(row.date, -days)))
+      const before = rows.filter((row) => row.date < from && wanted.has(row.date))
+      if (before.length < current.length) comparable = false
+      const now = sumShopDays(current)
+      const past = sumShopDays(before)
+      const factor = money.shopFactor(shop.id)
+      result.gmv += now.gmv * factor
+      result.orders += now.orders
+      result.creatorGmv += (now.affiliateLiveGmv + now.affiliateVideoGmv) * factor
+      result.previousGmv = (result.previousGmv || 0) + past.gmv * factor
+      result.previousOrders = (result.previousOrders || 0) + past.orders
+      result.previousCreatorGmv = (result.previousCreatorGmv || 0) + (past.affiliateLiveGmv + past.affiliateVideoGmv) * factor
+    }
+    if (result.missingShops.length === shops.length) return null
+    if (!comparable) result.previousGmv = result.previousOrders = result.previousCreatorGmv = null
+    return result
+  },
+
+  /** 总览的断货提醒：和「库存补货」页的「今天要处理」是同一批 */
+  async getStockAlerts(): Promise<Array<{ sku: string; risk: string; daysToStockout?: number; averageDaily: number }>> {
+    const shops = deps.listShops()
+    const today = zonedDate(deps.now(), businessTimeZone(shops))
+    await repo.warmPlatformSkus(breathe)
+    for (const shop of shops) await warmDaily(shop, today)
+    return this.getDashboard({ days: 30 }).items
+      .filter((item) => (item.risk === 'out' && item.units7 > 0) || item.risk === 'urgent' || item.risk === 'reorder')
+      .map((item) => ({ sku: item.key, risk: item.risk === 'out' ? 'out_of_stock' : 'reorder', daysToStockout: item.daysLeft ?? undefined, averageDaily: item.units7 / 7 }))
   },
 
   /** Dashboards grouped by the given SKU -> code map (style codes): all shops together, and each shop. */
@@ -804,6 +867,7 @@ export const sellerInventoryService = {
         moves: repo.listMoves(),
         skuSettings: repo.listSkuSettings(),
         settings,
+        oneShop: shops.length < allShops.length,
       }),
       currency: shopMoneyPlan(shops).currency,
     })
@@ -989,6 +1053,7 @@ export const sellerInventoryService = {
       return { savedTo: 'ads' as const }
     }
     creatorHubRepo.saveCost({ ...(creatorHubRepo.listCosts(record.id).find((item) => item.id === costKey(record.id, productId)) || { shippingCost: 0, shippingUnknown: true }), id: costKey(record.id, productId), shopId: record.id, productId, productTitle: String(input.name || '').trim() || undefined, unitCost: cost, updatedAt: deps.now() })
+    costEdited({ productIds: [productId] })
     return { savedTo: 'creator' as const }
   },
 
@@ -1137,7 +1202,7 @@ export const sellerInventoryService = {
     return results
   },
 
-  /** Computes the 店铺 and 销售与库存 views after a sync, so opening them is instant. */
+  /** Computes the 店铺 and 库存补货 views after a sync, so opening them is instant. */
   warmViews() {
     setTimeout(() => {
       void this.loadShopsOverview()
@@ -1303,7 +1368,7 @@ export const sellerInventoryService = {
     const pick = <T>(key: keyof typeof input, parse: (value: unknown) => T | undefined, fallback: T | undefined) => (key in (input || {}) ? parse(input[key]) : fallback)
     const cost = (value: unknown) => (value === '' || value == null || !Number.isFinite(Number(value)) || Number(value) < 0 ? undefined : Number(value))
     const nextCost = pick('cost', cost, current?.cost)
-    return repo.saveSkuSettings({
+    const saved = repo.saveSkuSettings({
       code,
       name: pick('name', (value) => String(value || '').trim().slice(0, 120) || undefined, current?.name),
       leadDays: pick('leadDays', days, current?.leadDays),
@@ -1312,6 +1377,8 @@ export const sellerInventoryService = {
       updatedAt: deps.now(),
       costUpdatedAt: nextCost === current?.cost ? current?.costUpdatedAt ?? current?.updatedAt : deps.now(),
     })
+    if (nextCost && nextCost !== current?.cost) costEdited({ codes: [code] })
+    return saved
   },
 
   listMoves(input?: { code?: string }) {

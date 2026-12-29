@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
-import { BarChart3, Boxes, Building2, Clapperboard, Drama, Film, FolderOpen, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, PlaySquare, Radio, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
+import { BarChart3, Boxes, ChartLine, CirclePlus, ListChecks, Building2, Clapperboard, Drama, Film, FolderOpen, KeyRound, Layers, LayoutDashboard, CopyPlus, Images, LayoutTemplate, ListVideo, Megaphone, Package, PlaySquare, Radio, Scissors, Sparkles, UserRound, Users, Wand2 } from 'lucide-vue-next'
 import { canOpen } from '@/lib/teamAccess'
+import { goodsSection, goodsTabs, type GoodsSection } from './goodsTabs'
 
 /**
  * 侧边栏的合并入口：一个入口下的几个页面在页面上方用标签切换（菜单更短，功能都还在、地址不变）。
@@ -16,13 +17,19 @@ export type SectionTab = {
   /** 网页外壳没有电脑端文案包时用 */
   zh: string
   icon: Component
-  match: (path: string) => boolean
+  /** 同一个地址靠参数分标签的（商品管理）才看 query */
+  match: (path: string, query?: Record<string, unknown>) => boolean
+  /** 标签后面的数字 */
+  count?: () => number | undefined
+  /** 现在用不了就不显示 */
+  show?: () => boolean
+  testid?: string
   /** 要用电脑上的账号：网页不显示标签（网页在 tk创意室里，电脑有账号时另给入口） */
   desktopOnly?: boolean
 }
 
 export type SectionGroup = {
-  key: 'aiVideo' | 'production' | 'library' | 'products' | 'shops' | 'insights'
+  key: 'aiVideo' | 'production' | 'library' | 'products' | 'insights' | 'goods' | 'creators' | 'ads'
   /** 侧边栏上这个入口的名字（标签条左侧也显示） */
   labelKey: string
   zh: string
@@ -32,6 +39,8 @@ export type SectionGroup = {
 
 const exact = (...paths: string[]) => (path: string) => paths.includes(path)
 const under = (...prefixes: string[]) => (path: string) => prefixes.some((p) => path === p || path.startsWith(`${p}/`))
+const goodsPane = (section: GoodsSection) => (path: string, query?: Record<string, unknown>) => under('/launch')(path) && goodsSection(query) === section
+const withStore = () => goodsTabs.store !== false
 
 export const SECTION_GROUPS: SectionGroup[] = [
   {
@@ -86,38 +95,57 @@ export const SECTION_GROUPS: SectionGroup[] = [
       { key: 'products', to: '/products', labelKey: 'ai.nav.tabs.products', zh: '款式', icon: FolderOpen, match: under('/products') },
     ],
   },
+  // 店铺经营按「我要做什么」分四项：看结果 / 管货 / 找人带货 / 投流
   {
-    // 店铺管理：店铺 / 达人 / 销售与库存
-    key: 'shops',
-    labelKey: 'ai.nav.shops',
-    zh: '店铺管理',
-    icon: Building2,
-    tabs: [
-      { key: 'shops', to: '/shops', labelKey: 'ai.nav.tabs.shops', zh: '店铺', icon: Building2, match: under('/shops') },
-      { key: 'creators', to: '/plugins/tiktok-creator-hub', labelKey: 'ai.nav.tabs.creators', zh: '达人', icon: Users, match: under('/plugins/tiktok-creator-hub', '/creators') },
-      { key: 'inventory', to: '/plugins/seller-inventory', labelKey: 'ai.nav.tabs.inventory', zh: '销售与库存', icon: Boxes, match: under('/plugins/seller-inventory', '/sales') },
-    ],
-  },
-  {
-    // 经营数据：总览 / GMV MAX / 直播
+    // 经营数据：总览 / 各店 / 直播 / 店铺账号
     key: 'insights',
     labelKey: 'ai.nav.insights',
     zh: '经营数据',
     icon: BarChart3,
     tabs: [
       { key: 'insights', to: '/insights', labelKey: 'ai.nav.tabs.overview', zh: '总览', icon: LayoutDashboard, match: under('/insights') },
-      { key: 'gmv', to: '/plugins/tiktok-gmv-max-optimizer', labelKey: 'ai.nav.tabs.gmv', zh: 'GMV MAX', icon: BarChart3, match: under('/plugins/tiktok-gmv-max-optimizer', '/gmv') },
+      { key: 'shops', to: '/shops', labelKey: 'ai.nav.tabs.stores', zh: '各店', icon: Building2, match: (path) => under('/shops')(path) && path !== '/shops/accounts' },
       { key: 'live', to: '/insights-live', labelKey: 'liveBoard.tab', zh: '直播', icon: Radio, match: exact('/insights-live'), desktopOnly: true },
+      { key: 'shopAccounts', to: '/shops/accounts', labelKey: 'ai.nav.tabs.shopAccounts', zh: '店铺账号', icon: KeyRound, match: exact('/shops/accounts') },
     ],
+  },
+  {
+    // 商品管理：店铺商品 / 上新 / 进度 / 库存补货 / 商品分析（除了库存补货都是 /launch，靠 ?pane= 区分，见 goodsTabs.ts）
+    key: 'goods',
+    labelKey: 'ai.nav.launch',
+    zh: '商品管理',
+    icon: Package,
+    tabs: [
+      { key: 'store', to: '/launch', labelKey: 'ai.nav.tabs.goods', zh: '店铺商品', icon: Package, match: goodsPane('store'), count: () => goodsTabs.storeTotal, show: withStore, testid: 'launch-store' },
+      { key: 'new', to: '/launch?pane=new', labelKey: 'ai.nav.tabs.launchNew', zh: '上新', icon: CirclePlus, match: goodsPane('new'), testid: 'launch-flow' },
+      { key: 'progress', to: '/launch?pane=progress', labelKey: 'ai.nav.tabs.launchProgress', zh: '进度', icon: ListChecks, match: goodsPane('progress'), count: () => goodsTabs.progress, testid: 'launch-progress-tab' },
+      { key: 'inventory', to: '/plugins/seller-inventory', labelKey: 'ai.nav.tabs.inventory', zh: '库存补货', icon: Boxes, match: under('/plugins/seller-inventory', '/sales') },
+      { key: 'analysis', to: '/launch?pane=analysis', labelKey: 'ai.nav.tabs.goodsAnalysis', zh: '商品分析', icon: ChartLine, match: goodsPane('analysis'), show: withStore, testid: 'launch-analysis' },
+    ],
+  },
+  {
+    // 达人管理：五个步骤在页内切换
+    key: 'creators',
+    labelKey: 'ai.nav.creators',
+    zh: '达人管理',
+    icon: Users,
+    tabs: [{ key: 'creators', to: '/plugins/tiktok-creator-hub', labelKey: 'ai.nav.tabs.creators', zh: '达人', icon: Users, match: under('/plugins/tiktok-creator-hub', '/creators') }],
+  },
+  {
+    key: 'ads',
+    labelKey: 'ai.nav.ads',
+    zh: '广告投放',
+    icon: Megaphone,
+    tabs: [{ key: 'gmv', to: '/plugins/tiktok-gmv-max-optimizer', labelKey: 'ai.nav.tabs.gmv', zh: 'GMV MAX', icon: Megaphone, match: under('/plugins/tiktok-gmv-max-optimizer', '/gmv') }],
   },
 ]
 
 /** 旧版复刻的任务列表：电脑端单独一页；网页没有新拍法，/clone 就是它 */
 export const oldClonePath = () => (window.api.viralShoot ? '/clone-old' : '/clone')
 
-export function sectionForPath(path: string): { group: SectionGroup; tab: SectionTab } | null {
+export function sectionForPath(path: string, query?: Record<string, unknown>): { group: SectionGroup; tab: SectionTab } | null {
   for (const group of SECTION_GROUPS) {
-    const tab = group.tabs.find((item) => item.match(path))
+    const tab = group.tabs.find((item) => item.match(path, query))
     if (tab) return { group, tab }
   }
   return null
@@ -127,8 +155,8 @@ export const sectionGroup = (key: SectionGroup['key']) => SECTION_GROUPS.find((g
 
 /** 侧边栏点合并入口时，回到上次用的那个标签 */
 const LAST_TAB_KEY = 'vg-nav-last-tab'
-export function rememberSectionTab(path: string) {
-  const hit = sectionForPath(path)
+export function rememberSectionTab(path: string, query?: Record<string, unknown>) {
+  const hit = sectionForPath(path, query)
   if (!hit) return
   try {
     const saved = JSON.parse(localStorage.getItem(LAST_TAB_KEY) || '{}') as Record<string, string>
@@ -141,7 +169,7 @@ export function rememberSectionTab(path: string) {
 /** 成员没权限的标签跳过；都没有时返回第一个（调用处按 canOpen 隐藏整个入口） */
 export function lastSectionTab(key: SectionGroup['key']): SectionTab {
   const all = sectionGroup(key).tabs
-  const open = all.filter((tab) => canOpen(tab.to))
+  const open = all.filter((tab) => (tab.show?.() ?? true) && canOpen(tab.to))
   const tabs = open.length ? open : all
   try {
     const saved = JSON.parse(localStorage.getItem(LAST_TAB_KEY) || '{}') as Record<string, string>

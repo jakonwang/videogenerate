@@ -7,7 +7,10 @@ import { brandMemoryStore, reviewStore } from './stores'
 import { gmvMaxRepo } from '../tiktok-gmv-max/sqlite'
 import { readAdCoverage } from '../tiktok-gmv-max/coverage'
 import { adMoney, prepareAdMoney } from '../tiktok-gmv-max/adCurrency'
+import { sellerInventoryService } from '../seller-inventory/service'
 import { creatorHubRepo } from '../tiktok-creator-hub/repo'
+import { inboxService } from '../creator-outreach/inbox'
+import { storeProductsService } from '../store-products/service'
 import { sampleCostList } from '../tiktok-creator-hub/sampleCosts'
 import { buildOverview as buildCreatorOverview } from '../../../shared/creatorHubAnalytics'
 import {
@@ -15,11 +18,14 @@ import {
   type AdsTotals,
   type OverviewAdsInput,
   type OverviewCreatorsInput,
+  type OverviewNosaleInput,
   type OverviewProductInput,
   type OverviewReport,
+  type OverviewShopInput,
 } from '../../../shared/overviewReport'
 import type { ReportFeedback, ReportItem, ReportReview } from '../../../shared/contentReports'
 import { crossRate, shopMoneyPlan } from '../money/rates'
+import { NOSALE_VIEWS, STORE_METRIC_DAYS } from '../../../shared/storeProducts'
 import { CNY } from '../../../shared/displayCurrency'
 
 /**
@@ -69,14 +75,16 @@ async function safely<T>(read: () => T | Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-export function readAdsInput(rangeDays: number, now: number): OverviewAdsInput | null {
+/** 只算到昨天：今天的投放日报和店铺成交都还没出全，算进来会看成下滑 */
+export function readAdsInput(rangeDays: number, at: number): OverviewAdsInput | null {
+  const now = at - DAY
   const currentStart = localDate(now - (rangeDays - 1) * DAY)
   const previousStart = localDate(now - (rangeDays * 2 - 1) * DAY)
   const end = localDate(now)
   const allMetrics = gmvMaxRepo.listMetricsRange(previousStart, end)
   if (!allMetrics.length && !gmvMaxRepo.listBindings().length) return null
   // 没在同步的店不算进来：本期没有它们、上期有，合计会显示成假的下滑
-  const coverage = readAdCoverage(now)
+  const coverage = readAdCoverage(at)
   const skip = new Set(coverage.missing.map((item) => item.advertiserId))
   const metrics = skip.size ? allMetrics.filter((row) => !skip.has(String(row.advertiserId))) : allMetrics
 
@@ -152,16 +160,36 @@ export async function readCreatorsInput(now: number): Promise<OverviewCreatorsIn
   })
   return {
     currency: money.currency,
+    windowDays: settings.analyticsWindowDays,
     gmv: totals.gmv,
     previousGmv: totals.previousGmv,
     orders: totals.orders,
     previousOrders: totals.previousOrders,
     awaitingContent: totals.awaitingContent,
-    overdueSamples: totals.overdueSamples,
+    // 只报还能催的；平台已经关掉的催不了
+    overdueSamples: totals.awaitingOverdue,
     pendingReview: totals.pendingReview,
     productsMissingCost: totals.productsMissingCost,
+    replies: readReplies(shops, now),
   }
 }
+
+/** 没回的消息：达人管理「今天」页就是读这一份。读不到不影响达人的其他数字 */
+function readReplies(shops: Array<{ id: string; name: string }>, now: number) {
+  try {
+    const names = new Map(shops.map((shop) => [shop.id, shop.name]))
+    return inboxService.summary().map((row) => ({ shopId: row.shopId, name: names.get(row.shopId) || row.shopId, count: row.unreply, oldestAt: row.oldestWaitMs === undefined ? undefined : now - row.oldestWaitMs }))
+  } catch {
+    return []
+  }
+}
+
+/** 有人看没人买：直接用「店铺商品」页的同名筛选，数字和点过去看到的一样 */
+export async function readNosaleInput(): Promise<OverviewNosaleInput | null> {
+  const { total, rows } = await storeProductsService.list({ filter: 'nosale', sort: 'views', asc: false, limit: 3 })
+  return { total, days: STORE_METRIC_DAYS, minViews: NOSALE_VIEWS, top: rows.map((row) => ({ name: row.codes[0] || shortTitle(row.title), views: row.views || 0 })) }
+}
+const shortTitle = (title: string) => (title.length > 24 ? `${title.slice(0, 24)}…` : title)
 
 async function readProductsInput(items: ReportItem[], rangeDays: number, now: number): Promise<OverviewProductInput[]> {
   const since = now - rangeDays * DAY
@@ -176,6 +204,8 @@ async function readProductsInput(items: ReportItem[], rangeDays: number, now: nu
     rows.push({
       productId: product.id,
       productName: product.name,
+      tiktokProductIds: product.tiktokProductIds,
+      adsDays: spine.ads?.windowDays,
       adsSpend: spine.ads?.spend || 0,
       adsRoi: spine.ads ? spine.ads.roi : null,
       newContent: items.filter((item) => item.productId === product.id && item.line !== 'publish' && item.status === 'ready' && item.updatedAt >= since).length,
@@ -187,13 +217,18 @@ async function readProductsInput(items: ReportItem[], rangeDays: number, now: nu
 
 const scaleTotals = (totals: AdsTotals, factor: number): AdsTotals => ({ ...totals, spend: totals.spend * factor, revenue: totals.revenue * factor })
 
-/** 投放和达人带货的币种不一样时（总 GMV 要把两边相加），两边都换成人民币，整页一个币种 */
-function alignCurrencies(ads: OverviewAdsInput | null, creators: OverviewCreatorsInput | null) {
-  if (!ads || !creators || !ads.currency || !creators.currency || ads.currency === creators.currency) return { ads, creators }
-  const adsFactor = crossRate(ads.currency, CNY)
-  const creatorsFactor = crossRate(creators.currency, CNY)
+/** 全店、投放、达人的币种不一样时，都换成人民币，整页一个币种 */
+function alignCurrencies(ads: OverviewAdsInput | null, creators: OverviewCreatorsInput | null, shop: OverviewShopInput | null) {
+  const currencies = new Set([ads?.currency, creators?.currency, shop?.currency].filter(Boolean))
+  if (currencies.size < 2) return { ads, creators, shop }
+  const factorOf = (currency?: string) => (currency ? crossRate(currency, CNY) : 1)
+  const adsFactor = factorOf(ads?.currency)
+  const creatorsFactor = factorOf(creators?.currency)
+  const shopFactor = factorOf(shop?.currency)
+  const scaled = (value: number | null) => (value === null ? null : value * shopFactor)
   return {
-    ads: {
+    shop: shop && { ...shop, currency: CNY, gmv: shop.gmv * shopFactor, previousGmv: scaled(shop.previousGmv), creatorGmv: shop.creatorGmv * shopFactor, previousCreatorGmv: scaled(shop.previousCreatorGmv) },
+    ads: ads && {
       ...ads,
       currency: CNY,
       current: scaleTotals(ads.current, adsFactor),
@@ -201,7 +236,7 @@ function alignCurrencies(ads: OverviewAdsInput | null, creators: OverviewCreator
       campaigns: ads.campaigns.map((item) => ({ ...item, current: scaleTotals(item.current, adsFactor), previous: scaleTotals(item.previous, adsFactor) })),
       trend: ads.trend ? { ...ads.trend, currency: CNY, days: ads.trend.days.map((day) => ({ ...day, current: scaleTotals(day.current, adsFactor), previous: scaleTotals(day.previous, adsFactor) })) } : ads.trend,
     },
-    creators: { ...creators, currency: CNY, gmv: creators.gmv * creatorsFactor, previousGmv: creators.previousGmv === undefined ? undefined : creators.previousGmv * creatorsFactor },
+    creators: creators && { ...creators, currency: CNY, gmv: creators.gmv * creatorsFactor, previousGmv: creators.previousGmv === undefined ? undefined : creators.previousGmv * creatorsFactor },
   }
 }
 
@@ -216,8 +251,11 @@ export async function buildBusinessOverview(rangeDays = 7, now = Date.now()): Pr
   await prepareAdMoney().catch(() => undefined)
   const rawAds = await safely(() => readAdsInput(days, now), null)
   const rawCreators = await safely(() => readCreatorsInput(now), null)
-  const { ads, creators } = alignCurrencies(rawAds, rawCreators)
+  const rawShop = await safely<OverviewShopInput | null>(() => sellerInventoryService.getShopSales(days), null)
+  const { ads, creators, shop } = alignCurrencies(rawAds, rawCreators, rawShop)
+  const inventory = await safely(() => sellerInventoryService.getStockAlerts(), null)
   const products = await safely(() => readProductsInput(items, days, now), [])
+  const nosale = await safely(() => readNosaleInput(), null)
   const health = await safely(async () => (await getHealthReport(30 * 60_000)).items, [])
   const report = computeOverview({
     rangeDays: days,
@@ -230,7 +268,10 @@ export async function buildBusinessOverview(rangeDays = 7, now = Date.now()): Pr
     },
     ads,
     creators,
+    shop,
+    inventory: inventory?.length ? inventory : null,
     products,
+    nosale,
     health,
   })
   return { ...report, trend: ads?.trend ?? null }

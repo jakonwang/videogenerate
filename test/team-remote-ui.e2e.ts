@@ -108,9 +108,10 @@ async function main() {
     await staff.screenshot({ path: join(shots, '4-creators.png') })
     console.log('  ✓ 达人页看到店主的店')
 
-    /* 直播：店铺页里的「直播」标签 */
-    await go(staff, '/shops')
-    await staff.locator('[data-testid="shops-tab-live"]').click()
+    /* 直播：旧地址 /shops?tab=live 跳到「经营数据 → 直播」的「自己的直播号」 */
+    await go(staff, '/shops?tab=live')
+    await staff.locator('[data-testid="live-board"]').waitFor()
+    await staff.locator('[data-testid="live-sessions"]').waitFor()
     await staff.waitForTimeout(1_500)
     assert.equal(await staff.getByText('店主的电脑不在线').count(), 0)
     const lives = await staff.evaluate(() => (window as any).api.liveAccounts.overview({ since: 0 }))

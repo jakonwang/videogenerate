@@ -72,12 +72,20 @@
       "listings": "Listing",
       "shops": "Shops",
       "creators": "Creators",
-      "inventory": "Sales & stock",
+      "inventory": "Stock & restock",
       "gmv": "GMV MAX",
-      "overview": "Overview"
+      "overview": "Overview",
+      "stores": "Shops",
+      "shopAccounts": "Shop accounts",
+      "goods": "Shop products",
+      "launchNew": "New products",
+      "launchProgress": "Progress",
+      "goodsAnalysis": "Analysis"
     },
     "library": "Assets",
-    "launch": "Products"
+    "launch": "Products",
+    "creators": "Creators",
+    "ads": "Ads"
   },
   "line": {
     "muse": "Muse Creative",
@@ -837,7 +845,7 @@
       "lastDays": "{count} days",
       "refresh": "Refresh",
       "totalGmv": "Total GMV",
-      "totalGmvHint": "Ads GMV + creator GMV",
+      "totalGmvHint": "Whole-shop sales from the seller center: LIVE, video and product card together",
       "previous": "Prev. {value}",
       "trend": "Business trend",
       "trendEmpty": "Connect a GMV MAX ad account to see the daily trend here",
@@ -866,7 +874,13 @@
       "more": "More details",
       "moreHint": "AI tips, redo reasons, publishing and weekly reviews",
       "times": "{value}x",
-      "perContent": "{value} / video"
+      "perContent": "{value} / video",
+      "yesterday": "Yesterday",
+      "partAds": "From ads",
+      "partAdsHint": "Sales credited to ads. Part of total sales; the same order may also be credited to a creator",
+      "partCreators": "From creators",
+      "partCreatorsHint": "Sales from creator LIVEs and videos. Part of total sales",
+      "basis": "All figures run to yesterday. Total sales are whole-shop figures from the seller center and include orders cancelled later. Ads and creators are parts of it and can overlap, so do not add them up."
     }
   },
   "tools": {
@@ -926,7 +940,7 @@
         "desc": "Generate titles, selling points and images, then export listing sheets"
       },
       "seller-inventory": {
-        "name": "Sales & Inventory",
+        "name": "Stock & restock",
         "desc": "Daily sales, stock alerts and best sellers across shops by SKU"
       },
       "tiktok-creator-hub": {
@@ -1596,7 +1610,7 @@
     "colAccounts": "TikTok accounts for videos",
     "noShop": "Don't list",
     "shopLoggedOut": "signed out",
-    "noVnShop": "No Vietnam shop yet — add one in Shop management",
+    "noVnShop": "No Vietnam shop yet — add one in Shop accounts",
     "shopOnlyVN": "{market} shops can't be listed automatically yet",
     "noAccounts": "No publishing accounts yet — connect CreatOK or cloud phones in Video publishing",
     "accountsFailed": "Couldn't read publishing accounts: {reason}",
@@ -1673,6 +1687,8 @@
       "failed": "Failed"
     },
     "goFix": "Fill in",
+    "copySkipped": "The title and description were skipped. Let AI write them again, or fill them in when editing the draft.",
+    "rewriteCopy": "Write again",
     "openDraft": "Open draft",
     "openPlan": "Open publish plan",
     "publishRunning": "Publishing: product review and scheduled videos — see Publish plan",

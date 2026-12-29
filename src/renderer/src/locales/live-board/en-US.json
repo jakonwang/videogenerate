@@ -74,5 +74,17 @@
     "day": "Cancels cluster on {name}: {rate}, other days {rest}",
     "bulk": "Orders of {name}+ items: {rate} cancelled, others {rest}",
     "none": "No clear pattern. Check cancel reasons in the order page."
+  },
+  "view": {
+    "all": "All live",
+    "accounts": "My live accounts"
+  },
+  "viewNote": {
+    "all": "“Own live sales” is the shop’s daily own-live GMV from Seller Center, cancelled orders included, up to yesterday. The rows marked as yours show sales credited to live ads, so they will not add up to it.",
+    "accounts": "Sales come from each session in the streamer workspace and only cover the live accounts added here, so they differ from “All live”."
+  },
+  "fix": {
+    "noStock": "See this style’s listings and stock",
+    "unknownProfit": "Fill in the cost"
   }
 }

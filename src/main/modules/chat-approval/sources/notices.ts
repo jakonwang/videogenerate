@@ -98,8 +98,11 @@ export function createNoticeCollector(overrides: Partial<NoticeDeps> = {}) {
   }
 
   async function launches() {
-    return (await deps.launches()).filter((job) => !job.paused).flatMap((job) => job.items.filter((item) => item.stages.pick?.status === 'waiting').map((item) =>
-      notice(`launch:${job.id}:${item.id}:pick:${item.pickUntil || 0}`, `上新「${item.productName || job.title}」等你挑图`, `${GO}，进「一键上新」挑图；到时间没挑就按默认的继续`)))
+    const jobs = (await deps.launches()).filter((job) => !job.paused)
+    const look = jobs.flatMap((job) => job.items.filter((item) => item.stages.images?.status === 'waiting').map((item) =>
+      notice(`launch:${job.id}:${item.id}:images:${item.brandItemId || ''}`, `上新「${item.productName || job.title}」图做好了，等你看图`, `${GO}，进「商品管理」看过再提交`)))
+    return look.concat(jobs.flatMap((job) => job.items.filter((item) => item.stages.pick?.status === 'waiting').map((item) =>
+      notice(`launch:${job.id}:${item.id}:pick:${item.pickUntil || 0}`, `上新「${item.productName || job.title}」等你挑图`, `${GO}，进「一键上新」挑图；到时间没挑就按默认的继续`))))
   }
 
   async function outreach() {
@@ -108,7 +111,7 @@ export function createNoticeCollector(overrides: Partial<NoticeDeps> = {}) {
     if (!shops.size) return []
     const names = await deps.shopNames().catch(() => new Map<string, string>())
     // 一个店拖一次就行；没拖的话每天再提醒一次
-    return [...shops.values()].map((task) => notice(`verify:creators:${task.shopId}:${task.id}:${aiManagerDayKey(deps.now())}`, `「${names.get(task.shopId) || '一家店'}」要你拖一下滑块`, `平台要验证，达人的邀约和私信都先停了。${GO}，进「达人中心 → 邀约与消息」，自己拖完再点「继续」`))
+    return [...shops.values()].map((task) => notice(`verify:creators:${task.shopId}:${task.id}:${aiManagerDayKey(deps.now())}`, `「${names.get(task.shopId) || '一家店'}」要你拖一下滑块`, `平台要验证，达人的邀约和私信都先停了。${GO}，进「达人管理 → 消息」，自己拖完再点「继续」`))
   }
 
   async function storeEdits() {

@@ -61,7 +61,7 @@
     "lead": "Hari tiba",
     "check": "Ini stok di platform. Semak barang sebenar sebelum memesan.",
     "skipped": "{count} pautan campuran tidak dikira kerana modelnya tidak diketahui.",
-    "counted": "sudah dikira",
+    "counted": "ikut kiraan {count}",
     "copy": "Salin untuk pembekal",
     "copied": "Disalin",
     "copyFailed": "Belum disalin, cuba lagi",
@@ -207,7 +207,7 @@
       "few": "Terlalu sedikit dijual dalam 30 hari",
       "burst": "Jualan 7 hari kebanyakannya daripada satu hari",
       "links": "Beberapa pautan melaporkan stok sendiri; jika barang yang sama, hanya ada {stock}, cukup {days} hari",
-      "gap": "Mengikut kiraan anda baki {stock}, sistem menulis {backend}",
+      "gap": "Mengikut kiraan anda baki {stock}, tidak sama dengan {backend} di platform. Semak dahulu",
       "never": "Laris tetapi tidak pernah dikira",
       "part": "Hanya variasi berikut yang kurang (semua variasi dijual {units} dalam 7 hari). Abaikan yang tidak dijual lagi",
       "loss": "Rugi kira-kira {amount} dalam 30 hari"

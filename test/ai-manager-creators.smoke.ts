@@ -214,6 +214,44 @@ async function main() {
   assert.deepEqual(agreed.map((item) => [item.title, Boolean(item.forceApprove)]), [['3 位达人的消息要你来定，其中 1 位答应拍视频了', true]])
   assert.deepEqual(agreed[0].chats!.map((chat) => Boolean(chat.agreed)), [true, false, false])
 
+  // ---- 每天自动同步：没读成的过 1 小时只补那一项，一天最多 3 次；店长关着、达人中心开着也同步
+  {
+    const { creatorHubRepo } = await import('../src/main/modules/tiktok-creator-hub/repo')
+    const hubService = (await import('../src/main/modules/tiktok-creator-hub/service')).creatorHubService as any
+    const at = Date.UTC(2027, 0, 5, 5)
+    for (const old of creatorHubRepo.listShops()) creatorHubRepo.removeShop?.(old.id)
+    creatorHubRepo.saveShop({ id: 'auto', name: 'Auto', region: 'VN', shopId: '9', loginState: 'valid', createdAt: 1, updatedAt: 1 } as any)
+    const read: string[][] = []
+    let broken: string[] = ['videos']
+    const realSync = hubService.syncShop
+    const realQuota = hubService.platformQuota
+    hubService.platformQuota = async () => null
+    let clock = at
+    hubService.syncShop = async (id: string, stages: string[]) => {
+      read.push(stages)
+      const shop = creatorHubRepo.getShop(id)!
+      const good = stages.filter((stage) => !broken.includes(stage))
+      if (!good.length) throw new Error('CREATOR_HUB_API_HTTP_-1')
+      creatorHubRepo.saveShop({ ...shop, lastSyncAt: clock, stageSyncedAt: { ...shop.stageSyncedAt, ...Object.fromEntries(good.map((stage) => [stage, clock])) } })
+    }
+    const off = { ...defaults, enabled: false }
+    const go = async (minutes: number) => { clock = at + minutes * 60_000; return creators.creatorSyncTick(off, clock) }
+    assert.equal(await go(0), null, '店长关着、达人中心也没开：不同步')
+    creatorHubRepo.saveSettings({ ...creatorHubRepo.getSettings(), autoSyncAlone: true })
+    assert.deepEqual(await creators.creatorAutoSync(off), { on: true, hour: 8 })
+    assert.deepEqual(await creators.creatorAutoSync({ ...off, creators: { ...off.creators, autoSync: false } }), { on: false, hour: 8 })
+    await go(0); await go(30); await go(61); await go(130); await go(200)
+    assert.deepEqual(read.map((stages) => stages.length), [4, 1, 1], '只补没读成的那一项，一天最多 3 次')
+    broken = []
+    await go(24 * 60); await go(24 * 60 + 90)
+    assert.deepEqual(read.slice(3).map((stages) => stages.length), [4], '第二天重新开始，读全了就不再读')
+    creatorHubRepo.saveShop({ ...creatorHubRepo.getShop('auto')!, loginState: 'expired' })
+    await go(48 * 60)
+    assert.equal(read.length, 4, '登录过期的等你登录')
+    hubService.syncShop = realSync
+    hubService.platformQuota = realQuota
+  }
+
   console.log('ai-manager creators smoke ok')
 }
 

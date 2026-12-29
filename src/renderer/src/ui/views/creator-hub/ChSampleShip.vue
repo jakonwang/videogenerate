@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// 发货与催视频：通过后的样品按阶段放一起；到货没发视频的可以私信催，也能打开自动催。
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// 待发货（还没寄、在路上）和催视频（到货没发、到期没发、已发）两页共用；到货没发视频的可以私信催，也能打开自动催。
+import { computed, onActivated, onBeforeUnmount, ref, watch } from 'vue'
 import { isOwner } from '@/lib/teamAccess'
 import { vNeed } from '@/lib/teamNeed'
 import { AlarmClock, AlertTriangle, ExternalLink, MessageSquare, RefreshCw, Search, Truck } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { usePageLoader } from '@/lib/pageCache'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
-import type { SampleShipPage, SampleShipRow } from '../../../../../shared/creatorSamples'
+import { waitingVideo, type SampleShipPage, type SampleShipRow } from '../../../../../shared/creatorSamples'
 import { brokenAvatars } from './brokenAvatars'
 import ChPager from './ChPager.vue'
 import ChSkuThumb from './ChSkuThumb.vue'
@@ -16,14 +16,15 @@ import { initialOf, creatorHubError, formatCount, formatDate } from './creatorHu
 
 type Tone = 'success' | 'error' | 'info'
 type Stage = 'toShip' | 'shipped' | 'awaiting' | 'posted' | 'overdue'
-const props = defineProps<{ shopId?: string; shops: CreatorHubShop[]; showShop: boolean; tick: number; preset?: { stage: string; token: number } | null }>()
-const emit = defineEmits<{ notify: [text: string, tone?: Tone]; started: []; open: [shopId: string] }>()
+const props = defineProps<{ mode: 'ship' | 'nudge'; shopId?: string; shops: CreatorHubShop[]; showShop: boolean; tick: number; preset?: { stage: string; token: number; who?: string } | null }>()
+const emit = defineEmits<{ notify: [text: string, tone?: Tone]; started: [count: number]; open: [shopId: string] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 const DAY = 86_400_000
 
 const page = ref<SampleShipPage | null>(null)
-const stage = ref<Stage>('awaiting')
+const STAGES: Record<'ship' | 'nudge', Stage[]> = { ship: ['toShip', 'shipped'], nudge: ['awaiting', 'overdue', 'posted'] }
+const stage = ref<Stage>(STAGES[props.mode][0])
 const query = ref('')
 const pageNo = ref(1)
 const pageSize = ref(20)
@@ -48,9 +49,13 @@ let timer: ReturnType<typeof setTimeout> | null = null
 watch(() => props.shopId, () => { page.value = null; picked.value = new Set(); void load() }, { immediate: true })
 watch(() => props.tick, () => { if (!timer) timer = setTimeout(() => { timer = null; void load() }, 800) })
 onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
+let shownOnce = false
+onActivated(() => { if (shownOnce) void load(); shownOnce = true })
 watch(() => props.preset?.token, () => {
   const key = props.preset?.stage
-  if (key === 'toShip' || key === 'awaiting' || key === 'overdue') stage.value = key
+  if (!STAGES[props.mode].includes(key as Stage)) return
+  stage.value = key as Stage
+  query.value = props.preset?.who || ''
 }, { immediate: true })
 watch([stage, query], () => { pageNo.value = 1; picked.value = new Set() })
 
@@ -58,7 +63,7 @@ function stageOf(row: SampleShipRow): Stage {
   if (row.overdue) return 'overdue'
   if (row.sample.stage === 'ready_to_ship') return 'toShip'
   if (row.sample.stage === 'shipped') return 'shipped'
-  if (row.sample.stage === 'awaiting_content') return 'awaiting'
+  if (waitingVideo(row)) return 'awaiting'
   return 'posted'
 }
 const rows = computed(() => page.value?.rows || [])
@@ -67,8 +72,10 @@ const filtered = computed(() => {
   return rows.value.filter((row) => stageOf(row) === stage.value && (!q || `${row.sample.creatorHandle} ${row.sample.creatorNickname} ${row.sample.productTitle}`.toLowerCase().includes(q)))
 })
 const paged = computed(() => filtered.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value))
+/** 已经排进催视频任务、还没发出去：不能再点一次 */
+const isQueued = (row: SampleShipRow) => Boolean(row.nudgeQueued)
 /** 能催的：到货待出视频、逾期还没发的 */
-const canNudge = (row: SampleShipRow) => row.sample.stage === 'awaiting_content'
+const canNudge = (row: SampleShipRow) => waitingVideo(row) && !isQueued(row)
 const nudgeable = computed(() => paged.value.filter(canNudge))
 const allPicked = computed(() => nudgeable.value.length > 0 && nudgeable.value.every((row) => picked.value.has(row.sample.id)))
 function toggle(id: string) {
@@ -82,18 +89,20 @@ function toggleAll() {
   for (const row of nudgeable.value) { if (allPicked.value) next.delete(row.sample.id); else next.add(row.sample.id) }
   picked.value = next
 }
-const pickedRows = computed(() => rows.value.filter((row) => picked.value.has(row.sample.id)))
+const pickedRows = computed(() => rows.value.filter((row) => picked.value.has(row.sample.id) && canNudge(row)))
 
 const dayN = (ts?: number) => (ts ? Math.max(1, Math.floor((now.value - ts) / DAY) + 1) : 0)
 function deadlineText(row: SampleShipRow) {
   // 交了视频就没有截止了；还在路上的，平台要等送到才开始倒计时
-  if (row.sample.stage === 'completed') return '–'
+  if (row.sample.stage === 'completed' || row.postedAt) return '–'
   if (row.deadline == null) return t('creatorHub.samples.ship.deadlineOnArrival')
   const days = Math.ceil((row.deadline - now.value) / DAY)
   return days >= 0 ? t('creatorHub.samples.daysLeft', { days }) : t('creatorHub.samples.daysOver', { days: -days })
 }
 function nextText(row: SampleShipRow) {
+  if (row.postedAt) return t('creatorHub.samples.ship.postedWait', { date: formatDate(row.postedAt).slice(5) })
   if (row.sample.stage !== 'awaiting_content') return '–'
+  if (isQueued(row)) return t('creatorHub.samples.ship.queuedNext')
   if (row.overdue) return t('creatorHub.samples.ship.noMore')
   if (row.nextNudgeAt == null) return row.nudges ? t('creatorHub.samples.ship.noMore') : '–'
   const auto = page.value?.nudge?.enabled
@@ -106,8 +115,7 @@ const shop = computed(() => props.shops.find((item) => item.id === props.shopId)
 function onSent(count: number) {
   dialog.value = null
   picked.value = new Set()
-  emit('notify', t('creatorHub.samples.ship.sent', { n: count }), 'success')
-  emit('started')
+  emit('started', count)
   void load()
 }
 function onSaved(enabled: boolean) {
@@ -118,20 +126,25 @@ function onSaved(enabled: boolean) {
 </script>
 
 <template>
-  <section class="vg-card vg-card--flush cg-card" data-testid="creator-hub-sample-ship">
-    <div class="cg-fbar">
-      <div class="vg-seg vg-seg--sm">
-        <button v-for="key in (['toShip', 'shipped', 'awaiting', 'posted', 'overdue'] as const)" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': stage === key }" @click="stage = key">
-          {{ t(`creatorHub.samples.ship.stage.${key}`) }}<em class="cg-n">{{ formatCount(page?.counts[key] || 0) }}</em>
+  <div class="vg-stack cs-page" data-testid="creator-hub-sample-ship">
+    <div class="km-filterrow">
+      <slot name="nav" />
+      <div class="km-filter" role="group">
+        <button v-for="key in STAGES[mode]" :key="key" type="button" class="km-filter__item" :class="{ 'is-on': stage === key, 'is-zero': !page?.counts[key] }" :data-testid="`creator-hub-sample-stage-${key}`" @click="stage = key">{{ t(`creatorHub.samples.ship.stage.${key}`) }}<b>{{ formatCount(page?.counts[key] || 0) }}</b></button>
+      </div>
+      <div class="km-filterrow__right">
+        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.ship.search')" /></label>
+        <button v-if="mode === 'nudge' && shop && isOwner()" type="button" class="vg-btn" data-testid="creator-hub-sample-nudge-auto" @click="dialog = 'auto'">
+          <AlarmClock :size="14" />{{ nudge?.enabled ? t('creatorHub.samples.nudge.chipOn', { days: nudge.days[1] ? `${nudge.days[0]}、${nudge.days[0] + nudge.days[1]}` : nudge.days[0] }) : t('creatorHub.samples.nudge.chipOff') }}
         </button>
       </div>
-      <label class="vg-search" style="margin-left: auto; width: 220px"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.ship.search')" /></label>
-      <button v-if="shop && isOwner()" type="button" class="co-chip" :class="{ 'is-on': nudge?.enabled }" data-testid="creator-hub-sample-nudge-auto" @click="dialog = 'auto'">
-        <AlarmClock :size="13" />{{ nudge?.enabled ? t('creatorHub.samples.nudge.chipOn', { days: nudge.days[1] ? `${nudge.days[0]}、${nudge.days[0] + nudge.days[1]}` : nudge.days[0] }) : t('creatorHub.samples.nudge.chipOff') }}
-      </button>
     </div>
+    <slot name="stats" />
 
+    <section class="vg-card vg-card--flush cg-card">
     <div v-if="stage === 'toShip' && filtered.length" class="co-pace cs-inline-note"><Truck :size="15" /><span>{{ t('creatorHub.samples.ship.toShipNote') }}</span></div>
+
+    <div v-if="stage === 'awaiting' && filtered.length" class="co-pace cs-inline-note"><AlarmClock :size="15" /><span>{{ t('creatorHub.samples.ship.awaitingNote') }}</span></div>
 
     <div v-if="failed && !page" class="vg-empty" role="alert">
       <span class="vg-empty__icon"><AlertTriangle :size="26" /></span>
@@ -177,7 +190,7 @@ function onSaved(enabled: boolean) {
               <td v-if="showShop" class="vg-muted">{{ shops.find((item) => item.id === row.sample.shopId)?.name || '-' }}</td>
               <td class="vg-num ch-nowrap">
                 <template v-if="row.shipBy"><span :class="{ 'cg-amber': row.shipBy - now < 2 * DAY }">{{ t('creatorHub.samples.daysLeft', { days: Math.max(0, Math.ceil((row.shipBy - now) / DAY)) }) }}</span></template>
-                <template v-else-if="row.arrivedAt && row.sample.stage === 'awaiting_content'">{{ formatDate(row.arrivedAt).slice(5) }} · {{ t('creatorHub.samples.ship.dayN', { n: dayN(row.arrivedAt) }) }}</template>
+                <template v-else-if="row.arrivedAt && !row.postedAt">{{ formatDate(row.arrivedAt).slice(5) }} · {{ t('creatorHub.samples.ship.dayN', { n: dayN(row.arrivedAt) }) }}</template>
                 <template v-else>{{ formatDate(row.sample.createdAt).slice(5) }}</template>
               </td>
               <td class="vg-num ch-nowrap" :class="{ 'ch-error-line': row.overdue }">{{ deadlineText(row) }}</td>
@@ -185,6 +198,7 @@ function onSaved(enabled: boolean) {
               <td class="ch-nowrap" :class="{ 'vg-muted': !nudge?.enabled }">{{ nextText(row) }}</td>
               <td class="ch-nowrap">
                 <button v-if="canNudge(row)" v-need="['creators','contactCreators']" class="vg-btn vg-btn--sm" @click="dialog = [row]"><MessageSquare :size="12" />{{ t('creatorHub.samples.ship.nudgeOne') }}</button>
+                <span v-else-if="waitingVideo(row)" class="km-tag info">{{ t('creatorHub.samples.ship.queued') }}</span>
                 <button class="vg-icon-btn" :title="t('creatorHub.shops.openBackend')" @click="emit('open', row.sample.shopId)"><ExternalLink :size="14" /></button>
               </td>
             </tr>
@@ -212,5 +226,6 @@ function onSaved(enabled: boolean) {
       @sent="onSent"
       @saved="onSaved"
     />
-  </section>
+    </section>
+  </div>
 </template>

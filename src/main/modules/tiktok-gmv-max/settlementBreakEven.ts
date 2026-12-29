@@ -4,17 +4,21 @@
  * 软件原来的保本线按「售价 − 估的费率」算，偏低。这里按 TikTok 真正结算给你的钱算：
  *   每件剩下 = 每件结算 − 进价 − 头程
  *   保本 ROI = 每件实付 ÷ 每件剩下 ÷（1 − 取消占比）× 广告实际扣款倍数（见 money/adFees.ts）
- * 进价只认你填过的（商品 / 规格 / 款号），店铺默认进价不算；缺了就是「算不出」，绝不拿估的数凑。
+ * 进价只认你填过的（商品 / 规格 / 款号 / 达人中心的样品成本），店铺默认进价不算；缺了就是「算不出」，绝不拿估的数凑。
  * 只读订单库，在投放的后台线程里跑，不占主线程。
  */
-import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { getAppPaths } from '../../lib/paths'
 import { adFactorOf, refreshAdFactors } from '../money/adFees'
-import { linkSpecs, type ProductSpec } from '../../../shared/productSpecs'
+import { makeUnitCost, openReadonly, positive, readCostIdentity, type Database, type OrderRow } from '../money/costBase'
+import { readUnitCosts, withUnitCosts } from '../money/unitCosts'
+import type { ProductSpec } from '../../../shared/productSpecs'
 import { normalizeCode, SI_ORDER_STATUS } from '../../../shared/sellerInventory'
 import { shiftDate } from './diagnosis'
 import type { GmvMaxCampaign, GmvMaxProductCost, GmvMaxStoreCost } from './types'
+
+export { makeUnitCost, openReadonly, packSize, readCostIdentity, type CostIdentity, type OrderRow } from '../money/costBase'
 
 /** 看下单 45～10 天前的订单：太新的还没结算、还会取消 */
 const FROM_DAYS = 45
@@ -24,7 +28,6 @@ export const MIN_SETTLED_ORDERS = 10
 /** 计划里至少这么多成交的款算得出，才给整个计划的保本线 */
 export const MIN_COVERAGE = 0.9
 
-export type OrderRow = { shopKey: string; orderId: string; skuId: string; productId: string; sellerSku: string; skuName: string; date: string; quantity: number; amount: number; status: number; affiliate?: boolean }
 export type SettlementRow = { shopKey: string; orderId: string; tradeType: number; settled: boolean; settlement: number }
 
 /**
@@ -34,36 +37,6 @@ export type SettlementRow = { shopKey: string; orderId: string; tradeType: numbe
 export type ProductMargin = { productId: string; margin: number | null; adFactor?: number; settledOrders: number; cancelShare: number; missing?: 'cost' | 'orders' }
 
 export type CampaignBreakEven = { roi: number | null; coverage: number; missingProducts: string[] }
-
-const positive = (value: unknown) => { const n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0 }
-
-/** 「2 đôi」「3 cặp」「2 pairs」一份里有几件；整个规格名就是「combo 2」的也算，后面还带别的字的不猜；认不出就当 1 件 */
-export function packSize(skuName: string) {
-  const match = /^\s*combo\s*(\d{1,2})\s*$/iu.exec(String(skuName || '')) || /(?:^|\D)(\d{1,2})\s*(?:đôi|doi|cặp|cap|chiếc|chiec|cái|cai|sợi|bộ|pairs?|pcs|件|对|對|条)(?![\p{L}])/iu.exec(String(skuName || ''))
-  const size = Number(match?.[1])
-  return size >= 1 && size <= 20 ? size : 1
-}
-
-/** 一行订单是哪个款号、一个商品有哪些规格 */
-export type CostIdentity = { codeOf(line: Pick<OrderRow, 'shopKey' | 'skuId' | 'productId' | 'sellerSku'>): string; specs: Map<string, ProductSpec[]> }
-
-/** 款号依次看：手动对应 → 卖家款号 → 软件认出来的商品款号。最后一种只认单规格、没有争议的商品 */
-export function readCostIdentity(db: Pick<Database, 'prepare'>): CostIdentity {
-  const specs = new Map<string, ProductSpec[]>()
-  for (const row of db.prepare("SELECT sku_id AS skuId, json_extract(payload, '$.productId') AS productId, json_extract(payload, '$.skuName') AS name, json_extract(payload, '$.sellerSku') AS sellerSku FROM si_platform_skus").all() as Array<{ skuId: string; productId: string; name: string; sellerSku: string }>) {
-    const productId = String(row.productId || '')
-    if (!productId) continue
-    const list = specs.get(productId) || []
-    list.push({ skuId: row.skuId, name: String(row.name || ''), sellerSku: String(row.sellerSku || '') })
-    specs.set(productId, list)
-  }
-  const manual = new Map((db.prepare("SELECT sku_key AS key, code FROM si_mappings WHERE code <> ''").all() as Array<{ key: string; code: string }>).map((row) => [row.key, normalizeCode(row.code)]))
-  // 店铺商品表是后来才有的，旧库里可能没有
-  const hasProducts = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'si_products'").all().length > 0
-  const known = new Map((hasProducts ? db.prepare("SELECT product_id AS productId, code FROM si_products WHERE platform = 'tiktok' AND code <> '' AND conflict = '' AND instr(codes, char(10)) = 0").all() as Array<{ productId: string; code: string }> : [])
-    .filter((row) => specs.get(row.productId)?.length === 1).map((row) => [row.productId, normalizeCode(row.code)]))
-  return { specs, codeOf: (line) => manual.get(`${line.shopKey}:${line.skuId}`) || normalizeCode(line.sellerSku) || known.get(line.productId) || '' }
-}
 
 /** 填进价时给选的规格；店铺还没同步过就是空的 */
 export function listProductSpecs(productId: string): ProductSpec[] {
@@ -76,35 +49,6 @@ export function listProductSpecs(productId: string): ProductSpec[] {
     return []
   } finally {
     db.close()
-  }
-}
-
-/** 每份的进价 + 头程；没填过进价返回 null */
-export function makeUnitCost(input: { productCosts: GmvMaxProductCost[]; storeCosts: GmvMaxStoreCost[]; codeCosts: Map<string, number>; storeOfShop: Map<string, string>; identity?: CostIdentity }) {
-  // 同一商品可能有好几条（专给某个计划的旧条目不看）；取最近改的
-  const byProduct = new Map<string, GmvMaxProductCost>()
-  for (const item of input.productCosts) {
-    if (item.campaignId) continue
-    const current = byProduct.get(item.productId)
-    if (!current || (positive(item.purchaseCost) ? 1 : 0) * 1e15 + item.updatedAt > (positive(current.purchaseCost) ? 1 : 0) * 1e15 + current.updatedAt) byProduct.set(item.productId, item)
-  }
-  const firstMile = new Map<string, number>()
-  for (const item of input.storeCosts) if (positive(item.firstMileCost)) firstMile.set(item.storeId, positive(item.firstMileCost))
-  const linked = new Map<string, NonNullable<GmvMaxProductCost['variants']>>()
-  const linkedVariants = (product: GmvMaxProductCost) => {
-    let variants = linked.get(product.productId)
-    if (!variants) linked.set(product.productId, variants = linkSpecs(product.variants || [], input.identity?.specs.get(product.productId) || []))
-    return variants
-  }
-  return (line: Pick<OrderRow, 'shopKey' | 'skuId' | 'productId' | 'sellerSku' | 'skuName'>): number | null => {
-    const product = byProduct.get(line.productId)
-    const variant = (product?.variants?.length ? linkedVariants(product) : undefined)?.find((item) => String(item.skuId || '') === line.skuId)
-    const pack = packSize(line.skuName)
-    const code = input.codeCosts.get(input.identity ? input.identity.codeOf(line) : normalizeCode(line.sellerSku)) || 0
-    const goods = positive(variant?.purchaseCost) || (positive(product?.purchaseCost) || code) * pack
-    if (!goods) return null
-    const mile = positive(variant?.firstMileCost) || positive(product?.firstMileCost) || firstMile.get(input.storeOfShop.get(line.shopKey) || '') || Math.max(0, ...firstMile.values())
-    return goods + mile * pack
   }
 }
 
@@ -193,21 +137,6 @@ export function liveBreakEven(shares: Array<{ productId: string; revenue: number
   return { ...base, roi: worst > 0 ? 1 / worst : null }
 }
 
-type Database = { prepare(sql: string): { all(...params: unknown[]): unknown[] }; close(): unknown }
-
-/** 只读打开另一个本地库；没有就返回 null */
-export function openReadonly(name: string): Database | null {
-  const path = join(getAppPaths().dbDir, name)
-  if (!existsSync(path)) return null
-  try {
-    const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: new (path: string, options?: { readOnly?: boolean }) => Database }
-    return new DatabaseSync(path, { readOnly: true })
-  } catch {
-    const BetterSqlite = require('better-sqlite3') as new (path: string, options?: { readonly?: boolean; fileMustExist?: boolean }) => Database
-    return new BetterSqlite(path, { readonly: true, fileMustExist: true })
-  }
-}
-
 export type BreakEvenBook = {
   forCampaign(campaign: GmvMaxCampaign, shares: Array<{ productId: string; revenue: number }>): CampaignBreakEven
   margins: Map<string, ProductMargin>
@@ -293,7 +222,11 @@ export function loadBreakEvenBook(input: { today: string; productCosts: GmvMaxPr
     // 算不出不影响保本线：沿用上次的倍数
     const gmv = openReadonly('tiktok-gmv-max.sqlite')
     try { refreshAdFactors({ today: input.today, shop: db, gmv, storeOfShop }) } catch (error) { console.warn('[GMV MAX] 广告实际扣款算不出', error instanceof Error ? error.message : error) } finally { gmv?.close() }
-    const margins = productMargins({ lines, settlements, unitCost: makeUnitCost({ ...input, codeCosts, storeOfShop, identity: readCostIdentity(db) }), adFactorOfShop: (key) => adFactorOf(storeOfShop.get(key) || '') })
+    const filled = makeUnitCost({ ...input, codeCosts, storeOfShop, identity: readCostIdentity(db) })
+    // 和真实盈利同一份进价；读不出来才按投放自己存的算
+    let unitCost = filled
+    try { unitCost = withUnitCosts(readUnitCosts(), filled) } catch (error) { console.warn('[GMV MAX] 统一的进价读不出来', error instanceof Error ? error.message : error) }
+    const margins = productMargins({ lines, settlements, unitCost, adFactorOfShop: (key) => adFactorOf(storeOfShop.get(key) || '') })
     saveMargins(margins)
 
     const sold = new Map<string, number>()

@@ -1,5 +1,5 @@
 /**
- * Plain-language wording for sync problems and data freshness in 店铺 / 销售与库存. Every
+ * Plain-language wording for sync problems and data freshness in 店铺 / 库存补货. Every
  * technical error code becomes one sentence that says what happened and what to do next.
  */
 import type { SiSyncStage } from './sellerInventory'

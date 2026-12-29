@@ -22,12 +22,12 @@ import type {
   AiManagerSampleItem,
   AiManagerSettings,
 } from '../../../shared/aiManager'
-import type { CreatorHubShop } from '../../../shared/creatorHub'
+import { CREATOR_HUB_SYNC_STAGES, type CreatorHubAutoSync, type CreatorHubShop } from '../../../shared/creatorHub'
 import { regionCurrency } from '../../../shared/displayCurrency'
 import { DEFAULT_INVITE_MESSAGE, regionOffset, type OutreachCreator, type OutreachProduct } from '../../../shared/creatorOutreach'
 import { sparkMessageFor, type LedgerRow } from '../../../shared/creatorLedger'
 import { OWNER_REPLY_GUARD } from '../../../shared/managerBulk'
-import { DEFAULT_SAMPLE_NUDGE, type SampleReviewItemInput, type SampleReviewRow } from '../../../shared/creatorSamples'
+import { DEFAULT_SAMPLE_NUDGE, nudgeReady, waitingVideo, type SampleReviewItemInput, type SampleReviewRow } from '../../../shared/creatorSamples'
 import { similarQuery, type CreatorHubMarketQuery } from '../../../shared/creatorHubFind'
 import { storeProductId } from '../../../shared/shopPlatform'
 import { COMEBACK_MIN_ORDERS, ownHandlesOf, pickComeback, plainTitle, productKind, type ComebackPick, type SellerContactInput } from './comeback'
@@ -199,7 +199,9 @@ export function sampleAdvice(row: Pick<SampleReviewRow, 'reasons' | 'verdict'>, 
   const level = levelOf(ledger)
   // 拉黑的、C 级的永远不建议通过（就算符合审核规则）
   if (row.reasons.some((item) => item.code === 'blocked')) return { advice: 'reject', note: '拉黑的达人' }
-  if ((ledger?.noVideo || 0) >= 2) return { advice: 'reject', note: `寄过 ${ledger?.samplesShipped || 0} 次样品，${ledger?.noVideo || 0} 次没发视频` }
+  // 审核规则看过他发过几次：发得比漏得多的老达人不在这里拒
+  const kept = row.reasons.some((item) => item.code === 'noVideo' && item.posted > item.value)
+  if ((ledger?.noVideo || 0) >= 2 && !kept) return { advice: 'reject', note: `寄过 ${ledger?.samplesShipped || 0} 次样品，${ledger?.noVideo || 0} 次没发视频` }
   if (level === 'C') return row.verdict === 'reject' ? { advice: 'reject', note: 'C 级达人，不符合审核规则' } : { advice: 'skip', note: 'C 级达人，留给你看' }
   if (row.verdict === 'approve') return { advice: 'approve', note: '符合你的审核规则' }
   if (row.verdict === 'reject') return { advice: 'reject', note: '不符合你的审核规则' }
@@ -318,7 +320,7 @@ async function nudgeCandidate(m: Mods, shop: CreatorHubShop, day: string, now: n
   // 你已经开了自动催视频，就交给它
   if (page.nudge?.enabled) return null
   const rows = page.rows
-    .filter((row) => (row.sample.stage === 'awaiting_content' || row.overdue) && row.arrivedAt && now - row.arrivedAt > 7 * DAY && row.nudges < 2 && (!row.lastNudgeAt || now - row.lastNudgeAt > 3 * DAY) && !refused.has(row.sample.creatorId) && !refused.has(row.sample.applyId))
+    .filter((row) => nudgeReady(row, now) && !refused.has(row.sample.creatorId) && !refused.has(row.sample.applyId))
     .sort((a, b) => (a.arrivedAt || 0) - (b.arrivedAt || 0))
   // 同一个人只催一次（她有好几个样品也只发一条）
   const seen = new Set<string>()
@@ -374,7 +376,7 @@ async function sellerContext(m: Mods, shop: CreatorHubShop, now: number, ledger:
   const marks = new Map<string, { messagedAt?: number; messages: number }>()
   for (const { id } of m.hub.creatorHubService.listShops()) {
     await breathe()
-    for (const row of m.outreach.creatorOutreachService.samplesShip(id).rows) if (row.sample.stage === 'awaiting_content' || row.overdue) excluded.add(row.sample.creatorId)
+    for (const row of m.outreach.creatorOutreachService.samplesShip(id).rows) if (waitingVideo(row) || row.overdue) excluded.add(row.sample.creatorId)
     for (const row of m.outreachRepo.inboxRepo.conversations(id, 500)) if (now - row.lastAt < 7 * DAY) talking.add(row.creatorId)
     for (const mark of m.outreachRepo.outreachRepo.marks(id)) {
       const old = marks.get(mark.creatorId)
@@ -932,7 +934,7 @@ export async function executeCreator(payload: CreatorPayload, options: AiManager
       const texts = Object.fromEntries(ids.flatMap((id) => { const text = options.texts?.[id]?.trim() || payload.texts?.[id]; return text ? [[id, text]] : [] }))
       const tasks = svc.samplesNudge({ shopId: payload.shopId, applyIds: ids, texts, window: payload.auto && AUTO_WINDOW })
       const queued = tasks.reduce((sum, task) => sum + task.counts.queued + task.counts.running + task.counts.done, 0)
-      return { taskIds: tasks.map((task) => task.id), result: `已建催视频私信任务（${queued} 人${queued < ids.length ? `，另外 ${ids.length - queued} 人最近联系过或到了上限，没发` : ''}），在「邀约与消息 → 任务」看进度`, route: taskRoute, size: queued }
+      return { taskIds: tasks.map((task) => task.id), result: `已建催视频私信任务（${queued} 人${queued < ids.length ? `，另外 ${ids.length - queued} 人最近联系过或到了上限，没发` : ''}），在「消息 → 任务」看进度`, route: taskRoute, size: queued }
     }
     case 'comeback': {
       const people = payload.creators.filter((item) => !exclude.has(item.creatorId))
@@ -941,7 +943,7 @@ export async function executeCreator(payload: CreatorPayload, options: AiManager
       const task = svc.create({ shopId: payload.shopId, kind: 'message', creators: people.map(({ creatorId, handle, nickname, avatar }) => ({ creatorId, handle, nickname, avatar })), name: name(payload.task || '请达人再拍'), message: people[0]!.text, texts, window: payload.auto && AUTO_WINDOW })
       // 建好就可能已经开始发第一条了：正在发的、发完的也算
       const queued = task.counts ? task.counts.queued + task.counts.running + task.counts.done : people.length
-      return { taskIds: [task.id], result: `已建私信任务（${queued} 人）${queued < people.length ? `，${people.length - queued} 人最近联系过或到了上限，没发` : ''}；在「邀约与消息 → 任务」看进度`, route: taskRoute, size: queued }
+      return { taskIds: [task.id], result: `已建私信任务（${queued} 人）${queued < people.length ? `，${people.length - queued} 人最近联系过或到了上限，没发` : ''}；在「消息 → 任务」看进度`, route: taskRoute, size: queued }
     }
     case 'spark': {
       const videos = payload.videos.filter((video) => !exclude.has(video.videoId))
@@ -987,8 +989,9 @@ export async function executeCreator(payload: CreatorPayload, options: AiManager
             else sent += 1
           } else if (payload.auto) throw new Error('INBOX_NOT_CHECKED')
           else {
-            await m.inbox.inboxService.send(message)
-            sent += 1
+            const thread = await m.inbox.inboxService.send(message)
+            if (thread?.messages.at(-1)?.state === 'unsure') unsure += 1
+            else sent += 1
           }
         } catch (error) {
           const text = String((error as Error)?.message || error)
@@ -1006,7 +1009,7 @@ export async function executeCreator(payload: CreatorPayload, options: AiManager
     }
     case 'clean': {
       svc.groupsStart({ shopId: payload.shopId, op: 'clean', scope: { staleOnly: true }, options: { strategy: 'cleanKeep', minDays: 14 }, name: name('清理') })
-      return { result: '已建清理任务：删掉 14 天没接受的人，组留着；在「邀约与消息 → 任务」看进度', route: taskRoute, size: 0 }
+      return { result: '已建清理任务：删掉 14 天没接受的人，组留着；在「消息 → 任务」看进度', route: taskRoute, size: 0 }
     }
     case 'fill':
     case 'invite': {
@@ -1016,7 +1019,7 @@ export async function executeCreator(payload: CreatorPayload, options: AiManager
         if (!payload.products?.length) throw new Error('没有要带的商品')
         const task = svc.create({ shopId: payload.shopId, kind: 'invite', creators, name: name('主推款邀约'), message: settings?.message || DEFAULT_INVITE_MESSAGE, products: payload.products.map((item) => ({ ...item, adsCommission: item.adsCommission ?? settings?.adsCommission })), endAt: Date.now() + 30 * DAY, freeSample: settings?.freeSample })
         const queued = task.counts.queued + task.counts.running + task.counts.done
-        return { taskIds: [task.id], result: `已建邀约任务（${queued} 人${queued < creators.length ? `，另外 ${creators.length - queued} 人联系过或到了上限，没发` : ''}）；在「邀约与消息 → 任务」看进度`, route: taskRoute, size: queued }
+        return { taskIds: [task.id], result: `已建邀约任务（${queued} 人${queued < creators.length ? `，另外 ${creators.length - queued} 人联系过或到了上限，没发` : ''}）；在「消息 → 任务」看进度`, route: taskRoute, size: queued }
       }
       // 按出单达人算的条件存在这件事里：执行时照你看到的那份挑，不重算
       const like = payload.op === 'invite' ? payload.query : undefined
@@ -1083,27 +1086,45 @@ async function inviteProducts(m: Mods, shopId: string, settings: AiManagerCreato
 /* ------------------------------------------------------------------ 每天自动同步 */
 
 const syncedDay = new Map<string, string>()
+/** 今天没同步成的：隔 1 小时再试，一天最多试 3 次 */
+const syncTries = new Map<string, { day: string; count: number; at: number }>()
+const SYNC_TRIES = 3
+
+const managerOn = (settings: AiManagerSettings) => settings.enabled && settings.areas.creators
+/** 每天自动同步开着没有：达人中心和店长里是同一个开关；在达人中心打开的，店长关着也同步 */
+export async function creatorAutoSync(settings: AiManagerSettings): Promise<CreatorHubAutoSync> {
+  const m = await mods()
+  return { on: settings.creators.autoSync && (managerOn(settings) || Boolean(m.repo.creatorHubRepo.getSettings().autoSyncAlone)), hour: settings.creators.syncHour }
+}
 
 /** 每分钟调一次：到了店铺当地的同步时间、今天还没同步过，就同步这个店（一次只同步一个店） */
 export async function creatorSyncTick(settings: AiManagerSettings, now = Date.now()) {
-  if (!settings.enabled || !settings.areas.creators || !settings.creators.autoSync) return null
+  if (!(await creatorAutoSync(settings)).on) return null
   const m = await mods()
   for (const shop of await managedShops(settings.creators)) {
     const day = shopDayKey(now, shop.region)
     const localHour = new Date(now + regionOffset(shop.region) * HOUR).getUTCHours()
     if (localHour < settings.creators.syncHour) continue
     if (syncedDay.get(shop.id) === day) continue
-    // 今天（当地）已经手动同步过就不再同步
-    if (shop.lastSyncAt && shop.lastSyncAt >= shopDayStart(now, shop.region) + settings.creators.syncHour * HOUR) { syncedDay.set(shop.id, day); continue }
-    syncedDay.set(shop.id, day)
+    // 今天（当地）已经同步过的项目不再读；四项都有了就不再同步
+    const since = shopDayStart(now, shop.region) + settings.creators.syncHour * HOUR
+    const stages = CREATOR_HUB_SYNC_STAGES.filter((stage) => ((shop.stageSyncedAt ? shop.stageSyncedAt[stage] : shop.lastSyncAt) || 0) < since)
+    if (!stages.length) { syncedDay.set(shop.id, day); continue }
+    const tried = syncTries.get(shop.id)
+    if (tried?.day === day && (tried.count >= SYNC_TRIES || now - tried.at < HOUR)) continue
+    // 登录过期的要你重新登录，再试也没用
+    if (shop.loginState === 'expired') continue
+    syncTries.set(shop.id, { day, count: tried?.day === day ? tried.count + 1 : 1, at: now })
     try {
-      await m.hub.creatorHubService.syncShop(shop.id)
+      // 有一项没读成的，过 1 小时只补那一项
+      await m.hub.creatorHubService.syncShop(shop.id, stages)
       void m.hub.creatorHubService.platformQuota(shop.id, true).catch(() => undefined)
       return { shopId: shop.id, ok: true as const }
     } catch (error) {
       return { shopId: shop.id, ok: false as const, error: String((error as Error)?.message || error).slice(0, 160) }
     }
   }
+  if (!managerOn(settings)) return null
   // 店都同步完了：给主推的新品类找新达人（只搜，不发）
   return scoutTick(settings, {
     shops: await managedShops(settings.creators),
@@ -1190,7 +1211,7 @@ async function shopReport(m: Mods, shop: CreatorHubShop, input: { settings: AiMa
   const rules = review.rules
   const needLook = review.rows.filter((row) => !row.queued && !(rules?.enabled && ((row.verdict === 'approve' && rules.onPass === 'approve') || (row.verdict === 'reject' && rules.onFail === 'reject')))).length
   const overdue = new Set(ship.rows.filter((row) => row.overdue).map((row) => row.sample.creatorId)).size
-  const nudgeToday = new Set(ship.rows.filter((row) => (row.sample.stage === 'awaiting_content' || row.overdue) && row.arrivedAt && now - row.arrivedAt > 7 * DAY && row.nudges < 2 && (!row.lastNudgeAt || now - row.lastNudgeAt > 3 * DAY)).map((row) => row.sample.creatorId)).size
+  const nudgeToday = new Set(ship.rows.filter((row) => nudgeReady(row, now)).map((row) => row.sample.creatorId)).size
   const convs = m.outreachRepo.inboxRepo.conversations(shop.id, 1000).filter((row) => !row.archived)
   const replies = convs.filter((row) => row.creatorAt && row.creatorAt >= from && row.creatorAt < today).length
   const waiting = waitingConversations(m, shop.id, now)
@@ -1219,6 +1240,7 @@ async function shopReport(m: Mods, shop: CreatorHubShop, input: { settings: AiMa
       cost: row.cost,
       appliedAt: row.sample.createdAt,
       expireAt: row.expireAt,
+      platformRate: row.sample.platformFulfillmentRate,
       shipped: info?.samplesShipped || 0,
       videos: info?.videos || 0,
       gmv: info?.gmv || 0,
@@ -1309,5 +1331,7 @@ export async function applyCreatorDecision(decision: { kind: 'creatorSample'; sh
     m.outreach.creatorOutreachService.samplesStart({ shopId: decision.shopId, items: [{ applyId: decision.applyId, action: decision.action, reason: decision.action === 'reject' ? 1 : undefined }], name: '手机上审样品' })
     return
   }
-  await m.inbox.inboxService.send({ shopId: decision.shopId, conversationId: decision.conversationId, text: decision.text, zh: decision.zh })
+  const thread = await m.inbox.inboxService.send({ shopId: decision.shopId, conversationId: decision.conversationId, text: decision.text, zh: decision.zh })
+  // 没确认发出去：手机上要看得到，不能显示成「已回复」
+  if (thread?.messages.at(-1)?.state === 'unsure') throw new Error(plainProblem('INBOX_SEND_UNSURE'))
 }

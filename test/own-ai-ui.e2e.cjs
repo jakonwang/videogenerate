@@ -32,7 +32,7 @@ async function main() {
       const hour = 3600_000
       const s = {
         chatgpt: { enabled: false, supported: true, phase: 'idle', percent: 0, loginUrl: '', loggedIn: false, plan: '', primary: null, weekly: null, state: { usable: true }, today: { chat: 0, image: 0 }, error: '' },
-        claude: { enabled: false, installed: false, loggedIn: false, plan: '', model: 'claude-opus-5-5', dailyLimit: 200, state: { usable: true }, today: { chat: 0, image: 0 } },
+        claude: { available: true, enabled: false, installed: false, loggedIn: false, plan: '', model: 'claude-opus-5-5', dailyLimit: 200, state: { usable: true }, today: { chat: 0, image: 0 } },
         recent: [],
       }
       globalThis.__own = s
@@ -86,12 +86,12 @@ async function main() {
     await app.evaluate(({ ipcMain }) => {
       const fake = (name, value) => { ipcMain.removeHandler(name); ipcMain.handle(name, () => value) }
       fake('fs:pickFiles', ['D:/none/a.png'])
+      fake('productLaunch:groupPhotos', { groups: [{ paths: ['D:/none/a.png'], name: 'a', category: 'bracelet', note: '', quality: 'ok' }] })
       fake('cloud:pricing', { ok: true, models: [], defaults: { points: { image: 10, video: 50 } } })
       fake('cloud:credits', { ok: true, balance: 1, unlimited: false })
     })
     await page.evaluate(() => { window.location.hash = '#/launch?pane=new' })
-    await page.getByRole('button', { name: '上传白底图 / 从我的款式选' }).click()
-    await page.getByRole('button', { name: '选图片' }).click()
+    await page.getByTestId('launch-pick-photos').click()
     const estimate = page.getByTestId('launch-estimate')
     await page.getByTestId('launch-own-first').waitFor()
     assert.match(await estimate.innerText(), /ChatGPT 订阅/)

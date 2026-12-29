@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { can } from '@/lib/teamAccess'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, Bell, Building2, CheckCircle2, ChevronRight, ClipboardList, Coins, LoaderCircle, RefreshCcw, TrendingUp, User } from 'lucide-vue-next'
@@ -12,7 +12,6 @@ import UiSkeleton from '@/ui/components/UiSkeleton.vue'
 import type { ShopCard, ShopsOverview, SiSyncProgress, SiSyncStage } from '../../../../shared/sellerInventory'
 import ShopAccountsPanel from './shops/ShopAccountsPanel.vue'
 import LiveAccountsSection from './shops/LiveAccountsSection.vue'
-import LiveSessionsPanel from './shops/LiveSessionsPanel.vue'
 import ProductCardsPanel from './shops/ProductCardsPanel.vue'
 import StyleBoardPanel from './shops/StyleBoardPanel.vue'
 import { findingText } from '../../../../shared/shopReportText'
@@ -33,21 +32,24 @@ const hasLive = Boolean(window.api.liveAccounts) && can('liveAccounts.overview')
 /** 商品分析：按款号看下一步，或按商品链接看商品卡 */
 const hasStyles = Boolean(window.api.productCodes?.board) && can('productCodes.board')
 const productView = ref<'styles' | 'links'>(hasStyles ? 'styles' : 'links')
-type ShopsTab = 'business' | 'products' | 'live' | 'accounts'
-function tabOf(value: unknown): ShopsTab {
-  return value === 'accounts' || value === 'products' || (value === 'live' && hasLive) ? value : 'business'
-}
-/** 电脑上商品分析已经搬到「商品管理」；网页版没有店铺商品，还留在这里 */
+type ShopsTab = 'business' | 'products' | 'accounts'
+/** 电脑上商品分析已经搬到「商品管理」；网页版电脑太旧、没有店铺商品时还留在这里 */
 const productsMoved = Boolean(window.api.storeProducts)
-const tab = ref<ShopsTab>(tabOf(route.query.tab))
-const tabs = computed<KmTab[]>(() => [
+const isShops = (path: string) => path === '/shops' || path.startsWith('/shops/')
+/** 顶栏已经分成「各店」（/shops）和「店铺账号」（/shops/accounts）：看哪一块由地址定 */
+const tabNow = (): ShopsTab => (route.path.endsWith('/shops/accounts') ? 'accounts' : route.query.tab === 'products' && !productsMoved ? 'products' : 'business')
+const tab = ref<ShopsTab>(tabNow())
+const tabs = computed<KmTab[]>(() => (productsMoved || tab.value === 'accounts' ? [] : [
   { key: 'business', label: t('shops.tabBusiness'), testid: 'shops-tab-business' },
-  ...(productsMoved ? [] : [{ key: 'products', label: t('shops.tabProducts'), testid: 'shops-tab-products' }]),
-  ...(hasLive ? [{ key: 'live', label: t('shops.live.tab'), testid: 'shops-tab-live' }] : []),
-  { key: 'accounts', label: t('shops.tabAccounts'), testid: 'shops-tab-accounts' },
-])
+  { key: 'products', label: t('shops.tabProducts'), testid: 'shops-tab-products' },
+]))
+const goAccounts = (query?: Record<string, string>) => router.push({ path: '/shops/accounts', query })
+/** 旧地址照样能用：账号、直播、商品分析都搬走了 */
 watch(() => [route.path, route.query.tab], ([path, value]) => {
-  if (productsMoved && path === '/shops' && value === 'products') void router.replace('/launch?pane=analysis')
+  if (path !== '/shops') return
+  if (value === 'accounts') void router.replace({ path: '/shops/accounts', query: { ...route.query, tab: undefined } })
+  else if (value === 'live' && hasLive) void router.replace('/insights-live?view=accounts')
+  else if (value === 'products' && productsMoved) void router.replace('/launch?pane=analysis')
 }, { immediate: true })
 const overview = ref<ShopsOverview | null>(null)
 /** 每个店的商品数，点了去「商品管理」 */
@@ -175,12 +177,16 @@ async function syncAll() {
   await started()
 }
 
-// Links such as "update cookies" land on /shops?tab=accounts while this page is already open.
-watch(() => route.query.tab, (value) => { tab.value = tabOf(value) })
-watch(tab, (next) => {
-  void router.replace({ query: next === 'business' ? {} : { tab: next } })
-  if (next === 'business') void load()
-})
+watch(() => [route.path, route.query.tab], () => { if (isShops(route.path)) tab.value = tabNow() })
+/** ?focus=profit：别处点「没填进价」过来，数据出来后滚到真实盈利 */
+const profitBox = ref<HTMLElement | null>(null)
+watch([overview, () => route.query.focus], async ([data, focus]) => {
+  if (!data || focus !== 'profit' || route.path !== '/shops') return
+  await nextTick()
+  profitBox.value?.scrollIntoView({ block: 'start' })
+  void router.replace({ query: { ...route.query, focus: undefined } })
+}, { flush: 'post' })
+watch(tab, (next) => { if (next === 'business') void load() })
 
 onMounted(() => { void load() })
 onBeforeUnmount(() => clearInterval(clock))
@@ -188,15 +194,13 @@ onBeforeUnmount(() => clearInterval(clock))
 
 <template>
   <main class="vg-scope vg-page shops-view" data-testid="shops">
-    <KmPageHead :title="t('shops.hubTitle')" :desc="ut('k_lay_shops_desc')" :icon="Building2">
+    <KmPageHead :title="tab === 'accounts' ? ut('k_lay_shops_shop_logins') : t('shops.hubTitle')" :desc="tab === 'accounts' ? undefined : ut('k_lay_shops_desc')" :icon="Building2">
       <span v-if="syncing" class="vg-muted shops-view__sync"><LoaderCircle :size="14" class="vg-spin" /><span class="vg-ellipsis" :title="runningText">{{ runningText }}</span></span>
       <button type="button" class="vg-btn" :disabled="!overview?.cards.length" data-testid="shops-report" @click="reportOpen = true"><Bell :size="15" />{{ t('shops.report.button') }}</button>
-      <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': tab !== 'accounts' && tab !== 'live' && (!overview || overview.cards.length) }" :disabled="syncing || !overview?.cards.length" data-testid="shops-sync" @click="syncAll"><RefreshCcw :size="15" :class="{ 'vg-spin': syncing }" />{{ t('shops.syncAll') }}</button>
+      <button type="button" class="vg-btn" :class="{ 'vg-btn--primary': tab !== 'accounts' && (!overview || overview.cards.length) }" :disabled="syncing || !overview?.cards.length" data-testid="shops-sync" @click="syncAll"><RefreshCcw :size="15" :class="{ 'vg-spin': syncing }" />{{ t('shops.syncAll') }}</button>
     </KmPageHead>
 
-    <KmTabs :model-value="tab" :items="tabs" @update:model-value="tab = $event as ShopsTab">
-      <span v-if="tab === 'business'" class="shops-view__note" :title="t('shops.dataNote')">{{ ut('k_lay_shops_data_note') }}</span>
-    </KmTabs>
+    <KmTabs v-if="tabs.length" :model-value="tab" :items="tabs" @update:model-value="router.replace({ path: '/shops', query: $event === 'products' ? { tab: 'products' } : {} })" />
 
     <!-- 同步的进度（在页头）和结果：每个分栏都看得到 -->
     <div v-if="errorText" class="vg-notice vg-notice--danger"><AlertTriangle :size="16" /><span>{{ errorText }}</span></div>
@@ -208,7 +212,6 @@ onBeforeUnmount(() => clearInterval(clock))
       <ShopAccountsPanel />
       <LiveAccountsSection v-if="hasLive" />
     </template>
-    <LiveSessionsPanel v-else-if="tab === 'live'" @accounts="tab = 'accounts'" />
     <div v-else-if="tab === 'products'" class="vg-dash shops-view__products">
       <div v-if="hasStyles" class="vg-seg vg-seg--sm">
         <button type="button" class="vg-seg__btn" :class="{ 'is-active': productView === 'styles' }" data-testid="product-view-styles" @click="productView = 'styles'">{{ t('shops.sb.byStyle') }}</button>
@@ -223,10 +226,11 @@ onBeforeUnmount(() => clearInterval(clock))
         <span class="vg-empty__icon"><Building2 :size="26" /></span>
         <h3>{{ t('shops.emptyTitle') }}</h3>
         <p>{{ t('shops.emptyDesc') }}</p>
-        <button type="button" class="vg-btn vg-btn--primary" @click="tab = 'accounts'">{{ t('shops.add') }}</button>
+        <button type="button" class="vg-btn vg-btn--primary" @click="goAccounts({ add: '1' })">{{ t('shops.add') }}</button>
       </section>
 
       <template v-else-if="overview">
+        <p class="shops-view__note vg-muted" :title="t('shops.dataNote')">{{ ut('k_lay_shops_data_note') }}</p>
         <section class="vg-stats shops-stats" data-testid="shops-totals">
           <div class="vg-stat">
             <span class="vg-stat__icon"><Coins :size="17" /></span>
@@ -302,7 +306,7 @@ onBeforeUnmount(() => clearInterval(clock))
           </button>
         </section>
 
-        <RealProfitPanel v-if="can('sellerInventory.getRealProfit')" :stamp="profitStamp" />
+        <div v-if="can('sellerInventory.getRealProfit')" ref="profitBox"><RealProfitPanel :stamp="profitStamp" /></div>
       </template>
       <section v-else-if="!errorText" class="shops-view__loading">
         <UiSkeleton variant="kpis" :count="4" style="--skel-cols: 4" />
@@ -320,7 +324,7 @@ onBeforeUnmount(() => clearInterval(clock))
 .shops-view__sync { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 420px; font-size: 13px; }
 .shops-view__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
 .shops-view__loading { display: flex; flex-direction: column; gap: 16px; }
-.shops-view__note { font-size: 13px; }
+.shops-view__note { margin: 0; font-size: 12px; }
 .shops-view__notice > span { flex: 1; white-space: pre-line; }
 
 .shops-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }

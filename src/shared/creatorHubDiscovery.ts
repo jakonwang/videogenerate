@@ -69,8 +69,23 @@ export function poolScore(creator: Pick<CreatorHubPoolCreator, 'gmv' | 'gmvRange
   return { score: parts.sales + parts.content + parts.account + parts.history, parts }
 }
 
+/**
+ * 平台履约率是达人自己的，和哪家店无关：几家店的样品申请放一起，按编号（和账号）取最近一次的。
+ * 键：编号，或者小写账号。
+ */
+export function platformRates(samples: Array<Pick<CreatorHubSample, 'creatorId' | 'creatorHandle' | 'platformFulfillmentRate' | 'syncedAt' | 'createdAt'>>): Map<string, number> {
+  const best = new Map<string, { at: number; rate: number }>()
+  for (const sample of samples) {
+    const rate = sample.platformFulfillmentRate
+    if (rate == null) continue
+    const at = sample.syncedAt || sample.createdAt || 0
+    for (const key of [sample.creatorId, sample.creatorHandle?.toLowerCase()]) if (key && !(best.get(key) && best.get(key)!.at >= at)) best.set(key, { at, rate })
+  }
+  return new Map([...best].map(([key, item]) => [key, item.rate]))
+}
+
 /** Joins pool creators with CRM rows (our samples, sales, profile) and scores them. */
-export function buildPool(input: { pool: CreatorHubPoolCreator[]; crm: CreatorHubCrmRow[]; profiles: CreatorHubCreatorProfile[]; samples: CreatorHubSample[]; contacts?: CreatorHubContact[] }): CreatorHubPoolRow[] {
+export function buildPool(input: { pool: CreatorHubPoolCreator[]; crm: CreatorHubCrmRow[]; profiles: CreatorHubCreatorProfile[]; samples: CreatorHubSample[]; contacts?: CreatorHubContact[]; /** 几家店合起来的平台履约率；不给就只看这批样品 */ rates?: Map<string, number> }): CreatorHubPoolRow[] {
   const contactIndex = new Map((input.contacts || []).map((contact) => [contact.id, contact]))
   const crmIndex = new Map<string, CreatorHubCrmRow>()
   for (const row of input.crm) {
@@ -78,18 +93,13 @@ export function buildPool(input: { pool: CreatorHubPoolCreator[]; crm: CreatorHu
     if (row.creatorHandle) crmIndex.set(`${row.shopId}:h:${row.creatorHandle.toLowerCase()}`, row)
   }
   const profileIndex = new Map(input.profiles.map((profile) => [`${profile.shopId}:${profile.creatorId}`, profile]))
-  const platformRate = new Map<string, number>()
-  for (const sample of input.samples) {
-    if (sample.platformFulfillmentRate == null) continue
-    platformRate.set(`${sample.shopId}:${sample.creatorHandle.toLowerCase()}`, sample.platformFulfillmentRate)
-    if (sample.creatorId) platformRate.set(`${sample.shopId}:${sample.creatorId}`, sample.platformFulfillmentRate)
-  }
+  const rates = input.rates || platformRates(input.samples)
 
   return input.pool.map((creator) => {
     const handleKey = creator.handle.toLowerCase()
     const crm = crmIndex.get(`${creator.shopId}:id:${creator.creatorId}`) || crmIndex.get(`${creator.shopId}:h:${handleKey}`)
     const profile = profileIndex.get(`${creator.shopId}:${creator.creatorId}`) || (crm ? profileIndex.get(`${crm.shopId}:${crm.creatorId}`) : undefined)
-    const platformFulfillmentRate = platformRate.get(`${creator.shopId}:${creator.creatorId}`) ?? platformRate.get(`${creator.shopId}:${handleKey}`)
+    const platformFulfillmentRate = creator.marketFulfillmentRate ?? rates.get(creator.creatorId) ?? rates.get(handleKey)
     const history: PoolHistory = { ourFulfilled: crm?.fulfilled || 0, ourOverdue: crm?.overdue || 0, ourGmv: crm?.gmv || 0, platformFulfillmentRate }
     const { score, parts } = poolScore(creator, history)
     return {

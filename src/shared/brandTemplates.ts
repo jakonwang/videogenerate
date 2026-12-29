@@ -37,12 +37,21 @@ export type BrandTemplate = {
 
 const builtin = (id: string, scene: string, mood: string): BrandTemplate => ({ id, builtin: true, scene, mood, createdAt: 0 })
 export const BUILTIN_BRAND_TEMPLATES: BrandTemplate[] = [
+  // 2026-12-30 按店里点击率定的首选：像随手拍的生活照，深色头发、灰墙、黑毛衣衬着，图上不放字
+  {
+    ...builtin(
+      'life',
+      'an everyday home. The product rests on a dark charcoal wool sweater laid on a wooden table, soft daylight from a window at the side, real contact shadows.',
+      'an ordinary room or a plain mid-grey wall, softly out of focus, real daylight from one side',
+    ),
+    worn: true,
+  },
   // 2026-12-26 用户认可的高级感：米白真丝、窗边柔光，品牌字小、礼盒放桌上或角落小圆图
   {
     ...builtin(
       'luxe',
       'quiet luxury still life. The product rests on smooth ivory silk satin with a few soft broad folds and a flat calm area under it, one large soft window light from the left, warm neutral palette, real soft contact shadows.',
-      'plain warm greige background, one large soft window light from the left, ivory silk clothing',
+      'bright softly blurred ivory-white background, one large soft daylight window from the left, ivory silk clothing',
     ),
     worn: true,
   },
@@ -81,6 +90,44 @@ export const BUILTIN_BRAND_TEMPLATES: BrandTemplate[] = [
     'deep muted sage-green plain backdrop, warm directional light with faint leaf shadows',
   ),
 ]
+export const isLifeTemplate = (id: string) => id === 'life'
+
+/** 生活照首图：每个品类几种拍法，换着用，店里的首图才不会全一样 */
+export const LIFE_LOOKS: Record<BrandCategory, Array<{ id: string; scene: string }>> = {
+  bracelet: [
+    { id: 'window', scene: 'Daily outfit photo by a window: she raises one forearm in front of herself, soft daylight from the side. Behind the wrist her long dark brown hair and a cream blouse, a little out of focus; the dark hair makes the metal stand out.' },
+    { id: 'grey', scene: 'Quick photo indoors against a plain mid-grey wall: the forearm comes out of a black knitted sleeve, one direct small light like a phone flash, cool neutral color, the jewelry sparkles clearly against skin and black.' },
+    { id: 'cafe', scene: 'Photo taken across a cafe table: the hand loosely holds a clear glass of iced drink, the wrist turned to the camera, warm daylight from a window, wooden table and a dark blurred room behind.' },
+  ],
+  earring: [
+    { id: 'hairdark', scene: 'Close side view of one ear, jaw corner and upper neck, long dark brown hair tucked behind the ear and filling the background, soft daylight from the front side. The camera is so close that the ear lobe and earring are the subject: the ear fills about 75% of the frame height and its top may be cut off. One earring hangs from the lobe near the centre.' },
+    { id: 'pinch', scene: 'Very close side view against a plain blue-grey wall: one ear filling about 65% of the frame height, jaw corner and upper neck, dark hair tucked behind the ear. She wears one earring on the lobe, and beside it her thumb and index finger hold the matching second earring up to the camera, sharp, only slightly larger because it is closer. Exactly these two earrings are visible.' },
+    { id: 'greywall', scene: 'Close-up by a friend against a plain light-grey wall, body turned three-quarters away, dark hair in a loose low bun with a few loose strands, a black knitted collar just showing at the bottom edge. The camera is close: the ear fills about 65% of the frame height and one earring hangs near the centre.' },
+  ],
+  necklace: [
+    { id: 'collar', scene: 'Tight close-up of the hollow between the collarbones by a window, only the lower neck and collarbones in the frame, dark hair over one shoulder, a modest black crew or square neckline along the bottom edge. The fine chain falls in a natural V on bare skin and the pendant lies flat between the collarbones, near the centre. The camera is so close that the frame is about 13 cm wide in reality.' },
+    { id: 'knit', scene: 'Tight close-up of only the lower neck and upper chest, the frame about 14 cm wide in reality, against a plain mid-grey wall, a dark charcoal V-neck knit, one direct small light like a phone flash. The chain lies on the skin inside the V of the neckline and the pendant sparkles near the centre; nothing covers it.' },
+    { id: 'mirror', scene: 'Tight close-up of the lower neck and collarbones in warm evening room light, the frame about 14 cm wide in reality, the head turned slightly away, dark hair behind the shoulders, a modest dark satin blouse with an open collar. Two fingertips lightly touch the chain well above the pendant; the pendant is uncovered, near the centre and catches the light.' },
+  ],
+  ring: [
+    { id: 'darksleeve', scene: 'Close-up of one relaxed hand resting on a black knitted sleeve, fingers slightly curled, daylight from the side, dark background. The ring on the ring finger is near the centre with its ornament facing the camera.' },
+    { id: 'cup', scene: 'Photo taken across a table: the hand loosely holds a dark ceramic coffee cup, the back of the fingers to the camera, window light, dark blurred room behind. The ring on the ring finger faces the camera near the centre; the camera is close to the fingers.' },
+    { id: 'sunlit', scene: 'Close-up of one hand held up in front of long dark hair, back of the hand to the camera, fingers relaxed and gently together, one beam of real sunlight making the ring on the ring finger flash near the centre.' },
+  ],
+  other: [
+    { id: 'window', scene: 'The product is worn or held the way it is meant to be used, close to the camera, by a window with soft side daylight, dark hair and a cream blouse out of focus behind it.' },
+    { id: 'grey', scene: 'The product is worn or held the way it is meant to be used, close to the camera, against a plain mid-grey wall with a black knitted sleeve, one direct small light like a phone flash.' },
+    { id: 'cafe', scene: 'The product is worn or held the way it is meant to be used, close to the camera, at a wooden cafe table with warm window light and a dark blurred room behind.' },
+  ],
+}
+/** 这个商品的第几张首图用哪种拍法；seed 挨着的商品会轮到不同的 */
+export function pickLifeLook(category: BrandCategory, seed: number, wanted: readonly string[] = []): string {
+  const all = LIFE_LOOKS[category] || LIFE_LOOKS.other
+  const allowed = all.filter((look) => wanted.includes(look.id))
+  const looks = allowed.length ? allowed : all
+  return looks[Math.abs(Math.round(seed)) % looks.length].id
+}
+
 export const isWornTemplate = (id: string) => BUILTIN_BRAND_TEMPLATES.some((template) => template.id === id && template.worn)
 
 export type BrandKit = {
@@ -139,9 +186,21 @@ export type BrandShotState = {
   fix?: string
   /** 首饰太小、放大单独重画过 */
   zoomed?: boolean
+  /** 生活照用的哪种拍法 */
+  look?: string
+  /** 核对没过，但人看过说可以用 */
+  accepted?: boolean
+}
+/** 拦下：核对没过、没核对成，人也没点头的，不进店铺。贴的真实商品只看有没有挑出毛病 */
+export const isHeldShot = (state: BrandShotState) => state.status === 'done' && !state.accepted && (state.real ? state.check === 'warn' : state.check !== 'ok')
+const heldKeys = (item: Pick<BrandItem, 'shots'>) => Object.entries(item.shots).filter(([, state]) => isHeldShot(state)).map(([key]) => key)
+/** 能进店铺的图：以前排好版的也再挡一次 */
+export const usableOutputs = (item: Pick<BrandItem, 'shots' | 'outputs'>) => {
+  const held = new Set(heldKeys(item))
+  return item.outputs.filter((output) => !held.has(output.key))
 }
 /** 重画时只留「画什么」，结果清掉 */
-export const freshShot = (state: BrandShotState): BrandShotState => ({ status: 'pending', shot: state.shot, templateId: state.templateId, ...(state.optionId ? { optionId: state.optionId } : {}), ...(state.part === undefined ? {} : { part: state.part }) })
+export const freshShot = (state: BrandShotState): BrandShotState => ({ status: 'pending', shot: state.shot, templateId: state.templateId, ...(state.optionId ? { optionId: state.optionId } : {}), ...(state.part === undefined ? {} : { part: state.part }), ...(state.look ? { look: state.look } : {}) })
 
 /** 佩戴 / 手持图比对没过，最多自动重画几次 */
 export const BRAND_AUTO_RETRY = 2
@@ -202,9 +261,15 @@ export type BrandItem = {
   /** 等人确认颜色和件数，还没开始出图 */
   awaiting?: boolean
   /** 下单时选的模板和图，改颜色件数后按它重排 */
-  wants?: { templateIds: string[]; shots: BrandShot[] }
+  wants?: { templateIds: string[]; shots: BrandShot[]; looks?: string[] }
+  /** 不停下来等确认颜色件数 */
+  auto?: boolean
+  /** 一键上新里的哪一条 */
+  launchItemId?: string
   /** 用户给的图最多 6 张，后面是规格图 */
   sourceImages: string[]
+  /** 「我的款式」里的实拍图，找到就照它出图；[] = 找过没有，不写 = 还没找 */
+  realPhotos?: string[]
   /** AI 从里面挑出来、真正拿去出图的 */
   refs: string[]
   /** 商品单独摆着（没戴、没拿在手里）的那张，贴真实商品时从它抠图；'' = 没有这种图 */
@@ -231,7 +296,13 @@ export type BrandItem = {
 }
 
 export type BrandKitInput = Partial<Pick<BrandKit, 'brandName' | 'accent' | 'policy' | 'policyVi'>> & { wordmarkPath?: string | null; logoPath?: string | null; giftBoxPath?: string | null }
-export type BrandItemView = BrandItem & { status: BrandItemStatus }
+/** held = 被拦下的图；ready = 有能用的首图，可以提交 */
+export type BrandItemView = BrandItem & { status: BrandItemStatus; held: string[]; ready: boolean }
+export function brandItemView(item: BrandItem): BrandItemView {
+  const status = brandItemStatus(item)
+  const cover = usableOutputs(item).some((output) => output.key.startsWith('cover:'))
+  return { ...item, status, held: heldKeys(item), ready: cover && (status === 'done' || status === 'partial') }
+}
 export type BrandTemplatesState = { kit: BrandKit; templates: BrandTemplate[]; items: BrandItemView[]; /** 后台设的出图模型，估扣点用 */ imageModel?: string }
 
 export type BrandCreateInput = {
@@ -239,13 +310,25 @@ export type BrandCreateInput = {
   templateIds: string[]
   shots: BrandShot[]
   giftBox?: boolean
+  /** 生活照只用这几种拍法；空 = 轮着用 */
+  looks?: string[]
+  /** 认出好几种颜色也直接出图，不等确认 */
+  auto?: boolean
+  launchItemId?: string
 }
 
 /** 首图每个模板一张，其余镜头只用第一个模板 */
 export const brandShotKey = (shot: BrandShot, templateId: string) => (shot === 'cover' ? `cover:${templateId}` : shot)
 
-export const brandImagesPerProduct = (templateCount: number, shots: readonly BrandShot[], giftBox = false) =>
-  templateCount ? Math.min(BRAND_MAX_COVERS, templateCount) + new Set(shots.filter((shot) => shot !== 'cover')).size + (giftBox ? 1 : 0) : 0
+/** 要画哪几张首图：生活照画两张，一张用、一张备选 */
+export const brandCovers = (templateIds: readonly string[]) =>
+  Array.from(new Set(templateIds)).flatMap((templateId) => [{ key: brandShotKey('cover', templateId), templateId }, ...(isLifeTemplate(templateId) ? [{ key: `${brandShotKey('cover', templateId)}-2`, templateId }] : [])]).slice(0, BRAND_MAX_COVERS)
+
+/** 给模板编号就能算上生活照的备选首图；只给个数按一个模板一张算 */
+export const brandImagesPerProduct = (templates: number | readonly string[], shots: readonly BrandShot[], giftBox = false) => {
+  const covers = typeof templates === 'number' ? Math.min(BRAND_MAX_COVERS, templates) : brandCovers(templates).length
+  return covers ? covers + new Set(shots.filter((shot) => shot !== 'cover')).size + (giftBox ? 1 : 0) : 0
+}
 
 export function brandItemStatus(item: BrandItem): BrandItemStatus {
   const states = Object.values(item.shots)
@@ -254,8 +337,10 @@ export function brandItemStatus(item: BrandItem): BrandItemStatus {
   if (states.some((state) => state.status === 'running')) return 'running'
   if (states.some((state) => state.status === 'pending')) return item.copy || states.some((state) => state.status !== 'pending') ? 'running' : 'queued'
   if (!states.some((state) => state.status === 'done')) return 'failed'
+  // 全被拦下：没有能排版的图，等人看
+  if (!states.some((state) => state.status === 'done' && !isHeldShot(state))) return 'partial'
   if (!item.outputs.length) return item.composeError ? 'failed' : 'running'
-  return states.some((state) => state.status === 'failed') || item.composeError ? 'partial' : 'done'
+  return states.some((state) => state.status === 'failed' || isHeldShot(state)) || item.composeError ? 'partial' : 'done'
 }
 
 /* ------------------------------------------------------------------ 提示词 */
@@ -382,7 +467,7 @@ export function buildBrandAnalyzePrompt(input: { name: string; facts: string; im
     '"name":"short Vietnamese product name, 2-5 words, no brand",',
     '"moodTitle":"Vietnamese, 2-5 words, an emotional line","moodText":"Vietnamese, 1-2 short sentences, under 130 characters, about how it looks and when to wear it",',
     '"craftTitle":"Vietnamese, 3-6 words","craftText":"Vietnamese, one sentence under 90 characters about a visible detail",',
-    `"specs":[{"label":"Vietnamese label","value":"Vietnamese value"}]}`,
+    `"specs":[{"label":"Vietnamese label","value":"Vietnamese value, under 24 characters"}]}`,
     `Rules for specs: at most ${BRAND_MAX_SPECS}, translate ONLY facts given above that a buyer cares about (material, size, weight, stone, closure, color). Never guess. Skip supplier data such as origin, stock, customs, wholesale or sample info. If no facts are given, return only style and color you can see.`,
     'sizeMm: real size in millimeters of one piece. Earring: one earring from top to bottom as worn; necklace: the pendant only, not the chain; bracelet: its largest motif; ring: the ornament on top; other: the longest side. Use the number in the facts if there is one (stated true; ignore packaging size and chain length). Otherwise estimate (stated false) from parts with known size such as posts, clasps, hands or ears in the photos, and prefer the smaller plausible value because macro photos make jewelry look big: studs are usually 5-10, huggie hoops 10-14, small drops 14-22, only long drops and tassels 30-50, pendants 10-22, ring ornaments 5-12.',
     'Never write Vàng or Bạc alone for a color; write Ánh vàng or Ánh bạc unless the facts say real gold or silver. Do not promise anything (warranty, waterproof, no fading, hypoallergenic) that is not in the facts.',

@@ -84,7 +84,7 @@ async function store() {
   assert.deepEqual((await creatorHubRepo.orderPage({ q: 'bông tai đẹp' }, 10, 0)).map((row) => row.orderId), ['A'], '越南语不分大小写')
   assert.deepEqual((await creatorHubRepo.orderPage({ q: '_100%' }, 10, 0)).map((row) => row.orderId), ['A'], '百分号、下划线按原字符找')
   assert.deepEqual((await creatorHubRepo.orderPage({ state: 'settled' }, 10, 0)).map((row) => row.orderId), ['A'], '退过款的不算已结算')
-  assert.deepEqual((await creatorHubRepo.orderTotals({ since: AT + 1 })), [{ shopId: 'shop', orders: 2, amount: 150, estCommission: 15, actualCommission: 7, adsCommission: 2, refunded: 1, settled: 2 }])
+  assert.deepEqual((await creatorHubRepo.orderTotals({ since: AT + 1 })), [{ shopId: 'shop', orders: 2, cancelled: 0, amount: 150, estCommission: 15, actualCommission: 7, adsCommission: 2, refunded: 1, settled: 2 }])
   assert.deepEqual(await creatorHubRepo.orderCreators({ since: AT + 1 }), [{ key: `shop:${CREATOR}`, shopId: 'shop', handle: 'Đá.Quý', nickname: 'Mới', orders: 2, amount: 150, commission: 12, refunded: 1, video: 1, live: 1 }])
   assert.equal((await creatorHubRepo.creatorOrderTotals('shop', [CREATOR], '')).count, 5)
   assert.equal((await creatorHubRepo.creatorOrderTotals('shop', [], 'đá.quý')).count, 1)

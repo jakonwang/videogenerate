@@ -1,168 +1,168 @@
 <script setup lang="ts">
 import { can } from '@/lib/teamAccess'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronRight, Package, Plus } from 'lucide-vue-next'
-import { ut } from '@/lib/uiText'
+import { ArrowLeft, ChevronRight, Package, Palette } from 'lucide-vue-next'
 import KmPageHead from '../components/km/KmPageHead.vue'
 import TeamDenied from '../components/team/TeamDenied.vue'
-import KmTabs, { type KmTab } from '../components/km/KmTabs.vue'
-import LaunchNew from './product-launch/LaunchNew.vue'
-import LaunchRecords from './product-launch/LaunchRecords.vue'
-import LaunchProgress from './product-launch/LaunchProgress.vue'
-import LaunchPlan from './product-launch/LaunchPlan.vue'
-import ListingNew from './product-launch/ListingNew.vue'
-import ListingEditor from './product-launch/ListingEditor.vue'
-import ListingPublish from './product-launch/ListingPublish.vue'
+import { goodsSection, goodsTabs } from '../navigation/goodsTabs'
+import BrandKitDialog from './product-launch/BrandKitDialog.vue'
 import BrandTemplates from './product-launch/BrandTemplates.vue'
+import ImageStyleDialog from './product-launch/ImageStyleDialog.vue'
+import LaunchNew from './product-launch/LaunchNew.vue'
+import LaunchPlan from './product-launch/LaunchPlan.vue'
+import LaunchProgress from './product-launch/LaunchProgress.vue'
+import LaunchRecords from './product-launch/LaunchRecords.vue'
+import ListingEditor from './product-launch/ListingEditor.vue'
+import ListingNew from './product-launch/ListingNew.vue'
+import ListingPublish from './product-launch/ListingPublish.vue'
+import ProgressPage from './product-launch/ProgressPage.vue'
+import { useProgress } from './product-launch/useProgress'
 import EditRecords from './product-manage/EditRecords.vue'
 import StoreProducts from './product-manage/StoreProducts.vue'
 import ProductAnalysis from './product-manage/ProductAnalysis.vue'
-import type { ListingDraftView } from '../../../../shared/listingDraft'
 
 /**
- * 商品管理（地址还是 /launch，旧入口都能用）：
- * - 店铺商品（电脑上默认）：所有店的商品一处查、认同款、带去换图（?pane=store）
- * - 商品分析：按款号 / 按商品链接（?pane=analysis，原来在「店铺管理」里）
- * - 上新，三步：① 添加商品（粘贴 1688 链接，?pane=new）→ ② 编辑资料（?pane=edit&draft=）→ ③ 发布到店铺（?pane=publish&ids=）
- *   第 ① 步也能改用白底图 / 商品库：出图 + 各国文案 + 视频（?pane=classic，?job= 看进度），那条路没有后面两步
- * - 批量做图：选商品 + 选场景模板 → 批量出整套主图和详情图 → 放进上架草稿，或换到在售商品（?pane=brand，&view=done 看做好的图）
- * - 发布计划：一键上新自动发的视频和商品排队情况（?pane=plan，只有电脑端）
- * - 记录：商品修改（?pane=records）和上新（?pane=jobs）
- * 网页版没有 listingDrafts（发布要用电脑上登录的店铺）：只留原来的流程
+ * 商品管理（地址还是 /launch），四个标签在顶栏（navigation/sectionTabs，和「库存补货」排在一起）：
+ * - 店铺商品（电脑上默认，?pane=store）：所有店的商品一处查，选中就能换图、改价
+ * - 上新（?pane=new）：拖照片 / 从我的款式选 / 贴 1688 链接（?pane=link）；只做图不上架是 ?pane=brand
+ * - 进度（?pane=progress，&state= 筛选）：上新和换图一张表，看图、提交。
+ *   改资料（?pane=edit&draft=）、发布到店铺（?pane=publish&ids=）、发布计划（?pane=plan）、
+ *   历史记录（?pane=records 商品修改，?pane=launches 上新）、一次上新的步骤（?job=）都从这里进
+ * - 商品分析（?pane=analysis）
+ * 旧地址都能用：classic → 上新并打开「更多设置」，jobs、brand&view=done → 进度。
+ * 网页版电脑不在线时没有 listingDrafts / storeProducts：只有上新和进度，在服务器上做。
  */
 const { t } = useI18n()
-const k = (key: string, params: Record<string, unknown> = {}) => t(`ai.launch.${key}`, params)
 const l = (key: string, params: Record<string, unknown> = {}) => t(`listing.${key}`, params)
 const route = useRoute()
 const router = useRouter()
 
-const hasListing = typeof window !== 'undefined' && Boolean((window as any).api?.listingDrafts)
-/** 限定店铺的成员：批量做图、一键上新（新建、进度、发布计划、上新记录）、款式看板还不能用（问规则表） */
-const canBrand = can('brandTemplates.state')
+const has = (name: string) => typeof window !== 'undefined' && Boolean((window as any).api?.[name])
+const hasListing = has('listingDrafts')
+const hasStore = has('storeProducts')
+/** 限定店铺的成员：做图、一键上新（新建、步骤、发布计划、上新记录）、款式看板还不能用（问规则表） */
+const canBrand = has('brandTemplates') && can('brandTemplates.state')
 const canLaunch = can('productLaunch.list')
-const jobId = computed(() => (canLaunch ? String(route.query.job || '') : ''))
-const hasStore = typeof window !== 'undefined' && Boolean((window as any).api?.storeProducts)
-const PANES = ['store', 'analysis', 'new', 'classic', 'brand', 'plan', 'edit', 'publish', 'records', 'jobs'] as const
-const pane = computed(() => {
+
+const PANES = ['store', 'new', 'link', 'brand', 'progress', 'edit', 'publish', 'plan', 'records', 'launches', 'analysis'] as const
+type Pane = (typeof PANES)[number]
+const home: Pane = hasStore ? 'store' : 'new'
+const allowed: Record<Pane, boolean> = {
+  store: hasStore, analysis: hasStore, records: hasStore,
+  new: canLaunch, launches: canLaunch,
+  link: hasListing, edit: hasListing, publish: hasListing,
+  brand: hasListing && canBrand,
+  plan: hasListing && canLaunch,
+  progress: canLaunch || canBrand || hasListing,
+}
+const pane = computed<Pane>(() => {
   const value = String(route.query.pane || '')
-  const known = (PANES as readonly string[]).includes(value) ? value : hasStore ? 'store' : 'new'
-  if (!hasStore && (known === 'store' || known === 'analysis' || known === 'records')) return 'classic'
-  if (!hasListing && (known === 'new' || known === 'brand' || known === 'plan' || known === 'edit' || known === 'publish')) return 'classic'
-  if ((known === 'brand' && !canBrand) || (known === 'plan' && !canLaunch) || (known === 'classic' && !canLaunch)) return hasStore ? 'store' : 'new'
-  if (known === 'jobs' && !canLaunch) return hasStore ? 'records' : 'new'
-  return known
+  if (value === 'classic') return allowed.new ? 'new' : home
+  if (value === 'jobs' || (value === 'brand' && route.query.view === 'done')) return allowed.progress ? 'progress' : home
+  const known = (PANES as readonly string[]).includes(value) ? (value as Pane) : home
+  if (allowed[known]) return known
+  // 上新用不了照片那条路，还能贴 1688 链接
+  if (known === 'new' && allowed.link) return 'link'
+  if (known === 'records' && allowed.launches) return 'launches'
+  if (known === 'launches' && allowed.records) return 'records'
+  return allowed[home] ? home : 'progress'
 })
+const jobId = computed(() => (canLaunch ? String(route.query.job || '') : ''))
 const draftId = computed(() => String(route.query.draft || ''))
-const publishIds = computed(() => String(route.query.ids || '').split(',').filter(Boolean))
-/** 上面高亮哪个标签：上新的几步算一个，两种记录算一个 */
-const section = computed(() => {
-  if (['new', 'classic', 'edit', 'publish'].includes(pane.value)) return 'launch'
-  return pane.value === 'jobs' ? 'records' : pane.value
-})
-const desc = computed(() => {
-  if (pane.value === 'classic') return k('subtitle')
-  if (section.value === 'launch') return l('subtitle')
-  if (section.value === 'brand') return ut('k_lay_goods_brand_desc')
-  if (section.value === 'plan') return k('planSub')
-  return hasStore ? l('goods.subtitle') : l('goods.webSubtitle')
-})
-const tabs = computed<KmTab[]>(() => [
-  ...(hasStore ? [{ key: 'store', label: l('goods.paneStore'), testid: 'launch-store' }, { key: 'analysis', label: l('goods.paneAnalysis'), testid: 'launch-analysis' }] : []),
-  { key: 'launch', label: k('paneLaunch'), count: unpublished.value.length || undefined, testid: 'launch-flow' },
-  ...(hasListing && canBrand ? [{ key: 'brand', label: l('paneBrand'), testid: 'launch-brand' }] : []),
-  ...(hasListing && canLaunch ? [{ key: 'plan', label: k('panePlan'), testid: 'launch-plan-tab' }] : []),
-  { key: 'records', label: k('paneJobs'), testid: 'launch-records' },
-])
-function openTab(key: string) {
-  if (key === 'launch') return openLaunch()
-  if (key === 'store') return go({})
-  return go({ pane: key === 'records' && !hasStore ? 'jobs' : key })
-}
-const brandDone = computed(() => route.query.view === 'done')
-const brandCount = ref(0)
-/** 商品分析：按款号看下一步，或按商品链接看商品卡 */
-const hasBoard = typeof window !== 'undefined' && Boolean((window as any).api?.productCodes?.board) && can('productCodes.board')
-const analysis = ref<'styles' | 'links'>(hasBoard ? 'styles' : 'links')
-const STEPS = [{ pane: 'new', label: 'stepAdd' }, { pane: 'edit', label: 'paneEdit' }, { pane: 'publish', label: 'panePublish' }]
-const drafts = ref<ListingDraftView[]>([])
-/** 从店铺商品带去换图的商品，进了品牌模板就用掉 */
-const swapIds = ref<string[]>([])
-function swap(ids: string[]) {
-  swapIds.value = ids
-  void go({ pane: 'brand' })
-}
-/** 还没发到任何店铺的草稿，数字显示在「上新」上 */
-const unpublished = computed(() => drafts.value.filter((draft) => draft.status !== 'published'))
-async function loadDrafts() {
-  if (hasListing) drafts.value = await window.api.listingDrafts.list().catch(() => drafts.value)
-}
+const listOf = (value: unknown) => String(value || '').split(',').filter(Boolean)
+const publishIds = computed(() => listOf(route.query.ids))
+const liveIds = computed(() => listOf(route.query.live))
 const go = (query: Record<string, string>) => router.push({ query })
 
-/** 点「上新」：有没发布的草稿就接着编辑，没有就从添加商品开始 */
-async function openLaunch() {
-  if (!hasListing) return go({ pane: 'classic' })
-  await loadDrafts()
-  const next = unpublished.value[0]
-  return go(next ? { pane: 'edit', draft: next.id } : { pane: 'new' })
+const progress = useProgress()
+const section = computed(() => goodsSection({ pane: pane.value }))
+// 顶栏的标签：有没有店铺商品、数字都从这里写过去
+goodsTabs.store = hasStore
+watch(progress.open, (value) => { goodsTabs.progress = value || undefined }, { immediate: true })
+
+/** 二级页：标签行下面写清楚在哪，点左边回去 */
+const STEPS = [{ pane: 'link', label: 'stepAdd' }, { pane: 'edit', label: 'paneEdit' }, { pane: 'publish', label: 'panePublish' }] as const
+const inSteps = computed(() => STEPS.some((step) => step.pane === pane.value))
+const subTitle = computed(() => (pane.value === 'brand' ? l('brand.makeOnly') : pane.value === 'plan' ? t('ai.launch.panePlan') : pane.value === 'records' || pane.value === 'launches' ? l('progress.history') : ''))
+const back = () => go({ pane: ['link', 'brand'].includes(pane.value) && allowed.new ? 'new' : 'progress' })
+
+/** 商品分析：按款号看下一步，或按商品链接看商品卡 */
+const hasBoard = hasStore && Boolean(window.api.productCodes?.board) && can('productCodes.board')
+const analysis = ref<'styles' | 'links'>(hasBoard ? 'styles' : 'links')
+
+/* ---- 图片风格：品牌资料、礼盒、模板 ---- */
+const styleOpen = ref(false)
+const kitOpen = ref(false)
+const kit = computed(() => progress.brand.value?.kit)
+const brandReady = computed(() => Boolean(kit.value?.updatedAt && kit.value.brandName))
+async function kitSaved() {
+  kitOpen.value = false
+  await progress.load()
+  // 做好的图换上新的品牌字，不扣点
+  const made = (progress.brand.value?.items || []).filter((item) => item.outputs.length && !['confirm', 'queued', 'running'].includes(item.status)).map((item) => item.id)
+  if (made.length) await window.api.brandTemplates.recompose(made).catch(() => undefined)
+  void progress.load()
+}
+function makeOnly() {
+  styleOpen.value = false
+  void go({ pane: 'brand' })
+}
+async function started(query: Record<string, string>) {
+  await progress.load()
+  await go(query)
 }
 
-const draftsBusy = computed(() => drafts.value.some((draft) => draft.status === 'running' || draft.publishes.some((entry) => entry.status === 'queued' || entry.status === 'running')))
-onMounted(() => void loadDrafts())
-// 编辑、删除、发布都会改变没发布的数量；没有在采集、在发布的就慢慢看
-useVisiblePolling(loadDrafts, { interval: () => (draftsBusy.value ? 5_000 : 15_000), enabled: () => hasListing && section.value === 'launch' && !jobId.value })
-watch(() => route.query, loadDrafts)
+onMounted(async () => {
+  if (hasStore) goodsTabs.storeTotal = (await window.api.storeProducts.counts({}).catch(() => null))?.all
+})
 </script>
 
 <template>
   <TeamDenied v-if="!canLaunch && !hasStore" :denied="{ kind: 'shops' }" />
   <div v-else class="vg-page vg-scope launch" :class="{ 'is-fixed': !jobId && pane === 'store' }" data-testid="product-launch">
-    <LaunchProgress v-if="jobId" :key="jobId" :job-id="jobId" @back="go({ pane: 'jobs' })" @again="go({ pane: 'classic' })" @listing="go({ pane: 'edit', draft: $event })" @plan="go({ pane: 'plan' })" />
+    <LaunchProgress v-if="jobId" :key="jobId" :job-id="jobId" @look="go({ pane: 'progress', state: 'look' })" @back="go({ pane: 'progress' })" @again="go({ pane: 'new' })" @listing="go({ pane: 'edit', draft: $event })" @plan="go({ pane: 'plan' })" />
 
     <template v-else>
-      <KmPageHead :icon="Package" :title="l('goods.title')" :desc="desc">
-        <button v-if="hasStore && section !== 'launch'" type="button" class="vg-btn" :class="{ 'vg-btn--primary': pane === 'store' }" data-testid="launch-new" @click="go({ pane: 'new' })"><Plus :size="15" />{{ k('paneNew') }}</button>
-      </KmPageHead>
-
-      <KmTabs :model-value="section" :items="tabs" :aria-label="l('goods.title')" @update:model-value="openTab">
-        <div v-if="section === 'brand'" class="vg-seg vg-seg--sm">
-          <button type="button" class="vg-seg__btn" :class="{ 'is-active': !brandDone }" :aria-pressed="!brandDone" data-testid="brand-view-new" @click="go({ pane: 'brand' })">{{ l('brand.viewNew') }}</button>
-          <button type="button" class="vg-seg__btn" :class="{ 'is-active': brandDone }" :aria-pressed="brandDone" data-testid="brand-view-done" @click="go({ pane: 'brand', view: 'done' })">{{ l('brand.viewDone') }}<span v-if="brandCount" class="vg-count">{{ brandCount }}</span></button>
-        </div>
-        <div v-else-if="section === 'analysis' && hasBoard" class="vg-seg vg-seg--sm">
+      <KmPageHead :icon="Package" :title="l('goods.title')" :desc="hasStore ? l('goods.subtitle') : l('goods.webSubtitle')">
+        <div v-if="pane === 'analysis' && hasBoard" class="vg-seg vg-seg--sm">
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': analysis === 'styles' }" :aria-pressed="analysis === 'styles'" data-testid="product-view-styles" @click="analysis = 'styles'">{{ t('shops.sb.byStyle') }}</button>
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': analysis === 'links' }" :aria-pressed="analysis === 'links'" data-testid="product-view-links" @click="analysis = 'links'">{{ t('shops.sb.byLink') }}</button>
         </div>
-        <div v-else-if="section === 'records' && hasStore && canLaunch" class="vg-seg vg-seg--sm" role="group" :aria-label="k('paneJobs')">
+        <button v-if="canBrand" type="button" class="vg-btn" data-testid="launch-style" @click="styleOpen = true"><Palette :size="16" />{{ l('brand.styleTitle') }}</button>
+      </KmPageHead>
+
+      <div v-if="inSteps || subTitle" class="launch__sub">
+        <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" data-testid="launch-back" @click="back"><ArrowLeft :size="15" />{{ l(section === 'new' && allowed.new ? 'tab.new' : 'tab.progress') }}</button>
+        <ol v-if="inSteps" class="launch__steps" data-testid="launch-steps">
+          <li v-for="(step, index) in STEPS" :key="step.pane">
+            <ChevronRight v-if="index" :size="15" class="launch__arrow" />
+            <button type="button" class="launch__step" :class="{ 'is-active': pane === step.pane }" :aria-current="pane === step.pane ? 'step' : undefined" :data-testid="`launch-step-${step.pane}`" @click="go({ pane: step.pane })"><i>{{ index + 1 }}</i>{{ l(step.label) }}</button>
+          </li>
+        </ol>
+        <h2 v-else>{{ subTitle }}</h2>
+        <div v-if="(pane === 'records' || pane === 'launches') && allowed.records && allowed.launches" class="vg-seg vg-seg--sm" role="group" :aria-label="subTitle">
           <button type="button" class="vg-seg__btn" :class="{ 'is-active': pane === 'records' }" :aria-pressed="pane === 'records'" data-testid="records-edits" @click="go({ pane: 'records' })">{{ l('goods.rec.title') }}</button>
-          <button type="button" class="vg-seg__btn" :class="{ 'is-active': pane === 'jobs' }" :aria-pressed="pane === 'jobs'" data-testid="records-launch" @click="go({ pane: 'jobs' })">{{ k('paneLaunch') }}</button>
+          <button type="button" class="vg-seg__btn" :class="{ 'is-active': pane === 'launches' }" :aria-pressed="pane === 'launches'" data-testid="records-launch" @click="go({ pane: 'launches' })">{{ l('tab.new') }}</button>
         </div>
-      </KmTabs>
+      </div>
 
-      <ol v-if="section === 'launch' && pane !== 'classic'" class="launch__steps" data-testid="launch-steps">
-        <li v-for="(step, index) in STEPS" :key="step.pane">
-          <ChevronRight v-if="index" :size="15" class="launch__arrow" />
-          <button type="button" class="launch__step" :class="{ 'is-active': pane === step.pane }" :aria-current="pane === step.pane ? 'step' : undefined" :data-testid="`launch-step-${step.pane}`" @click="go({ pane: step.pane })"><i>{{ index + 1 }}</i>{{ l(step.label) }}</button>
-        </li>
-      </ol>
-
-      <StoreProducts v-if="pane === 'store'" @swap="swap" @records="go({ pane: 'records' })" />
-      <EditRecords v-else-if="pane === 'records'" />
-      <ProductAnalysis v-else-if="pane === 'analysis'" :view="analysis" />
-      <ListingNew v-else-if="pane === 'new'" @created="go({ pane: 'edit', draft: $event[0] || '' })" @classic="go({ pane: 'classic' })" />
-      <template v-else-if="pane === 'classic'">
-        <button v-if="hasListing" type="button" class="vg-btn vg-btn--ghost vg-btn--sm launch__back" @click="go({ pane: 'new' })">{{ l('back1688') }}</button>
-        <LaunchNew @created="go({ job: $event })" />
-      </template>
-      <BrandTemplates v-else-if="pane === 'brand'" :live-ids="swapIds" @used="swapIds = []" :view="brandDone ? 'done' : 'new'" @count="brandCount = $event" @view="go($event === 'done' ? { pane: 'brand', view: 'done' } : { pane: 'brand' })" @editor="go({ pane: 'edit', draft: $event })" />
-      <LaunchPlan v-else-if="pane === 'plan'" @listing="go({ pane: 'edit', draft: $event })" @job="go({ job: $event })" />
+      <StoreProducts v-if="pane === 'store'" :store="progress" :can-brand="canBrand" @started="started({ pane: 'progress' })" @records="go({ pane: 'records' })" @templates="go({ pane: 'brand', live: $event.join(',') })" @kit="kitOpen = true" />
+      <LaunchNew v-else-if="pane === 'new'" :brand-ready="brandReady || !canBrand" :gift-box="Boolean(kit?.giftBoxPath)" :can-link="allowed.link" :more="route.query.pane === 'classic'" @created="started(canBrand ? { pane: 'progress' } : { job: $event })" @link="go({ pane: 'link' })" @style="kitOpen = true" />
+      <ListingNew v-else-if="pane === 'link'" @created="go({ pane: 'edit', draft: $event[0] || '' })" @classic="go({ pane: 'new' })" />
+      <BrandTemplates v-else-if="pane === 'brand'" :store="progress" :live-ids="liveIds" @created="started({ pane: 'progress' })" @kit="kitOpen = true" />
+      <ProgressPage v-else-if="pane === 'progress'" :store="progress" @job="go({ job: $event })" @draft="go({ pane: 'edit', draft: $event })" @publish="go({ pane: 'publish', ids: $event.join(',') })" @history="go({ pane: hasStore ? 'records' : 'launches' })" @plan="go({ pane: 'plan' })" @create="go({ pane: 'new' })" />
       <ListingEditor v-else-if="pane === 'edit'" :draft-id="draftId" @select="go({ pane: 'edit', draft: $event })" @publish="go({ pane: 'publish', ids: $event.join(',') })" />
       <ListingPublish v-else-if="pane === 'publish'" :draft-ids="publishIds" @edit="go({ pane: 'edit', draft: $event })" />
-
-      <LaunchRecords v-else @job="go({ job: $event })" @draft="go({ pane: 'edit', draft: $event })" @create="go({ pane: hasListing ? 'new' : 'classic' })" />
+      <LaunchPlan v-else-if="pane === 'plan'" @listing="go({ pane: 'edit', draft: $event })" @job="go({ job: $event })" />
+      <EditRecords v-else-if="pane === 'records'" />
+      <LaunchRecords v-else-if="pane === 'launches'" @job="go({ job: $event })" @draft="go({ pane: 'edit', draft: $event })" @create="go({ pane: 'new' })" />
+      <ProductAnalysis v-else :view="analysis" />
     </template>
+
+    <ImageStyleDialog v-if="styleOpen" :store="progress" @close="styleOpen = false" @kit="kitOpen = true" @make="makeOnly" />
+    <BrandKitDialog v-if="kitOpen && kit" :kit="kit" @close="kitOpen = false" @saved="kitSaved" />
   </div>
 </template>
 
@@ -170,7 +170,9 @@ watch(() => route.query, loadDrafts)
 .launch { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
 /* 店铺商品：页面不滚，只有列表自己滚 */
 .launch.is-fixed { height: 100%; min-height: 560px; }
-.launch__back { align-self: flex-start; }
+.launch__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.launch__sub h2 { margin: 0; color: var(--km-text); font-size: 16px; font-weight: 600; }
+.launch__sub > .vg-seg { margin-left: auto; }
 .launch__steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .launch__steps li { display: flex; align-items: center; gap: 8px; }
 .launch__arrow { color: var(--km-muted); }

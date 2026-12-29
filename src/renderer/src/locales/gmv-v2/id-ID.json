@@ -715,6 +715,12 @@
   },
   "filters": {
     "type": "Jenis kampanye",
-    "clear": "Hapus filter"
+    "clear": "Hapus filter",
+    "focusCampaigns": "Hanya menampilkan {count} kampanye yang Anda buka. Filter tersimpan belum dipakai.",
+    "focusProducts": "Hanya menampilkan model ini ({count} tautan produk). Filter tersimpan belum dipakai.",
+    "focusNoCampaigns": "Kampanye ini tidak ditemukan, mungkin sudah dihapus atau belum disinkronkan.",
+    "focusNoProducts": "Belum ada data iklan produk ini, mungkin tidak diiklankan atau belum disinkronkan.",
+    "showAllCampaigns": "Lihat semua kampanye",
+    "showAllProducts": "Lihat semua produk"
   }
 }

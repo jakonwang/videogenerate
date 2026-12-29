@@ -13,6 +13,7 @@ const { _electron: electron } = require('playwright')
 const A = 'e2e-shop-a'
 const B = 'e2e-shop-b'
 const CREATOR = '7490000000000000001'
+const OLD = '7490000000000000002'
 
 function seed(dir) {
   const now = Date.now()
@@ -30,6 +31,9 @@ function seed(dir) {
     topAges: [], risingStar: false, invitedIn90d: false, collaborated: false, blockedByShop: false, starred: false, sources: ['hoa tai'], lists: ['L1'], firstSeenAt: now, lastSeenAt: now,
   }
   hub.prepare('INSERT INTO ch_pool (id, shop_id, creator_id, last_seen_at, payload) VALUES (?, ?, ?, ?, ?)').run(creator.id, A, CREATOR, now, JSON.stringify(creator))
+  // 合作过的人：平台不收邀约，发邀约时要自动改成私信
+  const old = { ...creator, id: `${A}:${OLD}`, creatorId: OLD, handle: 'bob', nickname: 'Bob', collaborated: true, lists: [], topVideos: [{ title: 'x', products: ['Bông tai nơ'] }] }
+  hub.prepare('INSERT INTO ch_pool (id, shop_id, creator_id, last_seen_at, payload) VALUES (?, ?, ?, ?, ?)').run(old.id, A, OLD, now, JSON.stringify(old))
   hub.close()
 }
 
@@ -49,7 +53,8 @@ function installFakes({ ipcMain }, { A, B, CREATOR }) {
   fake('outreachDetail', (id) => ({ task: g.tasks.find((item) => item.id === id) || task(A, 'invite'), items: [{ id: 'i1', taskId: id, creatorId: CREATOR, handle: 'alice', nickname: 'Alice', status: 'failed', error: 'OUTREACH_HTTP_502', at: now }] }))
   fake('platformQuota', () => null)
   fake('outreachProducts', (payload) => ({ total: 2, rows: [{ productId: '900', title: '耳环', stock: 5, sold: 1, price: 98000, currency: 'VND' }, { productId: '901', title: '项链', stock: 5, sold: 1 }], last: [{ productId: '900', title: '耳环', commission: 10 }], adsCommission: 3, q: payload.q }))
-  record('outreachCreate', (input) => task(input.shopId, input.kind))
+  record('outreachCreate', (input) => { if (g.failKind === input.kind) { g.failKind = ''; throw new Error('OUTREACH_PAGE_OFFLINE') } return task(input.shopId, input.kind, { counts: { queued: input.creators.length, running: 0, done: 0, skipped: 0, failed: 0, stopped: 0 } }) })
+  fake('outreachProductFacts', () => ({ 900: { stock: 5, sold28: 7137, creators30: 12, sampleCost: 30000, perOrder: 9000, breakEvenOrders: 4, currency: 'VND' } }))
   fake('outreachRewrite', ({ text }) => [`${text} 1`, `${text} 2`])
   record('outreachSaveSettings', (value) => value)
   for (const name of ['outreachPause', 'outreachResume', 'outreachStop', 'outreachRetry', 'outreachRemove']) record(name, (id) => { if (name === 'outreachRetry') throw new Error('OUTREACH_RETRY_NONE'); return g.tasks.find((item) => item.id === id) || { ok: true } })
@@ -69,18 +74,35 @@ function installFakes({ ipcMain }, { A, B, CREATOR }) {
   fake('listLists', () => [{ id: 'L1', name: '名单一', count: 1 }])
   fake('listMyCreators', () => [{ key: person.id, shopId: A, creatorId: CREATOR, creatorHandle: 'alice', creatorNickname: 'Alice', tags: [] }])
   /* 收件箱 */
+  g.spark = { videoId: `${A}:111`, shopId: A, creatorId: 'c2', status: 'got', requestedAt: now - DAY, nudges: 0, code: '#fAKe/A1b2C3d4E5A1b2C3d4E5A1b2C3d4E5A1b2C3d4E5A1b2C3d4E5A1b+wxyz=', codeAt: now, expireAt: now + 30 * DAY }
+  const sparkVideo = { id: `${A}:111`, shopId: A, itemId: '111', title: '#bongtai', creatorId: 'c2', creatorHandle: 'h2', creatorNickname: 'H2', postedAt: now - 15 * DAY, productIds: [], productTitles: ['耳环'], gmv: 1000, orders: 3, views: 5000, gpm: 1, commission: 10, likes: 1, comments: 1, shares: 1, followers: 141, unitsSold: 3, impressions: 9000, clicks: 100, ctr: 0.01, finishRate: 0.1, syncedAt: now }
+  fake('sparkList', () => ({ records: [g.spark], worth: [], auto: g.auto || false }))
+  fake('listVideosText', () => [JSON.stringify([sparkVideo])])
+  record('saveSparkAuto', (on) => (g.auto = on))
+  record('sparkApply', () => {
+    if (!g.spark.ads) { g.spark = { ...g.spark, ads: { state: 'failed', at: now, error: 'CREATOR_HUB_SPARK_NO_ADS' } }; throw new Error('CREATOR_HUB_SPARK_NO_ADS') }
+    return (g.spark = { ...g.spark, ads: { state: 'ok', at: now } })
+  })
   const conv = (shopId, id) => ({ shopId, conversationId: id, creatorId: `c${id}`, handle: `h${id}`, locale: 'vi', lastText: 'xin mẫu', lastZh: '要样品', lastAt: now - 3_600_000 * 5, creatorAt: now - 3_600_000 * 5, lastFromMe: false, unread: 1, unreply: true, category: 'sample', updatedAt: now })
-  const pageOf = (shopId) => ({ rows: shopId === A ? [conv(A, '1'), conv(A, '2')] : [conv(B, '3')], counts: { all: 2, unread: 2, unreply: 2, archived: 0 }, categories: { sample: 2, commission: 0, yes: 0, no: 0, offsite: 0, other: 0 }, syncedAt: now })
-  fake('inboxList', ({ shopId }) => pageOf(shopId))
+  g.replied = []
+  const pageOf = (shopId, filter) => ({ rows: (shopId === A ? [conv(A, '1'), conv(A, '2')] : [conv(B, '3')]).filter((row) => filter !== 'unreply' || !g.replied.includes(row.conversationId)), counts: { all: 2, unread: 2, unreply: 2, archived: 0 }, categories: { sample: 2, commission: 0, yes: 0, no: 0, offsite: 0, other: 0 }, syncedAt: now })
+  fake('inboxList', ({ shopId, filter }) => pageOf(shopId, filter))
+  fake('inboxSummary', () => [{ shopId: A, unread: 0, unreply: 2 - g.replied.length, categories: {} }])
   fake('inboxRefresh', (shopId) => { if (g.offline) throw new Error('OUTREACH_PAGE_OFFLINE'); return pageOf(shopId) })
-  const thread = (shopId, id, text) => ({ conversation: conv(shopId, id), messages: [{ shopId, conversationId: id, messageId: `m${id}`, text: `来自 h${id}`, at: now, fromMe: false, kind: 'text' }, ...(text ? [{ shopId, conversationId: id, messageId: 'mine', text, at: now, fromMe: true, kind: 'text' }] : [])] })
-  fake('inboxThread', ({ shopId, conversationId, local }) => { if (g.offline && !local) throw new Error('OUTREACH_PAGE_OFFLINE'); return thread(shopId, conversationId) })
+  const thread = (shopId, id, text) => ({ conversation: conv(shopId, id), messages: [...(id === '2' ? [{ shopId, conversationId: id, messageId: 'code', text: g.spark.code, at: now - 1000, fromMe: false, kind: 'text' }] : []), { shopId, conversationId: id, messageId: `m${id}`, text: `来自 h${id}`, at: now, fromMe: false, kind: 'text' }, ...(text ? [{ shopId, conversationId: id, messageId: 'mine', text, at: now, fromMe: true, kind: 'text' }] : [])] })
+  const deal = { title: '珍珠耳环 小巧款 S925 银针', commission: 12, more: 2, at: now - 86400000 }
+  fake('inboxThread', ({ shopId, conversationId, local }) => { if (g.offline && !local) throw new Error('OUTREACH_PAGE_OFFLINE'); return { ...thread(shopId, conversationId), deal } })
   fake('inboxTranslate', async ({ text }) => { await new Promise((r) => setTimeout(r, g.waits.translate || 0)); return { lang: 'vi', text: `VI:${text}` } })
-  fake('inboxSuggest', () => { throw new Error('Missing 对话平台 chat model or API Key') })
-  record('inboxSend', ({ shopId, conversationId, text }) => thread(shopId, conversationId, text))
+  record('inboxSuggest', ({ conversationId }) => { if (!g.suggest) throw new Error('Missing 对话平台 chat model or API Key'); return { category: 'sample', zh: `中文 ${conversationId}`, text: `VI ${conversationId}`, lang: 'vi', asking: '几天能到', about: '邀约里的话', sure: conversationId !== '2' } })
+  record('inboxSend', ({ shopId, conversationId, text }) => {
+    const value = thread(shopId, conversationId, text)
+    if (g.unsure) value.messages.at(-1).state = 'unsure'
+    else { g.replied.push(conversationId); value.conversation = { ...value.conversation, unreply: false, lastFromMe: true } }
+    return value
+  })
   fake('inboxAutoSettings', () => ({ enabled: false, rules: { sample: { on: true, text: '好的' }, commission: { on: false, text: '佣金' }, yes: { on: true, text: '欢迎' } }, dailyMax: 33, archiveRejected: true, watch: true, usedToday: 0 }))
   record('saveInboxAutoSettings', (_shopId, value) => ({ ...value, usedToday: 0 }))
-  fake('getCreatorDetail', () => ({ samples: [], videos: [], orders: { count: 0 } }))
+  fake('getCreatorDetail', ({ handle } = {}) => ({ samples: [], videos: [], orders: { count: handle === 'h2' ? 3 : 0 }, ...(handle === 'h2' ? { platformRate: 0.86, pool: { followers: 126000, medianViews: 48200, engagementRate: 0.062, gmv: 186000000, gmvRange: '', videoGmv: 150000000, liveGmv: 36000000, topGender: { key: 'FEMALE', share: 0.92 } } } : {}) }))
 }
 
 async function main() {
@@ -120,27 +142,50 @@ async function main() {
       await id('creator-hub-page').waitFor({ timeout: 60_000 })
     }
 
+    if (process.env.VG_E2E_ONLY !== 'spark') {
     /* 1. 邀约：所有可选项都打开 */
     await open('discover', A)
-    const pickAlice = async () => { const box = id('creator-hub-discover').locator('tbody tr', { hasText: 'Alice' }).locator('input[type=checkbox]').first(); await box.waitFor(); if (!(await box.isChecked())) await box.click() }
+    const pickRow = async (name) => { const box = id('creator-hub-discover').locator('tbody tr', { hasText: name }).locator('input[type=checkbox]').first(); await box.waitFor(); if (!(await box.isChecked())) await box.click() }
+    const pickAlice = () => pickRow('Alice')
     await pickAlice()
+    await pickRow('Bob')
     await id('creator-outreach-invite-btn').click()
     const invite = id('creator-outreach-invite-dialog')
+    // 一页就能看完：谁怎么联系、什么货、说什么
+    await invite.locator('.cc-good', { hasText: '7,137' }).waitFor()
+    assert.match(await invite.locator('.cc-good').first().innerText(), /12 位达人[\s\S]*卖 4 单回本/)
+    assert.match(await id('creator-contact-people').innerText(), /Alice[\s\S]*发邀约[\s\S]*Bob[\s\S]*私信介绍这款/)
+    assert.match(await id('creator-outreach-message').inputValue(), /7\.100 đơn.*mẫu miễn phí/)
+    await id('creator-contact-why-sold').click()
+    assert.doesNotMatch(await id('creator-outreach-message').inputValue(), /7\.100/)
+    await id('creator-contact-why-sold').click()
+    await page.screenshot({ path: join(shots, 'contact.png') })
+    await id('creator-contact-swap').click()
     await invite.locator('.co-picker .vg-btn--soft').first().click()
-    await invite.locator('.co-options .vg-seg__btn, .vg-seg__btn').last().click()
-    await id('creator-outreach-next').click()
+    await id('creator-outreach-more').click()
+    await id('creator-contact-review').locator('.vg-seg__btn').last().click()
     await id('creator-outreach-message').fill('Chào {shop}')
-    await invite.locator('.vg-btn--soft').last().click()
+    await id('creator-contact-rewrite').click()
     await invite.locator('.co-variant').nth(1).waitFor()
     await invite.locator('.co-variant input').nth(0).click()
-    await id('creator-outreach-next').click()
     await id('creator-outreach-follow').locator('.co-sect__head').click()
     await id('creator-outreach-window').locator('.vg-seg__btn').nth(1).click()
     await id('creator-outreach-window').locator('.co-chip').click()
+    // 关掉也记得：不问，再打开还在
+    await page.keyboard.press('Escape')
+    await invite.waitFor({ state: 'detached' })
+    await id('creator-outreach-invite-btn').click()
+    assert.equal(await id('creator-outreach-message').inputValue(), 'Chào {shop}')
+    assert.equal(await invite.locator('.cc-good').count(), 2)
+    await id('creator-contact-part-old').click()
+    assert.match(await id('creator-contact-preview').innerText(), /Chào Bob[\s\S]*bông tai/)
     await page.screenshot({ path: join(shots, 'invite.png') })
+    // 邀约建好了、私信没成：再点只补私信，不重复发邀约
+    await app.evaluate(() => { globalThis.failKind = 'message' })
     await id('creator-outreach-start').click()
     const [created] = await next('outreachCreate')
     assert.equal(created.shopId, A)
+    assert.equal(created.kind, 'invite')
     assert.deepEqual(created.creators.map((item) => item.creatorId), [CREATOR])
     assert.deepEqual(created.products.map((item) => [item.productId, item.commission, item.adsCommission]), [['900', 10, 3], ['901', 10, 3]])
     assert.deepEqual(created.variants, ['Chào {shop} 2'], '只带勾着的改写')
@@ -148,6 +193,23 @@ async function main() {
     assert.deepEqual(created.follow.days, [3, 4])
     assert.equal(created.follow.variants.length, created.follow.messages.length)
     assert.deepEqual(created.window, { from: '09:00', to: '21:00', weekdays: true })
+
+    await next('outreachCreate')
+    await invite.locator('.vg-notice--danger').waitFor()
+    await id('creator-outreach-start').click()
+    const [again] = await next('outreachCreate')
+    assert.deepEqual([again.kind, again.creators.map((item) => item.creatorId), again.products.map((item) => item.productId)], ['message', [OLD], ['900']])
+    assert.match(again.texts[OLD], /bông tai/)
+    assert.doesNotMatch(again.message, /\{goods\}/)
+    // 留在原页接着选，勾选清掉，进度点提示去看
+    await invite.waitFor({ state: 'detached' })
+    assert.equal(await id('creator-hub-discover').count(), 1)
+    assert.equal(await id('creator-hub-discover').locator('tbody input[type=checkbox]:checked').count(), 0)
+    await page.locator('text=已排队发送 2 人').first().waitFor()
+    await page.screenshot({ path: join(shots, 'sent.png') })
+    await id('creator-hub-toast-go').click()
+    await id('creator-hub-discover').waitFor({ state: 'detached' })
+    assert.equal(await app.evaluate(() => globalThis.sent.filter((item) => item.name === 'outreachCreate').length), 0)
 
     /* 2. 私信：定时、不带改写 */
     await open('discover', A)
@@ -158,13 +220,30 @@ async function main() {
     const [dm] = await next('outreachCreate')
     assert.deepEqual([dm.kind, dm.message, dm.variants, dm.window.weekdays, dm.follow, dm.endAt], ['message', 'Chào {name}', [], true, undefined, undefined])
 
+    /* 2a. 越南语、浅色、窄窗口 */
+    await page.evaluate(() => { localStorage.setItem('contact-old', localStorage.getItem('videogenerate-app-settings') || '{}'); localStorage.setItem('videogenerate-app-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('contact-old')), locale: 'vi-VN', theme: 'light-teal' })) })
+    await page.reload()
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await open('discover', A)
+    await pickAlice()
+    await pickRow('Bob')
+    await id('creator-outreach-invite-btn').click()
+    await invite.locator('.cc-good').first().waitFor()
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: join(shots, 'contact-vi-1100.png') })
+    assert.equal(await invite.locator('.vg-dialog__body, .cc-body').first().evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true, '不能左右滚')
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => localStorage.setItem('videogenerate-app-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('contact-old')), locale: 'zh-CN' })))
+    await page.reload()
+    await page.setViewportSize({ width: 1440, height: 900 })
+
     /* 2b. 一键挑人：选人数、排序 → 开始 → 读完自动选中 */
     await page.evaluate(() => localStorage.setItem('creatorHub.marketForm', JSON.stringify({ keyword: 'nhẫn', categoryIds: ['7', '8'], sort: 'gmv' })))
     await open('discover', A, undefined, 'market')
     await id('creator-hub-quick-pick').click()
     const quick = id('creator-hub-quick-pick-dialog')
     await quick.locator('.cf-qk .cf-chip').first().click()
-    await quick.locator('.co-chips .cf-chip').nth(4).click()
+    await quick.locator('.co-chips .cf-chip').nth(5).click()
     await id('creator-hub-quick-pick-start').click()
     const [quickPick] = await next('marketPickStart')
     assert.deepEqual([quickPick.query.shopId, quickPick.query.categoryIds, quickPick.query.sort, quickPick.count], [A, ['7', '8'], 'followers', 100])
@@ -246,9 +325,92 @@ async function main() {
     assert.match(await panel.locator('tbody tr').first().innerText(), /组 A1/)
     await app.evaluate(() => { globalThis.waits = {} })
 
+    }
+    /* 5a. 没回的：自动打开等最久的，建议先写好，发完看下一位 */
+    if (process.env.VG_E2E_ONLY !== 'spark') {
+      await app.evaluate(() => { globalThis.suggest = true; globalThis.unsure = true })
+      await open('outreach', A, 'unreply')
+      const card = id('creator-inbox-suggestion')
+      assert.match(await id('creator-inbox-deal').innerText(), /珍珠耳环[\s\S]*12%/)
+      await card.getByText('VI 1').waitFor()
+      assert.match(await card.innerText(), /几天能到[\s\S]*邀约里的话[\s\S]*中文 1/)
+      assert.equal(await card.locator('.km-tag.warning').count(), 0)
+      assert.match(await id('creator-outreach-sub-unreply').innerText(), /2/)
+      assert.match(await id('creator-inbox-stat-rate').innerText(), /没读到/, '平台没给的不当 0')
+      await page.screenshot({ path: join(shots, 'inbox-unreply.png') })
+      // 不确定发没发出去：停在这位
+      await id('creator-inbox-send-suggestion').click()
+      assert.deepEqual((await next('inboxSend'))[0], { shopId: A, conversationId: '1', text: 'VI 1', zh: '中文 1' })
+      await page.getByText('还不确定发出去没有').first().waitFor()
+      await page.waitForTimeout(500)
+      assert.equal(await page.getByText('来自 h1').count(), 1, '不确定时不跳')
+      // 切走再回来：不重写一遍
+      await id('creator-inbox-conv-2').click()
+      await card.getByText('VI 2').waitFor()
+      assert.equal(await card.locator('.km-tag.warning').count(), 1, '拿不准的标「要你看」')
+      assert.match(await id('creator-inbox-stat-rate').innerText(), /86%/)
+      assert.match(await id('creator-inbox-stat-women').innerText(), /92%/)
+      await page.screenshot({ path: join(shots, 'inbox-full.png') })
+      await id('creator-inbox-conv-1').click()
+      await card.getByText('VI 1').waitFor()
+      await page.waitForTimeout(900)
+      const asked = await app.evaluate(() => globalThis.sent.filter((item) => item.name === 'inboxSuggest').map((item) => item.args[0].conversationId))
+      assert.deepEqual(asked, ['1', '2'], '每位只写一次')
+      // 发成了：自动到下一位；都回完了留在原处说一声
+      await app.evaluate(() => { globalThis.unsure = false })
+      await id('creator-inbox-send-suggestion').click()
+      await card.getByText('VI 2').waitFor()
+      await id('creator-inbox-use-suggestion').click()
+      assert.equal(await id('creator-inbox-draft').inputValue(), '中文 2')
+      await id('creator-inbox-prepare').click()
+      await page.screenshot({ path: join(shots, 'inbox-mine.png') })
+      await id('creator-inbox-send').click()
+      await page.getByText('没回的都回完了').first().waitFor()
+      await id('creator-inbox-conv-2').waitFor({ state: 'detached' })
+      // 越南语、浅色、窄窗口
+      await app.evaluate(() => { globalThis.replied = [] })
+      await page.evaluate(() => { const old = JSON.parse(localStorage.getItem('videogenerate-app-settings') || '{}'); localStorage.setItem('inbox-old', JSON.stringify(old)); localStorage.setItem('videogenerate-app-settings', JSON.stringify({ ...old, locale: 'vi-VN', theme: 'light-teal' })) })
+      await page.reload()
+      await page.setViewportSize({ width: 1100, height: 800 })
+      await open('outreach', A, 'unreply')
+      await card.getByText('VI 1').waitFor()
+      await id('creator-inbox-conv-2').click()
+      await card.getByText('VI 2').waitFor()
+      await page.waitForTimeout(3000)
+      await page.screenshot({ path: join(shots, 'inbox-vi-1100.png') })
+      await page.evaluate(() => localStorage.setItem('videogenerate-app-settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('inbox-old')), locale: 'zh-CN' })))
+      await page.reload()
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await app.evaluate(() => { globalThis.suggest = false; globalThis.replied = []; globalThis.sent.length = 0 })
+    }
     /* 5. 收件箱：打开就有内容；翻译时换了人，话不能跟过去 */
     await open('outreach', 'all', 'inbox')
     const conv = (n) => id(`creator-inbox-conv-${n}`)
+    // 达人发来的授权码：看得到存好了，一键填到广告后台；没填进去说原因、能再试
+    await conv(2).click()
+    await id('creator-inbox-spark').waitFor()
+    await page.screenshot({ path: join(shots, 'spark-1-saved.png') })
+    await id('creator-inbox-spark-apply').click()
+    assert.deepEqual(await next('sparkApply'), [{ videoId: `${A}:111` }])
+    await id('creator-inbox-spark').locator('.ci-err').waitFor()
+    await page.screenshot({ path: join(shots, 'spark-2-failed.png') })
+    await id('creator-inbox-spark-apply').click()
+    await next('sparkApply')
+    await id('creator-inbox-spark').locator('.km-tag.success').waitFor()
+    assert.equal(await id('creator-inbox-spark-apply').count(), 0, '填好了就不再给按钮')
+    await page.screenshot({ path: join(shots, 'spark-3-done.png') })
+    if (process.env.VG_E2E_ONLY === 'spark') {
+      await page.evaluate(() => { localStorage.setItem('creatorHub.effect', 'videos') })
+      await page.locator('.vg-tabs button, [role=tab]').filter({ hasText: '达人账' }).first().click()
+      await page.getByText('视频', { exact: true }).first().click().catch(() => undefined)
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: join(shots, 'spark-4-videos.png') })
+      await id('creator-hub-spark-auto').click()
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: join(shots, 'spark-5-auto.png') })
+      assert.deepEqual(errors, [])
+      return console.log('spark ui ok')
+    }
     await conv(1).waitFor({ timeout: 3000 })
     await conv(1).click()
     await page.getByText('来自 h1').waitFor()
@@ -266,7 +428,8 @@ async function main() {
     await id('creator-inbox-send').click()
     const [reply] = await next('inboxSend')
     assert.deepEqual(reply, { shopId: A, conversationId: '1', text: 'VI:你好', zh: '你好' })
-    await page.waitForFunction(() => document.querySelector('[data-testid="creator-inbox-draft"]')?.value === '')
+    await page.getByText('来自 h2').waitFor()
+    assert.equal(await id('creator-inbox-draft').inputValue(), '', '自己写的发完也到下一位')
     // AI 没设好：说人话
     await id('creator-inbox-suggest').click()
     await page.getByText('AI 暂时用不了').first().waitFor()

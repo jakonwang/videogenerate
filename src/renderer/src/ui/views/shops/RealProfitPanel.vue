@@ -144,14 +144,15 @@ const warnings = computed(() => {
   if (!data || !total.value) return []
   const list: Array<{ text: string; action?: { label: string; run: () => void } }> = []
   const sum = total.value
+  const toAds = { label: t('shops.real.w.adsGo'), run: () => { void router.push('/plugins/tiktok-gmv-max-optimizer') } }
   const name = (shop: { name: string }) => (props.shopKey ? '' : `${shop.name}: `)
   // 没填进价的单独一行，带「去填进价」
   if (sum.missingSales > 0 && !rows.value.length) list.push({ text: t('shops.real.w.missing', { amount: money(sum.missingSales) }) })
   if (sum.sampleMissing > 0) list.push({ text: t('shops.real.w.samples', { n: count(sum.sampleMissing) }), action: { label: t('shops.real.w.samplesGo'), run: () => { void router.push('/plugins/tiktok-creator-hub?tab=costs') } } })
   for (const shop of data.shops) {
-    if (!shop.adStore) list.push({ text: name(shop) + t('shops.real.w.noAdStore') })
-    else if (shop.totals.adsMissingDays.length) list.push({ text: name(shop) + t('shops.real.w.adsMissing', { days: dayList(shop.totals.adsMissingDays) }) })
-    if (shop.totals.adsPartialDays.length) list.push({ text: name(shop) + t('shops.real.w.adsPartial', { days: dayList(shop.totals.adsPartialDays) }) })
+    if (!shop.adStore) list.push({ text: name(shop) + t('shops.real.w.noAdStore'), action: toAds })
+    else if (shop.totals.adsMissingDays.length) list.push({ text: name(shop) + t('shops.real.w.adsMissing', { days: dayList(shop.totals.adsMissingDays) }), action: toAds })
+    if (shop.totals.adsPartialDays.length) list.push({ text: name(shop) + t('shops.real.w.adsPartial', { days: dayList(shop.totals.adsPartialDays) }), action: toAds })
     if (shop.totals.ads > 0 && shop.adFee && shop.adFee.rate === undefined) list.push({ text: name(shop) + t('shops.real.w.adsExtra') })
     if (shop.unknownMoney) list.push({ text: name(shop) + t('shops.real.w.unknownMoney', { n: shop.unknownMoney.count, types: shop.unknownMoney.types.join(', '), amount: fmtMoneyShort(shop.unknownMoney.amount, locale.value, shop.currency) }) })
     if (shop.totals.unknownSales > 0) list.push({ text: name(shop) + t('shops.real.w.unknown', { amount: fmtMoneyShort(shop.totals.unknownSales, locale.value, shop.currency) }) })

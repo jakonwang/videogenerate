@@ -102,7 +102,7 @@ onMounted(async () => {
     <span v-if="options.copy" class="km-ok"><CircleCheck />{{ k('optCopy') }}</span>
     <div class="km-actionbar__right">
       <small class="lnw__hint">{{ k('collectCost') }} · {{ k('startHint') }}</small>
-      <button type="button" class="vg-btn vg-btn--primary" :disabled="!canStart" data-testid="listing-start" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ k('start') }}</button>
+      <button type="button" class="vg-btn vg-btn--primary" :disabled="!canStart" data-testid="listing-start" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ k('startCollect') }}</button>
     </div>
   </div>
 </template>

@@ -58,6 +58,17 @@ async function main() {
   await running
   assert.deepEqual(Object.keys(await outOf()).sort(), ['mine', 'nocost'])
 
+  // 够条件的人被你移出后，规则不再放回；手动再加就清掉这个记号
+  ledgerService.saveRules({ shopId: 's1', rules: { upA: { on: true, gmv30: 10_000, roi: 5 } } })
+  const inList = async () => (await ledgerService.list('s1')).rows.filter((item) => item.repeat).map((item) => item.creatorId).sort()
+  assert.deepEqual(await inList(), ['mine', 'nocost'], '刚才移出的 rule 现在够条件了也不回来')
+  assert.deepEqual(ledgerService.setRepeat({ keys: ['s1:mine'], repeat: false }), { changed: 1 })
+  assert.deepEqual(await inList(), ['nocost'])
+  assert.deepEqual(await inList(), ['nocost'])
+  assert.deepEqual(ledgerService.setRepeat({ keys: ['s1:mine'], repeat: true }), { changed: 1 })
+  assert.deepEqual(await inList(), ['mine', 'nocost'])
+  assert.equal(repo.listProfiles('s1').find((item) => item.creatorId === 'mine')!.repeatOff, undefined)
+
   // 邀约效果：一个店 / 全部店都读得到订单
   ;(outreachRepo as any).doneInvites = () => [{ taskId: 't', shopId: 's1', creatorId: 'mine', at: now - 2 * DAY }]
   for (const shop of ['s1', undefined]) {

@@ -9,7 +9,7 @@ const MAX_ROWS = 50
 export const SUPPLY_STATE_ZH: Record<SupplyState, string> = { buy: '要补', check: '先数实物', unsure: '看不准', loss: '亏钱，不建议补' }
 export const SUPPLY_FLAG_ZH: Record<SupplyFlag, string> = {
   new: '新款，卖了不到两周', few: '近 30 天卖得太少', burst: '近 7 天多半是某一天卖的',
-  links: '几个链接各报各的库存，可能是同一堆货', gap: '盘点推出来的数和后台差得多', never: '卖得多但从没盘点过',
+  links: '几个链接各报各的库存，可能是同一堆货', gap: '盘点的数和平台不一样，先核对', never: '卖得多但从没盘点过',
   part: '只缺其中几个规格：sold7、stock、daysLeft 只说这几个，sold30、profit30 是整款的；规格要是停卖了就别补',
 }
 const kindZh = (kind: SupplyGapKind) => (kind === 'phone_strap' ? '手机挂绳' : kind === 'phone_case' ? '手机壳' : GROWTH_KIND_ZH[kind as GrowthKind])
@@ -38,7 +38,7 @@ async function restock(command: any) {
       rule: `建议补 = 近 7 天日均 ×（到货 ${data.leadDays} 天 + 到货后再够卖 ${data.safetyDays} 天）− 库存`, currency: data.currency,
       rows: rows.slice(0, limitOf(command.limit, 30, MAX_ROWS)).map((row) => ({
         code: row.code || undefined, title: row.code ? undefined : row.title, result: SUPPLY_STATE_ZH[row.state], why: row.flags.length ? row.flags.map((flag) => SUPPLY_FLAG_ZH[flag]) : undefined, shops: row.shops, links: row.links,
-        sold7: row.units7, wholeSold7: row.whole7, sold30: row.units30, daily: row.daily, stock: row.stock, counted: row.counted, backendStock: row.backendStock, daysLeft: row.daysLeft,
+        sold7: row.units7, wholeSold7: row.whole7, sold30: row.units30, daily: row.daily, stock: row.stock, counted: row.counted, countedStock: row.countedStock, backendStock: row.backendStock, daysLeft: row.daysLeft,
         ifSamePile: row.shared, buy: row.suggest ?? undefined, variants: row.variants.length ? row.variants : undefined,
         unitCost: row.unitCost ?? '缺进价', money: row.money ?? undefined, profit30: row.profit30 ?? '还算不出', profitIsGuess: row.profitGuess,
       })),

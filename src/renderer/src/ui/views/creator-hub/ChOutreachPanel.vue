@@ -4,37 +4,53 @@ import { isOwner } from '@/lib/teamAccess'
 import { vNeed } from '@/lib/teamNeed'
 import { usePageLoader } from '@/lib/pageCache'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, Loader2, MessageSquare, MessageSquareText, PackageCheck, Pause, Percent, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Trash2, Trophy, X } from 'lucide-vue-next'
+import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, Loader2, MessageSquare, PackageCheck, Pause, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Timer, Trash2, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
-import { regionOffset, type OutreachFunnel, type OutreachBatchEffect, type OutreachItem, type OutreachItemStatus, type OutreachSettings, type OutreachTaskDetail, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
+import { regionOffset, type OutreachItem, type OutreachItemStatus, type OutreachSettings, type OutreachSkip, type OutreachTaskDetail, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
 import { brokenAvatars } from './brokenAvatars'
+import ChEffectPanel from './ChEffectPanel.vue'
 import ChOutreachSettings from './ChOutreachSettings.vue'
 import ChGroupsPanel from './ChGroupsPanel.vue'
 import ChInboxPanel from './ChInboxPanel.vue'
-import { initialOf, creatorHubError, formatCount, formatDate, formatDateTime, formatMoney, formatMoneyShort, formatPercent, shopMoney } from './creatorHubFormat'
+import type { InboxTarget } from './inboxTarget'
+import { initialOf, creatorHubError, formatCount, formatDate, formatDateTime } from './creatorHubFormat'
 
-type Sub = 'tasks' | 'groups' | 'inbox' | 'effect'
-const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; showShop: boolean; tick: number; inboxToken?: number }>()
-const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error']; goDiscover: [] }>()
+/** 没回的、全部聊天是同一页，只是先看哪些 */
+type Sub = 'unreply' | 'inbox' | 'tasks' | 'groups' | 'effect'
+const SUBS = [{ key: 'unreply', icon: Inbox }, { key: 'inbox', icon: MessageSquare }, { key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers }, { key: 'effect', icon: BarChart3 }] as const
+const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; showShop: boolean; tick: number; inboxTarget?: InboxTarget | null; /** 从「今天」点过来：打开这个任务 */ taskTarget?: string }>()
+const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error']; goDiscover: []; /** 去达人广场找很适合的人 */ goFind: []; goSamples: [stage: 'toShip' | 'awaiting']; inboxOpened: []; taskOpened: [] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 const SUB_KEY = 'creatorHub.outreachSub'
 
-const sub = ref<Sub>((['tasks', 'groups', 'inbox', 'effect'] as Sub[]).includes(localStorage.getItem(SUB_KEY) as Sub) ? (localStorage.getItem(SUB_KEY) as Sub) : 'tasks')
+const sub = ref<Sub>(SUBS.find((item) => item.key === localStorage.getItem(SUB_KEY))?.key || 'unreply')
 watch(sub, (value) => { try { localStorage.setItem(SUB_KEY, value) } catch { /* storage unavailable */ } })
-// 别处点「去回复」：切到消息
-watch(() => props.inboxToken, (value) => { if (value) sub.value = 'inbox' }, { immediate: true })
+// 别处点「去回复」、新回复提醒：切到消息
+watch(() => props.inboxTarget, (value) => { if (value) sub.value = value.conversationId && !value.filter ? 'inbox' : 'unreply' }, { immediate: true })
+/** 几位在等回话（和顶上店铺的范围一样） */
+const waiting = ref(0)
+let waitSeq = 0
+async function loadWaiting() {
+  const mine = ++waitSeq
+  const rows = await api.inboxSummary(props.shopId).catch(() => null)
+  if (rows && mine === waitSeq) waiting.value = rows.reduce((sum, row) => sum + row.unreply, 0)
+}
 
 /* ---------------- 任务 */
 const tasks = ref<OutreachTaskRow[]>([])
 const tasksReady = ref(false)
 const taskLoader = usePageLoader()
-const effectLoader = usePageLoader()
 const openId = ref('')
 const detail = ref<OutreachTaskDetail | null>(null)
 const itemFilter = ref<'all' | OutreachItemStatus>('all')
 const shown = ref(200)
+/** 详情里组名、话术很长时先收着 */
+const showGroups = ref(false)
+const showMessage = ref(false)
+const GROUPS_SHOWN = 3
+const longMessage = (text: string) => text.length > 90 || text.split('\n').length > 3
 const busyId = ref('')
 const settings = ref<OutreachSettings | null>(null)
 const showSettings = ref(false)
@@ -46,11 +62,12 @@ const verifyShops = computed(() => {
   return ids.map((id) => props.shops.find((shop) => shop.id === id)).filter(Boolean) as CreatorHubShop[]
 })
 const attention = computed(() => tasks.value.filter((task) => task.status === 'verify' || (task.status === 'paused' && task.note && task.note !== 'user')).length)
-const anyWaiting = computed(() => tasks.value.some((task) => task.nextAt))
+const waitUntil = (task: OutreachTaskRow) => (task.status === 'running' ? task.nextAt || task.holdUntil || task.resumeAt : undefined)
+const anyWaiting = computed(() => tasks.value.some(waitUntil))
 
 async function loadTasks() {
   const shopId = props.shopId
-  const fresh = await taskLoader.run(`creatorHub.outreachTasks:${shopId || ''}`, () => api.outreachList(shopId), (value) => { tasks.value = value; tasksReady.value = true })
+  const fresh = await taskLoader.run(`creatorHub.outreachTasks:${shopId || ''}`, () => api.outreachList(shopId), (value) => { tasks.value = value; tasksReady.value = true; now.value = Date.now() })
   if (fresh && openId.value) await loadDetail()
 }
 async function loadDetail() {
@@ -67,11 +84,30 @@ function openTask(id: string) {
   openId.value = id
   itemFilter.value = 'all'
   shown.value = 200
+  showGroups.value = false
+  showMessage.value = false
   void loadDetail()
 }
+watch(() => props.taskTarget, (id) => {
+  if (!id) return
+  sub.value = 'tasks'
+  if (openId.value !== id) openTask(id)
+  emit('taskOpened')
+}, { immediate: true })
+/** 停止、删除前说清楚：邀约和它的自动跟进是连着的 */
+function confirmText(task: OutreachTaskRow, kind: 'stop' | 'remove') {
+  const tail = task.followOf ? 'FollowTask' : task.follow && !task.followOff ? 'Follow' : ''
+  return t(`creatorHub.outreach.tasks.${kind}Confirm${tail}`)
+}
+async function toggleFollow(task: OutreachTaskRow) {
+  busyId.value = task.id
+  try {
+    await api.outreachFollow(task.id, Boolean(task.followOff))
+    await loadTasks()
+  } catch (error) { emit('notify', creatorHubError(error, t), 'error') } finally { busyId.value = '' }
+}
 async function act(task: OutreachTaskRow, kind: 'pause' | 'resume' | 'stop' | 'retry' | 'remove') {
-  if (kind === 'stop' && !(await askConfirm(t('creatorHub.outreach.tasks.stopConfirm'), { danger: true }))) return
-  if (kind === 'remove' && !(await askConfirm(t('creatorHub.outreach.tasks.removeConfirm'), { danger: true }))) return
+  if ((kind === 'stop' || kind === 'remove') && !(await askConfirm(confirmText(task, kind), { danger: true }))) return
   busyId.value = task.id
   try {
     if (kind === 'pause') await api.outreachPause(task.id)
@@ -104,10 +140,35 @@ function onSettingsSaved(value: OutreachSettings) {
   emit('notify', t('creatorHub.outreach.settings.saved'), 'success')
 }
 
-const sent = (task: OutreachTaskRow) => task.counts.done + task.counts.skipped + task.counts.failed + task.counts.stopped
-const percent = (task: OutreachTaskRow) => (task.total ? Math.round((sent(task) / task.total) * 100) : 0)
+/** 要发的人：跳过的不算 */
+const toSend = (task: OutreachTaskRow) => Math.max(0, task.total - task.counts.skipped)
+const percent = (task: OutreachTaskRow) => (toSend(task) ? Math.round((task.counts.done / toSend(task)) * 100) : 0)
+const progressText = (task: OutreachTaskRow) => t(`creatorHub.outreach.tasks.${task.kind === 'invite' || task.kind === 'message' ? 'progress' : 'progressDone'}`, { done: task.counts.done, total: toSend(task) })
+/** 今天发完了 / 额度满了 / 断网：还在进行，只是在等，到点自己接着来 */
+const isWaiting = (task: OutreachTaskRow) => task.status === 'running' && ['dailyLimit', 'quota', 'offline', 'trialCheck', 'waitTrial'].includes(task.note || '')
+function statusText(task: OutreachTaskRow) {
+  return t(`creatorHub.outreach.status.${queuedByWindow(task) ? 'queued' : isWaiting(task) ? 'waiting' : task.status}`)
+}
+function noteText(task: OutreachTaskRow) {
+  if (!task.note || task.note === 'user' || task.note === 'window') return ''
+  // 试发没过：下面那句「只进组 N 人」已经说清楚了
+  if (task.note === 'trialLow' && task.trial?.state === 'failed') return ''
+  return t(`creatorHub.outreach.note.${task.note === 'quota' && task.status === 'running' ? 'quotaWait' : task.note}`)
+}
+/** 先试发一小批：正在试、试过了正常、进组太少停下了 */
+function trialText(task: OutreachTaskRow) {
+  const trial = task.trial
+  // 改发私信的、停掉的：只说结果，不说试发
+  if (!trial || task.note === 'repeatRefused' || (trial.state === 'sending' && ['done', 'stopped'].includes(task.status))) return ''
+  return t(`creatorHub.outreach.trial.state.${trial.state}`, { n: trial.joined ?? 0, size: trial.size })
+}
+const trialStopped = (task: OutreachTaskRow) => task.trial?.state === 'failed' && task.status === 'paused'
+const resumeText = (task: OutreachTaskRow) => (trialStopped(task) ? t('creatorHub.outreach.trial.sendRest', { n: formatCount(task.counts.queued + task.counts.running) }) : t('creatorHub.outreach.tasks.resume'))
+/** 平台不让再邀约老达人时，改发的那个私信任务 */
+const messageTask = (task: OutreachTaskRow) => tasks.value.find((item) => item.id === task.repeat?.messageTask)
 function statusTone(task: OutreachTaskRow) {
-  if (queuedByWindow(task)) return 'vg-pill--blue'
+  if (queuedByWindow(task) || (isWaiting(task) && task.note === 'dailyLimit')) return 'vg-pill--blue'
+  if (isWaiting(task)) return 'vg-pill--amber'
   if (task.status === 'running') return 'vg-pill--accent'
   if (task.status === 'verify') return 'vg-pill--solid-amber'
   if (task.status === 'paused') return task.note && task.note !== 'user' ? 'vg-pill--amber' : ''
@@ -153,23 +214,41 @@ function itemResult(item: OutreachItem) {
   if (r.endAt) parts.push(t('creatorHub.outreach.result.extended', { date: formatDate(r.endAt) }))
   return parts.join(' · ')
 }
-/** 时间段是按店铺当地时间定的，几点开始也按当地时间说 */
+/** 时间段和每天的量都按店铺当地时间算，几点开始也按当地时间说：今天 21:05 / 明天 09:00 / 01-06 09:00 */
+const shopOffset = (shopId: string) => regionOffset(props.shops.find((shop) => shop.id === shopId)?.region)
 function shopTime(at: number, shopId: string) {
-  const offset = regionOffset(props.shops.find((shop) => shop.id === shopId)?.region)
-  return new Date(at + offset * 3_600_000).toISOString().slice(5, 16).replace('T', ' ')
+  const shift = shopOffset(shopId) * 3_600_000
+  const text = new Date(at + shift).toISOString()
+  const days = Math.floor((at + shift) / 86_400_000) - Math.floor((now.value + shift) / 86_400_000)
+  if (days === 0) return t('creatorHub.outreach.tasks.nextToday', { time: text.slice(11, 16) })
+  if (days === 1) return t('creatorHub.outreach.tasks.nextTomorrow', { time: text.slice(11, 16) })
+  return text.slice(5, 16).replace('T', ' ')
 }
 function nextText(task: OutreachTaskRow) {
-  if (!task.nextAt || task.status !== 'running') return '–'
-  if (queuedByWindow(task)) return t('creatorHub.outreach.window.startsAtLocal', { time: shopTime(task.nextAt, task.shopId) })
-  const seconds = Math.max(0, Math.round((task.nextAt - now.value) / 1000))
-  return seconds > 6 * 3600 ? t('creatorHub.outreach.tasks.nextTomorrow') : t('creatorHub.outreach.tasks.nextIn', { seconds })
+  const at = waitUntil(task)
+  if (!at) return '–'
+  if (queuedByWindow(task)) return t('creatorHub.outreach.window.startsAtLocal', { time: shopTime(at, task.shopId) })
+  const seconds = Math.round((at - now.value) / 1000)
+  if (seconds <= 0) return t('creatorHub.outreach.tasks.nextSoon')
+  if (seconds <= 180) return t('creatorHub.outreach.tasks.nextIn', { seconds })
+  // 电脑和店铺不在一个时区时说明是店铺当地的时间
+  const sameClock = shopOffset(task.shopId) * 60 === -new Date(at).getTimezoneOffset()
+  const time = sameClock ? shopTime(at, task.shopId) : t('creatorHub.outreach.tasks.shopLocal', { time: shopTime(at, task.shopId) })
+  if (!isWaiting(task)) return time
+  return t(`creatorHub.outreach.tasks.${task.note === 'dailyLimit' ? 'nextResume' : 'nextRetry'}`, { time })
 }
 const filteredItems = computed(() => (detail.value?.items || []).filter((item) => itemFilter.value === 'all' || item.status === itemFilter.value))
+/** 按原因数一数跳过了多少人，多的在前 */
+const skipSummary = computed(() => {
+  const counts = new Map<OutreachSkip, number>()
+  for (const item of detail.value?.items || []) if (item.status === 'skipped' && item.skip) counts.set(item.skip, (counts.get(item.skip) || 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1])
+})
 function itemTone(item: OutreachItem) {
   return item.status === 'done' ? 'vg-pill--green' : item.status === 'failed' ? 'vg-pill--red' : item.status === 'skipped' ? 'vg-pill--amber' : item.status === 'running' ? 'vg-pill--accent' : ''
 }
 function progressParts(task: OutreachTaskRow) {
-  return (['done', 'skipped', 'failed'] as const).filter((key) => task.counts[key]).map((key) => ({ key, count: task.counts[key] }))
+  return (['failed', 'skipped', 'stopped'] as const).filter((key) => task.counts[key]).map((key) => ({ key, count: task.counts[key] }))
 }
 function itemNote(item: OutreachItem) {
   if (item.skip) return t(`creatorHub.outreach.skip.${item.skip}`)
@@ -189,22 +268,16 @@ function itemNote(item: OutreachItem) {
   return ''
 }
 
-/* ---------------- 效果 */
-const funnel = ref<OutreachFunnel | null>(null)
-async function loadEffect() {
-  const shopId = props.shopId
-  await effectLoader.run(`creatorHub.outreachEffect2:${shopId || ''}`, () => api.outreachFunnel(shopId), (value) => { funnel.value = value })
-}
-const money = (value: number) => formatMoney(value, funnel.value?.currency || shopMoney(props.shops, props.shopId || props.shops[0]?.id))
-const spend = (batch: OutreachBatchEffect) => batch.spend ?? (batch.sampleCost || 0) + (batch.commissionPaid || 0)
-const rate = (part: number, whole: number) => (whole ? formatPercent(part / whole, 0) : '–')
-const batchMoney = (batch: { shopId?: string }, value: number) => formatMoneyShort(value, shopMoney(props.shops, batch.shopId || props.shopId || props.shops[0]?.id))
+/* ---------------- 效果：看最近几天发的，记住上次选的 */
+const DAYS_KEY = 'creatorHub.outreachEffectDays'
+const EFFECT_DAYS = [30, 90, 0] as const
+const effectDays = ref(((): number => { const value = Number(localStorage.getItem(DAYS_KEY) ?? 30); return (EFFECT_DAYS as readonly number[]).includes(value) ? value : 30 })())
+watch(effectDays, (value) => { try { localStorage.setItem(DAYS_KEY, String(value)) } catch { /* storage unavailable */ } })
 
 /* ---------------- 刷新 */
 async function load() {
   try {
     if (sub.value === 'tasks') await loadTasks()
-    else if (sub.value === 'effect') await loadEffect()
   } catch (error) { emit('notify', creatorHubError(error, t), 'error') }
 }
 watch(sub, load)
@@ -213,14 +286,15 @@ watch(() => props.shopId, () => {
   detail.value = null
   tasks.value = []
   tasksReady.value = false
-  funnel.value = null
   void load()
+  void loadWaiting()
   if (sub.value !== 'tasks') void loadTasks().catch(() => undefined)
 })
 // 后台推送：有任务变了
-watch(() => props.tick, () => { void loadTasks().catch(() => undefined) })
+watch(() => props.tick, () => { void loadTasks().catch(() => undefined); void loadWaiting() })
 onMounted(() => {
   void load()
+  void loadWaiting()
   // 停在别的子页时，「任务」上的提醒数字也要有
   if (sub.value !== 'tasks') void loadTasks().catch(() => undefined)
   clock = setInterval(() => { if (sub.value === 'tasks' && anyWaiting.value) now.value = Date.now() }, 1000)
@@ -233,16 +307,18 @@ function onGroupTask(task: OutreachTaskRow) {
   openId.value = ''
   void loadTasks().then(() => openTask(task.id)).catch(() => undefined)
 }
-const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers }, { key: 'inbox', icon: Inbox }, { key: 'effect', icon: BarChart3 }] as const
 </script>
 
 <template>
   <div class="vg-stack" data-testid="creator-outreach-panel">
     <div class="km-filterrow">
       <div class="vg-seg vg-seg--sm" role="tablist">
-        <button v-for="item in SUBS" :key="item.key" type="button" class="vg-seg__btn" :class="{ 'is-active': sub === item.key }" role="tab" :aria-selected="sub === item.key" :data-testid="`creator-outreach-sub-${item.key}`" @click="sub = item.key"><component :is="item.icon" :size="14" />{{ t(`creatorHub.outreach.sub.${item.key}`) }}<span v-if="item.key === 'tasks' && attention" class="km-tag danger">{{ attention }}</span></button>
+        <button v-for="item in SUBS" :key="item.key" type="button" class="vg-seg__btn" :class="{ 'is-active': sub === item.key }" role="tab" :aria-selected="sub === item.key" :data-testid="`creator-outreach-sub-${item.key}`" @click="sub = item.key"><component :is="item.icon" :size="14" />{{ t(`creatorHub.outreach.sub.${item.key}`) }}<span v-if="item.key === 'unreply' && waiting" class="vg-num">{{ waiting }}</span><span v-if="item.key === 'tasks' && attention" class="km-tag danger">{{ attention }}</span></button>
       </div>
       <div class="km-filterrow__right">
+        <select v-if="sub === 'effect'" v-model.number="effectDays" class="vg-select" :aria-label="t('creatorHub.outreach.effect.days.label')" data-testid="creator-hub-effect-days">
+          <option v-for="n in EFFECT_DAYS" :key="n" :value="n">{{ n ? t('creatorHub.outreach.effect.days.recent', { n }) : t('creatorHub.outreach.effect.days.all') }}</option>
+        </select>
         <button v-if="sub === 'tasks'" class="vg-btn" :aria-expanded="showSettings" @click="toggleSettings"><Settings2 :size="14" />{{ t('creatorHub.outreach.settings.title') }}</button>
         <button class="vg-btn" :class="{ 'vg-btn--primary': sub === 'tasks' && !verifyShops.length }" @click="emit('goDiscover')"><Send :size="14" />{{ t('creatorHub.outreach.bar.invite') }}</button>
       </div>
@@ -286,27 +362,28 @@ const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers 
                   <td>
                     <div class="co-task-name">
                       <b><span class="co-kind" :class="kindClass(task)"><Eraser v-if="task.kind === 'groups'" :size="11" /><PackageCheck v-else-if="task.kind === 'samples'" :size="11" /><ListPlus v-else-if="task.fill" :size="11" /><AlarmClock v-else-if="task.followOf" :size="11" /><Send v-else-if="task.kind === 'invite'" :size="11" /><MessageSquare v-else :size="11" />{{ kindLabel(task) }}</span><span class="vg-ellipsis">{{ task.name }}</span></b>
-                      <small>{{ formatDateTime(task.createdAt) }}<template v-if="showShop && detail"> · {{ task.shopName }}</template><template v-if="task.products?.length"> · {{ t('creatorHub.outreach.effect.nProducts', { n: task.products.length }) }} · {{ task.products[0].commission }}%</template><template v-if="task.window"> · <CalendarClock :size="11" style="vertical-align: -1px" /> {{ windowText(task) }}</template><template v-if="task.follow"> · <AlarmClock :size="11" style="vertical-align: -1px" /> {{ t('creatorHub.outreach.follow.tag', { days: task.follow.days.join('/') }) }}</template></small>
+                      <small>{{ formatDateTime(task.createdAt) }}<template v-if="showShop && detail"> · {{ task.shopName }}</template><template v-if="task.products?.length"> · {{ t('creatorHub.outreach.effect.nProducts', { n: task.products.length }) }} · {{ task.products[0].commission }}%</template><template v-if="task.window"> · <CalendarClock :size="11" style="vertical-align: -1px" /> {{ windowText(task) }}</template><template v-if="task.follow && !task.followOff"> · <AlarmClock :size="11" style="vertical-align: -1px" /> {{ t('creatorHub.outreach.follow.tag', { days: task.follow.days.join('/') }) }}</template></small>
                     </div>
                   </td>
                   <td v-if="showShop && !detail" class="vg-muted">{{ task.shopName }}</td>
                   <td>
                     <div class="co-prog">
-                      <div class="vg-progress"><span class="vg-progress__bar"><span class="vg-progress__fill" :class="{ 'vg-progress__fill--fail': task.counts.failed > task.counts.done }" :style="{ width: `${percent(task)}%` }" /></span></div>
-                      {{ t('creatorHub.outreach.tasks.progress', { done: sent(task), total: task.total }) }}
+                      <div v-if="task.status !== 'done' && task.status !== 'stopped'" class="vg-progress"><span class="vg-progress__bar"><span class="vg-progress__fill" :class="{ 'vg-progress__fill--fail': task.counts.failed > task.counts.done }" :style="{ width: `${percent(task)}%` }" /></span></div>
+                      {{ progressText(task) }}
                     </div>
-                    <div v-if="task.counts.failed || task.counts.skipped" class="vg-muted" style="font-size: 11.5px; margin-top: 3px">
-                      <template v-for="(part, index) in progressParts(task)" :key="part.key"><template v-if="index"> · </template><span :style="part.key === 'failed' ? 'color: var(--km-danger)' : ''">{{ t(`creatorHub.outreach.itemStatus.${part.key}`) }} {{ part.count }}</span></template>
+                    <div v-if="progressParts(task).length" class="co-prog__sub">
+                      <template v-for="(part, index) in progressParts(task)" :key="part.key"><template v-if="index"> · </template><span :class="`is-${part.key}`">{{ t(`creatorHub.outreach.itemStatus.${part.key}`) }} {{ part.count }}</span></template>
                     </div>
                   </td>
                   <td>
-                    <span class="vg-pill" :class="statusTone(task)">{{ queuedByWindow(task) ? t('creatorHub.outreach.status.queued') : t(`creatorHub.outreach.status.${task.status}`) }}</span>
-                    <div v-if="task.note && task.note !== 'user' && task.note !== 'window'" class="vg-muted" style="font-size: 11.5px; margin-top: 3px; max-width: 220px">{{ t(`creatorHub.outreach.note.${task.note}`) }}</div>
+                    <span class="vg-pill" :class="statusTone(task)">{{ statusText(task) }}</span>
+                    <div v-if="noteText(task)" class="vg-muted" style="font-size: 12px; margin-top: 3px; max-width: 220px">{{ noteText(task) }}</div>
+                    <div v-if="trialText(task)" class="co-trial" :class="`is-${task.trial?.state}`" data-testid="creator-outreach-trial">{{ trialText(task) }}</div>
                   </td>
                   <td v-if="!detail" class="vg-muted ch-nowrap vg-num">{{ nextText(task) }}</td>
                   <td class="ch-nowrap" @click.stop>
                     <button v-if="task.status === 'running'" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.pause')" @click="act(task, 'pause')"><Pause :size="14" /></button>
-                    <button v-else-if="task.status === 'paused' || task.status === 'verify'" v-need="['creators','contactCreators']" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.resume')" @click="act(task, 'resume')"><Play :size="14" /></button>
+                    <button v-else-if="task.status === 'paused' || task.status === 'verify'" v-need="['creators','contactCreators']" class="vg-icon-btn" :disabled="busyId === task.id" :title="resumeText(task)" :aria-label="resumeText(task)" @click="act(task, 'resume')"><Play :size="14" /></button>
                     <button v-if="task.status !== 'done' && task.status !== 'stopped'" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.stop')" @click="act(task, 'stop')"><Square :size="13" /></button>
                     <button v-if="task.counts.failed || task.counts.stopped" v-need="['creators','contactCreators']" class="vg-icon-btn" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.retry')" @click="act(task, 'retry')"><RotateCcw :size="14" /></button>
                     <button v-if="task.status !== 'running'" class="vg-icon-btn vg-icon-btn--danger" :disabled="busyId === task.id" :title="t('creatorHub.outreach.tasks.remove')" @click="act(task, 'remove')"><Trash2 :size="14" /></button>
@@ -326,14 +403,32 @@ const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers 
               <div><small>{{ t('creatorHub.outreach.itemStatus.skipped') }}</small><b>{{ detail.task.counts.skipped }}</b></div>
               <div><small>{{ t('creatorHub.outreach.itemStatus.failed') }}</small><b :style="detail.task.counts.failed ? 'color: var(--km-danger)' : ''">{{ detail.task.counts.failed }}</b></div>
             </div>
-            <div v-if="detail.task.platformSkipped" class="co-tip"><AlertTriangle :size="13" />{{ t('creatorHub.outreach.tasks.platformSkipped', { count: detail.task.platformSkipped }) }}</div>
-            <div v-if="detail.task.groups?.length" class="co-groups"><span v-for="group in detail.task.groups" :key="group.id">{{ group.name }} · {{ group.count }}</span></div>
-            <div v-if="detail.task.message" class="co-bubble" style="background: var(--km-raised); color: var(--km-body); box-shadow: none; font-size: 13px">{{ detail.task.message }}</div>
+            <div v-if="trialText(detail.task)" class="co-tip co-trial" :class="`is-${detail.task.trial?.state}`"><AlertTriangle v-if="detail.task.trial?.state === 'failed'" :size="13" /><ListChecks v-else :size="13" />{{ trialText(detail.task) }}</div>
+            <div v-if="noteText(detail.task)" class="co-tip"><AlertTriangle :size="13" /><span>{{ noteText(detail.task) }}<template v-if="messageTask(detail.task)"> <button type="button" class="vg-link" @click="openTask(messageTask(detail.task)!.id)">{{ t('creatorHub.outreach.trial.openMessage') }}</button></template></span></div>
+            <button v-if="trialStopped(detail.task)" v-need="['creators','contactCreators']" type="button" class="vg-btn vg-btn--sm" :disabled="busyId === detail.task.id" data-testid="creator-outreach-trial-resume" @click="act(detail.task, 'resume')"><Play :size="13" />{{ resumeText(detail.task) }}</button>
+            <div v-if="waitUntil(detail.task)" class="co-tip"><Timer :size="13" />{{ t('creatorHub.outreach.tasks.colNext') }}: {{ nextText(detail.task) }}</div>
+            <div v-if="detail.task.platformSkipped && !skipSummary.some(([reason]) => reason === 'conflict')" class="co-tip"><AlertTriangle :size="13" />{{ t('creatorHub.outreach.tasks.platformSkipped', { count: detail.task.platformSkipped }) }}</div>
+            <template v-if="detail.task.kind === 'invite' && detail.task.follow">
+              <button v-need="['creators','contactCreators']" type="button" class="co-followsw vg-switch" :class="{ 'is-on': !detail.task.followOff }" role="switch" :aria-checked="!detail.task.followOff" :disabled="busyId === detail.task.id" data-testid="creator-outreach-follow-switch" @click="toggleFollow(detail.task)">
+                <AlarmClock :size="14" class="co-blue" /><b>{{ t('creatorHub.outreach.follow.title') }}</b><span class="vg-muted">{{ t('creatorHub.outreach.follow.tag', { days: detail.task.follow.days.join('/') }) }}</span><span class="vg-switch__track" />
+              </button>
+              <span class="co-tip">{{ t('creatorHub.outreach.follow.switchHint') }}</span>
+            </template>
+            <div v-if="(detail.task.groups?.length || 0) > GROUPS_SHOWN" class="co-more"><Layers :size="14" class="vg-muted" />{{ t('creatorHub.outreach.tasks.groupsCount', { n: detail.task.groups?.length }) }}<button type="button" class="vg-link" :aria-expanded="showGroups" data-testid="creator-outreach-groups-toggle" @click="showGroups = !showGroups">{{ showGroups ? t('creatorHub.outreach.tasks.collapse') : t('creatorHub.outreach.tasks.expand') }}</button></div>
+            <div v-if="detail.task.groups?.length && (showGroups || detail.task.groups.length <= GROUPS_SHOWN)" class="co-groups"><span v-for="group in detail.task.groups" :key="group.id">{{ group.name }} · {{ group.count }}</span></div>
+            <div v-if="detail.task.message" class="co-said">
+              <p :class="{ 'is-clamped': !showMessage && longMessage(detail.task.message) }">{{ detail.task.message }}</p>
+              <button v-if="longMessage(detail.task.message)" type="button" class="vg-link" :aria-expanded="showMessage" @click="showMessage = !showMessage">{{ showMessage ? t('creatorHub.outreach.tasks.collapse') : t('creatorHub.outreach.tasks.expand') }}</button>
+            </div>
           </div>
           <div class="co-filter">
             <button v-for="key in (['all', 'done', 'queued', 'skipped', 'failed'] as const)" :key="key" type="button" :class="{ 'is-on': itemFilter === key }" @click="itemFilter = key; shown = 200">{{ key === 'all' ? t('creatorHub.outreach.tasks.all') : t(`creatorHub.outreach.itemStatus.${key}`) }}</button>
           </div>
           <div class="co-dlist">
+            <div v-if="skipSummary.length && (itemFilter === 'all' || itemFilter === 'skipped')" class="co-why" data-testid="creator-outreach-skip-summary">
+              <small>{{ t('creatorHub.outreach.tasks.skipWhy') }}</small>
+              <div v-for="[reason, count] in skipSummary" :key="reason"><span>{{ t(`creatorHub.outreach.skip.${reason}`) }}</span><b>{{ count }}</b></div>
+            </div>
             <div v-for="item in filteredItems.slice(0, shown)" :key="item.id" class="co-dlist__item">
               <img v-if="item.avatar && !brokenAvatars.has(item.avatar)" class="vg-avatar" :src="item.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(item.avatar)" />
               <span v-else class="vg-avatar">{{ initialOf(item.nickname || item.handle) }}</span>
@@ -353,84 +448,9 @@ const SUBS = [{ key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers 
     <ChGroupsPanel v-else-if="sub === 'groups'" :shops="shops" :shop-id="shopId" :tick="tick" @notify="(text, tone) => emit('notify', text, tone)" @started="onGroupTask" />
 
     <!-- 消息：收件箱（第四期） -->
-    <ChInboxPanel v-else-if="sub === 'inbox'" :shops="shops" :shop-id="shopId" :tick="tick" @notify="(text, tone) => emit('notify', text, tone)" />
+    <ChInboxPanel v-else-if="sub === 'inbox' || sub === 'unreply'" :view="sub === 'unreply' ? 'unreply' : 'all'" :shops="shops" :shop-id="shopId" :tick="tick" :target="inboxTarget" @counted="loadWaiting" @opened="emit('inboxOpened')" @notify="(text, tone) => emit('notify', text, tone)" />
 
     <!-- 效果 -->
-    <template v-else>
-      <div v-if="!funnel" class="vg-card vg-empty"><Loader2 v-if="effectLoader.loading.value" :size="22" class="vg-spin" /><button v-else class="vg-btn vg-btn--sm vg-btn--outline" @click="load">{{ t('creatorHub.actions.retry') }}</button></div>
-      <div v-else-if="!funnel.invited" class="vg-card vg-empty">
-        <span class="vg-empty__icon"><BarChart3 :size="26" /></span>
-        <h3>{{ t('creatorHub.outreach.effect.empty') }}</h3>
-        <p>{{ t('creatorHub.outreach.effect.hint') }}</p>
-      </div>
-      <template v-else>
-        <div class="co-funnel">
-          <div class="co-fn"><small>{{ t('creatorHub.outreach.effect.creators') }}</small><b>{{ formatCount(funnel.creators) }}</b><span class="vg-muted">{{ t('creatorHub.outreach.effect.invited') }} {{ formatCount(funnel.invited) }}</span><div class="co-fn__bar"><u style="width: 100%" /></div></div>
-          <div class="co-fn"><small>{{ t('creatorHub.outreach.effect.sampled') }}</small><b>{{ formatCount(funnel.sampled) }}</b><span>{{ rate(funnel.sampled, funnel.creators) }}</span><div class="co-fn__bar"><u :style="{ width: `${funnel.creators ? (funnel.sampled / funnel.creators) * 100 : 0}%` }" /></div></div>
-          <div class="co-fn"><small>{{ t('creatorHub.outreach.effect.posted') }}</small><b>{{ formatCount(funnel.posted) }}</b><span>{{ rate(funnel.posted, funnel.creators) }}</span><div class="co-fn__bar"><u :style="{ width: `${funnel.creators ? (funnel.posted / funnel.creators) * 100 : 0}%` }" /></div></div>
-          <div class="co-fn"><small>{{ t('creatorHub.outreach.effect.sold') }}</small><b>{{ formatCount(funnel.sold) }}</b><span>{{ rate(funnel.sold, funnel.creators) }}</span><div class="co-fn__bar"><u :style="{ width: `${funnel.creators ? (funnel.sold / funnel.creators) * 100 : 0}%` }" /></div></div>
-          <div class="co-fn"><small>{{ t('creatorHub.outreach.effect.gmv') }}</small><b>{{ money(funnel.gmv) }}</b></div>
-        </div>
-        <div v-if="funnel.compare && (funnel.compare.messages.length > 1 || funnel.compare.commissions.length > 1 || funnel.compare.products.length)" class="ce-compare" data-testid="creator-hub-effect-compare">
-          <div class="ce-card">
-            <h4><MessageSquareText :size="13" />{{ t('creatorHub.outreach.effect.cmpMessage') }}</h4>
-            <template v-if="funnel.compare.messages.length > 1">
-              <p v-for="(item, i) in funnel.compare.messages" :key="item.text"><span :title="item.text">{{ t('creatorHub.outreach.effect.msgLabel', { n: String.fromCharCode(65 + i) }) }}「{{ item.text }}…」</span><b>{{ formatPercent(item.rate) }}</b></p>
-              <small v-if="funnel.compare.messages[0].rate >= funnel.compare.messages[1].rate * 1.5 && funnel.compare.messages[1].rate > 0" class="is-good">{{ t('creatorHub.outreach.effect.msgAdvice', { times: (funnel.compare.messages[0].rate / funnel.compare.messages[1].rate).toFixed(1) }) }}</small>
-              <small v-else>{{ t('creatorHub.outreach.effect.msgNote') }}</small>
-            </template>
-            <small v-else>{{ t('creatorHub.outreach.effect.needMore') }}</small>
-          </div>
-          <div class="ce-card">
-            <h4><Percent :size="13" />{{ t('creatorHub.outreach.effect.cmpCommission') }}</h4>
-            <template v-if="funnel.compare.commissions.length > 1">
-              <p v-for="item in funnel.compare.commissions" :key="item.commission"><span>{{ t('creatorHub.outreach.effect.commissionLabel', { n: item.commission }) }} · {{ t('creatorHub.outreach.effect.sampledRate', { rate: formatPercent(item.rate, 0) }) }}</span><b>{{ item.roi != null ? t('creatorHub.ledger.times', { n: item.roi.toFixed(1) }) : '–' }}</b></p>
-              <small>{{ t('creatorHub.outreach.effect.commissionNote') }}</small>
-            </template>
-            <small v-else>{{ t('creatorHub.outreach.effect.needMore') }}</small>
-          </div>
-          <div class="ce-card">
-            <h4><Trophy :size="13" />{{ t('creatorHub.outreach.effect.cmpProduct') }}</h4>
-            <template v-if="funnel.compare.products.length">
-              <p v-for="item in funnel.compare.products.slice(0, 2)" :key="item.productId"><span :title="item.title">{{ item.title }}</span><b>{{ t('creatorHub.outreach.effect.shipToSold', { rate: formatPercent(item.rate, 0) }) }}</b></p>
-              <small v-if="funnel.compare.products.length > 1">{{ t('creatorHub.outreach.effect.productWorst', { title: funnel.compare.products[funnel.compare.products.length - 1].title.slice(0, 24), shipped: funnel.compare.products[funnel.compare.products.length - 1].shipped, sold: funnel.compare.products[funnel.compare.products.length - 1].sold }) }}</small>
-            </template>
-            <small v-else>{{ t('creatorHub.outreach.effect.needMore') }}</small>
-          </div>
-        </div>
-        <section class="vg-card vg-card--flush">
-          <div class="vg-card__head" style="padding: 12px 16px"><span class="vg-card__title">{{ t('creatorHub.outreach.effect.batches') }}</span><span class="vg-muted" style="font-size: 12px">{{ t('creatorHub.outreach.effect.netHint') }}</span></div>
-          <div class="ch-table-scroll">
-            <table class="vg-table vg-table--compact">
-              <thead><tr><th style="min-width: 210px">{{ t('creatorHub.outreach.effect.colBatch') }}</th><th v-if="showShop">{{ t('creatorHub.outreach.tasks.colShop') }}</th><th>{{ t('creatorHub.outreach.effect.colMessage') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colFlow') }}</th><th class="num">{{ t('creatorHub.outreach.effect.gmv') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colCost') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colNet') }}</th><th class="num">{{ t('creatorHub.outreach.effect.colRoi') }}</th></tr></thead>
-              <tbody>
-                <tr v-for="batch in funnel.batches" :key="batch.taskId">
-                  <td>
-                    <div class="ch-person">
-                      <img v-if="batch.products?.[0]?.thumb && !brokenAvatars.has(batch.products[0].thumb)" class="vg-avatar" style="border-radius: 6px" :src="batch.products[0].thumb" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(batch.products[0].thumb)" />
-                      <div class="co-task-name"><b>{{ batch.name }}</b><small>{{ formatDate(batch.at) }}<template v-if="batch.products?.length"> · {{ t('creatorHub.outreach.effect.nProducts', { n: batch.products.length }) }}</template><template v-if="batch.groups"> · {{ t('creatorHub.outreach.effect.nGroups', { n: batch.groups }) }}</template></small></div>
-                    </div>
-                  </td>
-                  <td v-if="showShop" class="vg-muted">{{ batch.shopName }}</td>
-                  <td class="vg-muted"><span class="vg-ellipsis" style="max-width: 200px; display: inline-block" :title="batch.message">{{ batch.message || '–' }}</span><template v-if="batch.commission != null"> · {{ batch.commission }}%</template></td>
-                  <td class="num">
-                    <span class="ce-flow">
-                      <span><b>{{ batch.invited }}</b><small>{{ t('creatorHub.outreach.effect.sent') }}</small></span>
-                      <span><b>{{ batch.sampled }}</b><small>{{ rate(batch.sampled, batch.invited) }}</small></span>
-                      <span><b>{{ batch.posted }}</b><small>{{ rate(batch.posted, batch.sampled) }}</small></span>
-                      <span><b>{{ batch.sold }}</b><small>{{ rate(batch.sold, batch.posted) }}</small></span>
-                    </span>
-                  </td>
-                  <td class="num">{{ batchMoney(batch, batch.gmv) }}</td>
-                  <td class="num">{{ batchMoney(batch, spend(batch)) }}</td>
-                  <td class="num" :style="{ color: (batch.net || 0) < 0 ? 'var(--km-danger)' : '' }">{{ batchMoney(batch, batch.net || 0) }}</td>
-                  <td class="num" style="font-weight: 700" :style="{ color: batch.roi == null ? '' : batch.roi < 1 ? 'var(--km-danger)' : 'var(--km-success)' }"><span v-if="batch.costMissing" class="km-tag km-tag--neutral" :title="t('creatorHub.outreach.effect.incompleteHint')">{{ t('creatorHub.outreach.effect.incomplete') }}</span><template v-else>{{ batch.roi != null ? `${batch.roi.toFixed(1)}×` : '–' }}</template></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </template>
-    </template>
+    <ChEffectPanel v-else :shops="shops" :shop-id="shopId" :show-shop="showShop" :days="effectDays || undefined" @notify="(text, tone) => emit('notify', text, tone)" @go-find="emit('goFind')" @go-samples="(stage) => emit('goSamples', stage)" @go-tasks="sub = 'tasks'" />
   </div>
 </template>

@@ -10,13 +10,13 @@ import { parseLiveProduct } from '../src/main/modules/brand-templates/liveProduc
 import { cropSquare, pasteSquareBack } from '../src/main/modules/brand-templates/zoomFix'
 import { buildSellerDraftBody, draftSkuImagePaths } from '../src/main/modules/listing-drafts/sellerDraftBody'
 import { BUILTIN_BRAND_TEMPLATES, buildBrandAnalyzePrompt } from '../src/shared/brandTemplates'
-import { brandGiftPlace, brandShotCaption, brandShotRefs, brandSpecImages, buildCloseupPrompt, buildLineupCheckPrompt, buildLineupImagePrompt, cleanBrandLineup, isMultiLineup, parseBrandLineup, parseCloseups, parseLineupCheck, planBrandShots, zoomArea, type BrandLineup, type BrandOption } from '../src/shared/brandLineup'
+import { brandGiftPlace, brandShotCaption, brandShotRefs, brandSpecImages, buildCloseupPrompt, buildLineupCheckPrompt, buildLineupImagePrompt, cleanBrandLineup, isMultiLineup, noLinkCount, parseBrandLineup, parseCloseups, parseLineupCheck, planBrandShots, zoomArea, type BrandLineup, type BrandOption } from '../src/shared/brandLineup'
 
 /** 批量做图：多颜色、成套、只是包装不同 —— 认、排图、出图、核对、放大重画、填回规格 */
 const option = (id: string, name: string, extra: Partial<BrandOption> = {}): BrandOption => ({ id, name, nameVi: name, kind: 'color', look: `${name} petals`, photos: [`${id}.jpg`], valueIds: [`v${id}`], ...extra })
 const bracelet = { category: 'bracelet' as const, subject: 'clover bracelet', photos: [] }
 const necklace = { category: 'necklace' as const, subject: 'clover necklace', photos: ['o1.jpg'] }
-const luxe = BUILTIN_BRAND_TEMPLATES[0]
+const luxe = BUILTIN_BRAND_TEMPLATES.find((template) => template.id === 'luxe')!
 const ALL = ['cover', 'wear', 'hold', 'macro'] as const
 
 function pure() {
@@ -38,7 +38,7 @@ function pure() {
   assert.deepEqual(Object.keys(planBrandShots({ templateIds: ['luxe'], shots: ['cover'], lineup: { ...set, options: set.options.slice(0, 1) } })), ['cover:luxe', 'group'])
   assert.deepEqual(Object.keys(planBrandShots({ templateIds: ['luxe'], shots: ['cover', 'macro'], giftBox: true })), ['cover:luxe', 'macro', 'gift'])
 
-  assert.deepEqual([brandGiftPlace(colors), brandGiftPlace(set), brandGiftPlace({ ...colors, parts: [necklace] })], ['scene', 'card', 'card'])
+  assert.deepEqual([brandGiftPlace(colors), brandGiftPlace(set), brandGiftPlace({ ...colors, parts: [necklace] }), brandGiftPlace({ ...colors, parts: [{ ...bracelet, category: 'ring' }] })], ['card', 'card', 'card', 'scene'])
   assert.equal(brandShotCaption(colors, { shot: 'group' }).startsWith('3 màu'), false, 'caption is written for drawn options only when the pack is filtered')
   assert.equal(brandShotCaption(set, { shot: 'group' }), 'Bộ 2 món · 2 màu: Hồng · Trắng')
   assert.equal(brandShotCaption({ ...set, options: set.options.slice(0, 1) }, { shot: 'group' }), 'Bộ 2 món: dây chuyền + lắc tay')
@@ -91,6 +91,9 @@ function pure() {
   // 核对：有一件不对就不算过；小的才放大
   const verdict = parseLineupCheck('{"same":true,"note":"","pieces":[{"piece":"bracelet","same":false,"box":[600,500,700,700]},{"piece":"necklace","same":true,"box":[300,400,400,500]}],"box":[300,400,700,700]}')!
   assert.equal(verdict.check, 'warn')
+  // 尺寸是 AI 估的放宽一点，资料写明的照 1.6 倍查
+  const sized = (sizeSure?: boolean) => { const one = { ...colors, parts: [{ ...colors.parts[0], sizeMm: 12, sizeSure }] }; return buildLineupCheckPrompt({ lineup: one, state: { shot: 'wear' }, refs: brandShotRefs({ lineup: one, state: { shot: 'wear' } }), gift: false, person: true }) }
+  assert.ok(/more than 1\.6 times/.test(sized(true)) && /more than 2\.3 times/.test(sized()))
   const area = zoomArea(verdict.wrong)!
   assert.ok(area.piece === 'bracelet' && area.x <= 0.5 && area.x + area.size >= 0.7 && area.y + area.size <= 1)
   assert.equal(zoomArea([{ piece: 'bracelet', box: { x: 0.1, y: 0.1, w: 0.7, h: 0.3 } }]), null)
@@ -149,7 +152,7 @@ async function flow() {
       parts: [{ category: 'bracelet', subject: 'clover bracelet', sizeMm: { value: 12, stated: true }, photos: [1, 2] }],
       options: [{ valueIds: ['0'], name: '粉色', nameVi: 'Hồng', kind: 'color', look: 'pink petals', photos: [1] }, { valueIds: ['1'], name: '白色', nameVi: 'Trắng', kind: 'color', look: 'white petals', photos: [2] }, { valueIds: ['2'], name: '礼盒', nameVi: 'Hộp quà', kind: 'pack', look: '', photos: [] }],
     }
-    const drawn: Array<{ prompt: string; images: string[] }> = []
+    const drawn: Array<{ prompt: string; images: string[]; redraw?: boolean }> = []
     let zoomed = 0
     let coverChecks = 0
     let groupBad = true
@@ -157,19 +160,20 @@ async function flow() {
     const applied: any[] = []
     setBrandTemplatesTestDependencies({
       credentials: async () => ({}),
+      sleep: async () => undefined,
       canPaste: async () => false,
       brandName: async () => 'LUMÉE',
       chat: async ({ prompt }) => {
         if (!/is a NEW photo to inspect/.test(prompt)) return { content: JSON.stringify(analysis) }
         if (checkDown) throw new Error('timed out')
-        // 首图里手链太小画错：放大重画后就对了；合照第一次少一条：整张重画
+        // 礼盒图里手链太小画错：放大重画后就对了；合照第一次少一条：整张重画
         if (/one bracelet, in the version pink/.test(prompt) && /gift bag/.test(prompt) && (coverChecks += 1) === 1) return { content: '{"same":false,"note":"少一颗钻","pieces":[{"piece":"bracelet","same":false,"box":[500,400,600,600]}],"box":[500,400,600,600]}' }
         if (/exactly two bracelets/.test(prompt) && groupBad) { groupBad = false; return { content: '{"same":false,"note":"只有一条","pieces":[],"box":[200,200,800,800]}' } }
         return { content: '{"same":true,"note":"","pieces":[],"box":[300,300,700,700]}' }
       },
-      image: async ({ prompt, imagePaths, outputPath }) => {
+      image: async ({ prompt, imagePaths, outputPath, redraw }) => {
         if (/^Image 1 is a close crop/.test(prompt)) zoomed += 1
-        drawn.push({ prompt, images: imagePaths })
+        drawn.push({ prompt, images: imagePaths, redraw })
         await mkdir(path.dirname(outputPath), { recursive: true })
         await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#e9e0d4' } }).png().toFile(outputPath)
       },
@@ -194,8 +198,12 @@ async function flow() {
     const done = await read()
     assert.equal(done.status, 'done')
     assert.equal(drawn.length, 8 + 1 + 1, 'one zoom fix and one redraw')
+    // 链节数不进提示词；有手的重画不换模型
+    assert.equal(noLinkCount('a strawberry, 17 links, a stone, then 16 plain chain links and a daisy with 5 petals, a curved link with two leaves'), 'a strawberry, plain chain, a stone, then plain chain and a daisy with 5 petals, a curved link with two leaves')
+    const redone = drawn.filter((entry) => /previous attempt was rejected/.test(entry.prompt))
+    assert.deepEqual(redone.map((entry) => entry.redraw), [true], 'a still life may switch to the stronger model')
     assert.equal(zoomed, 1)
-    assert.deepEqual([done.shots['cover:luxe'].check, done.shots['cover:luxe'].zoomed, done.shots.group.tries], ['ok', true, 1])
+    assert.deepEqual([done.shots.gift.check, done.shots.gift.zoomed, done.shots.group.tries], ['ok', true, 1])
     assert.ok(drawn.find((entry) => /exactly two bracelets/.test(entry.prompt))!.images.length === 2, 'group photo sees every color')
     assert.ok(Object.values(done.shots).every((state) => existsSync(state.path!)))
     assert.deepEqual(done.outputs.filter((output) => output.kind === 'main').map((output) => output.key), ['cover:luxe', 'group', 'option:o1', 'option:o2', 'gift', 'wear', 'hold', 'macro'])
@@ -226,6 +234,97 @@ async function flow() {
     const unchecked = (await read()).shots.macro
     assert.deepEqual([unchecked.status, unchecked.check, unchecked.note], ['done', undefined, '没核对上，请自己看一眼'])
     checkDown = false
+
+    // 店里的图是 AI 画的：找到实拍图就裁出整件和装饰段，出图、核对都照它，不再给 AI 看店里的图
+    const whole = structuredClone(analysis)
+    Object.assign(analysis, { options: analysis.options.slice(0, 1) })
+    const phone = path.join(root, 'phone.jpg')
+    await sharp({ create: { width: 1200, height: 1600, channels: 3, background: '#443c33' } }).jpeg().toFile(phone)
+    const asked: string[] = []
+    const withReal = (locate: string) => ({
+      realPhotos: async () => [phone],
+      chat: async ({ prompt }: { prompt: string }) => {
+        asked.push(prompt)
+        if (/tight bounding boxes/.test(prompt)) { if (locate === 'down') throw new Error('timed out'); return { content: locate } }
+        if (/casual phone photo with a warm/.test(prompt)) return { content: '{"count":"4 1","subject":"four stones, a cat, one stone"}' }
+        return { content: /is a NEW photo to inspect/.test(prompt) ? '{"same":true,"note":"","pieces":[],"box":[300,300,700,700]}' : JSON.stringify(analysis) }
+      },
+    })
+    const base = { credentials: async () => ({}), sleep: async () => undefined, canPaste: async () => true, brandName: async () => 'LUMÉE', image: async ({ prompt, imagePaths, outputPath }: any) => { drawn.push({ prompt, images: imagePaths }); await mkdir(path.dirname(outputPath), { recursive: true }); await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#e9e0d4' } }).png().toFile(outputPath) } }
+    for (const [locate, real] of [['{"best":1,"whole":[100,100,700,900],"decor":[500,150,700,850]}', true], ['{"best":0}', false], ['down', true]] as const) {
+      setBrandTemplatesTestDependencies({ ...base, ...withReal(locate) })
+      drawn.length = 0
+      asked.length = 0
+      const [shop] = await service.create({ items: [{ imagePaths: [pink], name: '手链' }], templateIds: ['luxe'], shots: [...ALL], giftBox: true })
+      await service.idle()
+      const item = (await service.state()).items.find((entry) => entry.id === shop.id)!
+      assert.equal(item.status, 'done')
+      assert.equal(drawn.length, 5)
+      assert.ok(!item.shots.macro.real, 'the detail shot is drawn, not pasted')
+      assert.equal(drawn.every((entry) => entry.images.some((file) => (locate === 'down' ? /real-/ : /real-.*close/).test(file)) && !entry.images.some((file) => file === item.sourceImages[0])), real)
+      assert.equal(drawn.every((entry) => entry.prompt.includes('four stones, a cat, one stone')), real)
+      if (real) assert.ok((await sharp(item.refs[0]).metadata()).width! > 900 && item.sourceImages.includes(item.refs[0]))
+      const looked = asked.filter((prompt) => /tight bounding boxes/.test(prompt)).length
+      await service.retry({ id: item.id, key: 'hold' })
+      await service.idle()
+      assert.equal(asked.filter((prompt) => /tight bounding boxes/.test(prompt)).length, looked, 'looks for the real photo only once')
+      await service.remove([item.id])
+    }
+    Object.assign(analysis, whole)
+
+    // 生活照：两张首图、两种拍法、图上不放字；两张首图都没过就不能提交，点头后才行
+    let coverOk = false
+    let refuse = 0
+    const shots: string[] = []
+    const swaps: any[] = []
+    setBrandTemplatesTestDependencies({
+      ...base,
+      realPhotos: async () => [],
+      applyToDraft: async (input) => { swaps.push(input) },
+      draft: async () => ({ id: 'd2', source: { title: '手链', props: [] }, images: [], sourceImages: [pink] }),
+      chat: async ({ prompt }) => ({ content: /is a NEW photo to inspect/.test(prompt) ? (coverOk || !/one bracelet/.test(prompt) ? '{"same":true,"note":"","pieces":[],"box":[300,300,700,700]}' : '{"same":false,"note":"心形画成圆的","pieces":[],"box":[300,300,700,700]}') : JSON.stringify({ ...analysis, options: analysis.options.slice(0, 1) }) }),
+      image: async (input) => {
+        shots.push(input.prompt)
+        if (refuse > 0) { refuse -= 1; throw new Error('平台判定违规') }
+        await base.image(input)
+      },
+    })
+    const [life] = await service.create({ items: [{ draftId: 'd2' }], templateIds: ['life'], shots: ['cover'], giftBox: true, looks: ['grey', 'cafe'], launchItemId: 'L1' })
+    await service.idle()
+    const blocked = (await service.get(life.id))!
+    assert.deepEqual([Object.keys(blocked.shots), blocked.held, blocked.ready, blocked.outputs.length, blocked.status, blocked.launchItemId], [['cover:life', 'cover:life-2', 'gift'], ['cover:life', 'cover:life-2', 'gift'], false, 0, 'partial', 'L1'])
+    assert.deepEqual([blocked.shots['cover:life'].look, blocked.shots['cover:life-2'].look].sort(), ['cafe', 'grey'])
+    assert.equal(blocked.shots['cover:life'].tries, 2)
+    assert.ok(shots.some((prompt) => /REAL casual photo/.test(prompt) && /cafe table/.test(prompt) && !/gift packaging/.test(prompt)))
+    await assert.rejects(service.applyToDraft([life.id]), /核对/)
+    // 重启不重画、不死循环
+    const spent = shots.length
+    await service.resume()
+    await service.idle()
+    assert.equal(shots.length, spent)
+    const passed = await service.acceptShot({ id: life.id, key: 'cover:life-2' })
+    assert.deepEqual([passed.ready, passed.outputs[0].key], [true, 'cover:life-2'], 'the usable cover goes first')
+    await service.applyToDraft([life.id])
+    assert.deepEqual([swaps[0].main.length, swaps[0].spare.length], [1, 0])
+    // 图上没有任何字：和底图一样是纯色
+    const clean = await sharp(passed.outputs[0].path).stats()
+    assert.ok(clean.channels.every((channel) => channel.stdev < 1), 'no text on a life cover')
+    assert.equal((await service.acceptShot({ id: life.id, key: 'cover:life-2', accepted: false })).ready, false)
+    await service.skipShot({ id: life.id, key: 'cover:life' })
+    await assert.rejects(service.skipShot({ id: life.id, key: 'cover:life-2' }), /至少留一张/)
+    // 平台两次不让画：换一种拍法
+    coverOk = true
+    const was = (await service.get(life.id))!.shots['cover:life-2'].look
+    refuse = 2
+    await service.retry({ id: life.id, key: 'cover:life-2' })
+    await service.idle()
+    const other = (await service.get(life.id))!
+    assert.ok(other.ready && other.shots['cover:life-2'].look !== was)
+    // auto：认出两种颜色也直接画
+    setBrandTemplatesTestDependencies({ ...base, chat: async ({ prompt }: any) => ({ content: /is a NEW photo/.test(prompt) ? '{"same":true,"note":"","pieces":[],"box":[300,300,700,700]}' : JSON.stringify(analysis) }) } as any)
+    const [auto] = await service.create({ items: [{ imagePaths: [pink, white], name: '自动' }], templateIds: ['life'], shots: ['cover'], auto: true })
+    await service.idle()
+    assert.equal((await service.get(auto.id))!.status, 'done')
 
     // 项链：礼盒是角落里的小圆图，真的画上去了
     Object.assign(analysis, { category: 'necklace', parts: [{ ...analysis.parts[0], category: 'necklace' }], options: analysis.options.slice(0, 1) })

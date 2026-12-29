@@ -49,7 +49,7 @@
   "fillCost": "Isi biaya",
   "edit": "Ubah",
   "cancel": "Batal",
-  "note": "Margin sudah dikurangi biaya beli, ongkir, gudang, komisi platform dan kreator, serta kerugian retur; biaya default toko dipakai untuk produk tanpa biaya sendiri.",
+  "note": "Margin sudah dikurangi biaya beli, ongkir, gudang, komisi platform dan kreator, serta kerugian retur; biaya default toko dipakai untuk produk tanpa biaya sendiri. Harga modal dipakai bersama: ubah di sini, halaman iklan, kreator, dan stok untuk model yang sama ikut berubah.",
   "storeDrawerTitle": "Biaya default toko",
   "storeDrawerHint": "Produk tanpa biaya sendiri memakai angka ini.",
   "noStores": "Belum ada data toko, sinkronkan dulu.",

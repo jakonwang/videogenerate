@@ -77,7 +77,7 @@ const totals = computed(() => [total.value ? s('total', { amount: short(total.va
 function why(row: SupplyRestockRow) {
   const parts = row.flags.map((flag) => {
     if (flag === 'links' && row.shared) return s('flag.links', { stock: num(row.shared.stock), days: num(Math.max(0, row.shared.daysLeft)) })
-    if (flag === 'gap') return s('flag.gap', { stock: num(row.stock), backend: num(row.backendStock || 0) })
+    if (flag === 'gap') return s('flag.gap', { stock: num(row.countedStock || 0), backend: num(row.backendStock || 0) })
     if (flag === 'part') return s('flag.part', { units: num(row.whole7 || 0) })
     return s(`flag.${flag}`)
   })
@@ -182,7 +182,7 @@ async function exportSheet() {
               <tr v-for="row in rows" :key="row.key" :data-testid="`supply-row-${row.code}`">
                 <td><div class="supply__item"><span class="aim-thumb"><img v-if="row.image" :src="imgSrc(row.image)" alt="" loading="lazy" @error="hideBroken" /><Package v-else :size="18" /></span><div><b :title="row.title">{{ row.code || row.title }}</b><small :title="why(row)">{{ why(row) }}</small></div></div></td>
                 <td class="num">{{ num(row.daily) }}</td>
-                <td class="num">{{ num(row.stock) }}<small v-if="row.counted" class="supply__sub">{{ t('aiGrowth.restock.counted') }}</small></td>
+                <td class="num">{{ num(row.stock) }}<small v-if="row.countedStock !== undefined && row.whole7 === undefined" class="supply__sub">{{ t('aiGrowth.restock.counted', { count: num(row.countedStock) }) }}</small></td>
                 <td class="num" :class="{ 'is-short': row.daysLeft < view.leadDays }">{{ num(row.daysLeft) }}</td>
                 <td v-if="state === 'buy'" class="num"><b>{{ num(row.suggest || 0) }}</b></td>
                 <td v-if="state === 'buy'" class="num" :title="row.money === null ? undefined : full(row.money)">{{ row.money === null ? s('noCost') : short(row.money) }}</td>

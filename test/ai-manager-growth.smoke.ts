@@ -80,10 +80,16 @@ async function main() {
   const plenty = { ...source, skus: source.skus.map((item) => (item.skuId === '1' ? { ...item, stock: 9999 } : item)) }
   assert.deepEqual(c.growthRestock(c.growthStyles(plenty), plenty, { leadDays: 10, safetyDays: 7 }).uncounted, ['A-1'])
   assert.deepEqual(c.growthRestock(c.growthStyles(plenty), { ...plenty, moves: [{ id: 'm', code: 'A-1', kind: 'count', quantity: 9999, date: d(3), createdAt: 1 }] as never }, { leadDays: 10, safetyDays: 7 }).uncounted, [])
-  // 盘点过的按盘点往后扣
+  // 以平台库存为准（和「库存补货」页一样）；盘点往后扣的数单独给，只拿来对照
   const counted = c.growthRestock(styles, { ...source, moves: [{ id: 'm', code: 'A-1', kind: 'count', quantity: 200, date: d(3), createdAt: 1 }] as never }, { leadDays: 10, safetyDays: 7 }).items.find((item) => item.code === 'A-1')!
   assert.equal(counted.counted, true)
-  assert.ok(counted.stock < 200 && counted.stock > 100, `${counted.stock}`)
+  assert.deepEqual([counted.stock, counted.suggest, counted.onPlatform], [30, 15 * 17 - 30, true])
+  assert.ok(counted.countedStock! < 200 && counted.countedStock! > 100, `${counted.countedStock}`)
+  // 平台上已经没有在卖的：还是用盘点的数
+  const offShelf = { ...source, skus: source.skus.map((item) => (item.code === 'A-1' ? { ...item, live: false } : item)), moves: [{ id: 'm', code: 'A-1', kind: 'count', quantity: 100, date: d(3), createdAt: 1 }] as never }
+  const gone = c.growthRestock(c.growthStyles(offShelf), offShelf, { leadDays: 10, safetyDays: 7 }).items.find((item) => item.code === 'A-1')!
+  assert.equal(gone.onPlatform, false)
+  assert.equal(gone.stock, gone.countedStock)
 
   // 缺成本：A-1 填过、A-2 商品上填过；其余按成交排，能直接填的跳投放成本窗口
   const missing = c.growthMissingCost(styles, source)

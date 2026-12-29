@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * 商品管理（网页版）：就是电脑端的商品管理页面。
- * - 电脑在线：完整功能（店铺商品、商品分析、上新、批量做图、发布计划、记录），店铺相关操作实时交给电脑执行。
- * - 电脑不在线 / 电脑软件太旧：只有服务器上能跑的上新（白底图 → 出图、文案、视频）和记录。
+ * - 电脑在线：完整功能（店铺商品、上新、进度、商品分析），店铺相关操作实时交给电脑执行。
+ * - 电脑不在线 / 电脑软件太旧：只有服务器上能跑的上新（照片 → 出图、文案、视频）和进度。
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { LoaderCircle, Monitor, RefreshCw } from 'lucide-vue-next'
@@ -55,8 +55,8 @@ onBeforeUnmount(() => {
       <div class="vg-notice" :class="state === 'ok' ? 'vg-notice--accent' : 'vg-notice--warning'" data-testid="goods-desktop-state">
         <Monitor :size="15" />
         <span v-if="state === 'ok'"><strong>电脑已上线。</strong>可以打开完整的商品管理了，正在填的内容会清空。</span>
-        <span v-else-if="state === 'outdated'"><strong>电脑上的 KLIPMILL 要更新。</strong>更新到 5.0.264 或更新的版本后，这里能管理店铺商品、批量做图和发布。现在可以先用下面的上新。</span>
-        <span v-else><strong>电脑端不在线。</strong>店铺商品、批量做图和发布要用电脑上登录的店铺：打开电脑上的 KLIPMILL（登录同一账号）就能用。现在可以先用下面的上新。</span>
+        <span v-else-if="state === 'outdated'"><strong>电脑上的 KLIPMILL 要更新。</strong>更新到 5.0.264 或更新的版本后，这里能管理店铺商品、换图和发布。现在可以先用下面的上新。</span>
+        <span v-else><strong>电脑端不在线。</strong>店铺商品、换图和发布要用电脑上登录的店铺：打开电脑上的 KLIPMILL（登录同一账号）就能用。现在可以先用下面的上新。</span>
         <button v-if="state === 'ok'" type="button" class="vg-btn vg-btn--sm" @click="mode = 'full'">打开完整页面</button>
         <button v-else type="button" class="vg-btn vg-btn--sm" :disabled="checking" @click="check"><RefreshCw :size="14" :class="{ 'vg-spin': checking }" /> 重新检测</button>
       </div>

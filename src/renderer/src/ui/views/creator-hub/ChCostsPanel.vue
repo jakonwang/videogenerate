@@ -4,6 +4,8 @@ import { Save, Search, Trash2, Wallet } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubProductCost, CreatorHubSample, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { costKey, isShipped } from '../../../../../shared/creatorHubFulfillment'
+import { lowMoney, medianOf, moneyInputText, parseMoneyInput } from '../../../../../shared/moneyInput'
+import ChMoneyInput from './ChMoneyInput.vue'
 import ChSkuThumb from './ChSkuThumb.vue'
 import ChPager from './ChPager.vue'
 import { formatMoney, shopMoney } from './creatorHubFormat'
@@ -34,11 +36,12 @@ watch(() => [props.shopId, props.costs], async () => {
   } catch { if (id === knownSeq) known.value = new Map() }
 }, { immediate: true })
 
-type Row = { productId: string; title: string; image?: string; samples: number; shipped: number; cost?: CreatorHubProductCost }
+type Row = { productId: string; title: string; image?: string; samples: number; shipped: number; price?: number; cost?: CreatorHubProductCost }
 
 const rows = computed<Row[]>(() => {
   const costMap = new Map(props.costs.map((item) => [item.id, item]))
   const byProduct = new Map<string, Row>()
+  const prices = new Map<string, number[]>()
   for (const sample of props.samples) {
     let row = byProduct.get(sample.productId)
     if (!row) {
@@ -46,8 +49,10 @@ const rows = computed<Row[]>(() => {
       byProduct.set(sample.productId, row)
     }
     row.samples += 1
+    if (sample.skuPrice) prices.set(sample.productId, [...(prices.get(sample.productId) || []), sample.skuPrice])
     if (isShipped(sample)) row.shipped += 1
   }
+  for (const row of byProduct.values()) row.price = medianOf(prices.get(row.productId) || [])
   // Costs saved for products that are no longer in the sample list stay editable.
   for (const cost of props.costs) {
     if (!cost.skuId && !byProduct.has(cost.productId)) byProduct.set(cost.productId, { productId: cost.productId, title: cost.productTitle || cost.productId, samples: 0, shipped: 0, cost })
@@ -63,11 +68,13 @@ const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.va
 const missingCount = computed(() => rows.value.filter((row) => !row.cost && !known.value.has(row.productId) && row.shipped > 0).length)
 watch([q, onlyMissing], () => { page.value = 1 })
 
+const savedUnit = (row: Row) => row.cost?.unitCost
+const savedShipping = (row: Row) => (row.cost && !row.cost.shippingUnknown ? row.cost.shippingCost : undefined)
 const seeded: Record<string, { unitCost: string; shippingCost: string }> = {}
 // Drafts are (re)seeded from saved costs outside of render, so typing never mutates during render.
-watch(rows, (list) => {
+watch([rows, currency], ([list]) => {
   for (const row of list) {
-    const next = { unitCost: row.cost ? String(row.cost.unitCost) : '', shippingCost: row.cost && !row.cost.shippingUnknown ? String(row.cost.shippingCost) : '' }
+    const next = { unitCost: moneyInputText(savedUnit(row), currency.value), shippingCost: moneyInputText(savedShipping(row), currency.value) }
     const draft = drafts[row.productId]
     const last = seeded[row.productId]
     // 存一行会重读整页：别的行正在填还没存的不能被冲掉
@@ -80,29 +87,39 @@ function draftOf(row: Row) {
   return drafts[row.productId] || { unitCost: '', shippingCost: '' }
 }
 
-function isValid(value: string, required: boolean) {
-  if (value.trim() === '') return !required
-  const parsed = Number(value)
-  // 进价 0 等于没填，不能当成不要钱
-  return Number.isFinite(parsed) && (required ? parsed > 0 : parsed >= 0)
-}
+const unitOf = (row: Row) => parseMoneyInput(draftOf(row).unitCost, currency.value, savedUnit(row))
+const shippingOf = (row: Row) => parseMoneyInput(draftOf(row).shippingCost, currency.value, savedShipping(row))
+const unitValue = (row: Row) => { const read = unitOf(row); return read.state === 'ok' ? read.value : undefined }
+const shippingValue = (row: Row) => { const read = shippingOf(row); return read.state === 'ok' ? read.value : undefined }
+
+/** 同店别的商品填的进价、运费：用来看这一个是不是明显偏小 */
+const unitCosts = computed(() => new Map<string, number>([...known.value, ...props.costs.filter((item) => !item.skuId).map((item) => [item.productId, item.unitCost] as const)]))
+const lowUnit = (row: Row) => lowMoney(unitValue(row), { others: [...unitCosts.value].flatMap(([id, cost]) => (id === row.productId ? [] : [cost])), price: row.price, currency: currency.value })
+const lowShipping = (row: Row) => lowMoney(shippingValue(row), { others: props.costs.flatMap((item) => (item.productId === row.productId || item.shippingUnknown ? [] : [item.shippingCost])), currency: currency.value })
+
 function canSave(row: Row) {
-  const draft = draftOf(row)
-  if (!isValid(draft.unitCost, true) || !isValid(draft.shippingCost, false)) return false
-  return !row.cost || Number(draft.unitCost) !== row.cost.unitCost || (row.cost.shippingUnknown ? draft.shippingCost.trim() !== '' : Number(draft.shippingCost || 0) !== row.cost.shippingCost)
+  // 进价 0 等于没填，不能当成不要钱
+  if (!((unitValue(row) || 0) > 0) || shippingOf(row).state === 'bad') return false
+  return !row.cost || unitValue(row) !== row.cost.unitCost || (row.cost.shippingUnknown ? shippingValue(row) != null : (shippingValue(row) ?? 0) !== row.cost.shippingCost)
 }
+/** 明显偏小的先提醒，内容没变再点一次才存 */
+const asked = ref('')
+const askKey = (row: Row) => `${row.productId}|${draftOf(row).unitCost}|${draftOf(row).shippingCost}`
+const asking = (row: Row) => asked.value === askKey(row)
 function save(row: Row) {
-  if (!canSave(row)) return
-  const draft = draftOf(row)
+  if (!canSave(row) || props.saving === row.productId) return
+  if ((lowUnit(row) || lowShipping(row)) && !asking(row)) { asked.value = askKey(row); return }
+  asked.value = ''
   // 运费从没填过、现在也空着：当「没填」存，不当 0
-  const shipping = draft.shippingCost.trim() || (row.cost && !row.cost.shippingUnknown) ? Number(draft.shippingCost || 0) : undefined
-  emit('save', { shopId: props.shopId, productId: row.productId, productTitle: row.title, unitCost: Number(draft.unitCost), shippingCost: shipping })
+  const shipping = shippingValue(row) ?? (savedShipping(row) != null ? 0 : undefined)
+  emit('save', { shopId: props.shopId, productId: row.productId, productTitle: row.title, unitCost: unitValue(row)!, shippingCost: shipping })
 }
 </script>
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-costs">
     <div class="km-filterrow">
+      <slot name="nav" />
       <button type="button" class="km-filter__item pending" :class="{ 'is-on': onlyMissing }" :aria-pressed="onlyMissing" @click="onlyMissing = !onlyMissing">{{ t('creatorHub.costs.onlyMissing') }}<b>{{ missingCount }}</b></button>
       <div class="km-filterrow__right">
         <div class="vg-search">
@@ -146,8 +163,8 @@ function save(row: Row) {
                 </td>
                 <td class="num">{{ row.samples }}</td>
                 <td class="num">{{ row.shipped }}</td>
-                <td><input v-model="draftOf(row).unitCost" class="vg-input vg-input--sm ch-cost-input" :class="{ 'vg-input--error': !isValid(draftOf(row).unitCost, false) }" inputmode="decimal" :placeholder="t('creatorHub.costs.unitPlaceholder')" @keyup.enter="save(row)" /><small v-if="!row.cost && known.has(row.productId)" class="vg-muted cs-sub">{{ t('creatorHub.costs.knownElsewhere', { cost: formatMoney(known.get(row.productId) || 0, currency) }) }}</small></td>
-                <td><input v-model="draftOf(row).shippingCost" class="vg-input vg-input--sm ch-cost-input" :class="{ 'vg-input--error': !isValid(draftOf(row).shippingCost, false) }" inputmode="decimal" :placeholder="t('creatorHub.samples.noShipping')" @keyup.enter="save(row)" /></td>
+                <td><ChMoneyInput v-model="draftOf(row).unitCost" :currency="currency" :saved="savedUnit(row)" :low="lowUnit(row)" :asking="asking(row) && Boolean(lowUnit(row))" :aria-label="t('creatorHub.costs.colUnitCost')" :placeholder="t('creatorHub.costs.unitPlaceholder')" @keyup.enter="save(row)" /><small v-if="!row.cost && known.has(row.productId)" class="vg-muted cs-sub">{{ t('creatorHub.costs.knownElsewhere', { cost: formatMoney(known.get(row.productId) || 0, currency) }) }}</small></td>
+                <td><ChMoneyInput v-model="draftOf(row).shippingCost" :currency="currency" :saved="savedShipping(row)" :low="lowShipping(row)" :asking="asking(row) && Boolean(lowShipping(row))" :aria-label="t('creatorHub.costs.colShipping')" :placeholder="t('creatorHub.samples.noShipping')" @keyup.enter="save(row)" /></td>
                 <td class="num">{{ row.cost ? formatMoney(row.cost.unitCost + row.cost.shippingCost, currency) : '-' }}<small v-if="row.cost?.shippingUnknown" class="vg-muted"> · {{ t('creatorHub.samples.noShipping') }}</small></td>
                 <td>
                   <div class="vg-row ch-nowrap">

@@ -18,6 +18,8 @@ export type CreatorHubShop = {
   lastVerifiedAt?: number
   lastSyncAt?: number
   lastSyncError?: string
+  /** 每一项（样品、达人、视频、订单）上次读成功的时间；这次没读成的还是上次的 */
+  stageSyncedAt?: Partial<Record<CreatorHubSyncStage, number>>
   createdAt: number
   updatedAt: number
 }
@@ -70,6 +72,8 @@ export type CreatorHubSample = {
   skuPrice?: number
   /** 第一次看到它在当前状态的时间（估到货时间用） */
   stageSince?: number
+  /** 平台还没改状态，但本机已经查到这位达人申请后发了这个商品的视频（读出来时算的，不存） */
+  postedAt?: number
   /** Per-sample cost override (shop currency). */
   costOverride?: number
   note?: string
@@ -101,7 +105,12 @@ export type CreatorHubSettings = {
   analyticsWindowDays: number
   /** Days of affiliate orders pulled per sync. */
   orderWindowDays: number
+  /** 在达人中心打开过每天自动同步：AI 店长关着也照样同步 */
+  autoSyncAlone?: boolean
 }
+
+/** 每天自动同步一次：几点（店铺当地时间） */
+export type CreatorHubAutoSync = { on: boolean; hour: number }
 
 export const CREATOR_HUB_DEFAULT_SETTINGS: CreatorHubSettings = { fulfillmentWindowDays: 30, logisticsBufferDays: 7, analyticsWindowDays: 28, orderWindowDays: 30 }
 
@@ -280,7 +289,8 @@ export type CreatorHubOrder = {
 
 /* 联盟订单页：主进程按页给，界面只拿当前页和合计 */
 export type CreatorHubOrdersQuery = { shopId?: string; view: 'orders' | 'creators'; q?: string; content?: string; state?: string; page: number; pageSize: number }
-export type CreatorHubOrderTotals = { shopId: string; orders: number; amount: number; estCommission: number; actualCommission: number; adsCommission: number; refunded: number; settled: number }
+/** orders = 按订单号数、不含取消单；amount、佣金也不含取消单；cancelled = 取消单有几单 */
+export type CreatorHubOrderTotals = { shopId: string; orders: number; cancelled: number; amount: number; estCommission: number; actualCommission: number; adsCommission: number; refunded: number; settled: number }
 export type CreatorHubOrderCreator = { key: string; shopId: string; handle: string; nickname: string; orders: number; amount: number; commission: number; refunded: number; video: number; live: number }
 export type CreatorHubOrdersPage = {
   /** 统计范围里一单都没有（和筛选无关） */
@@ -311,6 +321,8 @@ export type CreatorHubCreatorProfile = {
   repeatAt?: number
   /** 谁放进复投名单的；没写的是以前规则放的 */
   repeatBy?: 'user' | 'rule'
+  /** 你移出过复投名单：规则不再放回，手动再加时清掉 */
+  repeatOff?: boolean
 }
 
 export type CreatorHubTier = 'A' | 'B' | 'C' | 'D'
@@ -363,7 +375,10 @@ export type CreatorHubShopOverview = {
   creatorsWithSales: number
   creatorsPosting: number
   pendingReview: number
+  /** 到货还没发视频、没到期的 */
   awaitingContent: number
+  /** 到期还没发、还能催的（overdueSamples 还包括平台已经关掉的，只用来算比例） */
+  awaitingOverdue: number
   overdueSamples: number
   productsMissingCost: number
   fulfillmentRate?: number
@@ -466,6 +481,8 @@ export type CreatorHubPoolCreator = {
   /** 0..1 */
   engagementRate?: number
   liveAvgViewers: number
+  /** 达人广场给的样品履约率（0..1）；平台没公开就没有，不当 0 */
+  marketFulfillmentRate?: number
   videoGpmMin?: number
   videoGpmMax?: number
   topGender?: { key: string; share?: number }
@@ -529,6 +546,9 @@ export type CreatorHubPoolScoreParts ={ sales: number; content: number; account:
 
 /** Pool creator joined with this shop's own history and the local profile. */
 export type CreatorHubPoolRow = CreatorHubPoolCreator & {
+  /** 达人广场：适不适合卖我家的货、靠什么卖、和我们别的店的往来 */
+  fit?: import('./creatorFit').CreatorFit
+  links?: import('./creatorFit').CreatorShopLink[]
   score: number
   tier: CreatorHubTier
   parts: CreatorHubPoolScoreParts
@@ -536,17 +556,26 @@ export type CreatorHubPoolRow = CreatorHubPoolCreator & {
   note?: string
   blocked: boolean
   ourSamples: number
+  /** 寄出的样品里已经发了视频的 */
   ourFulfilled: number
   ourOverdue: number
   ourFulfillmentRate?: number
   ourGmv: number
   ourVideos: number
-  /** Sample-list fulfilment rate the platform shows for this creator (0..1). */
+  /** 平台履约率（0..1）：先用达人广场给的，没有再用样品申请里给的；都没有就是没读到 */
   platformFulfillmentRate?: number
   contact?: CreatorHubContact
 }
 
 export type CreatorHubCreatorDetail = {
+  /** 在不在达人库里（广场上刚读到、还没存的人也能看平台数据） */
+  inLibrary?: boolean
+  /** 平台履约率（0..1），达人库里没有的人也查 */
+  platformRate?: number
+  /** 和我们每家店的往来 */
+  links?: import('./creatorFit').CreatorShopLink[]
+  /** 本地资料（标签 / 备注 / 拉黑）；null = 还没存过。达人库和往来记录里都没有的人也有 */
+  profile?: CreatorHubCreatorProfile | null
   pool?: CreatorHubPoolRow
   crm?: CreatorHubCrmRow
   contact?: CreatorHubContact

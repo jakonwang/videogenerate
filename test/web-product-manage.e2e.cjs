@@ -44,7 +44,7 @@ async function main() {
   let cloud, preview, pc, browser
   try {
     cloud = spawn(process.execPath, [TSX, 'services/cloud/server.ts'], { cwd: repo, stdio: 'ignore', env: { ...process.env, CLOUD_DATA_DIR: join(root, 'cloud'), CLOUD_PORT: String(cloudPort), CLOUD_HOST: '127.0.0.1', CLOUD_PAY_MOCK: '1', CLOUD_ALLOW_REGISTRATION: '1', CLOUD_ENTITLEMENT_PRIVATE_KEY: keyPath } })
-    preview = spawn(process.execPath, [VITE, 'preview', '--mode', 'web', '--host', '127.0.0.1', '--port', String(webPort), '--strictPort', '--outDir', 'dist-web'], { cwd: join(repo, 'apps', 'mobile'), stdio: 'ignore', env: { ...process.env, CLOUD_DEV_TARGET: base } })
+    preview = spawn(process.execPath, [VITE, 'preview', '--mode', 'web', '--host', '127.0.0.1', '--port', String(webPort), '--strictPort', '--outDir', process.env.VG_E2E_WEB || 'dist-web'], { cwd: join(repo, 'apps', 'mobile'), stdio: 'ignore', env: { ...process.env, CLOUD_DEV_TARGET: base } })
     await Promise.all([waitFor(`${base}/api/v1/health`), waitFor(`http://127.0.0.1:${webPort}/app/`)])
 
     const call = async (method, path, body, token) => {
@@ -77,6 +77,7 @@ async function main() {
     await page.goto(`http://127.0.0.1:${webPort}/app/#/launch`)
     await id('goods-desktop-state').waitFor()
     assert.match(await id('goods-desktop-state').innerText(), /电脑端不在线/)
+    await id('product-launch').waitFor()
     await id('launch-flow').waitFor()
     assert.equal(await id('launch-store').count(), 0)
     await shot('0-offline')
@@ -85,7 +86,7 @@ async function main() {
     // 打开电脑端
     const env = { ...process.env, STORE_PRODUCTS_COUNT: process.env.STORE_PRODUCTS_COUNT || '400', VIDEOGENERATE_USER_DATA_DIR: userData, VIDEOGENERATE_DATA_DIR: dataDir, VG_CLOUD_API_BASE: base, VG_ENTITLEMENT_PUBLIC_KEY_PEM: keys.publicKey.export({ type: 'spki', format: 'pem' }).toString(), ELECTRON_DISABLE_SECURITY_WARNINGS: 'true' }
     execFileSync(process.execPath, [TSX, join(repo, 'test', 'store-products.seed.ts')], { cwd: repo, env, stdio: 'ignore' })
-    pc = await electron.launch({ args: ['.'], cwd: repo, env, timeout: 60_000 })
+    pc = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.'], cwd: repo, env, timeout: 60_000 })
     const pcPage = await pc.firstWindow()
     await pc.evaluate(({ ipcMain }) => {
       globalThis.__calls = []
@@ -183,6 +184,42 @@ async function main() {
     assert.equal(changed.length, 1)
     assert.deepEqual([changed[0].kind, changed[0].items.length, changed[0].items[0].skus[0].by], ['stock', 1, 20])
     console.log('ok 改库存传到电脑')
+
+    // 顶栏：商品管理五个标签排一排；店铺经营四组菜单都打得开
+    assert.deepEqual((await page.locator('[data-testid="section-tabs"] a').allInnerTexts()).map((text) => text.replace(/\s*\d+$/, '')), ['店铺商品', '上新', '进度', '库存补货', '商品分析'])
+    for (const [name, hash, tab] of [['15-sales', '#/sales', '库存补货'], ['16-insights', '#/insights', '总览'], ['17-shops', '#/shops', '各店'], ['18-accounts', '#/shops/accounts', '店铺账号'], ['19-creators', '#/creators', ''], ['20-ads', '#/gmv', '']]) {
+      await open(hash)
+      await page.waitForTimeout(4000)
+      await shot(name)
+      if (tab) assert.equal(await page.locator('[data-testid="section-tabs"] a.is-active').innerText(), tab)
+      assert.ok((await page.locator('.web-workspace').innerText()).length > 40, `${name} 是空的`)
+      console.log('ok', name)
+    }
+    // 旧地址
+    await open('#/plugins/seller-inventory')
+    await page.waitForFunction(() => location.hash === '#/sales')
+
+    // 手机：叫法和顺序跟电脑一样，旧地址还能用
+    const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+    await phone.addInitScript((token) => { localStorage.setItem('CapacitorStorage.session.token', token); localStorage.setItem('CapacitorStorage.session.user', JSON.stringify({ id: 'u', account: 'goods@e2e.test' })) }, web)
+    const small = await phone.newPage()
+    small.on('pageerror', (error) => errors.push(`手机 ${error}`))
+    for (const [tab, on] of [['shops', '经营数据,各店'], ['insights', '经营数据,总览'], ['goods', '商品管理'], ['creators', '达人管理'], ['creative', '创意室']]) {
+      await small.goto(`http://127.0.0.1:${webPort}/app/#/business?tab=${tab}`)
+      await small.waitForTimeout(2500)
+      assert.deepEqual(await small.locator('.seg').first().locator('button').allInnerTexts(), ['经营数据', '商品管理', '达人管理', '广告投放', '创意室'])
+      assert.equal((await small.locator('.seg button.is-active').allInnerTexts()).join(','), on)
+      assert.equal(await small.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+      await small.screenshot({ path: join(shots, `phone-${tab}.png`) })
+    }
+    await small.locator('[data-testid="business-ads"]').click()
+    await small.waitForFunction(() => location.hash.startsWith('#/gmv'))
+    await small.goto(`http://127.0.0.1:${webPort}/app/#/sales`)
+    await small.waitForFunction(() => location.hash.includes('/business?tab=goods'))
+    await small.locator('[data-testid="business-launch"]').click()
+    await small.waitForFunction(() => location.hash.startsWith('#/launch'))
+    await phone.close()
+    console.log('ok 手机')
 
     // 关掉电脑，重新进页面回到不在线的样子
     await pc.close()

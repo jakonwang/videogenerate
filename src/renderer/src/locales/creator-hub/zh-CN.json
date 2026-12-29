@@ -5,7 +5,7 @@
   "allShops": "全部店铺（{count}）",
   "noShopNotice": "还没有店铺。先导入店铺的 Cookie，再同步样品数据。",
   "tabs": {
-    "fulfillment": "履约率",
+    "fulfillment": "发视频比例",
     "samples": "寄样管理",
     "costs": "样品成本",
     "shops": "店铺",
@@ -13,7 +13,11 @@
     "discover": "选达人",
     "videos": "视频分析",
     "creators": "达人库",
-    "orders": "联盟订单"
+    "orders": "联盟订单",
+    "today": "今天",
+    "find": "找达人",
+    "sampling": "寄样",
+    "effect": "达人账"
   },
   "actions": {
     "back": "返回插件",
@@ -68,17 +72,19 @@
     "rename": "重命名",
     "remove": "删除店铺",
     "removeTitle": "删除店铺",
-    "removeConfirm": "删除「{name}」会清掉软件里它的登录、样品、达人库、标签备注、联系方式、视频、订单和成绩，找不回来；「销售与库存」用的是同一份登录，也要重新加。TikTok 后台的数据不受影响。",
+    "removeConfirm": "删除「{name}」会清掉软件里它的登录、样品、达人库、标签备注、联系方式、视频、订单和成绩，找不回来；「库存补货」用的是同一份登录，也要重新加。TikTok 后台的数据不受影响。",
     "backend": {
       "affiliate": "走联盟中心",
       "seller": "走卖家中心"
     },
-    "backendHint": "平台正把联盟中心并进卖家中心，软件会自动用能打开的那一边"
+    "backendHint": "平台正把联盟中心并进卖家中心，软件会自动用能打开的那一边",
+    "goAccounts": "去店铺账号管理",
+    "manage": "管理"
   },
   "cookie": {
     "addTitle": "添加店铺",
     "updateTitle": "更新「{name}」的 Cookie",
-    "subtitle": "导入店铺登录 Cookie。软件会先校验它属于哪个店铺，再保存。同一份登录在「达人管理」和「销售与库存」里通用，更新一次两边都生效。",
+    "subtitle": "导入店铺登录 Cookie。软件会先校验它属于哪个店铺，再保存。同一份登录在「达人管理」和「库存补货」里通用，更新一次两边都生效。",
     "step1": "在 Chrome 安装 Cookie-Editor 扩展，并在 Chrome 里登录这个店铺的商家后台（seller-vn.tiktok.com）或联盟中心（affiliate.tiktok.com），两边是同一个登录。",
     "step2": "在商家后台或联盟中心页面打开 Cookie-Editor，点击 Export，选择 JSON（会复制到剪贴板）。",
     "step3": "粘贴到下方输入框，或者选择导出的 .json 文件。",
@@ -120,10 +126,13 @@
     "noCost": "没填成本",
     "override": "单独",
     "sub": {
-      "review": "审核",
-      "ship": "发货与催视频",
-      "effect": "样品效果",
-      "records": "全部记录"
+      "review": "待审",
+      "ship": "待发货",
+      "effect": "寄样效果",
+      "records": "全部记录",
+      "nudge": "催视频",
+      "fulfillment": "履约率",
+      "costs": "样品成本"
     },
     "todo": {
       "pending": "待审",
@@ -174,22 +183,35 @@
       "costAbout": "样品成本约 {cost}",
       "clearPick": "取消选择",
       "dlgTitle": "审核样品申请",
-      "started": "已开始处理 {n} 个申请，进度在「邀约与消息」里看",
+      "started": "已开始处理 {n} 个申请，进度在「消息」里看",
       "taskName": "通过 {a} 拒绝 {r}",
       "keepCol": "要你看，不动",
       "reasonLabel": "原因",
       "rejectNote": "拒绝后达人 30 天内不能再申请这个商品。",
-      "shipNote": "通过的 {n} 个要在 7 天内到后台发货（「发货与催视频」里会倒计时提醒）。",
+      "shipNote": "通过的 {n} 个要在 7 天内到后台发货（「待发货」里会倒计时提醒）。",
       "leftToday": "今天按规则还能通过 {n} 个。",
       "batchNote": "平台每次最多处理 {max} 个，会自动分 {n} 批。",
       "checkAfter": "每批处理完会再读一遍核对；碰到滑块会停下来等你自己拖",
-      "over7": "已超过 7 天"
+      "over7": "已超过 7 天",
+      "dropped": "换了筛选，已去掉 {n} 个看不见的勾选",
+      "suggestTip": "只处理当前筛选出来的 {n} 个",
+      "approveList": "要通过的",
+      "rejectList": "要拒绝的",
+      "listHint": "点掉勾的这次不处理",
+      "flagged": "{n} 个软件没建议通过，看一眼再定",
+      "applyAt": "{date} 申请",
+      "avgPlays": "平均 {n}",
+      "colOne": "这份成本",
+      "colPlays": "中位播放",
+      "gmvHidden": "没读到",
+      "startedStay": "已开始处理 {n} 份，平台处理完这里会自己更新"
     },
     "verdictTab": {
       "all": "待审",
       "approve": "建议通过",
       "reject": "建议拒绝",
-      "review": "要你看"
+      "review": "要你看",
+      "any": "全部"
     },
     "verdict": {
       "approve": "建议通过",
@@ -207,7 +229,8 @@
       "costMissing": "样品成本没录",
       "dailyMax": "今天已到上限 {max} 个",
       "cannotApprove": "平台说这个申请现在不能通过",
-      "levelC": "降到 C，要你看"
+      "levelC": "降到 C，要你看",
+      "noVideoPosted": "漏发 {n} 次，但发过 {posted} 次"
     },
     "rejectReason": {
       "1": "达人不符合要求",
@@ -224,7 +247,7 @@
       "platformOnWarn": "平台后台自己的自动审核也开着，两边别同时开：软件这次不会自动审。",
       "title": "自动审核规则",
       "whoTitle": "什么样的达人算符合",
-      "whoHint": "勾上的条件都要满足",
+      "whoHint": "勾上的条件都要满足。发得比漏得多的老达人不满足时留给你看，不自动拒",
       "followersMin": {
         "pre": "粉丝至少",
         "post": "人"
@@ -256,7 +279,7 @@
         "suggest": "只标「建议通过」，我来点"
       },
       "passHint": {
-        "approve": "审完在「邀约与消息」里留记录",
+        "approve": "审完在「消息」里留记录",
         "suggest": "软件不会替你通过"
       },
       "failTitle": "不符合的",
@@ -317,12 +340,17 @@
       "today": "今天",
       "autoNext": "{when} 自动催第 {n} 次",
       "dueNext": "{when} 该催了",
-      "sent": "已排队 {n} 条催视频私信，进度在「邀约与消息」里看",
+      "sent": "已排队 {n} 条催视频私信，进度在「消息」里看",
       "dayN": "第 {n} 天",
       "nudged": "{n} 次 · {date}",
       "nudgeOne": "催一下",
       "nudgeN": "私信催 {n} 人",
-      "deadlineOnArrival": "到货后开始算"
+      "deadlineOnArrival": "到货后开始算",
+      "postedWait": "{date} 已发，等平台更新",
+      "awaitingNote": "平台的视频数据会晚一两天。同步后查到同款视频的，会自动移到「已发视频」。",
+      "queued": "在排队",
+      "queuedNext": "已排队要催，发出去才算",
+      "sentStay": "已排队 {n} 条催视频私信，会一条条发出去"
     },
     "nudge": {
       "savedOn": "自动催视频已打开",
@@ -336,8 +364,8 @@
       "firstPost": "天还没发视频，私信：",
       "secondPre": "第 1 次催后",
       "secondPost": "天还没发，再私信 1 次：",
-      "autoNote": "用私信的节奏和额度发；今天私信过的人、发满 5 条没回的人会跳过。",
-      "sendNote": "一个商品一个私信任务，节奏和额度跟私信一样；今天私信过的人会跳过。",
+      "autoNote": "催之前先更新状态，已经发了的不催；店铺当地 9 点到 21 点发。今天私信过的人、发满 5 条没回的人会跳过。",
+      "sendNote": "先更新状态，已经发了的不催；店铺当地 9 点到 21 点发，真发出去才算催过。今天私信过的人会跳过。",
       "footTip": "碰到滑块会停下来等你自己拖",
       "turnOff": "关闭自动催",
       "empty": "话术不能是空的"
@@ -377,7 +405,7 @@
       "noteNoSale": "发了没卖",
       "noteNoSaleYet": "发了还没卖",
       "toList": "放进名单",
-      "ruleNote": "值得再寄：发过视频、出过单，而且算下来是赚的（成本没填全时，看成交够不够样品成本的 5 倍）；别再寄：领了 2 次以上都没发，或发了 3 次以上一单没出。净赚和总览的「达人投入和回报」是同一本账。",
+      "ruleNote": "值得再寄：发过视频、出过单，而且算下来是赚的（成本没填全时，看成交够不够样品成本的 5 倍）；别再寄：领了 2 次以上都没发，或发了 3 次以上一单没出。净赚和「达人账 · 投入和回报」是同一本账。",
       "noCostYet": "样品成本还没录",
       "videosN": " · {n} 个",
       "wastedHintNoCost": "领了没发、或发了没卖",
@@ -391,24 +419,56 @@
     },
     "retry": "重试",
     "noShipping": "运费没填",
-    "costMissingN": "{n} 个没填成本",
-    "costMissingHint": "有 {n} 个没填成本，没算进上面的合计。"
+    "costMissingN": "{n} 份样品没填成本",
+    "costMissingHint": "有 {n} 份样品没填成本，没算进上面的合计。",
+    "record": {
+      "col": "本店记录",
+      "line": "寄 {s} · 发 {f}",
+      "lineShop": "本店寄 {s} · 发 {f}",
+      "earn": "赚 {n}",
+      "lose": "亏 {n}",
+      "gmv": "成交 {n}",
+      "noSale": "没出单",
+      "first": "第一次要样品",
+      "none": "没寄过样品",
+      "failed": "没读到",
+      "failedTip": "本店记录没读出来，不影响审核",
+      "tip": "在本店：寄过 {s} 份样品，发了 {f} 份的视频，到期没发 {o} 份",
+      "tipNet": "近 90 天：成交 {gmv}，净赚 {net}",
+      "tipNoNet": "近 90 天成交 {gmv}；成本没填全，算不出赚没赚",
+      "tipGmv": "近 90 天成交 {gmv}"
+    },
+    "line": {
+      "unit": "份",
+      "working": "正在处理",
+      "progress": "看进度",
+      "sorted": "快到期的排在前面",
+      "expiring": "2 天内会被平台自动取消",
+      "shipFirst": "份，最早的还剩 {days} 天",
+      "late": "份，超过 7 天的 {n} 份",
+      "sent": "已寄",
+      "posted": "发了视频",
+      "overdue": "到期没发",
+      "spent": "寄样花费",
+      "missing": "没填成本",
+      "missingOf": "份（{n} 个商品）"
+    }
   },
   "fulfillment": {
-    "overallRate": "整体履约率",
+    "overallRate": "本店整体履约率",
     "creators": "达人数",
     "shipped": "已发样品",
     "fulfilled": "已履约",
     "overdue": "超期未履约",
     "pending": "履约期内",
     "sampleCost": "样品成本合计",
-    "rule": "怎么算：样品寄出后，达人发了相关视频或直播就算履约。截止日按平台给的；平台没给的，按 申请时间 + {buffer} 天物流 + {window} 天履约期 估。履约率 = 已履约 ÷（已履约 + 超期未履约）；还没到期、还在路上、没送到就取消的都不算。",
+    "rule": "怎么算：样品寄出后，达人发了相关视频或直播就算履约。截止日按平台给的；平台没给的，按 申请时间 + {buffer} 天物流 + {window} 天履约期 估。本店履约率 = 已履约 ÷（已履约 + 超期未履约）；还没到期、还在路上、没送到就取消的都不算。",
     "windowDays": "履约期（天）",
     "bufferDays": "物流缓冲（天）",
     "search": "搜索达人",
     "onlyDue": "只看已有到期样品的达人",
     "emptyTitle": "还没有可计算的达人",
-    "colRate": "履约率",
+    "colRate": "本店履约率",
     "colShipped": "已发样",
     "colFulfilled": "已履约",
     "colOverdue": "超期",
@@ -416,14 +476,23 @@
     "colCost": "样品成本",
     "colLastApplied": "最近申请",
     "notDue": "未到期",
-    "missingCost": "{count} 个没填成本",
-    "missingCostHint": "这些样品的商品还没填成本，没算进合计"
+    "missingCost": "{count} 份样品没填成本",
+    "missingCostHint": "这些样品的商品还没填成本，没算进合计",
+    "rateHint": "本店履约率 = 已发 ÷（已发 + 到期没发）；还没到期的不算"
+  },
+  "costInput": {
+    "unread": "看不懂这个数，请写成 {sample}",
+    "lowUsual": "比别的商品低很多（一般 {money}）。",
+    "lowPrice": "比售价低太多（售价 {money}）。",
+    "lowZeros": "是不是少打了几个 0？",
+    "again": "没填错就再点一次保存。",
+    "confirm": "没填错，保存"
   },
   "costs": {
     "search": "搜索商品名称或 ID",
     "onlyMissing": "只看未录入成本",
     "missing": "{count} 个已发样商品未录成本",
-    "hint": "按商品录入一份样品的成本和运费（店铺币种），会用于该商品的所有样品；单条样品可以在「寄样管理」里单独修改。",
+    "hint": "按商品录入一份样品的成本和运费（店铺币种），会用于该商品的所有样品；单条样品可以在「寄样」里单独修改。进价全软件共用一份：在这里改，投放、达人管理、库存补货里的同款都会跟着变。",
     "emptyTitle": "还没有商品",
     "colSamples": "申请数",
     "colShipped": "已发样",
@@ -450,7 +519,7 @@
     "cookieImported": "已添加「{name}」，开始同步数据",
     "cookieMerged": "「{name}」已存在，已更新它的 Cookie",
     "costSaved": "成本已保存",
-    "settingsSaved": "履约口径已保存",
+    "settingsSaved": "设置已保存",
     "syncedAll": "「{name}」同步完成：样品 {samples}、达人 {creators}、视频 {videos}、订单 {orders}",
     "syncedPartly": "「{name}」同步完成，但以下部分失败：{stages}。可以稍后重试。",
     "profileSaved": "已保存",
@@ -542,7 +611,14 @@
     "noHistory": "还没有在本店合作过（或还没同步数据）。",
     "noSamples": "没有样品记录",
     "noShopVideos": "统计区间内没有带本店商品的视频",
-    "profileTitle": "标签和备注"
+    "profileTitle": "标签和备注",
+    "fulfillTitle": "履约",
+    "weSent": "我们寄了",
+    "posted": "已发视频",
+    "overdue": "到期没发",
+    "pieces": "{n} 份",
+    "editProfile": "改联系方式和标签",
+    "notSaved": "还没存进名单，点「收藏」就会存"
   },
   "contact": {
     "title": "联系方式",
@@ -558,7 +634,7 @@
     "phone": "电话",
     "statusLabel": "联系状态",
     "bio": "TikTok 简介：{bio}",
-    "bioNotFetched": "还没读取简介。在选达人列表里勾选后点「获取联系方式」。",
+    "bioNotFetched": "还没读取简介。在「找达人」里勾选后点「获取联系方式」。",
     "filter": "联系方式",
     "filterAll": "全部联系状态",
     "filterZalo": "有 Zalo / 电话",
@@ -634,7 +710,11 @@
     "AI_TIMEOUT": "AI 想太久了没回，再点一次试试。",
     "SAMPLE_NOT_FOUND": "找不到这条样品记录，先同步一次再看。",
     "SPARK_UNKNOWN": "这条授权码记录找不到了，刷新一下再看。",
-    "SYNC_TRUNCATED": "数据太多，这次只读了 {detail} 条，没读全。把统计天数调小一点再同步"
+    "SPARK_NO_ADS": "这家店没有连着的 TikTok 广告账户，先到「投放」里重新授权。",
+    "SPARK_NO_TOOL": "现在的广告授权里没有「用授权码添加视频」这一项，到「投放」里重新授权再试。",
+    "SPARK_REFUSED": "TikTok 没收下这个码：{detail}",
+    "SYNC_TRUNCATED": "数据太多，这次只读了 {detail} 条，没读全。把统计天数调小一点再同步",
+    "SYNC_SHORT": "平台上约有 {all} 条，这次只读到 {got} 条，怕不全，先留着旧数据。过一会儿再同步一次。"
   },
   "sync": {
     "stage": {
@@ -646,36 +726,24 @@
     "rangeTitle": "同步范围",
     "rangeHint": "每次同步拉取的天数。达人表现和视频按“截至前天”的整天统计，订单按下单时间统计。天数越多，同步越慢。",
     "analyticsDays": "达人和视频（天）",
-    "orderDays": "订单（天）"
+    "orderDays": "订单（天）",
+    "autoTitle": "每天自动同步",
+    "autoHour": "店铺当地时间",
+    "autoHint": "软件开着时，每天到点把样品、达人、视频、订单更新一遍。和「AI 店长」里的是同一个开关，改一处两边都变。",
+    "autoNone": "读不到这个开关：把电脑上的软件更新到最新版再试。"
   },
   "overview": {
     "emptyTitle": "还没有店铺数据",
     "window": "统计区间 {start} 至 {end}",
-    "noAnalytics": "还没有同步达人和视频数据，请先同步店铺。",
     "gmv": "达人带货 GMV",
     "commission": "预估佣金",
-    "orders": "订单数",
-    "refunds": "退款金额",
-    "content": "视频 / 直播",
-    "creators": "出单 / 发内容达人",
-    "todoTitle": "待处理",
-    "todoReview": "待审核样品",
-    "todoReviewHint": "在后台审批，或在寄样管理里查看",
-    "todoOverdue": "超期未履约",
-    "todoOverdueHint": "已发样且过了截止日还没发内容",
-    "todoAwaiting": "等待内容",
-    "todoAwaitingHint": "已发样，履约期内",
-    "todoCost": "缺成本的已发样商品",
-    "todoCostHint": "录入后样品成本和 ROI 才完整",
-    "todoShops": "需要处理的店铺",
     "funnelTitle": "寄样漏斗",
     "funnelApplications": "样品申请",
     "funnelShipped": "已发样",
     "funnelFulfilled": "已履约",
     "funnelWithSales": "已出单",
     "funnelHint": "已出单：已履约的样品中，同一达人带同一商品在订单同步范围内产生了联盟订单。",
-    "fulfillmentRate": "履约率 {rate}",
-    "byShop": "分店铺"
+    "fulfillmentRate": "本店履约率 {rate}"
   },
   "videos": {
     "count": "视频数",
@@ -736,6 +804,8 @@
     "actualCommission": "实际佣金",
     "adsCommission": "店铺广告佣金",
     "refunded": "退款订单",
+    "cancelled": "已取消的订单",
+    "rule": "订单数按订单号数。订单数、成交和佣金都不含取消、整单退掉的单。部分退款的单按原价算（有 {n} 单），「达人账 · 投入和回报」会再减掉退的部分。",
     "viewOrders": "订单明细",
     "viewCreators": "按达人汇总",
     "search": "搜索订单号、达人或商品",
@@ -750,7 +820,8 @@
     "state": {
       "unsettled": "待结算",
       "settled": "已结算",
-      "refunded": "有退款"
+      "refunded": "有退款",
+      "cancelled": "已取消"
     },
     "windowHint": "最近 {days} 天下单",
     "emptyTitle": "还没有订单数据",
@@ -761,13 +832,72 @@
     "colState": "状态",
     "colCommissionTotal": "佣金合计"
   },
+  "reach": {
+    "title": "联系 {n} 人",
+    "keep": "关掉也会记住",
+    "col": {
+      "who": "达人",
+      "views": "中位播放",
+      "way": "怎么联系"
+    },
+    "way": {
+      "invite": "发邀约",
+      "message": "发私信",
+      "old": "私信介绍这款",
+      "oldOff": "这次不发",
+      "skip": "跳过：{why}"
+    },
+    "rest": "还有 {n} 人",
+    "oldToo": "{n} 位合作过，改发私信介绍这款",
+    "stock": "库存 {n}",
+    "sold": "近 28 天 {n} 单",
+    "creators": "近 30 天 {n} 位达人出过单",
+    "sampleCost": "寄 1 份约 {money}",
+    "back": {
+      "noCost": "没填进价",
+      "few": "几单回本还算不出",
+      "losing": "这款每单不赚钱"
+    },
+    "breakEven": "卖 {n} 单回本",
+    "change": "换一款 / 加款",
+    "changeOne": "换一款",
+    "pick": "选一款商品",
+    "useThis": "用这款",
+    "why": "告诉达人为什么要接",
+    "reason": {
+      "sold": "近 28 天有 {n} 单",
+      "soldFew": "近 28 天单少，不写销量",
+      "sample": "送免费样品",
+      "praise": "提到对方最近的视频",
+      "praiseOld": "私信里提到对方最近的视频"
+    },
+    "text": "发什么话",
+    "partInvite": "邀约 {n} 人",
+    "partOld": "私信 {n} 人",
+    "sees": "达人会看到",
+    "meaning": "意思：",
+    "autoTemplate": "软件写好的",
+    "left": {
+      "invite": "今天还能邀约 {n} 人",
+      "message": "今天还能私信 {n} 人",
+      "today": "这 {n} 人今天发完"
+    },
+    "needProduct": "先选一款商品，话里要写商品和佣金",
+    "followOn": "{d} 天没回自动再问，最多 {n} 次，回过的不再打扰",
+    "stay": "提交后在后台慢慢发，留在这一页接着选",
+    "send": "发给 {n} 人",
+    "sent": "已排队发送 {n} 人",
+    "seeProgress": "看发送进度",
+    "multiOld": "给合作过的人发的私信"
+  },
   "outreach": {
-    "tab": "邀约与消息",
+    "tab": "消息",
     "sub": {
-      "tasks": "任务",
-      "inbox": "消息",
-      "effect": "效果",
-      "groups": "邀约组"
+      "unreply": "没回的",
+      "inbox": "全部聊天",
+      "tasks": "发送进度",
+      "groups": "邀约组",
+      "effect": "邀约效果"
     },
     "kind": {
       "invite": "邀约",
@@ -791,7 +921,8 @@
       "verify": "等你验证",
       "done": "已完成",
       "stopped": "已停止",
-      "queued": "排队"
+      "queued": "排队",
+      "waiting": "等待中"
     },
     "itemStatus": {
       "queued": "排队",
@@ -806,10 +937,18 @@
       "verify": "平台要拖滑块验证",
       "login": "店铺登录过期了，更新 Cookie 后点继续",
       "quota": "平台今天的邀约额度用完了",
+      "quotaWait": "平台额度满了，会自动再试",
+      "samplesOld": "样品状态没更新成，先不催，半小时后自动再试",
+      "offline": "连不上网，会自动再试",
+      "unavailable": "连着几位平台都说不能邀约，多半是商品的问题。检查商品后点继续",
       "failures": "连续失败 3 次，先停下了",
-      "dailyLimit": "今天的量发完了，明天 0 点后接着发",
+      "dailyLimit": "今天的量发完了，会自动接着发",
       "shopMissing": "店铺被删了",
-      "window": "不在发送时间段，到点自动开始"
+      "window": "不在发送时间段，到点自动开始",
+      "trialLow": "试发的人进组太少，先停下了",
+      "trialCheck": "核对试发结果时没连上平台，稍后自动再试",
+      "waitTrial": "等另一家店先试发 1 人，有结果再发",
+      "repeatRefused": "平台不让再邀约合作过的人，已改成发私信"
     },
     "skip": {
       "invited90d": "90 天内邀约过",
@@ -822,7 +961,11 @@
       "accepted": "已经接受了邀约",
       "sampled": "已经申请了样品",
       "talked": "邀约后聊过了",
-      "groupFull": "组里放不下了"
+      "groupFull": "组里放不下了",
+      "conflict": "平台没加进去，多半已在同一商品的邀约里",
+      "taskMax": "一次最多 2000 人，下次再发",
+      "posted": "已经发过视频，不用催",
+      "refused": "平台不让再邀约，改发私信"
     },
     "bar": {
       "selected": "已选 {count} 人",
@@ -833,7 +976,6 @@
       "message": "发私信",
       "invite": "发邀约",
       "more": "更多",
-      "oneShop": "一次只能给一个店的达人发，请先在上面选一个店",
       "limit": "一次最多 {count} 人"
     },
     "marks": {
@@ -891,9 +1033,13 @@
       "statGroups": "分几组",
       "groupsHint": "每组最多 50 人，组名会自动加 ①②③",
       "pace": "每批 {batch} 人，批间隔约 {gap} 秒；今天这个店还能发 {left} 人；预计 {time}",
+      "paceShort": "每批 {batch} 人，批间隔约 {gap} 秒",
+      "spread": "今天发 {today} 人，其余 {rest} 人每天最多 {perDay} 人，约 {date} 发完。软件开着就会自动接着发",
+      "spreadFrom": "从 {start} 开始发，每天最多 {perDay} 人，约 {date} 发完。软件开着就会自动接着发",
+      "taskMax": "一次最多发 {max} 人，另外 {count} 人这次不发，下次再选",
       "adjust": "调整",
       "noneLeft": "选中的人都会被跳过，没有可以发的",
-      "background": "提交后在「邀约与消息 → 任务」里看进度，可以关掉这个窗口继续干别的",
+      "background": "提交后在「消息 → 任务」里看进度，可以关掉这个窗口继续干别的",
       "defaultTemplate": "邀约默认",
       "sampleReview": "样品申请怎么审核",
       "reviewManual": "手动审核",
@@ -906,6 +1052,7 @@
       "content": "私信内容",
       "contentHint": "可以写每个人的名字；平台规定达人回复前最多发 5 条",
       "pace": "每人间隔约 {gap} 秒；今天这个店还能发 {left} 条；预计 {time}",
+      "paceShort": "每人间隔约 {gap} 秒",
       "start": "开始发送（{count} 人）",
       "how": "软件会在这个店的后台里一个个打开达人页，点聊天把话发出去，和你自己点是一样的"
     },
@@ -930,19 +1077,33 @@
       "colStatus": "状态",
       "colNext": "下一批",
       "colCreated": "创建",
-      "progress": "{done}/{total}",
+      "progress": "已发 {done} / 要发 {total}",
+      "progressDone": "已完成 {done} / 共 {total}",
       "nextIn": "{seconds} 秒后",
-      "nextTomorrow": "明天",
+      "nextToday": "今天 {time}",
+      "nextTomorrow": "明天 {time}",
+      "nextSoon": "马上",
+      "nextResume": "{time} 继续",
+      "nextRetry": "{time} 再试",
+      "shopLocal": "店铺当地{time}",
       "pause": "暂停",
       "resume": "继续",
       "stop": "停止",
       "stopConfirm": "停止后剩下没发的不再发，确定吗？",
+      "stopConfirmFollow": "停止后，没发的不再发，这次邀约的自动跟进也会一起停掉。确定吗？",
+      "stopConfirmFollowTask": "停止后，没发的跟进不再发，那次邀约的自动跟进也会关掉。确定吗？",
       "retry": "重发失败的",
       "remove": "删除记录",
       "removeConfirm": "删掉这个任务的记录？已经发出去的不会撤回。",
+      "removeConfirmFollow": "删掉这次邀约的记录？已经发出去的不会撤回，之后也不再自动跟进。",
+      "removeConfirmFollowTask": "删掉这次跟进的记录？已经发出去的不会撤回，那次邀约的自动跟进也会关掉。",
       "detail": "详情",
       "platformSkipped": "平台说 {count} 人已邀约过或有冲突，没加进去",
       "groups": "邀约组",
+      "groupsCount": "{n} 个邀约组",
+      "expand": "展开",
+      "collapse": "收起",
+      "skipWhy": "为什么跳过",
       "all": "全部",
       "more": "还有 {count} 人，显示更多",
       "verifyTitle": "{shop}：平台要你拖一下滑块",
@@ -1009,7 +1170,71 @@
       "nProducts": "{n} 个商品",
       "nGroups": "邀约组 {n} 个",
       "incomplete": "成本没填全",
-      "incompleteHint": "有商品没填成本，净赚只是「最多赚这么多」；补上成本才能算回报"
+      "incompleteHint": "有商品没填成本，净赚只是「最多赚这么多」；补上成本才能算回报",
+      "per100": "每 100 人里 {n} 人",
+      "per100Reply": "每 100 人 {n} 人回应",
+      "ofResponded": "回应的人里 {rate}",
+      "ofShipped": "拿样的人里 {rate}",
+      "ofPosted": "发视频的人里 {rate}",
+      "fewPeople": "只有 {n} 人，太少",
+      "fitTitle": "选人准不准",
+      "fitNone": "从这版开始发的邀约才有",
+      "msgTitle": "哪段话术好",
+      "where": "发出去之后，人都掉在哪",
+      "groupsAt": "邀约数据到 {time}，每天早上自动更新",
+      "emptyDays": "近 {n} 天没有发过邀约",
+      "colStrong": "很适合的占",
+      "colStage": "卡在哪",
+      "colText": "话术",
+      "step": {
+        "creators": "发出邀约",
+        "responded": "有回应",
+        "shipped": "寄出样品",
+        "posted": "发了视频",
+        "sold": "出了单"
+      },
+      "view": {
+        "flow": "看过程",
+        "money": "看投入回报"
+      },
+      "go": {
+        "find": "去找很适合的人",
+        "tasks": "看发送进度",
+        "ship": "去寄样品",
+        "post": "去催视频",
+        "money": "看投入回报"
+      },
+      "diag": {
+        "ok": "每一步都正常",
+        "okDesc": "照现在的做法继续发，可以多找些很适合的人。",
+        "few": "发的人还太少，先不下结论",
+        "fewDesc": "发满 100 人再看，才看得准是哪一步掉人。",
+        "early": "刚发不久，再等等",
+        "earlyDesc": "达人回应要几天，拿样到发视频要两三周。",
+        "respond": "问题在第一步：回应的人太少",
+        "respondDesc": "先换选人，再改话术。",
+        "respondTimes": "先换选人，再改话术。「很适合」的人回应是「不太适合」的 {times} 倍。",
+        "ship": "问题在寄样：回应了，样品没寄出去",
+        "shipDesc": "先把申请审掉、把货发出去，拖久了平台会取消。",
+        "post": "问题在视频：拿了样品，发的人太少",
+        "postDesc": "先催到货没发的人，下次少寄给拿样不发的。",
+        "sell": "问题在最后一步：发了视频，不出单",
+        "sellDesc": "换容易出单的商品去邀约，看看哪个商品卖得动。"
+      },
+      "stage": {
+        "ok": "都正常",
+        "few": "人太少，先不下结论",
+        "early": "刚发，再等等",
+        "respond": "回应太少",
+        "ship": "样品没寄出",
+        "post": "拿样不发视频",
+        "sell": "发了不出单"
+      },
+      "days": {
+        "label": "看哪段时间发的邀约",
+        "recent": "近 {n} 天",
+        "all": "全部时间"
+      }
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "任务不存在，可能已被删除。",
@@ -1047,6 +1272,8 @@
       "OUTREACH_SAMPLE_NOTHING": "选中的申请都已经处理过或不在待审里了",
       "OUTREACH_PAGE_OFFLINE": "连不上网，平台页面没打开；网络好了再试。",
       "API_QUOTA": "平台今天的邀约额度用完了，明天再发。",
+      "API_UNAVAILABLE": "平台说这位达人或这个商品现在不能邀约。",
+      "OUTREACH_NO_REPLY": "等平台答复太久，没等到；过几分钟再试。",
       "OUTREACH_RETRY_NONE": "这几个可能已经发出去了，不自动重发；先去平台上看一眼。"
     },
     "created": "已开始：{count} 人排队发送",
@@ -1085,6 +1312,7 @@
     "follow": {
       "title": "自动跟进",
       "hint": "没接受邀约的人，过几天自动私信提醒，最多 2 轮",
+      "switchHint": "停止邀约或删除跟进任务，也会关掉它",
       "afterInvite": "发邀约后",
       "afterFirst": "第 1 次跟进后",
       "days": "天数",
@@ -1229,10 +1457,10 @@
       "srcMarketHint": "按保存的筛选模板在后台挑约 {n} 人，自动排除邀约过、合作过的",
       "noTemplate": "没有保存的模板，按达人广场当前的筛选挑",
       "pickNow": "开始挑人",
-      "srcList": "达人库名单",
-      "srcListHint": "用存在达人库里的某个名单",
-      "noList": "达人库里还没有名单",
-      "srcMine": "我的达人",
+      "srcList": "存好的名单",
+      "srcListHint": "用「找达人」里存好的某个名单",
+      "noList": "还没有名单",
+      "srcMine": "合作过的达人",
       "srcMineHint": "合作过的达人再邀一遍",
       "fillHave": "找到的人",
       "fillReady": "能加进组",
@@ -1253,27 +1481,115 @@
       "productsNote": "每个组最多 {max} 个商品；已经接受的达人看到的是改后的商品和佣金。",
       "productsStart": "改 {n} 处 · {groups} 个组",
       "tooNew": "选中的组里有 {n} 个建了不到 {days} 天，这次先不动（给达人时间看邀约）；想现在就删，把天数改成 0。"
+    },
+    "fit": {
+      "strong": "很适合",
+      "maybe": "可以试",
+      "weak": "不太适合"
+    },
+    "trial": {
+      "people": "{n} 人",
+      "dropWeak": "去掉不太适合的 {n} 人",
+      "title": "怎么发",
+      "trial": "先试发 {n} 人，正常再发剩下的",
+      "recommended": "推荐",
+      "trialDesc": "先发一组看平台收不收，有问题只影响这 {n} 人",
+      "all": "直接全部发",
+      "allDesc": "{n} 人按每天的量发完，中途不核对",
+      "stepSend": "试发 1 组 {n} 人",
+      "stepSendBest": "先挑最适合的 {n} 人",
+      "stepSendFirst": "先发排在最前面的 {n} 人",
+      "stepCheck": "发完去平台核对",
+      "stepCheckDesc": "看这 {n} 人有没有真的进组",
+      "stepRest": "进组 {pass} 人以上，自动发剩下的 {rest} 人",
+      "stepStop": "不到 {pass} 人就停下",
+      "stepStopDesc": "在「今天」里告诉你，剩下的一个都不发",
+      "waitYou": "等你",
+      "days": "约 {n} 天",
+      "followOn": "自动跟进：开",
+      "followOff": "自动跟进：关",
+      "more": "更多设置",
+      "start": "先试发 {n} 人",
+      "sendRest": "照发剩下的 {n} 人",
+      "openMessage": "看改发的私信",
+      "state": {
+        "sending": "正在试发 {size} 人",
+        "passed": "试发 {n}/{size} 进组，正常",
+        "failed": "试发 {size} 人只进组 {n} 人，剩下的没发"
+      }
+    },
+    "repeat": {
+      "title": "给老达人发新品",
+      "sub": "只挑合作过、出过单的人",
+      "empty": "还没有出过单的老达人",
+      "emptyDesc": "先同步数据，有人带出单后会出现在这里。",
+      "noProduct": "还没选商品，这家店的人先不发",
+      "pick": "选商品",
+      "change": "换商品",
+      "use": "用这个",
+      "who": "挑谁",
+      "filter": {
+        "orders": "出过 {n} 单以上",
+        "recent": "近 {n} 天发过视频",
+        "same": "卖过同类",
+        "sameOf": "卖过同类：{kinds}",
+        "noVideo": "拿样不发视频的不要"
+      },
+      "all": "全选符合的人",
+      "matched": "符合的 {n} 人",
+      "orders": "出过",
+      "how": "怎么联系",
+      "followers": "{n} 粉丝",
+      "nobody": "没有符合的人，去掉一两个条件试试",
+      "way": {
+        "pickFirst": "先给这家店选商品",
+        "expired": "店铺登录过期，先不发",
+        "invited": "这款已邀约过，改发私信",
+        "message": "发私信",
+        "invite": "发邀约"
+      },
+      "kind": {
+        "earring": "耳环",
+        "necklace": "项链",
+        "bracelet": "手链",
+        "otherJewelry": "其他首饰"
+      },
+      "firstTitle": "第一次用，先只发 1 个人",
+      "firstDesc": "平台让不让再邀约合作过的人，还没试过。发成功再发其余 {n} 人；平台不让，就全部改成发私信介绍新品。",
+      "firstOnly": "平台让不让再邀约合作过的人，还没试过。平台不让，就改成发私信介绍新品。",
+      "noInvite": "平台不让再邀约合作过的人，这次全部发私信介绍新品。",
+      "texts": "看看要发的话",
+      "text": {
+        "invite": "邀约里写的话",
+        "message": "改发私信时写的话"
+      },
+      "startFirst": "先发 1 人",
+      "foot": "{list}，各用各的账号",
+      "footShop": "{shop} {n} 人",
+      "footNone": "选好商品和人就能发",
+      "created": "已安排，在「任务」里看进度",
+      "net90": "近 90 天净赚"
     }
   },
   "find": {
     "src": {
       "market": "达人广场",
-      "marketDesc": "TikTok 平台全部达人，实时查询",
-      "my": "我的达人",
+      "marketDesc": "直接查 TikTok 平台上的达人，不会发任何东西",
+      "my": "合作过",
       "myDesc": "申请过样品、合作过、带过货、联系过的",
-      "library": "达人库",
+      "library": "名单",
       "libraryDesc": "自己存的名单、导入的"
     },
     "live": "直播",
     "live2": "平台实时",
     "pickShopTitle": "先在右上角选一个店铺",
-    "pickShopDesc": "达人广场直接查平台，要用这个店铺的后台登录；我的达人和达人库可以看全部店铺。",
+    "pickShopDesc": "达人广场直接查平台，要用店铺的后台登录，先添加一家店铺。",
     "keyword": "搜名字、账号、关键词",
     "allCategories": "全部类目",
     "clearCategory": "清空类目",
     "followers": "粉丝",
     "units": "销量",
-    "gmv30": "近 30 天 GMV",
+    "gmv30": "近 30 天成交",
     "avgViews": "平均播放",
     "engagement": "互动率",
     "audience": "受众",
@@ -1300,15 +1616,17 @@
     "tplSaved": "已存模板「{name}」",
     "exclude": "不发给",
     "ex": {
-      "contacted": "本店 {days} 天内邀约/私信过",
+      "contacted": "这家店 {days} 天内联系过",
       "contactedOff": "联系过的也显示",
       "contactedLabel": "排除最近联系过的",
-      "contactedHint": "在 KLIPMILL 里给他发过邀约或私信",
+      "contactedHint": "在 KLIPMILL 里给他发过邀约或私信，或者正在邀约队列里",
       "platformInvited": "平台标记 90 天内邀约过",
       "platformInvitedHint": "平台显示这个店 90 天内邀约过他（包括在平台后台或别的工具里发的）",
-      "connected": "已建联/已合作",
+      "connected": "和这家店合作过",
       "connectedHint": "申请过本店样品、和本店合作过的",
-      "blocked": "拉黑"
+      "blocked": "拉黑",
+      "otherShop": "另外的店 {days} 天内联系过",
+      "otherShopHint": "你的别的店在 KLIPMILL 里给他发过邀约或私信"
     },
     "exNote": "被排除的人不显示，也不会被选中",
     "reset": "清空条件",
@@ -1326,7 +1644,7 @@
       "button": "找相似",
       "banner": "按 {handle} 找相似：{condition}。条件可以再改",
       "dismiss": "知道了",
-      "noData": "这个达人还没有类目和粉丝数据，先在达人库里看一下他的资料"
+      "noData": "这个达人还没有类目和粉丝数据，先点开看一下他的资料"
     },
     "sortBy": "排序",
     "sort": {
@@ -1335,7 +1653,9 @@
       "followers": "粉丝",
       "avgViews": "平均播放",
       "engagement": "互动率",
-      "relevance": "相关度"
+      "relevance": "相关度",
+      "fit": "适合卖首饰",
+      "fulfillment": "履约率"
     },
     "emptyTitle": "没有符合条件的达人",
     "emptyDesc": "换个关键词或放宽筛选再试。",
@@ -1344,8 +1664,8 @@
     "prefetchNote": "翻页时后台预读下一页，几乎不用等",
     "noCondition": "不限条件",
     "overTaskMax": "一次最多发 {max} 人，多出来的下次再发",
-    "saveLibrary": "存进达人库",
-    "savedToLibrary": "已存进达人库：新增 {added} 人，更新 {updated} 人",
+    "saveLibrary": "存进名单",
+    "savedToLibrary": "已存进名单：新增 {added} 人，更新 {updated} 人",
     "pick": {
       "open": "快速选前 N 个",
       "title": "快速选前 N 个",
@@ -1357,14 +1677,16 @@
         "units": "销量",
         "avgViews": "平均播放",
         "engagement": "互动率",
-        "followers": "粉丝"
+        "followers": "粉丝",
+        "fit": "适合卖首饰",
+        "fulfillment": "履约率从高到低"
       },
       "byFilter": "按当前筛选：",
       "autoSkip": "自动不选：",
       "noRules": "不排除任何人",
       "reads": "要读大约 {reads} 次平台（每次 20 人）",
       "about": "{time}",
-      "quotaNote": "选多少都可以，平台限制的是每天能新邀约多少人：发邀约时软件会按每天的额度自动分几天发完，不会一下子用光。",
+      "quotaNote": "选多少都可以。发邀约时软件按每天的额度自动分几天发完；一次最多发 2000 人，超过的下次再发。",
       "reading": "已读 {pages} 次平台",
       "progress": "已选 {picked} 人，排除 {excluded} 人",
       "left": "还要 {time}",
@@ -1409,7 +1731,8 @@
         "sources": "来源",
         "tags": "标签和备注",
         "score": "综合评分",
-        "orders": "订单数"
+        "orders": "订单数",
+        "fulfillment": "平台履约率"
       },
       "rel": {
         "samples": "寄样 {count} 次",
@@ -1418,7 +1741,7 @@
         "invited": "邀约",
         "messaged": "私信"
       },
-      "contactNote": "联系方式只有查过的人才有（在达人库里点「查联系方式」）",
+      "contactNote": "联系方式只有查过的人才有（在「名单」里点「查联系方式」）",
       "run": "导出 {count} 人",
       "done": "已导出 {count} 人"
     },
@@ -1431,7 +1754,7 @@
       "namePlaceholder": "名单名字",
       "rename": "改名",
       "remove": "删除名单",
-      "removeConfirm": "删除名单「{name}」？名单里的人还留在达人库里。",
+      "removeConfirm": "删除名单「{name}」？名单里的人还留在「全部」里。",
       "into": "存进名单",
       "newOption": "新建一个名单",
       "noList": "不放名单（只存进全部）",
@@ -1483,7 +1806,7 @@
       "listPrefix": "导入",
       "safe": "导入只是存名单，不会发任何东西",
       "again": "重新粘贴",
-      "saveOnly": "只存进达人库",
+      "saveOnly": "只存进名单",
       "saveInvite": "存好并去邀约",
       "restLeft": "还有 {n} 个没核对，留在「导入指定达人」的输入框里了"
     },
@@ -1527,9 +1850,119 @@
       "waitingShow": "只看这些人",
       "waitingRemind": "批量提醒"
     },
-    "splitNote": "平台每次搜索最多给 1300 人左右，已自动拆成 {n} 次更细的搜索接着读"
+    "splitNote": "平台每次搜索最多给 1300 人左右，已自动拆成 {n} 次更细的搜索接着读",
+    "repeatOpen": "给老达人发新品",
+    "goodsLabel": "要带的货",
+    "goods": {
+      "earring": "耳环",
+      "necklace": "项链",
+      "bracelet": "手链",
+      "otherJewelry": "其他首饰"
+    },
+    "fit": {
+      "col": "适不适合卖首饰",
+      "strong": "很适合",
+      "maybe": "可以试",
+      "weak": "不太适合",
+      "sum": "已读 {loaded} 人，很适合 {strong} 人，可以试 {maybe} 人",
+      "first": "适合的排在前面，往下翻会接着读",
+      "goOn": "往下翻会接着读",
+      "pickStrong": "选中很适合的 {n} 人",
+      "allStrong": "全是「很适合」的",
+      "why": {
+        "sales": "卖过{kinds}，在 {shop} 出过 {orders} 单",
+        "salesPlain": "在 {shop} 出过 {orders} 单",
+        "sold": "{total} 条视频里 {hits} 条卖{kinds}",
+        "soldLive": "{total} 条视频里 {hits} 条卖{kinds}，但主要靠直播",
+        "jewelry": "卖过{kinds}，没见过卖你选的这几样",
+        "style": "卖{categories}，没见过卖首饰",
+        "live": "靠直播卖别的，没见过视频卖首饰",
+        "other": "卖{categories}，和首饰不相干",
+        "otherPlain": "卖的东西和首饰不相干",
+        "unknown": "平台没给视频和类目，看不出来"
+      }
+    },
+    "colSold": "最近视频卖什么",
+    "colSellBy": "靠什么卖",
+    "colShops": "和我们几家店",
+    "noVideos": "平台没给视频",
+    "noProducts": "视频没挂商品",
+    "plays": "{n} 播放",
+    "notPublic": "没公开",
+    "sellBy": {
+      "video": "视频",
+      "live": "直播",
+      "both": "视频和直播"
+    },
+    "link": {
+      "orders": "{shop} 出过 {n} 单",
+      "worked": "{shop} 合作过",
+      "invited": "{shop} {days} 天前邀约过",
+      "invitedToday": "{shop} 今天邀约过",
+      "messaged": "{shop} {days} 天前私信过",
+      "messagedToday": "{shop} 今天私信过"
+    },
+    "catPick": {
+      "search": "搜类目",
+      "selling": "你家在卖的",
+      "near": "常带首饰的",
+      "other": "其他",
+      "picked": "选了 {n} 个",
+      "none": "没有这个类目",
+      "subs": "{name}里的小类",
+      "all": "全部{name}",
+      "loading": "正在读小类",
+      "noSubs": "没读到小类，可以先选全部",
+      "multi": "可以多选",
+      "done": "选好了"
+    },
+    "rate": {
+      "col": "履约率",
+      "tip": "平台给的样品履约率：收了样品后按时发视频的比例。没读到是平台没给，不是 0",
+      "unknown": "没读到",
+      "ours": "我们寄 {n} 发 {m}",
+      "none": "没寄过样品",
+      "any": "履约率不限",
+      "min": "履约率 {n}% 以上，没读到的也留着",
+      "only": "只看履约率 {n}% 以上",
+      "hidden": "{known} 人读到履约率，不够的 {n} 人没显示"
+    },
+    "resort": "又读到一些人，重新排一下",
+    "useShop": "用哪家店找",
+    "postedDays": "{n} 天前",
+    "postedToday": "今天",
+    "unitsN": "{n} 件",
+    "avgOf": "平均 {n}",
+    "colViews": "播放",
+    "viewsTip": "上面是中位播放，下面是平均播放",
+    "even": {
+      "by": "按「{title}」算",
+      "noShip": "运费没填，没算进去"
+    }
   },
   "inbox": {
+    "oldestFirst": "等得最久的排在前面",
+    "autoWrite": "自动写好建议",
+    "autoWriteHint": "打开没回的人就先写好一条建议回复，每条消息写一次，会用点数；不点发送不会发出去",
+    "autoFailed": "建议回复没写成，可以点「AI 建议回复」再试，或者自己写",
+    "asking": "对方在问：",
+    "about": "在回我们这句：",
+    "needYou": "要你看",
+    "means": "意思：",
+    "writeMine": "我自己写",
+    "sendNext": "发送并看下一条",
+    "allDone": "已回复，没回的都回完了",
+    "suggesting": "正在写…",
+    "views": "中位播放",
+    "engagement": "互动率",
+    "ourOrders": "本店出单",
+    "sellBy": "靠什么卖",
+    "women": "女粉比例",
+    "fans": "{n} 粉",
+    "tlInvite": "发了邀约",
+    "deal": "这次谈的货",
+    "dealRate": "佣金 {n}%",
+    "dealMore": "另有 {n} 款",
     "refresh": "立即刷新",
     "syncing": "正在读取新消息…",
     "neverSynced": "还没读取过",
@@ -1571,8 +2004,8 @@
     "byAuto": "自动回复 · ",
     "byApp": "软件发的 · ",
     "aiTitle": "AI 建议回复",
-    "another": "换一条",
-    "useIt": "用这条",
+    "another": "换个说法",
+    "useIt": "改一改再发",
     "placeholder": "用中文写回复，发出去前会自动翻成达人的语言…",
     "willSend": "将发送（{lang}）：",
     "suggest": "AI 建议回复",
@@ -1584,8 +2017,8 @@
     "pick": "左边选一个会话",
     "followers": "粉丝",
     "gmv30": "近 30 天成交",
-    "rate": "履约率",
-    "samplesWithUs": "在本店拿样",
+    "rate": "发视频比例",
+    "samplesWithUs": "寄样份数",
     "todo": "待处理",
     "noTodo": "没有要处理的事",
     "pendingSample": "样品申请待审",
@@ -1595,7 +2028,7 @@
       "review": "需要你看一下"
     },
     "sampleStarted": "已开始处理 {n} 个样品申请",
-    "history": "合作记录",
+    "history": "和我们的进度",
     "tlSample": "申请样品：{title}",
     "tlVideo": "发了视频",
     "tlOrders": "带来 {n} 笔订单",
@@ -1622,7 +2055,7 @@
       "isOff": "已关闭",
       "hint": "只回下面打开的类别。用中文写模板，发的时候自动翻成达人的语言。可以用 {name} 达人名、{commission} 佣金、{product} 商品。",
       "note": {
-        "sample": "已申请就说马上审核，没申请就教他点申请",
+        "sample": "没申请就教他点申请；已批准、已寄出的按真实进度回",
         "commission": "按邀约里的佣金回答",
         "yes": "默认关：愿意合作的最好你亲自回"
       },
@@ -1637,12 +2070,14 @@
       "watch": "不在消息页时，每 5 分钟在后台看一次新回复并弹提醒",
       "foot": "自动回复走卖家后台聊天页，和你手动回复一样；回过的消息会标「自动回复」",
       "save": "保存",
-      "saved": "自动回复设置已保存"
+      "saved": "自动回复设置已保存",
+      "readFirst": "发之前会先读完整聊天，平台上会显示已读。拿不准的不发，留给你回。",
+      "archiveNote": "只归档 AI 判断为拒绝的，关键词猜的不归档"
     },
     "toast": {
       "title": "{n} 个达人回复了你",
-      "open": "去回复",
-      "more": "等 {n} 人"
+      "open": "查看",
+      "more": "还有 {n} 人"
     },
     "card": {
       "title": "待回复",
@@ -1652,7 +2087,7 @@
       "unsynced": "打开消息页后开始统计"
     },
     "errors": {
-      "INBOX_NO_CONVERSATION": "在聊天页找不到这个会话，点「立即刷新」再试",
+      "INBOX_NO_CONVERSATION": "往前找过了，还是没找到这个会话。可以去后台看",
       "INBOX_COVERED": "聊天页被平台的弹窗盖住了，点「去后台看」关掉弹窗再试",
       "INBOX_WRONG_CHAT": "聊天页打开的不是这个达人，已停下没发，请再试一次",
       "INBOX_NO_EDITOR": "聊天页没有输入框，可能这个会话不能回复",
@@ -1669,19 +2104,35 @@
       "INBOX_NO_SEND_BUTTON": "消息没有发出去，你去收件箱里回",
       "INBOX_TYPE_FAILED": "消息没有发出去，你去收件箱里回",
       "INBOX_NOT_SENT": "消息没有发出去，你去收件箱里回",
-      "INBOX_BAD_CATEGORY": "类别不对"
-    }
+      "INBOX_BAD_CATEGORY": "类别不对",
+      "INBOX_CHECK_FIRST": "上一条还没确认发没发出去，过一分钟再核对",
+      "INBOX_ALREADY_SENT": "这句其实已经发出去了，没有重发",
+      "INBOX_CHINESE_TEXT": "这是中文，达人看不懂；先翻译再发"
+    },
+    "platformUnreplyRead": "平台上共 {n} 个没回，这里读到 {m} 个",
+    "more": "再往前读",
+    "moreBusy": "正在往前读更早的会话，可能要一分多钟…",
+    "moreDone": "又读到 {n} 个会话",
+    "moreNone": "没有读到更早的会话",
+    "stateUnsure": "待确认",
+    "stateLost": "没发出去",
+    "check": "核对一下",
+    "refill": "重新填进输入框",
+    "refillConfirm": "输入框里还有别的内容，要换成这条吗？",
+    "sentUnsure": "点了发送，但没看到消息出现，还不确定发出去没有",
+    "checkedUnsure": "还没看到这条消息，过一分钟再核对",
+    "checkedLost": "核对过了，没发出去，可以重发",
+    "checkedSent": "核对过了，已经发出去了"
   },
   "ledger": {
     "view": {
-      "lists": "名单",
       "board": "阶段看板",
-      "rules": "升降级规则"
+      "rules": "升降级规则",
+      "back": "返回名单"
     },
     "search": "搜达人",
     "listPick": "名单",
     "allCreators": "名单：全部达人",
-    "refresh": "刷新",
     "loading": "正在算每个达人的账…",
     "smartTitle": "自动名单（每天更新）",
     "myTitle": "我的名单",
@@ -1690,7 +2141,7 @@
     "smart": {
       "sold30": "近 30 天出过单",
       "repeat": "复投名单",
-      "roi3": "样品回本（净赚 ≥ 样品的 3 倍）",
+      "roi3": "样品回本",
       "noVideo": "寄样没发视频",
       "repliedNoDeal": "回复了没合作",
       "bigNoSale": "粉丝多不出单"
@@ -1703,14 +2154,9 @@
       "repliedNoDeal": "私信回过话，没申请样品",
       "bigNoSale": "粉丝 ≥ 1 万、发过视频、没出单"
     },
-    "noBlocked": "没拉黑",
+    "noBlocked": "已去掉拉黑的",
     "headMeta": "{count} 人 · {time} 更新",
     "todayNew": "今天新进 {n} 人",
-    "stat": {
-      "gmv": "这些人带来的成交",
-      "cost": "商品成本和平台扣费",
-      "invest": "总投入（样品、佣金、广告）"
-    },
     "times": "{n} 倍",
     "pcs": "{n} 个",
     "pcsSample": "{n} 个样品",
@@ -1722,7 +2168,16 @@
       "commission": "佣金",
       "gmv": "带来成交",
       "net": "净赚",
-      "level": "等级"
+      "level": "等级",
+      "levelWhy": "等级和原因",
+      "sampleSpend": "样品花费",
+      "goodsCost": "货品进价",
+      "ads": "广告",
+      "back": "每花 1 块收回",
+      "lastVideo": "最近视频",
+      "next": "下一步",
+      "sent": "寄出样品",
+      "posted": "发了视频的样品"
     },
     "stage": {
       "todo": "待联系",
@@ -1739,13 +2194,13 @@
     "blockHintTip": "规则提示：拿样多次没发视频，可以考虑拉黑（不会自动拉黑）",
     "costMissing": "成本没填全，真实净赚比这个少",
     "costMissingCount": "{n} 人的成本没填全",
-    "netRule": "净赚 = 成交 − 商品成本 − 平台扣费 − 样品 − 佣金 − 广告，和总览是同一份账",
+    "netRule": "净赚 = 成交 − 商品成本 − 平台扣费 − 样品 − 佣金 − 广告，和「投入和回报」是同一份账",
     "emptyTitle": "这个名单里还没有人",
     "emptyDesc": "同步店铺数据后，会按样品、视频、订单自动算出来",
     "invite": "发邀约",
     "message": "发私信",
     "addRepeat": "加进复投名单",
-    "addToList": "加到别的名单…",
+    "addToList": "加到名单",
     "oneShop": "一次只能选同一个店铺的达人",
     "repeatAdded": "已把 {count} 人加进复投名单",
     "repeatRemoved": "已从复投名单移出 {count} 人",
@@ -1845,7 +2300,7 @@
       "rate": "佣金 {rate}",
       "noVideoYet": "寄了没发视频",
       "advice": "建议",
-      "costNote": "和总览、达人库是同一份账；广告只算能按视频对上这位达人的",
+      "costNote": "和「投入和回报」是同一份账；广告只算能按视频对上这位达人的",
       "profile": "看达人资料",
       "inviteNew": "邀约新品",
       "inRepeat": "已在复投名单",
@@ -1882,14 +2337,106 @@
       "nobody": "没有人",
       "andMore": "{names} 等 {n} 人",
       "downWhy": "拿了样品到期没发视频",
-      "note": "每次打开达人库按最新数据调一次；你手动定的等级不会被规则改回去",
+      "note": "每次打开达人账按最新数据调一次；你手动定的等级不会被规则改回去",
       "save": "保存并开启",
       "saved": "升降级规则已保存"
     },
     "samplesAll": "一共寄过 {n} 份",
-    "samplesIn": "含 {n} 个样品"
+    "samplesIn": "含 {n} 个样品",
+    "fixed": {
+      "all": "全部达人",
+      "blocked": "已拉黑"
+    },
+    "sum": {
+      "gmv": "成交"
+    },
+    "people": "{n} 人",
+    "unpick": "取消选择",
+    "already": "这些人已经在名单里了",
+    "why": {
+      "up": "升级：{text}",
+      "down": "降级：{text}",
+      "lost": "30 天只卖 {n}，不到 {need}",
+      "manual": "你手动定的",
+      "gmv": "30 天卖了 {n}",
+      "roi": "样品赚回 {n} 倍",
+      "noVideo": "{n} 个样品到期没发视频",
+      "decay": "{n} 天没出单",
+      "sold": "发过视频，也出过单",
+      "keep": "成本没填全，先保持原等级",
+      "score": "按达人综合分评的",
+      "below": "视频和成交还不够升级"
+    },
+    "pick": {
+      "all": "全部",
+      "earn": "赚钱的",
+      "quiet": "停更的",
+      "lose": "亏钱的",
+      "unsure": "算不准的"
+    },
+    "pickTip": {
+      "all": "这个名单里的所有人",
+      "earn": "成本填全了，算下来是赚的",
+      "quiet": "出过单，但 14 天以上没发新视频",
+      "lose": "净赚是负数的",
+      "unsure": "有商品没填进价，净赚只是最多能赚多少"
+    },
+    "levelAny": "等级不限",
+    "manageLists": "管理我的名单",
+    "blockHintShort": "建议拉黑",
+    "line": {
+      "orders": "订单",
+      "orderUnit": "单",
+      "ordersAll": "一直以来共 {n} 单",
+      "samples": "寄样",
+      "missing": "的成交没填进价",
+      "noSample": "没寄过",
+      "noVideo": "没发过",
+      "notFilled": "没填",
+      "daysAgo": "{n} 天前",
+      "today": "今天",
+      "spent": "花了 {money}"
+    },
+    "act": {
+      "askCode": "要授权码",
+      "newStyle": "邀带新款",
+      "otherShop": "邀到 {shop}",
+      "comeBack": "请他再拍",
+      "fillCost": "填进价",
+      "stopAds": "去停广告",
+      "nudgeVideo": "催视频",
+      "tryOther": "换个商品",
+      "drop": "别再寄了",
+      "followUp": "私信跟进",
+      "invite": "发邀约"
+    },
+    "actTip": {
+      "askCode": "有视频值得投广告，还没拿到授权码，去视频页要",
+      "newStyle": "带货稳，有新款先找这位",
+      "otherShop": "在这家店卖得好，那家店还没找过",
+      "comeBack": "卖过货，但好些天没发新视频了",
+      "fillCost": "进价没填，算不出是赚是亏",
+      "stopAds": "广告在亏，去投放页自己看过再停，这里不会直接停",
+      "nudgeVideo": "样品到了还没发视频，去寄样里催一下",
+      "tryOther": "发了视频没出单，换个商品邀约",
+      "drop": "多次拿样不发视频，点开可以拉黑",
+      "followUp": "聊到一半没下文，发条私信问问",
+      "invite": "还没联系过，先发个邀约"
+    }
   },
   "spark": {
+    "apply": "填到广告后台",
+    "applyAgain": "再填一次",
+    "applyTip": "把授权码填到这家店的 TikTok 广告账户，不改预算、不新建广告",
+    "applied": "已填到 TikTok 广告后台",
+    "applyFailed": "没填进去",
+    "inAds": "已填到广告后台",
+    "inAdsUntil": "已填到广告后台 · {date} 到期",
+    "savedTo": "码已存到 {date} 发的视频",
+    "savedPlain": "码已存好",
+    "noVideo": "码没对上视频：没有正在等他回码的视频，可到「视频」页粘贴",
+    "auto": "收到码自动填到广告后台",
+    "autoConfirm": "打开后，达人回了授权码，软件会马上填到那家店的 TikTok 广告账户。不改预算，也不新建广告；已有的 GMV MAX 计划可能会选用这条视频。以前收到的码要自己点。要打开吗？",
     "col": "授权码",
     "all": "全部",
     "worth": "值得投",
@@ -2027,5 +2574,228 @@
     "title": "内容还没保存",
     "text": "关掉后，刚才填的内容就没了。",
     "ok": "不保存，关闭"
+  },
+  "dataTime": {
+    "at": "数据到 {time}",
+    "stale": "{stages}没更新，还是 {date} 的",
+    "staleUnknown": "{stages}没更新",
+    "never": "还没同步过",
+    "neverShops": "{names} 还没同步过"
+  },
+  "effect": {
+    "creators": "达人",
+    "money": "投入和回报",
+    "videos": "视频",
+    "orders": "联盟订单"
+  },
+  "today": {
+    "title": "今天要办",
+    "hint": "办完一条少一条",
+    "unit": {
+      "review": "个",
+      "ship": "个",
+      "reply": "人",
+      "nudge": "个",
+      "stopped": "个",
+      "login": "家"
+    },
+    "time": {
+      "soon": "不到 1 小时",
+      "hours": "{n} 小时",
+      "days": "{n} 天"
+    },
+    "day": {
+      "today": "今天 {time}",
+      "tomorrow": "明天 {time}"
+    },
+    "done": {
+      "title": "今天已办完：",
+      "review": "审样品 {n}",
+      "reply": "回消息 {n}",
+      "nudge": "催视频 {n}"
+    },
+    "review": {
+      "title": "待审样品",
+      "go": "去审核",
+      "expiring": "{n} 个今天过期",
+      "first": "最快还剩 {time}",
+      "over": "{n} 个已超期，平台随时会取消"
+    },
+    "ship": {
+      "title": "待发货",
+      "go": "去发货",
+      "first": "最急的还剩 {time}",
+      "late": "最急的已经超过发货时间"
+    },
+    "reply": {
+      "title": "达人在等你回",
+      "go": "去回复",
+      "first": "最久的等了 {time}",
+      "none": "他们最后说的话还没回"
+    },
+    "nudge": {
+      "title": "可以催视频",
+      "go": "催视频",
+      "sub": "到货满 7 天还没发，催过不到 2 次"
+    },
+    "stopped": {
+      "title": "邀约停住了",
+      "any": "发送停住了",
+      "go": "看原因",
+      "left": "还有 {n} 人没发"
+    },
+    "login": {
+      "title": "店铺登录过期",
+      "go": "更新登录",
+      "sub": "过期后不能同步，也收不到新消息"
+    },
+    "unknown": {
+      "title": "还不知道今天有哪些事",
+      "samples": "{names} 还没同步过样品",
+      "inbox": "{names} 还没读过消息",
+      "openInbox": "去读消息"
+    },
+    "clear": {
+      "title": "今天的都办完了",
+      "desc": "有新申请、新消息会自动出现在这里。",
+      "tomorrow": "明天有 {n} 个可以催视频。",
+      "go": "去找新达人"
+    },
+    "shops": {
+      "title": "{n} 家店",
+      "review": "待审",
+      "ship": "待发货",
+      "reply": "没回消息",
+      "nudge": "可催视频",
+      "gmv": "近 30 天成交",
+      "unknown": "还没读到，不是 0",
+      "title30": "{n} 家店近 30 天",
+      "colGmv": "成交",
+      "sellers": "出单达人",
+      "total": "合计",
+      "own": "自己的号 {money}"
+    },
+    "auto": {
+      "title": "软件正在做",
+      "hint": "不用你管",
+      "invite": "发邀约",
+      "message": "发私信",
+      "follow": "自动跟进",
+      "sync": "自动同步",
+      "used": "今天 {used} / {limit} 人",
+      "leftToday": "，剩 {n} 人今天接着发",
+      "leftLater": "，剩 {n} 人后面几天接着发",
+      "followSub": "{time} 起，约 {n} 人",
+      "none": "现在没有在发的邀约和私信"
+    },
+    "book": {
+      "title": "近 30 天",
+      "go": "看明细",
+      "gmv": "成交（扣退款）"
+    },
+    "pick": {
+      "title": "今天最值得联系的人",
+      "all": "一起联系 {n} 人",
+      "allHint": "新人发邀约，合作过的自动改成私信；发之前会让你先看",
+      "back": "以前会卖，最近停了",
+      "cross": "在一家店会卖，另一家还没给",
+      "fresh": "正在卖同类货的新人",
+      "people": "{n} 人",
+      "more": "再看 {n} 人",
+      "sold": "卖过 {n} 单",
+      "fromShop": "{shop} {n} 单",
+      "quiet": "没发视频",
+      "lastVideo": "最近视频",
+      "plays": "中位播放",
+      "counting": "正在挑人，第一次要几秒…",
+      "none": {
+        "back": "会卖的都还在发，没有停的",
+        "cross": "现在没有合适的",
+        "fresh": "达人库里还没有，去「找达人」搜一次就会有"
+      }
+    }
+  },
+  "multi": {
+    "title": {
+      "message": "发私信给 {n} 位达人",
+      "invite": "邀约 {n} 位达人"
+    },
+    "sub": "分在 {n} 家店，软件用各自店铺的账号发",
+    "andMore": "{names} 等 {n} 人",
+    "skipped": "跳过 {names}：{why}",
+    "expired": "登录过期，更新后再发",
+    "spread": "今天发 {today} 人，剩 {rest} 人后面几天接着发",
+    "noProducts": "这家店还没选过商品，点「单独发这家」去选",
+    "products": "用上次选的 {n} 个商品，佣金 {rate}",
+    "single": "单独发这家",
+    "state": {
+      "wait": "正在检查",
+      "send": "发 {n} 人",
+      "sent": "已安排",
+      "expired": "这次不发",
+      "noProducts": "这次不发",
+      "nobody": "没有可发的人",
+      "failed": "没读到"
+    },
+    "content": "内容",
+    "template": "选模板",
+    "chinese": "看中文意思",
+    "mixed": "这些店铺不在同一个国家，确认内容是达人看得懂的语言。",
+    "foot": "店铺当地 {from}–{to} 发",
+    "footInvite": "店铺当地 {from}–{to} 发 · 30 天有效、送免费样品、不自动跟进",
+    "send": "发给 {n} 人"
+  },
+  "cat": {
+    "600001": "居家日用",
+    "600024": "厨房用品",
+    "600154": "家纺布艺",
+    "600942": "家用电器",
+    "601152": "女装、内衣",
+    "601303": "穆斯林服饰",
+    "601352": "鞋",
+    "601450": "美妆个护",
+    "601739": "手机数码",
+    "601755": "电脑办公",
+    "602118": "宠物用品",
+    "602284": "母婴",
+    "603014": "运动户外",
+    "604206": "玩具爱好",
+    "604453": "家具",
+    "604579": "五金工具",
+    "604968": "家装建材",
+    "605196": "汽车摩托",
+    "605248": "配饰",
+    "700437": "食品饮料",
+    "700645": "保健",
+    "802184": "童装童鞋",
+    "824328": "男装、内衣",
+    "824584": "箱包",
+    "834312": "虚拟商品",
+    "951432": "收藏品",
+    "953224": "珠宝"
+  },
+  "catSub": {
+    "costume": "首饰（耳环、项链、手链）",
+    "hair": "发饰",
+    "wigs": "假发",
+    "watches": "手表",
+    "eyewear": "眼镜",
+    "clothes": "服装配件",
+    "wedding": "婚礼配件",
+    "silver": "银饰",
+    "gold": "金饰",
+    "platinum": "铂金、K 金",
+    "pearl": "珍珠",
+    "crystal": "水晶",
+    "diamond": "钻石",
+    "jade": "玉",
+    "amber": "琥珀蜜蜡",
+    "gems": "宝石"
+  },
+  "own": {
+    "tag": "自己的号",
+    "mark": "这是我自己的号",
+    "hint": "不推荐、不进达人排名；带来的成交照样算在合计里",
+    "line": "另有自己的号 {n} 个，成交 {money}，没排进来"
   }
 }

@@ -80,7 +80,9 @@ async function main() {
   assert.deepEqual([row('A-10').units7, row('A-10').units30], [28, 120], '买一送一按两对算，7 天和 30 天同一个口径')
   const a9 = row('A-9')
   assert.deepEqual([a9.state, a9.units7, a9.stock, a9.whole7, a9.units30, a9.flags, a9.suggest, a9.variants.length], ['buy', 14, 0, 70, 300, ['part'], 34, 1], '只缺一个规格要讲明白')
-  assert.deepEqual([row('A-7').state, row('A-7').counted, row('A-7').backendStock, row('A-7').flags], ['check', true, 5000, ['gap']])
+  const a7 = row('A-7')
+  assert.deepEqual([a7.state, a7.stock, a7.counted, a7.backendStock, a7.flags], ['check', 5000, true, 5000, ['gap']], '库存显示平台的数，盘点的另外写')
+  assert.ok(a7.countedStock! > 0 && a7.countedStock! < 300, `${a7.countedStock}`)
   assert.deepEqual(rows.map((item) => item.state), [...rows.map((item) => item.state)].sort((a, b) => ['buy', 'check', 'unsure', 'loss'].indexOf(a) - ['buy', 'check', 'unsure', 'loss'].indexOf(b)))
   assert.equal(skipped, 3)
   // 天数能改；没有投放数据就不判断赚亏，也不说亏

@@ -7,11 +7,13 @@ import type { CreatorHubDiscoverQuery, CreatorHubPoolRow, CreatorHubShop } from 
 import { CREATOR_HUB_GMV_GROUPS, CREATOR_HUB_MARKET_CATEGORIES, CREATOR_HUB_UNITS_GROUPS } from '../../../../../shared/creatorHub'
 import { zaloNumber } from '../../../../../shared/creatorHubContacts'
 import { OUTREACH_TASK_MAX, type OutreachMark } from '../../../../../shared/creatorOutreach'
+import { useOwnAccounts } from './ownAccounts'
 import ChPager from './ChPager.vue'
-import { initialOf, formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
+import ChRateCell from './ChRateCell.vue'
+import { categoryNameLabel, initialOf, formatCount, formatDate, formatMoney, formatPercent, rateTone, shopMoney } from './creatorHubFormat'
 import { useRowBatches } from './creatorHubRows'
 
-type SortKey = 'score' | 'gmv' | 'followers' | 'avgViews' | 'engagementRate' | 'unitsSold' | 'lastSeenAt'
+type SortKey = 'score' | 'gmv' | 'followers' | 'avgViews' | 'engagementRate' | 'unitsSold' | 'lastSeenAt' | 'platformFulfillmentRate'
 type SearchForm = Omit<CreatorHubDiscoverQuery, 'shopId'>
 
 const props = defineProps<{ rows: CreatorHubPoolRow[]; shops: CreatorHubShop[]; showShop: boolean; selectedShop: CreatorHubShop | null; searching: boolean; fetchingContacts: boolean; marks?: Record<string, OutreachMark>; hideSearch?: boolean; listId?: string; loading?: boolean }>()
@@ -91,6 +93,7 @@ const filtered = computed(() => {
   const value = (row: CreatorHubPoolRow) => {
     if (sort.key === 'gmv') return row.gmv ?? -1
     if (sort.key === 'engagementRate') return row.engagementRate ?? -1
+    if (sort.key === 'platformFulfillmentRate') return row.platformFulfillmentRate ?? -1
     return row[sort.key]
   }
   return list.sort((a, b) => (value(a) - value(b)) * sort.dir || b.score - a.score)
@@ -165,15 +168,13 @@ function removeSelected() {
   emit('remove', [...selected.value])
   selected.value = new Set()
 }
-/** 发邀约 / 私信只能在一个店里发 */
-const selectedShops = computed(() => new Set(selectedRows.value.map((row) => row.shopId)))
-const oneShop = computed(() => selectedShops.value.size === 1)
 const willSkip = computed(() => selectedRows.value.filter((row) => row.invitedIn90d || row.collaborated || row.blocked || row.blockedByShop || Boolean(props.marks?.[row.id]?.invitedAt && Date.now() - props.marks[row.id].invitedAt! < 90 * 86_400_000)).length)
 function selectAllFiltered() {
   selected.value = new Set(filtered.value.slice(0, OUTREACH_TASK_MAX).map((row) => row.id))
 }
+defineExpose({ clearSelection: () => { selected.value = new Set() } })
+const { isOwn } = useOwnAccounts()
 function outreach(kind: 'invite' | 'message') {
-  if (!oneShop.value) return
   const rows = selectedRows.value.slice(0, OUTREACH_TASK_MAX)
   if (kind === 'invite') emit('invite', rows)
   else emit('message', rows)
@@ -275,7 +276,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
         </div>
         <select v-if="poolCategories.length" v-model="filters.category" class="vg-select" :aria-label="t('creatorHub.discover.category')">
           <option value="all">{{ t('creatorHub.discover.allCategories') }}</option>
-          <option v-for="name in poolCategories" :key="name" :value="name">{{ name }}</option>
+          <option v-for="name in poolCategories" :key="name" :value="name">{{ categoryNameLabel(name, t) }}</option>
         </select>
         <select v-model="filters.contact" class="vg-select" :aria-label="t('creatorHub.contact.filter')" data-testid="creator-hub-contact-filter">
           <option value="all">{{ t('creatorHub.contact.filterAll') }}</option>
@@ -312,6 +313,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                 <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'unitsSold' }" @click="toggleSort('unitsSold')">{{ t('creatorHub.discover.colUnits') }}<ArrowDownUp :size="12" /></span></th>
                 <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'avgViews' }" @click="toggleSort('avgViews')">{{ t('creatorHub.discover.colViews') }}<ArrowDownUp :size="12" /></span></th>
                 <th class="num"><span class="ch-sort" :class="{ 'is-active': sort.key === 'engagementRate' }" @click="toggleSort('engagementRate')">{{ t('creatorHub.discover.colEngagement') }}<ArrowDownUp :size="12" /></span></th>
+                <th><span class="ch-sort" :class="{ 'is-active': sort.key === 'platformFulfillmentRate' }" :title="t('creatorHub.find.rate.tip')" @click="toggleSort('platformFulfillmentRate')">{{ t('creatorHub.find.rate.col') }}<ArrowDownUp :size="12" /></span></th>
                 <th>{{ t('creatorHub.discover.colHistory') }}</th>
                 <th>{{ t('creatorHub.contact.col') }}</th>
                 <th v-if="hideSearch">{{ t('creatorHub.find.lib.colSource') }}</th>
@@ -327,14 +329,14 @@ function scoreTitle(row: CreatorHubPoolRow) {
                     <img v-if="row.avatar && !brokenAvatars.has(row.avatar)" class="vg-avatar" :src="row.avatar" alt="" referrerpolicy="no-referrer" @error="brokenAvatars.add(row.avatar)" />
                     <span v-else class="vg-avatar">{{ initialOf(row.nickname || row.handle) }}</span>
                     <span class="vg-list__main">
-                      <span class="vg-list__title ch-name">{{ row.nickname || row.handle }}<Star v-if="row.starred" :size="12" class="ch-star" /><Ban v-if="row.blocked || row.blockedByShop" :size="12" class="ch-ban" /></span>
+                      <span class="vg-list__title ch-name">{{ row.nickname || row.handle }}<Star v-if="row.starred" :size="12" class="ch-star" /><Ban v-if="row.blocked || row.blockedByShop" :size="12" class="ch-ban" /><span v-if="isOwn(row)" class="km-tag neutral cf-own" :title="t('creatorHub.own.hint')">{{ t('creatorHub.own.tag') }}</span></span>
                       <span class="vg-list__sub">@{{ row.handle }}<template v-if="row.level"> · Lv.{{ row.level }}</template></span>
                     </span>
                   </button>
                 </td>
                 <td v-if="showShop" class="vg-muted">{{ shopNames.get(row.shopId) || '-' }}</td>
                 <td class="ch-nowrap" :title="scoreTitle(row)"><span class="ch-tier"><i class="ch-tier__badge" :class="`is-${row.tier}`">{{ row.tier }}</i><span class="vg-num">{{ row.score }}</span><span class="ch-tier__bar"><u :class="`is-${row.tier}`" :style="{ width: `${Math.max(0, Math.min(100, row.score))}%` }" /></span></span></td>
-                <td><div class="vg-row ch-tags"><span v-for="name in row.categories.slice(0, 2)" :key="name" class="vg-chip">{{ name }}</span><span v-if="row.categories.length > 2" class="vg-muted">+{{ row.categories.length - 2 }}</span></div></td>
+                <td><div class="vg-row ch-tags"><span v-for="name in row.categories.slice(0, 2)" :key="name" class="vg-chip">{{ categoryNameLabel(name, t) }}</span><span v-if="row.categories.length > 2" class="vg-muted">+{{ row.categories.length - 2 }}</span></div></td>
                 <td class="num ch-nowrap">
                   <div>{{ formatCount(row.followers) }}</div>
                   <div v-if="row.topGender" class="vg-muted ch-sub">{{ row.topGender.key }} {{ row.topGender.share != null ? formatPercent(row.topGender.share, 0) : '' }}<template v-if="row.topAges.length"> · {{ row.topAges[0] }}</template></div>
@@ -343,6 +345,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                 <td class="num">{{ formatCount(row.unitsSold) }}</td>
                 <td class="num">{{ formatCount(row.avgViews) }}</td>
                 <td class="num">{{ formatPercent(row.engagementRate, 2) }}</td>
+                <td><ChRateCell :rate="row.platformFulfillmentRate" :samples="row.ourSamples" :posted="row.ourFulfilled" /></td>
                 <td>
                   <div class="vg-row ch-flags">
                     <span v-if="row.ourSamples" class="vg-pill" :class="row.ourFulfillmentRate != null ? `vg-pill--${rateTone(row.ourFulfillmentRate)}` : 'vg-pill--blue'">{{ t('creatorHub.discover.ourSamples', { count: row.ourSamples }) }}<template v-if="row.ourFulfillmentRate != null"> · {{ formatPercent(row.ourFulfillmentRate, 0) }}</template></span>
@@ -371,7 +374,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
                   <button class="vg-icon-btn" :title="t('creatorHub.discover.detail')" data-testid="creator-hub-discover-detail" @click="emit('detail', row)"><Eye :size="14" /></button>
                 </td>
               </tr>
-              <tr v-if="!paged.length"><td :colspan="(showShop ? 14 : 13) + (hideSearch ? 1 : 0)" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
+              <tr v-if="!paged.length"><td :colspan="(showShop ? 15 : 14) + (hideSearch ? 1 : 0)" class="vg-table__empty">{{ t('creatorHub.samples.noMatch') }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -387,8 +390,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
         <span class="co-bar__count">{{ t('creatorHub.outreach.bar.selected', { count: selected.size }) }}</span>
         <button v-if="filtered.length > selected.size" class="vg-link" @click="selectAllFiltered">{{ t('creatorHub.outreach.bar.selectAll', { count: Math.min(filtered.length, OUTREACH_TASK_MAX) }) }}</button>
         <button class="vg-link vg-link--muted" @click="selected = new Set()">{{ t('creatorHub.outreach.bar.clear') }}</button>
-        <span v-if="!oneShop" class="co-bar__note"><Info :size="14" /><span>{{ t('creatorHub.outreach.bar.oneShop') }}</span></span>
-        <span v-else-if="willSkip" class="co-bar__note" :title="t('creatorHub.outreach.bar.skipNote', { count: willSkip })"><AlertTriangle :size="14" /><span>{{ t('creatorHub.outreach.bar.skipNote', { count: willSkip }) }}</span></span>
+        <span v-if="willSkip" class="co-bar__note" :title="t('creatorHub.outreach.bar.skipNote', { count: willSkip })"><AlertTriangle :size="14" /><span>{{ t('creatorHub.outreach.bar.skipNote', { count: willSkip }) }}</span></span>
         <div class="co-bar__actions">
           <button class="vg-icon-btn" :disabled="fetchingContacts" :title="t('creatorHub.contact.fetchHint')" data-testid="creator-hub-fetch-contacts" @click="fetchSelected"><RefreshCw v-if="fetchingContacts" :size="14" class="vg-spin" /><Contact v-else :size="14" /></button>
           <button class="vg-icon-btn" :title="t('creatorHub.discover.copyHint')" @click="copyHandles"><Copy :size="14" /></button>
@@ -397,8 +399,8 @@ function scoreTitle(row: CreatorHubPoolRow) {
           <button v-if="hideSearch" class="vg-btn vg-btn--sm vg-btn--outline" data-testid="creator-hub-lib-export" @click="emit('export', selectedRows, filtered)"><Download :size="13" />{{ t('creatorHub.find.export.open') }}</button>
           <button v-if="hideSearch && listId" class="vg-icon-btn" :title="t('creatorHub.find.lists.removeFrom')" @click="emit('unlist', [...selected]); selected = new Set()"><FolderMinus :size="14" /></button>
           <button v-if="hideSearch" class="vg-btn vg-btn--sm vg-btn--outline" @click="emit('toList', [...selected])"><FolderPlus :size="13" />{{ t('creatorHub.find.lists.addTo') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--soft" :disabled="!oneShop" :title="oneShop ? '' : t('creatorHub.outreach.bar.oneShop')" data-testid="creator-outreach-message-btn" @click="outreach('message')"><MessageSquare :size="13" />{{ t('creatorHub.outreach.bar.message') }}</button>
-          <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!oneShop" :title="oneShop ? '' : t('creatorHub.outreach.bar.oneShop')" data-testid="creator-outreach-invite-btn" @click="outreach('invite')"><Send :size="13" />{{ t('creatorHub.outreach.bar.invite') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--soft" data-testid="creator-outreach-message-btn" @click="outreach('message')"><MessageSquare :size="13" />{{ t('creatorHub.outreach.bar.message') }}</button>
+          <button class="vg-btn vg-btn--sm vg-btn--primary" data-testid="creator-outreach-invite-btn" @click="outreach('invite')"><Send :size="13" />{{ t('creatorHub.outreach.bar.invite') }}</button>
         </div>
       </div>
     </section>

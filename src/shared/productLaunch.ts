@@ -4,6 +4,8 @@
  * 做好以后按 publishMode 发：先存草稿 / 审核后自动发 / 全自动（发布在电脑端跑，见 product-launch/publish.ts）。
  */
 
+import { brandImagesPerProduct, type BrandCategory, type BrandShot } from './brandTemplates'
+
 export const LAUNCH_MARKETS = [
   { code: 'VN', language: 'vi-VN', languageName: 'Vietnamese' },
   { code: 'TH', language: 'th-TH', languageName: 'Thai' },
@@ -22,14 +24,23 @@ export const launchMarketOf = (code: LaunchMarket) => LAUNCH_MARKETS.find((item)
  */
 export const LAUNCH_STAGES = ['product', 'images', 'pick', 'copy', 'detail', 'videos', 'review', 'publish'] as const
 export type LaunchStage = (typeof LAUNCH_STAGES)[number]
-/** waiting：在等用户（挑图） */
+/** waiting：在等用户（images = 等你看图，pick = 挑图） */
 export type LaunchStageStatus = 'pending' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped'
 export type LaunchStageState = { status: LaunchStageStatus; error?: string; done?: number; total?: number; updatedAt: number }
 
-/** 上架助手一次固定出 5 张图，视频就从这几张里挑参考图，所以最多 5 条 */
+/** 一款出哪些图：和「换图」同一套做图，首图出两张（一张备选），再加佩戴、手持、细节、礼盒 */
+export const LAUNCH_BRAND_TEMPLATES = ['life']
+export const LAUNCH_BRAND_SHOTS: BrandShot[] = ['cover', 'wear', 'hold', 'macro']
+/** 核对没过会自动重画，每张最多一共画几次（估最多扣多少点用） */
+const LAUNCH_MAX_DRAWS = 3
+/** 一款最多几张照片、一次最多拖几张进来分组 */
+export const LAUNCH_MAX_PHOTOS = 6
+export const LAUNCH_GROUP_MAX_PHOTOS = 40
+
 export const LAUNCH_MAX_VIDEOS = 5
 export const LAUNCH_MAX_TITLES = 3
 export const LAUNCH_MAX_ITEMS = 20
+/** 旧的做图（服务器上用）：每款固定 5 张 */
 export const LAUNCH_LISTING_IMAGES = 5
 /** 挑图：多久不挑就按默认继续 */
 export const LAUNCH_PICK_WAIT_MS = 24 * 3_600_000
@@ -54,7 +65,28 @@ export type LaunchOptions = {
   detail: boolean
   /** 出完商品图先停下来让用户挑哪几张做视频、放进长图 */
   pickRefs: boolean
+  /** 合格就直接提交：首图过了核对就不停下来等人看 */
+  autoApprove?: boolean
 }
+
+/** 价格：cost = 按成本和上架定价公式算（每款填 costCny），fixed = 都用这个价 */
+export type LaunchPricing = { mode: 'cost' } | { mode: 'fixed'; price: string }
+
+export type LaunchPhotoQuality = 'ok' | 'dark' | 'blurry' | 'small'
+/** 拖进来的照片按款分好组 */
+export type LaunchPhotoGroup = {
+  paths: string[]
+  name: string
+  category: BrandCategory
+  /** 看到了什么，例：银色 · 草莓、圆钻、雏菊 */
+  note: string
+  quality: LaunchPhotoQuality
+  /** 店里已经有这一款 */
+  sameProduct?: { shopKey: string; productId: string; title: string }
+}
+
+/** 一款有几种颜色 / 款式：每种一个规格、一张图 */
+export type LaunchVariant = { id: string; name: string; nameVi: string; image?: string }
 
 /** 详情长图上的字（AI 按这个国家的语言写，程序排版） */
 export type LaunchDetailCopy = {
@@ -89,6 +121,8 @@ export type LaunchListingState = {
   tiktokProductId?: string
   error?: string
   at: number
+  /** 草稿里放的是哪一版图（对应 LaunchItem.imagesAt） */
+  imagesAt?: number
 }
 
 /** 一条视频发到一个账号 */
@@ -120,11 +154,25 @@ export type LaunchItem = {
   productName: string
   category: string
   sourceImagePath: string
+  /** 这一款的全部实拍照片；第一张就是 sourceImagePath */
+  sourceImages?: string[]
+  /** 按成本算的是越南盾 */
   price?: string
+  priceFrom?: 'cost'
+  stock?: number
   sellingPoints?: string
   stages: Record<LaunchStage, LaunchStageState>
   listingId?: string
   images: string[]
+  /** 做图记录（brandTemplates.get）；旧的做图没有 */
+  brandItemId?: string
+  /** 整套重做前的做图记录，不再用 */
+  brandDropped?: string[]
+  /** 做图带出来的详情图（越南语），越南的详情用它 */
+  brandDetail?: string[]
+  variants?: LaunchVariant[]
+  /** 图是什么时候定下来的 */
+  imagesAt?: number
   copy: Partial<Record<LaunchMarket, LaunchCopy>>
   creativeTaskId?: string
   /** 挑图：拿去做视频的图（按顺序，第几条视频用第几张）、放进详情长图的图；没挑就按默认 */
@@ -150,6 +198,8 @@ export type LaunchJob = {
   publishMode: LaunchPublishMode
   /** 建任务时的国家对应店铺 / 账号（后来改设置不影响已经建好的） */
   targets?: LaunchTargets
+  /** 首图只用这几种拍法；没有 = 轮着用 */
+  looks?: string[]
   paused?: boolean
   items: LaunchItem[]
   createdAt: number
@@ -161,13 +211,25 @@ export type LaunchCreateInput = {
   options: Partial<LaunchOptions>
   publishMode?: LaunchPublishMode
   targets?: LaunchTargets
+  /** 首图拍法（LIFE_LOOKS 的编号）；空 = 轮着用 */
+  looks?: string[]
+  /** 不写 = 用每款自己的 price */
+  pricing?: LaunchPricing
+  /** 每款库存；不写 = 上架设置里的 */
+  stock?: number
   items: Array<{
     source: 'upload' | 'library'
     productId?: string
     imagePath?: string
+    /** 一款好几张照片（最多 6 张），最清楚的放第一张；写了就不看 imagePath */
+    imagePaths?: string[]
     name?: string
     category?: string
+    /** 这一款单独定价，优先于 pricing */
     price?: string
+    /** 成本（人民币），pricing.mode = cost 时用；只在店主电脑上存，不会随记录返回 */
+    costCny?: number
+    stock?: number
     sellingPoints?: string
   }>
 }
@@ -188,6 +250,7 @@ export function normalizeLaunchOptions(input: Partial<LaunchOptions> | undefined
     // 长图上的字和标题详情一起写，不写标题详情就没有长图
     detail: input?.detail !== false && input?.copy !== false,
     pickRefs: input?.pickRefs === true && input?.images !== false,
+    autoApprove: input?.autoApprove === true,
   }
 }
 
@@ -212,12 +275,16 @@ export function normalizeLaunchTargets(input: LaunchTargets | undefined, markets
 /** 有要发的地方（国家配了店铺或账号） */
 export const hasLaunchTargets = (targets: LaunchTargets | undefined) => Object.values(targets || {}).some((target) => target && (target.shopKey || target.accounts.length))
 
+/** classic = 旧的做图（网页在服务器上跑时）；giftBox = 图片风格里放了礼盒图 */
+export type LaunchImageEngine = { classic?: boolean; giftBox?: boolean }
+export const launchImagesPerProduct = ({ classic, giftBox = true }: LaunchImageEngine = {}) => (classic ? LAUNCH_LISTING_IMAGES : brandImagesPerProduct(LAUNCH_BRAND_TEMPLATES, LAUNCH_BRAND_SHOTS, giftBox))
+
 /** 这次会做出多少东西（新建页右侧的「这次会做出」） */
-export function launchSummary(input: { itemCount: number; markets: number; options: LaunchOptions }) {
+export function launchSummary(input: { itemCount: number; markets: number; options: LaunchOptions } & LaunchImageEngine) {
   const { itemCount, markets, options } = input
   return {
     products: itemCount,
-    images: options.images ? itemCount * LAUNCH_LISTING_IMAGES : 0,
+    images: options.images ? itemCount * launchImagesPerProduct(input) : 0,
     details: options.copy ? itemCount * markets : 0,
     titles: options.copy ? itemCount * markets * options.titleCount : 0,
     videos: options.videos ? itemCount * options.videoCount : 0,
@@ -239,13 +306,21 @@ export function freshStages(options: LaunchOptions, at: number, publish = false)
   }
 }
 
-/** 旧版存下来的任务没有新加的步骤：补成跳过，选项补默认 */
+/** 发布都有结果了，但有店铺没上成：返回原因；没有就是空 */
+export function launchListingError(publish: LaunchItemPublish | undefined) {
+  const failed = publish?.listings.find((entry) => entry.status === 'failed')
+  return failed ? failed.error || '没发到店铺' : ''
+}
+
+/** 旧版存下来的任务没有新加的步骤：补成跳过，选项补默认；商品没上成却记成「完成」的改回出错 */
 export function normalizeLaunchJob(job: LaunchJob): LaunchJob {
   const at = job.updatedAt || Date.now()
   const options = { ...job.options, detail: job.options?.detail === true, pickRefs: job.options?.pickRefs === true }
   const items = (job.items || []).map((item) => {
     const stages = { ...item.stages } as Record<LaunchStage, LaunchStageState>
     for (const stage of LAUNCH_STAGES) if (!stages[stage]) stages[stage] = { status: 'skipped', updatedAt: at }
+    const broken = stages.publish.status === 'done' ? launchListingError(item.publish) : ''
+    if (broken) stages.publish = { ...stages.publish, status: 'failed', error: broken }
     return { ...item, stages }
   })
   return { ...job, options, publishMode: isLaunchPublishMode(job.publishMode) ? job.publishMode : 'draft', items }
@@ -297,6 +372,8 @@ export function resetFromStage(item: LaunchItem, stage: LaunchStage, at: number)
 export function skipStage(item: LaunchItem, stage: LaunchStage, at: number) {
   if (stage === 'product') return false
   item.stages[stage] = { status: 'skipped', updatedAt: at }
+  // 不要这次做的图：后面用原来的照片，没看过的图不能跟着发出去
+  if (stage === 'images') Object.assign(item, { images: [], brandDetail: undefined, variants: undefined, imagesAt: undefined })
   if (stage === 'videos') item.stages.review = { status: 'skipped', updatedAt: at }
   return true
 }
@@ -382,20 +459,28 @@ export function copyBannedWords(copy: Pick<LaunchCopy, 'titles' | 'description' 
 }
 
 /**
- * 预计扣点：上架助手每个商品出 1 张分析板 + 5 张图；每条视频先换一次商品（1 张图）。
+ * 预计扣点。每款的图见 launchImagesPerProduct，核对没过会自动重画，所以 max 按每张都重画满算（最多就是这么多）；
+ * 旧的做图是 1 张分析板 + 5 张图，不重画。每条视频先换一次商品（1 张图）。
  * tk创意室 的视频走 TikTok 创意账号的额度；图生视频的视频按视频扣点。不同模型价格不同，给一个区间。
  */
-export const LAUNCH_IMAGE_CALLS_PER_PRODUCT = LAUNCH_LISTING_IMAGES + 1
-export function launchCostEstimate(input: { products: number; options: LaunchOptions; imagePoints: number[]; videoPoints?: number[] }) {
+export function launchCostEstimate(input: { products: number; options: LaunchOptions; imagePoints: number[]; videoPoints?: number[] } & LaunchImageEngine) {
   const videos = input.options.videos ? input.products * input.options.videoCount : 0
-  const imageCalls = (input.options.images ? input.products * LAUNCH_IMAGE_CALLS_PER_PRODUCT : 0) + videos
+  const perProduct = launchImagesPerProduct(input) + (input.classic ? 1 : 0)
+  const drawn = input.options.images ? input.products * perProduct : 0
+  const imageCalls = drawn + videos
+  const maxImageCalls = drawn * (input.classic ? 1 : LAUNCH_MAX_DRAWS) + videos
   const videoCalls = input.options.videoEngine === 'livePhoto' ? videos : 0
   const clean = (values: number[] | undefined) => (values ?? []).filter((value) => Number.isFinite(value) && value >= 0)
   const image = clean(input.imagePoints)
   const video = clean(input.videoPoints)
-  if (!image.length || (videoCalls && !video.length)) return { imageCalls, videoCalls, min: null, max: null }
-  const range = (pick: (values: number[]) => number) => imageCalls * pick(image) + (videoCalls ? videoCalls * pick(video) : 0)
-  return { imageCalls, videoCalls, min: range((values) => Math.min(...values)), max: range((values) => Math.max(...values)) }
+  if (!image.length || (videoCalls && !video.length)) return { imageCalls, maxImageCalls, videoCalls, min: null, max: null }
+  return {
+    imageCalls,
+    maxImageCalls,
+    videoCalls,
+    min: imageCalls * Math.min(...image) + (videoCalls ? videoCalls * Math.min(...video) : 0),
+    max: maxImageCalls * Math.max(...image) + (videoCalls ? videoCalls * Math.max(...video) : 0),
+  }
 }
 
 export function buildLaunchCopyPrompt(input: {

@@ -10,10 +10,10 @@ import { canOpen } from '@/lib/teamAccess'
 
 const props = defineProps<{ translate?: (key: string, fallback: string) => string; allow?: (path: string) => boolean }>()
 const route = useRoute()
-const current = computed(() => sectionForPath(route.path))
+const current = computed(() => sectionForPath(route.path, route.query))
 const label = (key: string, zh: string) => props.translate?.(key, zh) ?? zh
 
-const tabs = computed(() => current.value?.group.tabs.filter((tab) => (!tab.desktopOnly || props.translate) && (tab.key === current.value?.tab.key || ((!props.allow || props.allow(tab.to)) && canOpen(tab.to)))) ?? [])
+const tabs = computed(() => current.value?.group.tabs.filter((tab) => (!tab.desktopOnly || props.translate) && (tab.show?.() ?? true) && (tab.key === current.value?.tab.key || ((!props.allow || props.allow(tab.to)) && canOpen(tab.to)))) ?? [])
 
 // 这些页面共用一套边距（见下方全局样式），用根节点标记
 watch(
@@ -37,13 +37,13 @@ onBeforeUnmount(() => {
   delete document.documentElement.dataset.section
   delete document.documentElement.dataset.sectionLong
 })
-watch(() => route.path, (path) => rememberSectionTab(path), { immediate: true })
+watch(() => route.fullPath, () => rememberSectionTab(route.path, route.query), { immediate: true })
 
 // 标签放不下时，当前这个要滚到看得见的地方
 const nav = ref<HTMLElement | null>(null)
 const showActive = () => void nextTick(() => nav.value?.querySelector('.is-active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
 onMounted(showActive)
-watch(() => [route.path, tabs.value.length], showActive)
+watch(() => [current.value?.tab.key, tabs.value.length], showActive)
 </script>
 
 <template>
@@ -56,8 +56,8 @@ watch(() => [route.path, tabs.value.length], showActive)
       class="section-tabs__item"
       :class="{ 'is-active': tab.key === current.tab.key }"
       :aria-current="tab.key === current.tab.key ? 'page' : undefined"
-      :data-testid="`section-tab-${tab.key}`"
-    >{{ label(tab.labelKey, tab.zh) }}</RouterLink>
+      :data-testid="tab.testid || `section-tab-${tab.key}`"
+    >{{ label(tab.labelKey, tab.zh) }}<span v-if="tab.count?.()" class="section-tabs__count">{{ tab.count() }}</span></RouterLink>
   </nav>
 </template>
 
@@ -76,6 +76,7 @@ watch(() => [route.path, tabs.value.length], showActive)
   white-space: nowrap;
   transition: color .15s;
 }
+.section-tabs__count { margin-left: 6px; color: var(--km-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .section-tabs__item:hover { color: var(--theme-text); }
 .section-tabs__item.is-active { color: var(--theme-text); font-weight: 600; }
 .section-tabs__item.is-active::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 2px; background: var(--theme-accent); box-shadow: none; }

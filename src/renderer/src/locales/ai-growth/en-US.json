@@ -1,7 +1,7 @@
 {
   "loading": "Working it out…",
   "offline": "Your computer is offline. Open KLIPMILL on it to see this.",
-  "empty": "No shop data yet. Sync once in Sales & Inventory.",
+  "empty": "No shop data yet. Sync once in Stock & restock.",
   "goSync": "Go sync",
   "stale": "Not synced for over 3 days, numbers may be low: {shops}",
   "save": "Save",
@@ -61,7 +61,7 @@
     "lead": "Days to arrive",
     "check": "This is the platform stock count. Check the real goods before ordering.",
     "skipped": "{count} mixed listings are left out: we can't tell which item was sold.",
-    "counted": "counted",
+    "counted": "{count} by your count",
     "copy": "Copy for supplier",
     "copied": "Copied",
     "copyFailed": "Could not copy. Try again.",
@@ -207,7 +207,7 @@
       "few": "Too few sales in 30 days",
       "burst": "Most 7-day sales came from one day",
       "links": "Several listings each report stock; if it's the same pile, there are only {stock}, enough for {days} days",
-      "gap": "Your count leaves {stock}, the seller center says {backend}",
+      "gap": "By your count {stock} should be left, but the platform says {backend}. Check which is right first",
       "never": "Sells a lot but was never counted",
       "part": "Only the variants below are short (the whole style sold {units} in 7 days). Skip any you no longer sell",
       "loss": "Lost about {amount} in 30 days"

@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
 import { orderListBody, parseOrderPage } from '../src/main/modules/tiktok-creator-hub/analyticsParser'
-import { isPassingError, readAllOrders } from '../src/main/modules/tiktok-creator-hub/syncOrders'
+import { isPassingError, readPage, readShort, stageResult, readAllOrders } from '../src/main/modules/tiktok-creator-hub/syncOrders'
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'creator-order-sync-'))
 configureAppPathRuntime({ dataDir: dir })
@@ -106,6 +106,24 @@ async function main() {
   const still = (total?: number) => readAllOrders({ fetch: async () => ({ ...(await stuck()), total }), save: () => undefined, step: () => undefined, pause: async () => undefined, wait: async () => undefined, maxPages: 1800 })
   assert.deepEqual(await still(TOTAL), { saved: 50, cut: true })
   assert.deepEqual(await still(50), { saved: 50, cut: false })
+
+  // 7. 达人、视频、样品：读到的明显偏少就不换掉旧的；连着两次差不多才认
+  assert.equal(readShort({ got: 4400, total: 4401, before: 4390 }), undefined)
+  assert.equal(readShort({ got: 1, total: 3, before: 3 }), undefined, '本来就几条的不算')
+  assert.equal(readShort({ got: 500, total: 4400, before: 0 }), 'CREATOR_HUB_SYNC_SHORT:500/4400')
+  assert.equal(readShort({ got: 100, before: 400 }), 'CREATOR_HUB_SYNC_SHORT:100/400')
+  assert.equal(readShort({ got: 103, before: 400, lastShort: 100 }), undefined, '真的变少了')
+  assert.equal(readShort({ got: 5, before: 400, lastShort: 100 }), 'CREATOR_HUB_SYNC_SHORT:5/400')
+  // 8. 从旧版升上来：每一项先沿用旧时间，上次没读成的除外；只读一部分时别的项目的报错留着
+  const oldShop = { lastSyncAt: 100, lastSyncError: 'orders: CREATOR_HUB_API_HTTP_-1' }
+  const first = stageResult(oldShop, { stages: ['samples', 'videos'], synced: { samples: 200 }, errors: { videos: 'CREATOR_HUB_SYNC_SHORT:1/9' } })
+  assert.deepEqual(first, { stageSyncedAt: { samples: 200, creators: 100, videos: 100 }, lastSyncError: 'orders: CREATOR_HUB_API_HTTP_-1; videos: CREATOR_HUB_SYNC_SHORT:1/9' })
+  assert.deepEqual(stageResult(first, { stages: ['orders', 'videos'], synced: { orders: 300, videos: 310 }, errors: {} }), { stageSyncedAt: { samples: 200, creators: 100, videos: 310, orders: 300 }, lastSyncError: undefined })
+
+  let asked = 0
+  const waits: number[] = []
+  const twice = await readPage(async () => { asked += 1; if (asked < 3) throw new Error('CREATOR_HUB_SAMPLE_API_ERROR:98001001:internal error'); return 'ok' }, async (ms) => { waits.push(ms) })
+  assert.deepEqual([twice, waits], ['ok', [5_000, 20_000]])
 
   closeCreatorHubDb()
   sellerInventoryRepo.close()

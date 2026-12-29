@@ -48,7 +48,7 @@ export type TopFixSource = {
   now: number
   currency: string
   shops: TopFixShop[]
-  /** 销售与库存看板（所有店合在一起，金额已换算） */
+  /** 库存补货看板（所有店合在一起，金额已换算） */
   items: SiCodeSummary[]
   /** 近 7 天商品卡数据（金额已换算） */
   cards: PcProduct[]
@@ -116,7 +116,7 @@ function costFix(group: Group, source: TopFixSource): GroupFix | null {
   }
 }
 
-/** 销售与库存按款号搜；没有款号的，一个规格按规格搜，几个规格按商品名开头搜 */
+/** 库存补货按款号搜；没有款号的，一个规格按规格搜，几个规格按商品名开头搜 */
 function inventoryRoute(rows: SiCodeSummary[], title: string) {
   const text = rows.length === 1 || isValidProductCode(rows[0]!.key) ? rows[0]!.key : [...title].slice(0, 40).join('').trim()
   return `/plugins/seller-inventory?q=${encode(text)}`
@@ -288,7 +288,7 @@ export async function loadTopFixSource(now: number): Promise<TopFixSource | null
     import('../seller-inventory/repo'), import('../money/rates'), import('../product-codes/service'), import('../content-hub/productMargin'),
   ])
   await breathe()
-  // 和「销售与库存」「商品分析」页面同样的参数，算过的直接用
+  // 和「库存补货」「商品分析」页面同样的参数，算过的直接用
   const dashboard = sellerInventoryService.getDashboard({ days: 30 })
   await breathe()
   const cards = sellerInventoryService.getProductCards({ days: 7 }).products

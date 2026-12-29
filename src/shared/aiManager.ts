@@ -731,7 +731,7 @@ export type AiManagerTopFix = {
 export type AiManagerCreatorSeller = { handle: string; nickname?: string; avatar?: string; followers: number; gmv: number; note: 'sample' | 'first' | 'self' }
 export type AiManagerCreatorTodo = { text: string; sub: string; proposalKey?: string; route?: string }
 /** 手机上审样品、回消息用（电脑没开时也能看） */
-export type AiManagerSampleItem = { applyId: string; creatorId: string; handle: string; nickname?: string; avatar?: string; followers: number; level?: 'A' | 'B' | 'C'; productTitle: string; productImage?: string; cost?: number; appliedAt: number; expireAt?: number; shipped: number; videos: number; gmv: number; verdict: 'approve' | 'reject' | 'review'; why: string }
+export type AiManagerSampleItem = { applyId: string; creatorId: string; handle: string; nickname?: string; avatar?: string; followers: number; level?: 'A' | 'B' | 'C'; productTitle: string; productImage?: string; cost?: number; appliedAt: number; expireAt?: number; /** 平台给的样品履约率；没读到就没有，不当 0 */ platformRate?: number; shipped: number; videos: number; gmv: number; verdict: 'approve' | 'reject' | 'review'; why: string }
 export type AiManagerInboxItem = { conversationId: string; creatorId: string; handle: string; nickname?: string; avatar?: string; level?: 'A' | 'B' | 'C'; gmv: number; lastText: string; lastZh?: string; lastAt: number }
 /** rate：发出满 7 天的人里多少发了视频；不到 10 个是 null（还算不出） */
 export type AiManagerEffectCount = { total: number; posted: number; sold: number; orders: number; rate: number | null }

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ArrowRight, Check, Clapperboard, Link2, Megaphone, Search, Send, TrendingUp, Users, X } from 'lucide-vue-next'
+import { OVERVIEW_ROUTES } from '../../../../../shared/overviewReport'
 
 type SignalAction = 'bind' | 'make_content' | 'make_variant' | 'replenish' | 'open_ads' | 'open_creators'
 type Signal = { key: string; level: 'info' | 'warning' | 'success'; action: SignalAction; params: Record<string, string | number> }
@@ -30,7 +31,8 @@ const emit = defineEmits<{ (event: 'make-content'): void; (event: 'make-variant'
 const { t } = useI18n()
 const router = useRouter()
 
-const ADS_ROUTE = '/plugins/tiktok-gmv-max-optimizer'
+/** 投放页只看这个商品 */
+const adsRoute = () => OVERVIEW_ROUTES.adProducts(props.spine.tiktokProductIds, props.spine.ads?.windowDays)
 const CREATORS_ROUTE = '/plugins/tiktok-creator-hub'
 
 const bindOpen = ref(false)
@@ -65,7 +67,7 @@ const stages = computed(() => {
             t('ai.spine.adsDetail', { days: ads.windowDays, spend: `${number(ads.spend)}${ads.currency ? ` ${ads.currency}` : ''}`, creatives: ads.activeCreativeCount }),
           ].filter(Boolean).join(' · ')
         : t(bound.value ? 'ai.spine.adsEmpty' : 'ai.spine.needBind'),
-      action: () => (bound.value ? void router.push(ADS_ROUTE) : openBind()),
+      action: () => (bound.value ? void router.push(adsRoute()) : openBind()),
     },
     {
       key: 'creators', icon: Users, active: Boolean(creators && (creators.videoCount || creators.sampleCount)),
@@ -134,7 +136,7 @@ function runSignal(signal: Signal) {
   else if (signal.action === 'make_content') emit('make-content')
   // 补货：照着正在衰退的主力素材做一批变体，走 AI 制片人 → 审核收件箱
   else if (signal.action === 'make_variant' || signal.action === 'replenish') emit('make-variant', String(signal.params.name || ''), String(signal.params.creativeId || ''))
-  else if (signal.action === 'open_ads') void router.push(ADS_ROUTE)
+  else if (signal.action === 'open_ads') void router.push(adsRoute())
   else void router.push(CREATORS_ROUTE)
 }
 </script>

@@ -17,7 +17,7 @@ async function main() {
   const env = { ...process.env, VIDEOGENERATE_USER_DATA_DIR: root, VIDEOGENERATE_DATA_DIR: dataDir }
   const errors = []
   const launch = async () => {
-    const app = await electron.launch({ args: ['.', `--user-data-dir=${root}`], cwd: join(__dirname, '..'), env })
+    const app = await electron.launch({ args: [process.env.VG_E2E_MAIN || '.', `--user-data-dir=${root}`], cwd: join(__dirname, '..'), env })
     const page = await app.firstWindow()
     page.on('pageerror', (error) => errors.push(error.message))
     await page.waitForLoadState('domcontentloaded')

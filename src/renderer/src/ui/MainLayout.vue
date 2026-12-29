@@ -14,7 +14,8 @@ import {
   Scissors,
   BarChart3,
   Clapperboard,
-  Building2,
+  Megaphone,
+  Users,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -30,6 +31,7 @@ import AssetLibraryPickerHost from "./components/AssetLibraryPickerHost.vue";
 import AiProducerPanel from "./components/ai/AiProducerPanel.vue";
 import AiCommandBar from "./components/ai/AiCommandBar.vue";
 import AiNotices from "./components/ai/AiNotices.vue";
+import CreatorReplyToast from "./components/CreatorReplyToast.vue";
 import { lastSectionTab, sectionActive, sectionForPath, sectionGroup, type SectionGroup } from "./navigation/sectionTabs";
 import { useAiProducerStore } from "@/stores/aiProducer";
 import { useDesignInspectorStore } from "@/stores/designInspector";
@@ -37,6 +39,7 @@ import { useWebSessionStore } from "@/stores/webSession";
 import { featureForPath, useCloudAuthStore } from "@/stores/cloudAuth";
 import { accessKey, canOpen, isOwner, pageDenied, teamAccess } from "@/lib/teamAccess";
 import { roleText } from "@/lib/teamText";
+import { CREATOR_HUB_PATH } from "@/lib/inboxWatching";
 import TeamDenied from "./components/team/TeamDenied.vue";
 
 const route = useRoute();
@@ -117,10 +120,11 @@ const allSections = computed(() => [
   {
     title: t("ai.nav.groupSell"),
     items: [
-      { to: sectionTarget("shops"), icon: Building2, label: t("ai.nav.shops"), active: sectionActive("shops", route.path) },
-      // 商品管理：所有店的商品、商品分析、品牌模板、上架（地址还是 /launch，旧入口都能用）
-      { to: "/launch", icon: Package, label: t("ai.nav.launch"), active: route.path.startsWith("/launch") },
+      // 看结果 → 管货 → 找人带货 → 投流；下面的页面用顶栏标签切换（navigation/sectionTabs.ts，地址都不变）
       { to: sectionTarget("insights"), icon: BarChart3, label: t("ai.nav.insights"), active: sectionActive("insights", route.path) },
+      { to: sectionTarget("goods"), icon: Package, label: t("ai.nav.launch"), active: sectionActive("goods", route.path) },
+      { to: sectionTarget("creators"), icon: Users, label: t("ai.nav.creators"), active: sectionActive("creators", route.path) },
+      { to: sectionTarget("ads"), icon: Megaphone, label: t("ai.nav.ads"), active: sectionActive("ads", route.path) },
     ],
   },
   {
@@ -209,6 +213,7 @@ onBeforeUnmount(() => {
     <AiProducerPanel v-if="isOwner()" />
     <AiCommandBar />
     <AiNotices />
+    <CreatorReplyToast v-if="shown(CREATOR_HUB_PATH)" />
     <div class="app-shell__body">
       <DsMainLayout
         :nav-items="navItems"

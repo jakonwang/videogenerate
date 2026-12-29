@@ -279,6 +279,10 @@ export type MoneyShopInfo = {
   ordersSyncedAt?: number
   /** 全店这段时间的广告花费；没有投放数据时没有 */
   adTotal?: number
+  /** 这段时间出过单的达人（自己的号不算） */
+  sellers?: number
+  /** 成交里自己的号带来的那部分（合计里照样算着） */
+  own?: { gmv: number; orders: number; accounts: number }
 }
 export type CreatorMoneyReport = {
   days: MoneyDays
@@ -296,7 +300,7 @@ export type CreatorMoneySort = 'net' | 'gmv' | 'invest' | 'roi' | 'samples' | 'c
 export type CreatorMoneyOnly = 'all' | 'earn' | 'lose' | 'unsure'
 export type CreatorMoneyRow = { key: string; shopId: string; id: string; currency: string; name: string; handle?: string; avatar?: string; money: Money }
 export type CreatorMoneyQuery = { shopId?: string; days?: number; by: 'creator' | 'product'; sort?: CreatorMoneySort; dir?: 1 | -1; only?: CreatorMoneyOnly; q?: string; page?: number; pageSize?: number }
-export type CreatorMoneyPage = { rows: CreatorMoneyRow[]; total: number; page: number }
+export type CreatorMoneyPage = { rows: CreatorMoneyRow[]; total: number; page: number; /** 按达人看时：自己的号不进排名，单独列 */ own?: CreatorMoneyRow[] }
 
 /** 达人（店:编号）→ 这段时间的成交和净赚，给别的名单显示同一套数字 */
 export type CreatorMoneyMap = { days: MoneyDays; rows: Record<string, { gmv: number; net: number; roi?: number; complete: boolean }> }

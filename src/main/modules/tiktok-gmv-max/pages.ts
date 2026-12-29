@@ -190,6 +190,8 @@ export function creativePage(input?: {
 }
 
 export function campaignDataPage(input?: {
+  /** 只看这几个计划（从提醒点过来） */
+  campaignIds?: string[]
   page?: number
   pageSize?: number
   startDate?: string
@@ -209,7 +211,9 @@ export function campaignDataPage(input?: {
   const range = dashboardDateRange(input, 7)
   const page = Math.max(1, Math.trunc(Number(input?.page) || 1))
   const pageSize = Math.min(100, Math.max(10, Math.trunc(Number(input?.pageSize) || 20)))
+  const only = input?.campaignIds?.length ? new Set(input.campaignIds.map(String)) : null
   const campaigns = gmvMaxRepo.listCampaigns().filter((item) => {
+    if (only && !only.has(item.id)) return false
     if (input?.storeId && input.storeId !== 'all' && item.storeId !== input.storeId) return false
     if (input?.campaignType && input.campaignType !== 'all' && item.campaignType !== input.campaignType) return false
     if (input?.status && input.status !== 'all' && item.operationStatus !== input.status) return false

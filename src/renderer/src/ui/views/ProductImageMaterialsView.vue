@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vFloatMenu } from '@/lib/floatMenu'
 import { ut } from '@/lib/uiText'
 import { askConfirm } from '@/lib/askUser'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -1380,7 +1381,7 @@ onUnmounted(() => {
               <button class="pm-tool" type="button" :title="copy.showFile" :aria-label="copy.showFile" @click.stop="showInFolder(item.localImagePath)"><FolderOpen :size="14" /></button>
               <span class="vg-menu-wrap">
                 <button class="pm-tool" type="button" :title="copy.more" :aria-label="copy.more" :aria-expanded="moreMenuId === item.id" @click.stop="moreMenuId = moreMenuId === item.id ? '' : item.id"><MoreHorizontal :size="14" /></button>
-                <div v-if="moreMenuId === item.id" class="vg-menu" @click.stop @mouseleave="moreMenuId = ''">
+                <div v-if="moreMenuId === item.id" v-float-menu class="vg-menu" @click.stop @mouseleave="moreMenuId = ''">
                   <button type="button" @click="moreMenuId = ''; openPublicUrl(item.qiniuUrl)"><Link2 :size="14" />{{ copy.openUrl }}</button>
                   <button v-need="['create','exportDelete']" type="button" class="danger" :disabled="actionBusyId === item.id" @click="moreMenuId = ''; deleteMaterial(item.id)"><Trash2 :size="14" />{{ copy.deleteMaterial }}</button>
                 </div>

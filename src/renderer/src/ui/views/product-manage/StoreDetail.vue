@@ -12,7 +12,7 @@ import PlatformMark from './PlatformMark.vue'
 import { countText, hideBroken, messageOf, picturesOf, priceText } from './goods'
 
 /** 一个商品：大图看细节，右边是规格、同款在别的店的情况。←→ 换图，↑↓ 换商品，Esc 返回 */
-const props = defineProps<{ id: string; position: { index: number; total: number } | null; shops: StoreShop[] }>()
+const props = defineProps<{ id: string; position: { index: number; total: number } | null; shops: StoreShop[]; /** 能不能做图换图 */ canSwap?: boolean }>()
 const emit = defineEmits<{ close: []; step: [by: number]; swap: [ids: string[]]; fill: [ids: string[]]; change: [kind: ChangeKind, ids: string[]]; copy: [ids: string[]]; changed: []; open: [id: string] }>()
 const { t, locale } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.goods.${key}`, params)
@@ -142,7 +142,7 @@ onBeforeUnmount(() => {
       <template v-if="product">
         <button v-if="isOwner()" type="button" class="vg-btn" @click="openEditor"><ExternalLink :size="14" />{{ k('openSeller') }}</button>
         <button v-if="platform?.capabilities.copy && shops.length > 1 && product.status !== 'draft'" type="button" class="vg-btn" v-need="['products','editShopProducts']" data-testid="detail-copy" @click="emit('copy', [product.id])"><CopyPlus :size="14" />{{ k('copy.title') }}</button>
-        <button v-if="platform?.capabilities.editImages" type="button" class="vg-btn" :disabled="product.status !== 'live'" :title="product.status === 'live' ? '' : k('swapNone')" v-need="['products','editShopProducts']" @click="emit('swap', [product.id])"><ImagePlus :size="14" />{{ k('swap') }}</button>
+        <button v-if="canSwap && platform?.capabilities.editImages" type="button" class="vg-btn" :disabled="product.status !== 'live'" :title="product.status === 'live' ? '' : k('swapNone')" v-need="['products','editShopProducts']" @click="emit('swap', [product.id])"><ImagePlus :size="14" />{{ k('swap') }}</button>
       </template>
     </header>
     <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span></div>

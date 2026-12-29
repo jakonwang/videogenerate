@@ -17,7 +17,8 @@ const emit = defineEmits<{
   message: [row: LedgerRow]
   repeat: [row: LedgerRow, on: boolean]
   profile: [row: LedgerRow]
-  changed: []
+  /** 改了等级：带上重新算过的这一行 */
+  changed: [row: LedgerRow | null]
   notify: [text: string, tone: 'success' | 'error' | 'info']
 }>()
 const { t } = useI18n()
@@ -70,7 +71,7 @@ async function setLevel(level: LedgerLevel | null) {
     await api.setLevel({ key: row.value.key, level })
     emit('notify', level ? t('creatorHub.ledger.dialog.levelSet', { level }) : t('creatorHub.ledger.dialog.levelAuto'), 'success')
     await load()
-    emit('changed')
+    emit('changed', row.value)
   } catch (error) {
     emit('notify', creatorHubError(error, t), 'error')
   }

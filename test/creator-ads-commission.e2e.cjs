@@ -83,15 +83,12 @@ async function main() {
     const ads = page.locator('[data-testid="creator-invite-ads-commission"]')
     await ads.waitFor()
     assert.equal(await ads.inputValue(), '5', '带出预设的广告佣金')
-    const next = page.locator('[data-testid="creator-outreach-next"]')
+    const start = page.locator('[data-testid="creator-outreach-start"]')
     await page.screenshot({ path: join(shots, 'invite.png') })
     await ads.fill('0')
-    assert.equal(await next.isDisabled(), true, '0% 不能下一步')
+    assert.equal(await start.isDisabled(), true, '0% 不能发')
     await ads.fill('4')
-    await next.click()
-    await page.locator('[data-testid="creator-outreach-message"]').waitFor()
-    await next.click()
-    await page.locator('[data-testid="creator-outreach-start"]').click()
+    await start.click()
     let sent
     for (let i = 0; i < 40 && !sent; i += 1) { sent = await app.evaluate(() => globalThis.sentInvite); await page.waitForTimeout(250) }
     assert.deepEqual(sent?.products.map((item) => [item.productId, item.commission, item.adsCommission]), [['900', 10, 4]])

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { brokenAvatars } from './brokenAvatars'
 import { ExternalLink, Package, Pencil, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubProductCost, CreatorHubSample, CreatorHubSettings, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { classifySample, sampleCostParts, sampleDeadline } from '../../../../../shared/creatorHubFulfillment'
+import { lowMoney, moneyInputText, parseMoneyInput } from '../../../../../shared/moneyInput'
+import ChMoneyInput from './ChMoneyInput.vue'
 import ChSkuThumb from './ChSkuThumb.vue'
 import ChPager from './ChPager.vue'
-import { initialOf, SAMPLE_STAGES, formatCount, formatDate, formatMoney, formatPercent, fulfillmentTone, shopMoney, stageTone } from './creatorHubFormat'
+import { initialOf, SAMPLE_STAGES, formatCount, formatDate, formatMoney, formatPercent, fulfillmentTone, rateTone, shopMoney, stageTone } from './creatorHubFormat'
 
 const props = defineProps<{ samples: CreatorHubSample[]; costs: CreatorHubProductCost[]; settings: CreatorHubSettings; shops: CreatorHubShop[]; shopId?: string; showShop: boolean; preset?: { stage?: string; fulfillment?: string; token: number } | null }>()
 const emit = defineEmits<{ saveCost: [payload: { id: string; costOverride: number | null }]; open: [shopId: string] }>()
@@ -73,24 +75,48 @@ function daysLeft(deadline: number) {
   return Math.ceil((deadline - now) / 86_400_000)
 }
 
-function startEdit(sample: CreatorHubSample, current?: number) {
-  editing.value = sample.id
-  editValue.value = sample.costOverride != null ? String(sample.costOverride) : current != null ? String(current) : ''
+/** 打开时框里的数（单独改过的，或按商品算出来的）：没改过就不存 */
+const editSaved = ref<number | undefined>()
+/** 提醒过「偏小」的那个写法：同样的内容再确认一次才存 */
+const asked = ref<string | null>(null)
+const editor = ref<HTMLElement[]>([])
+const readEdit = (sample: CreatorHubSample) => parseMoneyInput(editValue.value, shopMoney(props.shops, sample.shopId), editSaved.value)
+function lowOf(sample: CreatorHubSample) {
+  const read = readEdit(sample)
+  if (read.state !== 'ok' || read.value === editSaved.value) return null
+  const others = [...costMap.value.values()].flatMap((item) => (item.shopId === sample.shopId && item.productId !== sample.productId ? [item.unitCost + item.shippingCost] : []))
+  return lowMoney(read.value, { others, price: sample.skuPrice, currency: shopMoney(props.shops, sample.shopId) })
 }
-function commitEdit(sample: CreatorHubSample) {
+function startEdit(sample: CreatorHubSample, current?: number) {
+  // 上一个还有话要说（看不懂、偏小）：先别关掉它
+  if (editing.value && paged.value.some((row) => row.sample.id === editing.value)) return
+  editing.value = sample.id
+  asked.value = null
+  editSaved.value = sample.costOverride ?? current
+  editValue.value = moneyInputText(editSaved.value, shopMoney(props.shops, sample.shopId))
+  void nextTick(() => editor.value[0]?.querySelector('input')?.select())
+}
+/** sure：按了回车或「就按这个存」；只是点到别处的，偏小时只提醒、不存 */
+function commitEdit(sample: CreatorHubSample, sure = false) {
   if (editing.value !== sample.id) return
+  const read = readEdit(sample)
+  // 看不懂：留在这里让人改（Esc 放弃）
+  if (read.state === 'bad') return
+  if (read.state === 'ok' && read.value !== editSaved.value && lowOf(sample) && !(sure && asked.value === editValue.value)) { asked.value = editValue.value; return }
   editing.value = ''
-  const text = editValue.value.trim()
-  const value = text === '' ? null : Number(text)
-  if (value != null && (!Number.isFinite(value) || value < 0)) return
-  if (value === (sample.costOverride ?? null)) return
-  emit('saveCost', { id: sample.id, costOverride: value })
+  if (read.state === 'empty') {
+    // 清空 = 取消单独改，回到商品的成本
+    if (sample.costOverride != null) emit('saveCost', { id: sample.id, costOverride: null })
+    return
+  }
+  if (read.value !== editSaved.value) emit('saveCost', { id: sample.id, costOverride: read.value })
 }
 </script>
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-sample-records">
     <div class="km-filterrow">
+      <slot name="nav" />
       <select v-model="filters.stage" class="vg-select" :aria-label="t('creatorHub.samples.stageFilter')">
         <option value="all">{{ t('creatorHub.samples.allStages') }} ({{ stageCounts.all || 0 }})</option>
         <option v-for="stage in SAMPLE_STAGES" :key="stage" :value="stage">{{ t(`creatorHub.stage.${stage}`) }} ({{ stageCounts[stage] || 0 }})</option>
@@ -108,6 +134,8 @@ function commitEdit(sample: CreatorHubSample) {
         </div>
       </div>
     </div>
+
+    <slot name="stats" />
 
     <section class="vg-card vg-card--flush">
       <div v-if="!samples.length" class="vg-empty">
@@ -163,18 +191,23 @@ function commitEdit(sample: CreatorHubSample) {
                   <template v-else>{{ formatDate(deadline) }}</template>
                 </td>
                 <td><span class="vg-pill vg-pill--dot" :class="fulfillmentTone(state) && `vg-pill--${fulfillmentTone(state)}`">{{ t(`creatorHub.fulfillmentState.${state}`) }}</span></td>
-                <td class="num">{{ formatPercent(sample.platformFulfillmentRate) }}</td>
+                <td class="num"><b class="vg-num cl-rate" :class="sample.platformFulfillmentRate != null ? `is-${rateTone(sample.platformFulfillmentRate)}` : 'is-none'">{{ sample.platformFulfillmentRate != null ? formatPercent(sample.platformFulfillmentRate) : t('creatorHub.find.rate.unknown') }}</b></td>
                 <td class="num ch-nowrap">
-                  <input
-                    v-if="editing === sample.id"
-                    v-model="editValue"
-                    class="vg-input vg-input--sm ch-cost-input"
-                    inputmode="decimal"
-                    :placeholder="t('creatorHub.samples.costPlaceholder')"
-                    @keyup.enter="commitEdit(sample)"
-                    @keyup.esc="editing = ''"
-                    @blur="commitEdit(sample)"
-                  />
+                  <div v-if="editing === sample.id" ref="editor" class="cr-edit">
+                    <ChMoneyInput
+                      v-model="editValue"
+                      :currency="shopMoney(shops, sample.shopId)"
+                      :saved="editSaved"
+                      :low="lowOf(sample)"
+                      :asking="asked === editValue"
+                      :aria-label="t('creatorHub.samples.colCost')"
+                      :placeholder="t('creatorHub.samples.costPlaceholder')"
+                      @keyup.enter="commitEdit(sample, true)"
+                      @keyup.esc="editing = ''"
+                      @blur="commitEdit(sample)"
+                    />
+                    <button v-if="asked === editValue && lowOf(sample)" class="vg-btn vg-btn--sm" @mousedown.prevent @click="commitEdit(sample, true)">{{ t('creatorHub.costInput.confirm') }}</button>
+                  </div>
                   <button v-else class="ch-cost-btn" :title="t('creatorHub.samples.editCost')" @click="startEdit(sample, cost)">
                     <span :class="{ 'vg-muted': cost == null }">{{ cost == null ? t('creatorHub.samples.noCost') : formatMoney(cost, shopMoney(shops, sample.shopId)) }}</span>
                     <small v-if="noShipping" class="vg-muted">{{ t('creatorHub.samples.noShipping') }}</small>
@@ -193,3 +226,7 @@ function commitEdit(sample: CreatorHubSample) {
     </section>
   </div>
 </template>
+
+<style scoped>
+.cr-edit { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+</style>

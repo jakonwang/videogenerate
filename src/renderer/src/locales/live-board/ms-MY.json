@@ -74,5 +74,17 @@
     "day": "Batal tertumpu pada {name}: {rate}, hari lain {rest}",
     "bulk": "Pesanan {name} unit ke atas batal {rate}, lain {rest}",
     "none": "Tiada corak jelas, semak sebab batal di halaman pesanan"
+  },
+  "view": {
+    "all": "Semua siaran",
+    "accounts": "Akaun siaran saya"
+  },
+  "viewNote": {
+    "all": "“Jualan siaran sendiri” menggunakan GMV siaran sendiri harian daripada Seller Center, termasuk pesanan yang dibatalkan kemudian, sehingga semalam. Angka setiap akaun sendiri ialah jualan daripada iklan siaran, jadi jumlahnya tidak sama.",
+    "accounts": "Jualan diambil daripada setiap sesi dalam ruang kerja penstrim dan hanya meliputi akaun siaran yang ditambah, jadi berbeza daripada “Semua siaran”."
+  },
+  "fix": {
+    "noStock": "Lihat produk dan stok model ini",
+    "unknownProfit": "Isi harga kos"
   }
 }

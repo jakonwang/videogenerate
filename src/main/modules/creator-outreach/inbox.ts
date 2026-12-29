@@ -5,15 +5,18 @@
  * - 分类先按关键词分一遍（AI 不可用也有个结果），再交给 AI 分 + 翻成中文；用户自己改过的不再动
  * - 回复只让页面自己发，发前确认选中的是这个达人；自动回复同一个达人同一类只回 1 次、每天有上限、只在时间段里回
  */
-import { dayStart, regionOffset, windowState } from '../../../shared/creatorOutreach'
+import { regionOffset, shopDayStart, windowState } from '../../../shared/creatorOutreach'
 import {
   INBOX_AUTO_DEFAULT,
   INBOX_TEXT_MAX,
+  chineseFor,
   cleanAutoSettings,
   emptyCategoryCounts,
   fillReply,
   inboxView,
   isCategory,
+  mentionsOwnerMatter,
+  mergeSent,
   pickAutoReplies, replyNeedsOwner, unansweredTexts,
   ruleCategory,
   type InboxAutoCategory,
@@ -26,7 +29,7 @@ import {
   type InboxQuery,
   type InboxSuggestion,
   type InboxSummary,
-  type InboxThread,
+  type InboxDeal, type InboxThread,
 } from '../../../shared/creatorInbox'
 import { REPLY_CHECK_PROMPT, agreedToFilm, replyPrompt, replySystemPrompt, replyTimeline, type ReplyFacts } from '../../../shared/creatorReply'
 import type { CreatorHubShop } from '../../../shared/creatorHub'
@@ -35,12 +38,16 @@ import { ledgerService } from '../tiktok-creator-hub/ledger'
 import { shopTarget } from '../tiktok-creator-hub/service'
 import type { ShopTarget } from '../tiktok-creator-hub/browser'
 import { inBackground, promotePage } from '../../lib/pageAsk'
-import { inboxPages, isSystemNote, type InboxPageHandle, type InboxRawConversation, type InboxRawMessage, type ReplyCheck } from './inboxPage'
+import { LIST_CAP, inboxPages, isSystemNote, type InboxPageHandle, type InboxRawConversation, type InboxRawMessage, type ReplyCheck } from './inboxPage'
 import { inboxRepo, outreachRepo } from './repo'
-import { assertOnDuty } from '../moving/duty'
+import { OffDutyError, assertOnDuty } from '../moving/duty'
 import { automationAllowed } from '../../lib/teamGate'
 
 const LIST_MAX = 120
+/** 点一次「再往前读」多读几个会话 */
+const LIST_MORE = 200
+/** 点了发送没看到消息出现的：过这么久平台上还没有，才算没发出去 */
+const LOST_AFTER_MS = 60_000
 const WATCH_MS = 5 * 60_000
 const AI_BATCH = 25
 
@@ -108,7 +115,8 @@ function jsonOf<T>(raw: string, open: '[' | '{'): T | undefined {
 
 const syncKey = 'inboxSync'
 const autoKey = 'inboxAuto'
-type SyncState = { at: number; unreply?: number }
+/** depth：往前读到过第几个会话；more：还有更早的 */
+type SyncState = { at: number; unreply?: number; depth?: number; more?: boolean }
 
 /* ------------------------------------------------------------ 读平台 → 本地 */
 
@@ -140,6 +148,7 @@ function merge(shop: CreatorHubShop, raw: InboxRawConversation, old: InboxConver
     autoReplied: old?.autoReplied,
     autoRepliedAt: old?.autoRepliedAt,
     creatorAt,
+    unsureAt: old?.unsureAt,
     updatedAt: now,
   }
   // 达人发了新消息：先按关键词给个分类，等 AI 分完再覆盖（卡片消息不分）
@@ -215,10 +224,22 @@ function creatorFacts(shopId: string, creatorId: string) {
   const pending = samples.filter((item) => item.stage === 'pending_review')
   const latest = samples.slice().sort((a, b) => b.createdAt - a.createdAt)[0]
   return {
+    stage: latest?.stage,
     pending: pending.map((item) => ({ applyId: item.applyId, title: item.productTitle, createdAt: item.createdAt })),
     product: latest?.productTitle,
     commission: latest?.commissionRate != null ? latest.commissionRate * 100 : undefined,
   }
+}
+
+/** 最近一次邀约这位时带的是哪款 */
+function dealOf(shopId: string, creatorId: string): InboxDeal | undefined {
+  if (!creatorId) return undefined
+  for (const task of outreachRepo.inviteTasks(shopId, 200)) {
+    const product = task.products?.[0]
+    const item = product && outreachRepo.itemOf(task.id, creatorId)
+    if (product && item?.status === 'done') return { title: product.title, thumb: product.thumb, commission: product.commission, more: task.products!.length - 1, at: item.at || task.createdAt }
+  }
+  return undefined
 }
 
 /** 回他之前要知道的：我们发过什么、要过哪条视频的授权码、样品到哪一步 */
@@ -244,17 +265,47 @@ function replyFacts(shop: CreatorHubShop, creatorId: string): ReplyFacts {
 
 const running = new Map<string, Promise<InboxPage>>()
 
-async function refreshShop(shop: CreatorHubShop, options: { auto: boolean }): Promise<InboxPage> {
+/** 读平台、AI 分类要一会儿：这期间你归档、改分类、回了话的，以你的为准 */
+function keepYourEdits(row: InboxConversation, before: InboxConversation | undefined, current: InboxConversation | undefined): InboxConversation {
+  if (!current || !before) return current && !before ? { ...row, archived: current.archived } : row
+  const next = { ...row, nickname: current.nickname ?? row.nickname, autoReplied: current.autoReplied, autoRepliedAt: current.autoRepliedAt, unsureAt: current.unsureAt }
+  if (Boolean(current.archived) !== Boolean(before.archived)) next.archived = current.archived
+  if (current.categoryBy === 'user' && (before.categoryBy !== 'user' || before.category !== current.category) && current.classifiedAt === row.creatorAt) {
+    Object.assign(next, { category: current.category, categoryBy: 'user', categoryReason: undefined, classifiedAt: current.classifiedAt })
+  }
+  if (current.unread === 0 && before.unread > 0 && current.creatorAt === row.creatorAt) next.unread = 0
+  if (current.lastFromMe && current.lastAt > before.lastAt && current.lastAt > row.lastAt) {
+    Object.assign(next, { lastText: current.lastText, lastAt: current.lastAt, lastFromMe: true, unreply: false, unread: 0 })
+  }
+  return next
+}
+
+/** 他回复过：「连发 5 条没回」从他回复之后重新数 */
+function countSinceReply(shopId: string, rows: InboxConversation[]) {
+  const marks = new Map(outreachRepo.marks(shopId).filter((mark) => mark.messages > 0).map((mark) => [mark.creatorId, mark]))
+  for (const row of rows) {
+    const mark = row.creatorAt ? marks.get(row.creatorId) : undefined
+    if (!mark) continue
+    const since = !mark.messagedAt || mark.messagedAt <= row.creatorAt! ? 0
+      : outreachRepo.sentTo(shopId, row.creatorId, row.creatorAt!).filter((item) => item.kind === 'message').length
+        + inboxRepo.messages(shopId, row.conversationId).filter((item) => item.fromMe && item.by && item.at > row.creatorAt!).length
+    if (since < mark.messages) outreachRepo.markReplied(shopId, row.creatorId, since)
+  }
+}
+
+async function refreshShop(shop: CreatorHubShop, options: { auto: boolean; more?: boolean }): Promise<InboxPage> {
   const now = deps.now()
-  let result: { rows: InboxRawConversation[]; unreply?: number }
+  const synced = outreachRepo.shopValue<SyncState>(syncKey, shop.id)
+  const max = options.more ? Math.min(LIST_CAP, Math.max(LIST_MAX, synced?.depth || 0) + LIST_MORE) : LIST_MAX
+  let result: { rows: InboxRawConversation[]; unreply?: number; more?: boolean }
   try {
     // 读的时候有用户在等（要回复、要打开聊天）：先让，排到后面再读一遍；让过 3 次就一口气读完
     const seen = new Map<string, InboxRawConversation>()
     for (let turn = 1; ; turn += 1) {
-      const part = await deps.use(shopTarget(shop), (page) => page.list(LIST_MAX, turn <= 3))
+      const part = await deps.use(shopTarget(shop), (page) => page.list(max, turn <= 3))
       for (const row of part.rows) seen.set(row.conversationId, row)
       if (part.stopped) continue
-      result = { rows: [...seen.values()], unreply: part.unreply }
+      result = { rows: [...seen.values()], unreply: part.unreply, more: part.more }
       break
     }
   } catch (error) {
@@ -262,46 +313,88 @@ async function refreshShop(shop: CreatorHubShop, options: { auto: boolean }): Pr
     throw error
   }
   const old = new Map(inboxRepo.conversations(shop.id).map((row) => [row.conversationId, row]))
-  const rows = result.rows.map((raw) => merge(shop, raw, old.get(raw.conversationId), now))
-  const fresh = rows.filter((row) => !row.lastFromMe && row.creatorAt && row.creatorAt !== old.get(row.conversationId)?.creatorAt && (old.size > 0))
+  let rows = result.rows.map((raw) => merge(shop, raw, old.get(raw.conversationId), now))
+  // 往前补读出来的旧会话不算新消息
+  const isNew = (row: InboxConversation) => !row.lastFromMe && row.creatorAt && row.creatorAt !== old.get(row.conversationId)?.creatorAt && old.size > 0 && (old.has(row.conversationId) || !synced || row.creatorAt > synced.at - 86_400_000)
+  const freshIds = new Set(rows.filter(isNew).map((row) => row.conversationId))
   await classify(rows)
   const settings = autoSettings(shop.id)
-  if (settings.archiveRejected) for (const row of rows) if (row.category === 'no' && row.categoryBy !== 'user' && row.classifiedAt === row.creatorAt && !old.get(row.conversationId)?.archived && row.creatorAt !== old.get(row.conversationId)?.creatorAt) row.archived = true
+  if (settings.archiveRejected) for (const row of rows) if (row.category === 'no' && row.categoryBy === 'ai' && !mentionsOwnerMatter(row.lastText, row.lastZh) && row.classifiedAt === row.creatorAt && !old.get(row.conversationId)?.archived && row.creatorAt !== old.get(row.conversationId)?.creatorAt) row.archived = true
+  const current = new Map(inboxRepo.conversations(shop.id).map((row) => [row.conversationId, row]))
+  rows = rows.map((row) => keepYourEdits(row, old.get(row.conversationId), current.get(row.conversationId)))
   inboxRepo.saveConversations(rows)
+  countSinceReply(shop.id, rows)
+  const fresh = rows.filter((row) => freshIds.has(row.conversationId))
   // 会话列表里最后一条就是授权码的（没打开聊天也能认出来）
   for (const row of rows) if (!row.lastFromMe && row.lastText) ledgerService.sparkFromMessage(shop.id, row.creatorId, row.lastText, row.lastAt)
-  outreachRepo.saveShopValue(syncKey, shop.id, { at: now, unreply: result.unreply } satisfies SyncState)
+  outreachRepo.saveShopValue(syncKey, shop.id, {
+    at: now,
+    unreply: result.unreply,
+    depth: Math.max(synced?.depth || 0, result.rows.length),
+    // 平时只读最近的：以前往前读到头了，就还是到头了
+    more: options.more || !synced?.depth || synced.depth <= result.rows.length ? result.more : synced.more,
+  } satisfies SyncState)
   if (fresh.length) push({ shopId: shop.id, fresh: fresh.slice(0, 20).map((row) => ({ conversationId: row.conversationId, handle: row.handle, text: row.lastZh || row.lastText, category: row.category })) })
   if (options.auto) await inBackground(() => autoReply(shop, settings)).catch((error) => console.warn('[inbox] auto reply stopped', (error as Error)?.message))
   return list({ shopId: shop.id })
 }
 
+/** 要拖滑块、要登录、不归这台电脑办：后面的也不用试了 */
+const stopsAll = (error: unknown) => error instanceof OffDutyError || /VERIFY|LOGIN_EXPIRED/.test(String((error as Error)?.message))
+
+/** 样品按真实进度回；空 = 套不上模板，留给你回 */
+function autoTemplate(category: InboxAutoCategory, template: string, stage?: string): string {
+  if (category === 'yes') return stage ? '' : template
+  if (category !== 'sample' || stage === 'pending_review') return template
+  if (!stage) return '你好 {name}！在邀约里点「Request sample」申请免费样品就行，我这边马上审核～'
+  if (stage === 'ready_to_ship') return '你好 {name}！你的样品申请已经通过啦，我们正在安排发货，发出后可以在 TikTok 里看到物流～'
+  if (stage === 'shipped') return '你好 {name}！你的样品已经发出，正在路上，收到后告诉我一声哦～'
+  return ''
+}
+
 async function autoReply(shop: CreatorHubShop, settings: InboxAutoSettings) {
   if (!settings.enabled || !automationAllowed()) return
   if (!windowState(settings.window, deps.now(), regionOffset(shop.region)).open) return
-  const day = dayStart(deps.now())
+  const day = shopDayStart(deps.now(), regionOffset(shop.region))
   // 砍价、投诉、退款、要更高佣金这类留给人回
   const rows = inboxRepo.conversations(shop.id, 300).filter((row) => row.unreply && !row.lastFromMe && row.category && !replyNeedsOwner(row, unansweredTexts(inboxRepo.messages(shop.id, row.conversationId))))
   const picks = pickAutoReplies(rows, settings, outreachRepo.usedToday(shop.id, 'inboxAuto', day))
+  let failed = 0
   for (const [index, pick] of picks.entries()) {
     if (!automationAllowed()) return
-    const row = pick.conversation
+    let row = pick.conversation
+    try {
+      // 先读完整聊天：本地可能漏了中间几句。又说了新话、你已经回过、话里有要你定的事：这位不自动回
+      const thread = await inboxService.thread({ shopId: shop.id, conversationId: row.conversationId })
+      const messages = thread.messages.filter((item) => item.state !== 'lost')
+      const said = messages.at(-1)
+      if (!said || said.fromMe || said.at !== row.creatorAt || replyNeedsOwner(thread.conversation, unansweredTexts(messages))) continue
+      row = thread.conversation
+    } catch (error) {
+      if (stopsAll(error) || ++failed >= 3) throw error
+      continue
+    }
     // 我们请他拍、他答应了：你来安排，不套模板
     if (agreedToFilm(replyTimeline(inboxRepo.messages(shop.id, row.conversationId), outreachRepo.sentTo(shop.id, row.creatorId, deps.now() - 60 * 86_400_000), { fromMe: row.lastFromMe, text: row.lastText, at: row.lastAt }))) continue
     const facts = creatorFacts(shop.id, row.creatorId)
-    let template = settings.rules[pick.category].text
-    // 想要样品但还没申请：换成「去申请」的说法
-    if (pick.category === 'sample' && !facts.pending.length) template = '你好 {name}！在邀约里点「Request sample」申请免费样品就行，我这边马上审核～'
+    const template = autoTemplate(pick.category, settings.rules[pick.category].text, facts.stage)
+    if (!template) continue
     // 模板要用的佣金 / 商品查不到：不自动回，留给人回（别发出「佣金是 ，」这种话）
     if ((/\{commission\}/.test(template) && facts.commission == null) || (/\{product\}/.test(template) && !facts.product)) continue
     const zh = fillReply(template, { name: row.nickname || row.handle, commission: facts.commission, product: facts.product, shop: shop.name })
-    const text = await toCreatorLang(zh, langOf(row, shop))
     try {
+      const text = await toCreatorLang(zh, langOf(row, shop))
       await sendReply(shop, row, text, 'auto', zh, row.creatorAt || row.lastAt)
+      failed = 0
     } catch (error) {
-      // 对方刚又说了话、你已经回过、或对不上是不是他：这位先不回，接着看下一位
-      if (/INBOX_(NEW_MESSAGE|ALREADY_REPLIED|NOT_CHECKED|WRONG_CHAT)/.test(String((error as Error)?.message))) continue
-      throw error
+      // 可能已经发出去了：按回过算，不再回
+      if (!/INBOX_SEND_UNSURE/.test(String((error as Error)?.message))) {
+        if (stopsAll(error)) throw error
+        // 对方刚又说了话、你已经回过、对不上是不是他：这位先不回，接着看下一位；别的错连着 3 位才停
+        if (!/INBOX_(NEW_MESSAGE|ALREADY_REPLIED|NOT_CHECKED|WRONG_CHAT|CHECK_FIRST|LIMIT)/.test(String((error as Error)?.message)) && ++failed >= 3) throw error
+        console.warn('[inbox] auto reply skipped one', { conversationId: row.conversationId, message: String((error as Error)?.message).slice(0, 120) })
+        continue
+      }
     }
     const fresh = inboxRepo.conversation(shop.id, row.conversationId)
     if (fresh) inboxRepo.saveConversations([{ ...fresh, autoReplied: [...new Set([...(fresh.autoReplied || []), pick.category as InboxCategory])], autoRepliedAt: deps.now() }])
@@ -314,22 +407,40 @@ async function sendReply(shop: CreatorHubShop, row: InboxConversation, text: str
   let unconfirmed: boolean | undefined
   const value = text.trim().slice(0, INBOX_TEXT_MAX)
   if (!value) throw new Error('OUTREACH_MESSAGE_EMPTY')
+  // 中文原样发过去达人看不懂（手机上写的、改过字的都在这里拦住）
+  if (chineseFor(value, langOf(row, shop))) throw new Error('INBOX_CHINESE_TEXT')
   await assertOnDuty()
+  await checkUnsure(shop, row, value)
   try {
     unconfirmed = (await deps.use(shopTarget(shop), (page) => page.reply(row.conversationId, row.handle, value, seenAt, check, row.creatorAt)))?.unconfirmed
   } catch (error) {
     if (String((error as Error)?.message).includes('LOGIN_EXPIRED')) deps.markLogin(shop.id)
-    // 点了发送才出的错，多半已经发出去了：记成联系过，别的私信今天就不再打扰
-    if (String((error as Error)?.message).includes('INBOX_SEND_UNSURE') && row.creatorId) outreachRepo.markMessaged(shop.id, row.creatorId, deps.now())
+    // 点了发送才出的错，多半已经发出去了：先当发过记下，标「待确认」
+    if (String((error as Error)?.message).includes('INBOX_SEND_UNSURE')) record(true)
     throw error
   }
-  const at = deps.now()
-  inboxRepo.saveMessages([{ shopId: shop.id, conversationId: row.conversationId, messageId: `km-${at}-${Math.round(Math.random() * 1e6)}`, fromMe: true, text: value, kind: 'text', at, zh, by }])
-  const fresh = inboxRepo.conversation(shop.id, row.conversationId) || row
-  inboxRepo.saveConversations([{ ...fresh, lastText: value, lastAt: at, lastFromMe: true, unreply: false, unread: 0, updatedAt: at }])
-  // 记一下联系过（选达人时「本店 N 天内联系过」会排除）
-  if (row.creatorId) outreachRepo.markMessaged(shop.id, row.creatorId, at)
+  record(Boolean(unconfirmed))
   return { unconfirmed }
+
+  function record(unsure: boolean) {
+    const at = deps.now()
+    inboxRepo.saveMessages([{ shopId: shop.id, conversationId: row.conversationId, messageId: `km-${at}-${Math.round(Math.random() * 1e6)}`, fromMe: true, text: value, kind: 'text', at, zh, by, state: unsure ? 'unsure' : undefined }])
+    const fresh = inboxRepo.conversation(shop.id, row.conversationId) || row
+    inboxRepo.saveConversations([{ ...fresh, lastText: value, lastAt: at, lastFromMe: true, unreply: false, unread: 0, unsureAt: unsure ? at : undefined, updatedAt: at }])
+    // 记一下联系过（选达人时「本店 N 天内联系过」会排除）
+    if (row.creatorId) outreachRepo.markMessaged(shop.id, row.creatorId, at)
+  }
+}
+
+/** 上一条还没确认发没发出去：先到平台上核对，确实没有才许再发 */
+async function checkUnsure(shop: CreatorHubShop, row: InboxConversation, text: string) {
+  const unsure = () => inboxRepo.messages(shop.id, row.conversationId).filter((item) => item.state === 'unsure')
+  const before = unsure()
+  if (!before.length) return
+  const { messages } = await inboxService.thread({ shopId: shop.id, conversationId: row.conversationId })
+  if (unsure().length) throw new Error('INBOX_CHECK_FIRST')
+  const same = (value: string) => value.replace(/\s+/g, ' ').trim()
+  if (before.some((item) => same(item.text) === same(text) && messages.some((found) => found.fromMe && found.state !== 'lost' && same(found.text) === same(text) && Math.abs(found.at - item.at) < 10 * 60_000))) throw new Error('INBOX_ALREADY_SENT')
 }
 
 function autoSettings(shopId: string): InboxAutoSettings {
@@ -340,7 +451,7 @@ function list(query: InboxQuery): InboxPage {
   const shop = requireShop(query.shopId)
   const page = inboxView(inboxRepo.conversations(shop.id), query)
   const sync = outreachRepo.shopValue<SyncState>(syncKey, shop.id)
-  return { ...page, syncedAt: sync?.at, platformUnreply: sync?.unreply }
+  return { ...page, syncedAt: sync?.at, platformUnreply: sync?.unreply, more: sync?.more }
 }
 
 /* ------------------------------------------------------------ 后台：每 5 分钟看一次 */
@@ -381,14 +492,16 @@ export const inboxService = {
   },
 
   /** 从平台读一遍会话列表（同一个店同时只读一次） */
-  refresh(shopId: string): Promise<InboxPage> {
+  refresh(shopId: string, more = false): Promise<InboxPage> {
     const shop = requireShop(shopId)
     if (!outreachRepo.shopValue<boolean>('inboxSeen', shop.id)) outreachRepo.saveShopValue('inboxSeen', shop.id, true)
     let job = running.get(shop.id)
     // 后台正好也在读这个店：你点了刷新就提到前面
     if (job) promotePage(`inbox:${shop.id}`)
+    // 要往前读的：等手上这遍读完再读一遍深的
+    if (job && more) return job.catch(() => undefined).then(() => inboxService.refresh(shopId, true))
     if (!job) {
-      job = refreshShop(shop, { auto: true }).finally(() => running.delete(shop.id))
+      job = refreshShop(shop, { auto: true, more }).finally(() => running.delete(shop.id))
       running.set(shop.id, job)
     }
     return job
@@ -399,7 +512,7 @@ export const inboxService = {
     const shop = requireShop(payload.shopId)
     const conversation = inboxRepo.conversation(shop.id, String(payload.conversationId || ''))
     if (!conversation) throw new Error('INBOX_NO_CONVERSATION')
-    if (payload.local) return { conversation, messages: inboxRepo.messages(shop.id, conversation.conversationId), fresh: false }
+    if (payload.local) return { conversation, messages: inboxRepo.allMessages(shop.id, conversation.conversationId), fresh: false, deal: dealOf(shop.id, conversation.creatorId) }
     let raw: InboxRawMessage[]
     try {
       raw = await deps.use(shopTarget(shop), (page) => page.thread(conversation.conversationId))
@@ -407,25 +520,30 @@ export const inboxService = {
       if (String((error as Error)?.message).includes('LOGIN_EXPIRED')) deps.markLogin(shop.id)
       throw error
     }
-    const known = new Map(inboxRepo.messages(shop.id, conversation.conversationId).map((row) => [row.messageId, row]))
-    const rows: InboxMessage[] = raw.map((item) => {
+    const known = new Map(inboxRepo.allMessages(shop.id, conversation.conversationId).map((row) => [row.messageId, row]))
+    const read: InboxMessage[] = raw.map((item) => {
       const old = known.get(item.id)
       return { shopId: shop.id, conversationId: conversation.conversationId, messageId: item.id, fromMe: item.fromMe, text: item.text, kind: item.card ? 'card' : 'text', at: item.at, zh: old?.zh, by: old?.by }
     })
-    // 软件发的那几条（本地临时 ID）：平台上出现同样的话就合并掉
-    for (const old of known.values()) {
-      if (!old.messageId.startsWith('km-')) continue
-      const match = rows.find((row) => row.fromMe && !row.by && row.text.trim() === old.text.trim() && Math.abs(row.at - old.at) < 10 * 60_000)
-      if (match) { match.by = old.by; match.zh = old.zh } else rows.push(old)
-    }
+    // 软件发的那几条（本地临时编号）：平台上出现同样的话就合成一条；一直没出现的，就是没发出去
+    const { rows, gone } = mergeSent([...read, ...[...known.values()].filter((old) => old.messageId.startsWith('km-'))])
+    if (read.length) for (const row of rows) if (row.state === 'unsure' && deps.now() - row.at >= LOST_AFTER_MS) row.state = 'lost'
     await translateMessages(rows)
     inboxRepo.saveMessages(rows)
+    inboxRepo.removeMessages(shop.id, conversation.conversationId, gone)
     // 达人发来的授权码（Spark Code）：自动填到在等码的视频上
     for (const row of rows) if (!row.fromMe) ledgerService.sparkFromMessage(shop.id, conversation.creatorId, row.text, row.at)
-    const fresh = { ...conversation, unread: 0, updatedAt: deps.now() }
-    inboxRepo.saveConversations([fresh])
     rows.sort((a, b) => a.at - b.at)
-    return { conversation: fresh, messages: rows, fresh: true }
+    // 读平台要一会儿：这期间你归档、改了分类的不能盖掉
+    const fresh = { ...(inboxRepo.conversation(shop.id, conversation.conversationId) || conversation), unread: 0, updatedAt: deps.now() }
+    if (fresh.unsureAt && !rows.some((row) => row.state === 'unsure')) {
+      fresh.unsureAt = undefined
+      // 确实没发出去：会话退回「没回」
+      const last = rows.filter((row) => row.state !== 'lost').at(-1)
+      if (last && !last.fromMe) Object.assign(fresh, { lastText: last.text, lastZh: last.zh, lastAt: last.at, lastFromMe: false, unreply: true, creatorAt: last.at })
+    }
+    inboxRepo.saveConversations([fresh])
+    return { conversation: fresh, messages: rows, fresh: true, deal: dealOf(shop.id, fresh.creatorId) }
   },
 
   /**
@@ -498,7 +616,12 @@ export const inboxService = {
     const shop = requireShop(payload.shopId)
     const conversation = inboxRepo.conversation(shop.id, String(payload.conversationId || ''))
     if (!conversation) throw new Error('INBOX_NO_CONVERSATION')
-    await sendReply(shop, conversation, String(payload.text || ''), 'app', payload.zh ? String(payload.zh).slice(0, INBOX_TEXT_MAX) : undefined)
+    try {
+      await sendReply(shop, conversation, String(payload.text || ''), 'app', payload.zh ? String(payload.zh).slice(0, INBOX_TEXT_MAX) : undefined)
+    } catch (error) {
+      // 没确认发出去：不报「失败」（会让人重发），聊天里标「待确认」
+      if (!String((error as Error)?.message).includes('INBOX_SEND_UNSURE')) throw error
+    }
     return inboxService.thread({ shopId: shop.id, conversationId: conversation.conversationId, local: true })
   },
 
@@ -531,14 +654,14 @@ export const inboxService = {
 
   autoSettings(shopId: string): InboxAutoSettings & { usedToday: number } {
     const shop = requireShop(shopId)
-    return { ...autoSettings(shop.id), usedToday: outreachRepo.usedToday(shop.id, 'inboxAuto', dayStart(deps.now())) }
+    return { ...autoSettings(shop.id), usedToday: outreachRepo.usedToday(shop.id, 'inboxAuto', shopDayStart(deps.now(), regionOffset(shop.region))) }
   },
   saveAutoSettings(shopId: string, input: Partial<InboxAutoSettings>) {
     const shop = requireShop(shopId)
     const next = cleanAutoSettings(input, autoSettings(shop.id))
     // 不限时间段要存成 null，不然读回来又用默认时段
     outreachRepo.saveShopValue(autoKey, shop.id, { ...next, window: next.window ?? null })
-    return { ...next, usedToday: outreachRepo.usedToday(shop.id, 'inboxAuto', dayStart(deps.now())) }
+    return { ...next, usedToday: outreachRepo.usedToday(shop.id, 'inboxAuto', shopDayStart(deps.now(), regionOffset(shop.region))) }
   },
 
   /** 总览「待回复」卡：按店、按类别数没回的 */

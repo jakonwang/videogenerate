@@ -74,5 +74,17 @@
     "day": "Batal terkumpul pada {name}: {rate}, hari lain {rest}",
     "bulk": "Pesanan {name} item ke atas batal {rate}, lainnya {rest}",
     "none": "Belum terlihat polanya, cek alasan batal di halaman pesanan"
+  },
+  "view": {
+    "all": "Semua live",
+    "accounts": "Akun live saya"
+  },
+  "viewNote": {
+    "all": "“Penjualan live sendiri” memakai GMV live milik toko per hari dari Seller Center, termasuk pesanan yang kemudian dibatalkan, sampai kemarin. Angka tiap akun sendiri adalah penjualan dari iklan live, jadi jumlahnya tidak sama.",
+    "accounts": "Penjualan diambil dari tiap sesi di ruang kerja streamer dan hanya untuk akun live yang sudah ditambahkan, jadi berbeda dengan “Semua live”."
+  },
+  "fix": {
+    "noStock": "Lihat produk dan stok model ini",
+    "unknownProfit": "Isi harga modal"
   }
 }

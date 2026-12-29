@@ -9,7 +9,7 @@
 import { adCoverageText, type AdCoverage } from './adCoverage'
 import { computeInsights, type BriefItem, type InsightsReport, type ReportFeedback, type ReportItem, type ReportReview } from './contentReports'
 
-export type OverviewArea = 'ads' | 'content' | 'creators' | 'inventory' | 'product' | 'system'
+export type OverviewArea = 'shop' | 'ads' | 'content' | 'creators' | 'inventory' | 'product' | 'system'
 export type OverviewKind = 'problem' | 'growth' | 'todo'
 export type OverviewLevel = 'error' | 'warning' | 'success' | 'info'
 
@@ -25,7 +25,7 @@ export type OverviewSignal = {
 }
 
 export type OverviewKpi = {
-  key: 'gmv' | 'spend' | 'roi' | 'orders' | 'creatorGmv' | 'produced' | 'approvalRate' | 'published'
+  key: 'shopGmv' | 'gmv' | 'spend' | 'roi' | 'orders' | 'creatorGmv' | 'produced' | 'approvalRate' | 'published'
   area: OverviewArea
   format: 'money' | 'number' | 'percent' | 'roi'
   value: number | null
@@ -79,7 +79,21 @@ export type OverviewAdsInput = {
 export type OverviewTrendDay = { date: string; current: AdsTotals; previous: AdsTotals; hasCurrent?: boolean; hasPrevious?: boolean }
 /** lastDataDate: the newest day that has synced ad data, so the UI can say how far the numbers go. */
 export type OverviewTrend = { currency: string; days: OverviewTrendDay[]; lastDataDate?: string }
+/** 全店成交（店铺后台），到昨天为止。投放和达人都是它的一部分，不能再相加 */
+export type OverviewShopInput = {
+  currency: string
+  gmv: number
+  previousGmv: number | null
+  orders: number
+  previousOrders: number | null
+  creatorGmv: number
+  previousCreatorGmv: number | null
+  missingShops: string[]
+  missingDays: number
+}
 export type OverviewCreatorsInput = {
+  /** gmv 固定按这么多天算；和页面选的天数不一样时要写出来 */
+  windowDays?: number
   /** 达人带货 GMV 的币种（店铺同一个币种就是当地币种，混了就是换算后的 CNY） */
   currency?: string
   gmv: number
@@ -90,11 +104,19 @@ export type OverviewCreatorsInput = {
   overdueSamples: number
   pendingReview: number
   productsMissingCost: number
+  /** 达人发来、还没回的消息：和达人管理「今天」页同一份算法；还没读过消息的店不在里面 */
+  replies?: Array<{ shopId: string; name: string; count: number; oldestAt?: number }>
 }
+/** 有人看没人买的在售商品：和「店铺商品」页的同名筛选是同一批 */
+export type OverviewNosaleInput = { total: number; days: number; minViews: number; top: Array<{ name: string; views: number }> }
 export type OverviewInventoryInput = Array<{ sku: string; risk: string; daysToStockout?: number; averageDaily: number }>
 export type OverviewProductInput = {
   productId: string
   productName: string
+  /** 绑定的 TikTok 商品：跳到投放页时按它们筛 */
+  tiktokProductIds?: string[]
+  /** 投放数字按近几天算的 */
+  adsDays?: number
   adsSpend: number
   newContent: number
   /** Recent ads ROI of the product, when it has ad spend. */
@@ -109,15 +131,37 @@ export type OverviewInput = {
   content: { items: ReportItem[]; reviews: Record<string, ReportReview>; feedback: ReportFeedback[]; pendingReviews: number }
   ads?: OverviewAdsInput | null
   creators?: OverviewCreatorsInput | null
+  shop?: OverviewShopInput | null
   inventory?: OverviewInventoryInput | null
   products?: OverviewProductInput[] | null
+  nosale?: OverviewNosaleInput | null
   health?: OverviewHealthInput | null
+}
+
+/** 一次最多带几个计划过去：太多了地址太长，也看不过来 */
+const MAX_FOCUS = 20
+function adFocusRoute(key: 'campaigns' | 'productId', ids: string[], days?: number) {
+  const wanted = [...new Set(ids.map((id) => String(id).trim()).filter(Boolean))].slice(0, MAX_FOCUS)
+  if (!wanted.length) return '/plugins/tiktok-gmv-max-optimizer'
+  return `/plugins/tiktok-gmv-max-optimizer?${key}=${wanted.map(encodeURIComponent).join(',')}${days ? `&days=${days}` : ''}`
 }
 
 export const OVERVIEW_ROUTES = {
   ads: '/plugins/tiktok-gmv-max-optimizer',
+  /** 投放页只看这几个计划 / 商品，时间也换成和提醒一样的天数 */
+  adCampaigns: (ids: string[], days?: number) => adFocusRoute('campaigns', ids, days),
+  adProducts: (ids: string[], days?: number) => adFocusRoute('productId', ids, days),
   creators: '/plugins/tiktok-creator-hub',
+  creatorSamples: '/plugins/tiktok-creator-hub?tab=samples',
+  creatorCosts: '/plugins/tiktok-creator-hub?tab=costs',
+  creatorInbox: '/plugins/tiktok-creator-hub?tab=inbox&view=unreply',
+  creatorLedger: '/plugins/tiktok-creator-hub?tab=creators',
+  shop: '/shops',
   inventory: '/plugins/seller-inventory',
+  inventoryOut: '/plugins/seller-inventory?filter=out',
+  inventoryRestock: '/plugins/seller-inventory?filter=restock',
+  /** 店铺商品：全部店、有人看没人买的 */
+  nosale: '/launch?filter=nosale&shop=all',
   review: '/inbox',
   publish: '/publish',
   tasks: '/tasks',
@@ -250,34 +294,41 @@ export function computeOverview(input: OverviewInput): OverviewReport {
         route: OVERVIEW_ROUTES.ads,
       })
     }
+    // 整体变差时，找出最拖累的几个计划（最多 3 个），点过去就只看它们
+    const worst = (loss: (row: OverviewAdsInput['campaigns'][number]) => number) => ads.campaigns.map((row) => ({ row, loss: loss(row) })).filter((item) => item.loss > 0).sort((a, b) => b.loss - a.loss).slice(0, 3).map((item) => item.row)
+    const focus = (rows: OverviewAdsInput['campaigns']) => (rows.length ? OVERVIEW_ROUTES.adCampaigns(rows.map((row) => row.id), rangeDays) : OVERVIEW_ROUTES.ads)
     const gmvChange = percentChange(ads.current.revenue, ads.previous.revenue)
     if (gmvChange !== null && gmvChange <= -OVERVIEW_THRESHOLDS.gmvChange) {
-      push({ id: 'ads.gmv.down', kind: 'problem', level: 'error', area: 'ads', title: `投放 GMV 下滑 ${gmvChange}%`, detail: `本期 ${money(ads.current.revenue, cur)}，上一期 ${money(ads.previous.revenue, cur)}。`, route: OVERVIEW_ROUTES.ads, aiPrompt: '投放 GMV 比上一期明显下滑，帮我找出是哪些计划和素材拖累的，并给出调整建议' })
+      const rows = worst((row) => row.previous.revenue - row.current.revenue)
+      push({ id: 'ads.gmv.down', kind: 'problem', level: 'error', area: 'ads', title: `投放 GMV 下滑 ${gmvChange}%`, detail: `本期 ${money(ads.current.revenue, cur)}，上一期 ${money(ads.previous.revenue, cur)}。${rows.length ? `掉得最多：${rows.map((row) => `${row.name}（${money(row.previous.revenue)} → ${money(row.current.revenue)}）`).join('、')}` : ''}`, route: focus(rows), aiPrompt: '投放 GMV 比上一期明显下滑，帮我找出是哪些计划和素材拖累的，并给出调整建议' })
     } else if (gmvChange !== null && gmvChange >= OVERVIEW_THRESHOLDS.gmvChange) {
       push({ id: 'ads.gmv.up', kind: 'growth', level: 'success', area: 'ads', title: `投放 GMV 增长 ${signed(gmvChange)}`, detail: `本期 ${money(ads.current.revenue, cur)}，上一期 ${money(ads.previous.revenue, cur)}。`, route: OVERVIEW_ROUTES.ads })
     }
     const roiChange = percentChange(adsRoi, adsRoiBefore)
     if (roiChange !== null && roiChange <= -OVERVIEW_THRESHOLDS.roiChange) {
-      push({ id: 'ads.roi.down', kind: 'problem', level: 'warning', area: 'ads', title: `ROI 从 ${adsRoiBefore} 降到 ${adsRoi}`, detail: `下降 ${Math.abs(roiChange)}%，同样的花费换回的成交变少了。`, route: OVERVIEW_ROUTES.ads })
+      // 照上一期的 ROI，这些花费本来能多换回多少成交
+      const rows = worst((row) => row.current.spend * (adsRoiBefore || 0) - row.current.revenue)
+      push({ id: 'ads.roi.down', kind: 'problem', level: 'warning', area: 'ads', title: `ROI 从 ${adsRoiBefore} 降到 ${adsRoi}`, detail: `下降 ${Math.abs(roiChange)}%，同样的花费换回的成交变少了。${rows.length ? `拖累最多：${rows.map((row) => `${row.name}（ROI ${roiOf(row.current)}）`).join('、')}` : ''}`, route: focus(rows) })
     } else if (roiChange !== null && roiChange >= OVERVIEW_THRESHOLDS.roiChange) {
       push({ id: 'ads.roi.up', kind: 'growth', level: 'success', area: 'ads', title: `ROI 从 ${adsRoiBefore} 升到 ${adsRoi}`, detail: `提升 ${roiChange}%。`, route: OVERVIEW_ROUTES.ads })
     }
     const spendChange = percentChange(ads.current.spend, ads.previous.spend)
     const orderChange = percentChange(ads.current.orders, ads.previous.orders)
     if (spendChange !== null && spendChange >= OVERVIEW_THRESHOLDS.spendUpOrdersFlat && (orderChange === null ? ads.current.orders <= ads.previous.orders : orderChange <= 0)) {
-      push({ id: 'ads.spend.noorders', kind: 'problem', level: 'error', area: 'ads', title: `花费涨了 ${spendChange}%，订单没涨`, detail: `订单 ${ads.previous.orders} → ${ads.current.orders}，多花的钱没有换来成交。`, route: OVERVIEW_ROUTES.ads })
+      const rows = worst((row) => (row.current.orders <= row.previous.orders ? row.current.spend - row.previous.spend : 0))
+      push({ id: 'ads.spend.noorders', kind: 'problem', level: 'error', area: 'ads', title: `花费涨了 ${spendChange}%，订单没涨`, detail: `订单 ${ads.previous.orders} → ${ads.current.orders}，多花的钱没有换来成交。${rows.length ? `多花得最多：${rows.map((row) => `${row.name}（+${money(row.current.spend - row.previous.spend, cur)}）`).join('、')}` : ''}`, route: focus(rows) })
     }
     const minSpend = ads.current.spend * OVERVIEW_THRESHOLDS.campaignMinSpendShare
     const burning = ads.campaigns.filter((row) => row.current.spend > 0 && row.current.spend >= minSpend && row.current.orders === 0).sort((a, b) => b.current.spend - a.current.spend)
     if (burning.length) {
-      push({ id: 'ads.campaign.noorders', kind: 'problem', level: 'warning', area: 'ads', title: `${burning.length} 个计划在花钱但没出单`, detail: burning.slice(0, 3).map((row) => `${row.name}（${money(row.current.spend, cur)}）`).join('、'), route: OVERVIEW_ROUTES.ads })
+      push({ id: 'ads.campaign.noorders', kind: 'problem', level: 'warning', area: 'ads', title: `${burning.length} 个计划在花钱但没出单`, detail: burning.slice(0, 3).map((row) => `${row.name}（${money(row.current.spend, cur)}）`).join('、'), route: focus(burning) })
     }
     const sliding = ads.campaigns
       .map((row) => ({ row, before: roiOf(row.previous), now: roiOf(row.current) }))
       .filter((entry) => entry.row.current.spend >= minSpend && entry.before && entry.now !== null && entry.now < entry.before * (1 - OVERVIEW_THRESHOLDS.campaignRoiDrop / 100))
       .sort((a, b) => b.row.current.spend - a.row.current.spend)
     if (sliding.length) {
-      push({ id: 'ads.campaign.roi', kind: 'problem', level: 'warning', area: 'ads', title: `${sliding.length} 个计划 ROI 大幅下降`, detail: sliding.slice(0, 3).map((entry) => `${entry.row.name}（${entry.before} → ${entry.now}）`).join('、'), route: OVERVIEW_ROUTES.ads })
+      push({ id: 'ads.campaign.roi', kind: 'problem', level: 'warning', area: 'ads', title: `${sliding.length} 个计划 ROI 大幅下降`, detail: sliding.slice(0, 3).map((entry) => `${entry.row.name}（${entry.before} → ${entry.now}）`).join('、'), route: focus(sliding.map((entry) => entry.row)) })
     }
     if (ads.pendingActions > 0) {
       push({ id: 'ads.actions', kind: 'todo', level: 'info', area: 'ads', title: `${ads.pendingActions} 条投放调整建议待处理`, detail: '加预算、降出价、换素材等建议，确认后才会执行。', route: OVERVIEW_ROUTES.ads })
@@ -286,21 +337,37 @@ export function computeOverview(input: OverviewInput): OverviewReport {
 
   // ---------- creators
   const creators = input.creators || null
-  if (creators) {
-    const change = percentChange(creators.gmv, creators.previousGmv ?? null)
+  const shop = input.shop || null
+  // 有全店数据就用同一份里的达人直播 + 达人视频：时间和总成交一致；没有才用达人中心固定天数的
+  const creatorSales = shop
+    ? { gmv: shop.creatorGmv, previous: shop.previousCreatorGmv, currency: shop.currency as string | undefined }
+    : creators ? { gmv: creators.gmv, previous: creators.previousGmv ?? null, currency: creators.currency } : null
+  if (creatorSales) {
+    const change = percentChange(creatorSales.gmv, creatorSales.previous)
     if (change !== null && change <= -OVERVIEW_THRESHOLDS.creatorGmvChange) {
-      push({ id: 'creators.gmv.down', kind: 'problem', level: 'warning', area: 'creators', title: `达人带货 GMV 下滑 ${change}%`, detail: `本期 ${money(creators.gmv, creators.currency)}，上一期 ${money(creators.previousGmv || 0, creators.currency)}。`, route: OVERVIEW_ROUTES.creators })
+      push({ id: 'creators.gmv.down', kind: 'problem', level: 'warning', area: 'creators', title: `达人带货 GMV 下滑 ${change}%`, detail: `本期 ${money(creatorSales.gmv, creatorSales.currency)}，上一期 ${money(creatorSales.previous || 0, creatorSales.currency)}。`, route: OVERVIEW_ROUTES.creatorLedger })
     } else if (change !== null && change >= OVERVIEW_THRESHOLDS.creatorGmvChange) {
-      push({ id: 'creators.gmv.up', kind: 'growth', level: 'success', area: 'creators', title: `达人带货 GMV 增长 ${signed(change)}`, detail: `本期 ${money(creators.gmv, creators.currency)}，上一期 ${money(creators.previousGmv || 0, creators.currency)}。`, route: OVERVIEW_ROUTES.creators })
+      push({ id: 'creators.gmv.up', kind: 'growth', level: 'success', area: 'creators', title: `达人带货 GMV 增长 ${signed(change)}`, detail: `本期 ${money(creatorSales.gmv, creatorSales.currency)}，上一期 ${money(creatorSales.previous || 0, creatorSales.currency)}。`, route: OVERVIEW_ROUTES.creatorLedger })
     }
+  }
+  if (creators) {
     if (creators.overdueSamples > 0) {
-      push({ id: 'creators.overdue', kind: 'problem', level: 'warning', area: 'creators', title: `${creators.overdueSamples} 个寄样超期没出视频`, detail: '样品已经寄出，达人还没履约，需要催一下或停止合作。', route: OVERVIEW_ROUTES.creators })
+      push({ id: 'creators.overdue', kind: 'problem', level: 'warning', area: 'creators', title: `${creators.overdueSamples} 个寄样超期没出视频`, detail: '样品已经寄出，达人还没履约，需要催一下或停止合作。', route: `${OVERVIEW_ROUTES.creatorSamples}&view=ship` })
     }
     if (creators.pendingReview > 0) {
-      push({ id: 'creators.pending', kind: 'todo', level: 'info', area: 'creators', title: `${creators.pendingReview} 个寄样申请待审核`, detail: '达人申请了样品，等你决定发不发。', route: OVERVIEW_ROUTES.creators })
+      push({ id: 'creators.pending', kind: 'todo', level: 'info', area: 'creators', title: `${creators.pendingReview} 个寄样申请待审核`, detail: '达人申请了样品，等你决定发不发。', route: OVERVIEW_ROUTES.creatorSamples })
+    }
+    const replies = (creators.replies || []).filter((row) => row.count > 0).sort((a, b) => b.count - a.count)
+    if (replies.length) {
+      const total = replies.reduce((sum, row) => sum + row.count, 0)
+      const oldest = Math.min(...replies.map((row) => row.oldestAt ?? Infinity))
+      const wait = Number.isFinite(oldest) ? Math.floor((now - oldest) / 3_600_000) : 0
+      const waited = wait >= 48 ? `最久的等了 ${Math.floor(wait / 24)} 天。` : wait >= 1 ? `最久的等了 ${wait} 小时。` : ''
+      // 消息页一次只看一家店：先打开没回最多的那家
+      push({ id: 'creators.reply', kind: 'todo', level: 'info', area: 'creators', title: `${total} 个达人的消息还没回`, detail: `${waited}${replies.length > 1 ? `${replies.slice(0, 4).map((row) => `${row.name} ${row.count} 个`).join('、')}，先打开${replies[0]!.name}。` : '回得早，更容易谈成。'}`, route: `${OVERVIEW_ROUTES.creatorInbox}&shop=${encodeURIComponent(replies[0]!.shopId)}` })
     }
     if (creators.productsMissingCost > 0) {
-      push({ id: 'creators.cost', kind: 'todo', level: 'info', area: 'creators', title: `${creators.productsMissingCost} 个商品缺成本`, detail: '补上成本才能算出达人合作是否赚钱。', route: OVERVIEW_ROUTES.creators })
+      push({ id: 'creators.cost', kind: 'todo', level: 'info', area: 'creators', title: `${creators.productsMissingCost} 个商品缺成本`, detail: '补上成本才能算出达人合作是否赚钱。', route: OVERVIEW_ROUTES.creatorCosts })
     }
   }
 
@@ -310,11 +377,17 @@ export function computeOverview(input: OverviewInput): OverviewReport {
     const out = inventory.filter((row) => row.risk === 'out_of_stock').sort((a, b) => b.averageDaily - a.averageDaily)
     const low = inventory.filter((row) => row.risk === 'reorder').sort((a, b) => (a.daysToStockout ?? 999) - (b.daysToStockout ?? 999))
     if (out.length) {
-      push({ id: 'inventory.out', kind: 'problem', level: 'error', area: 'inventory', title: `${out.length} 个 SKU 已断货`, detail: out.slice(0, 4).map((row) => row.sku).join('、'), route: OVERVIEW_ROUTES.inventory })
+      push({ id: 'inventory.out', kind: 'problem', level: 'error', area: 'inventory', title: `${out.length} 款卖断货了`, detail: out.slice(0, 4).map((row) => row.sku).join('、'), route: OVERVIEW_ROUTES.inventoryOut })
     }
     if (low.length) {
-      push({ id: 'inventory.reorder', kind: 'problem', level: 'warning', area: 'inventory', title: `${low.length} 个 SKU 快断货`, detail: low.slice(0, 4).map((row) => (row.daysToStockout !== undefined ? `${row.sku}（约 ${Math.max(0, Math.floor(row.daysToStockout))} 天）` : row.sku)).join('、'), route: OVERVIEW_ROUTES.inventory })
+      push({ id: 'inventory.reorder', kind: 'problem', level: 'warning', area: 'inventory', title: `${low.length} 款快断货`, detail: low.slice(0, 4).map((row) => (row.daysToStockout !== undefined ? `${row.sku}（约 ${Math.max(0, Math.floor(row.daysToStockout))} 天）` : row.sku)).join('、'), route: OVERVIEW_ROUTES.inventoryRestock })
     }
+  }
+
+  // ---------- 有人看没人买
+  const nosale = input.nosale || null
+  if (nosale && nosale.total > 0) {
+    push({ id: 'shop.nosale', kind: 'problem', level: 'warning', area: 'shop', title: `${nosale.total} 个商品有人看、没人买`, detail: `近 ${nosale.days} 天 ${nosale.minViews} 人以上看过，一单没卖：${nosale.top.map((row) => `${row.name}（${row.views.toLocaleString('en-US')} 人看过）`).join('、')}。看看价格、主图、评价。`, route: OVERVIEW_ROUTES.nosale })
   }
 
   // ---------- per product (ads x content x creators)
@@ -338,7 +411,7 @@ export function computeOverview(input: OverviewInput): OverviewReport {
         route,
         aiPrompt: `商品「${name}」的主力素材「${p.name}」开始疲劳${p.daysLeft !== undefined ? `，预计 ${p.daysLeft} 天后跌破底线` : ''}，照着它的结构补一批变体顶上，做完送审`,
       })
-      else if (signal.key === 'ads_unprofitable') push({ id: `product.${product.productId}.loss`, kind: 'problem', level: 'error', area: 'product', title: `「${name}」投放在亏钱`, detail: `ROI ${p.roi}，低于保本 ROI ${p.breakEvenRoi}${p.guess ? '（估算，结算单还不够）' : ''}。`, route: OVERVIEW_ROUTES.ads })
+      else if (signal.key === 'ads_unprofitable') push({ id: `product.${product.productId}.loss`, kind: 'problem', level: 'error', area: 'product', title: `「${name}」投放在亏钱`, detail: `ROI ${p.roi}，低于保本 ROI ${p.breakEvenRoi}${p.guess ? '（估算，结算单还不够）' : ''}。`, route: OVERVIEW_ROUTES.adProducts(product.tiktokProductIds || [], product.adsDays) })
       else if (signal.key === 'ads_need_creatives') push({ id: `product.${product.productId}.few`, kind: 'todo', level: 'info', area: 'product', title: `「${name}」在投素材太少`, detail: `只有 ${p.active} 条在跑，建议至少 ${p.target} 条。`, route, aiPrompt: `给商品「${name}」补几条投放素材` })
     }
   }
@@ -355,13 +428,13 @@ export function computeOverview(input: OverviewInput): OverviewReport {
   }
 
   // ---------- KPIs and funnel
-  const creatorsOrders = creators?.orders ?? 0
   const kpis: OverviewKpi[] = [
+    { key: 'shopGmv', area: 'shop', format: 'money', value: shop ? round(shop.gmv) : null, previous: shop ? shop.previousGmv : null, change: shop ? percentChange(shop.gmv, shop.previousGmv) : null, goodWhenUp: true, currency: shop?.currency, available: !!shop, route: OVERVIEW_ROUTES.shop },
     { key: 'gmv', area: 'ads', format: 'money', value: ads ? round(ads.current.revenue) : null, previous: ads ? round(ads.previous.revenue) : null, change: ads ? percentChange(ads.current.revenue, ads.previous.revenue) : null, goodWhenUp: true, currency: ads?.currency, available: !!ads, route: OVERVIEW_ROUTES.ads },
     { key: 'spend', area: 'ads', format: 'money', value: ads ? round(ads.current.spend) : null, previous: ads ? round(ads.previous.spend) : null, change: ads ? percentChange(ads.current.spend, ads.previous.spend) : null, goodWhenUp: null, currency: ads?.currency, available: !!ads, route: OVERVIEW_ROUTES.ads },
     { key: 'roi', area: 'ads', format: 'roi', value: adsRoi, previous: adsRoiBefore, change: percentChange(adsRoi, adsRoiBefore), goodWhenUp: true, available: !!ads, route: OVERVIEW_ROUTES.ads },
     { key: 'orders', area: 'ads', format: 'number', value: ads ? ads.current.orders : null, previous: ads ? ads.previous.orders : null, change: ads ? percentChange(ads.current.orders, ads.previous.orders) : null, goodWhenUp: true, available: !!ads, route: OVERVIEW_ROUTES.ads },
-    { key: 'creatorGmv', area: 'creators', format: 'money', value: creators ? round(creators.gmv) : null, previous: creators?.previousGmv ?? null, change: creators ? percentChange(creators.gmv, creators.previousGmv ?? null) : null, goodWhenUp: true, currency: creators?.currency, available: !!creators, route: OVERVIEW_ROUTES.creators },
+    { key: 'creatorGmv', area: 'creators', format: 'money', value: creatorSales ? round(creatorSales.gmv) : null, previous: creatorSales?.previous ?? null, change: creatorSales ? percentChange(creatorSales.gmv, creatorSales.previous) : null, goodWhenUp: true, currency: creatorSales?.currency, available: !!creatorSales, route: OVERVIEW_ROUTES.creatorLedger },
     { key: 'produced', area: 'content', format: 'number', value: nowContent.produced, previous: beforeContent.produced, change: percentChange(nowContent.produced, beforeContent.produced), goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.home },
     { key: 'approvalRate', area: 'content', format: 'percent', value: nowContent.approvalRate, previous: beforeContent.approvalRate, change: nowContent.approvalRate !== null && beforeContent.approvalRate !== null ? nowContent.approvalRate - beforeContent.approvalRate : null, goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.review },
     { key: 'published', area: 'content', format: 'number', value: nowContent.published, previous: beforeContent.published, change: percentChange(nowContent.published, beforeContent.published), goodWhenUp: true, available: true, route: OVERVIEW_ROUTES.publish },
@@ -370,13 +443,21 @@ export function computeOverview(input: OverviewInput): OverviewReport {
   const missingStores = ads?.coverage?.missing.length || 0
   if (missingStores) for (const kpi of kpis) if (kpi.area === 'ads') kpi.warn = `不含 ${missingStores} 个店`
 
-  const totalOrders = (ads?.current.orders ?? 0) + creatorsOrders
+  const shopKpi = kpis[0]!
+  if (shop?.missingShops.length) shopKpi.warn = `不含 ${shop.missingShops.length} 个店`
+  else if (shop?.missingDays) shopKpi.warn = `缺 ${shop.missingDays} 天的数`
+  const creatorKpi = kpis.find((kpi) => kpi.key === 'creatorGmv')!
+  if (shop) creatorKpi.warn = shopKpi.warn
+  else if (creators?.windowDays && creators.windowDays !== rangeDays) creatorKpi.warn = `按近 ${creators.windowDays} 天算`
+
+  // 全店订单已经包含投放和达人带来的；没有全店数据时只取一边，不相加（同一单会两边都算）
+  const totalOrders = shop?.orders ?? ads?.current.orders ?? creators?.orders ?? 0
   const rate = (value: number, base: number) => (base > 0 ? Math.round((value / base) * 100) : null)
   const funnel: OverviewFunnelStep[] = [
     { key: 'produced', value: nowContent.produced, rate: null, route: OVERVIEW_ROUTES.home },
     { key: 'approved', value: nowContent.approved, rate: rate(nowContent.approved, nowContent.produced), route: OVERVIEW_ROUTES.review },
     { key: 'published', value: nowContent.published, rate: rate(nowContent.published, nowContent.approved), route: OVERVIEW_ROUTES.publish },
-    { key: 'orders', value: totalOrders, rate: null, route: ads ? OVERVIEW_ROUTES.ads : OVERVIEW_ROUTES.creators },
+    { key: 'orders', value: totalOrders, rate: null, route: shop ? OVERVIEW_ROUTES.shop : ads ? OVERVIEW_ROUTES.ads : OVERVIEW_ROUTES.creators },
   ]
 
   const levelRank: Record<OverviewLevel, number> = { error: 0, warning: 1, success: 2, info: 3 }
@@ -418,7 +499,7 @@ function overviewHeadline(input: { rangeDays: number; ads: OverviewAdsInput | nu
 // ---------- daily brief
 
 /** Areas the content-only daily brief can't see; their signals are added on top of it. */
-const BUSINESS_AREAS = new Set<OverviewArea>(['ads', 'creators', 'inventory', 'product'])
+const BUSINESS_AREAS = new Set<OverviewArea>(['shop', 'ads', 'creators', 'inventory', 'product'])
 
 /**
  * Adds the overview's business signals (ads / creators / inventory / products) to the daily brief items.
@@ -441,10 +522,10 @@ export function withBusinessSignals(items: BriefItem[], report: OverviewReport |
 export function overviewMetricsLine(report: OverviewReport | null) {
   if (!report) return ''
   const parts: string[] = []
-  for (const key of ['gmv', 'roi', 'orders', 'creatorGmv'] as const) {
+  for (const key of ['shopGmv', 'gmv', 'roi', 'orders', 'creatorGmv'] as const) {
     const kpi = report.kpis.find((entry) => entry.key === key)
     if (!kpi?.available || kpi.value === null) continue
-    const label = { gmv: '投放 GMV', roi: 'ROI', orders: '投放订单', creatorGmv: '达人带货 GMV' }[key]
+    const label = { shopGmv: '全店成交', gmv: '投放 GMV', roi: 'ROI', orders: '投放订单', creatorGmv: '达人带货 GMV' }[key]
     const value = kpi.format === 'money' ? money(kpi.value, kpi.currency) : kpi.format === 'roi' ? kpi.value.toFixed(2) : String(kpi.value)
     parts.push(`${label} ${value}${kpi.change !== null ? `（${signed(kpi.change)}）` : ''}`)
   }

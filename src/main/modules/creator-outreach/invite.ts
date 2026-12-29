@@ -3,7 +3,7 @@
  * 接口都是在用户的后台页里录到的（docs/creator-outreach-plan.md 三点五）。
  */
 import { looseId } from '../../../shared/bigId'
-import { INVITE_GROUP_MAX, groupCreators, groupName, type OutreachGroup, type OutreachItem, type OutreachProduct, type OutreachTask } from '../../../shared/creatorOutreach'
+import { INVITE_GROUP_MAX, groupCreators, groupEndAt, groupName, regionOffset, type OutreachGroup, type OutreachItem, type OutreachProduct, type OutreachTask } from '../../../shared/creatorOutreach'
 import type { OutreachPage } from './affiliatePage'
 import { INVITE_UNSURE } from './repo'
 
@@ -82,10 +82,49 @@ export function roomLeft(groups: OutreachGroup[] | undefined) {
   return last?.id ? Math.max(0, INVITE_GROUP_MAX - last.count) : 0
 }
 
-export type InviteResult = { groups: OutreachGroup[]; groupId: string; added: number; platformSkipped: number }
+/** missing：发了但平台没加进组的人（多半已在同商品的邀约里） */
+export type InviteResult = { groups: OutreachGroup[]; groupId: string; added: number; platformSkipped: number; missing?: string[] }
+
+/** 平台说有人冲突、整组没建；people：认得出来的那几位（认不出是空的） */
+export class InviteConflictError extends OutreachApiError {
+  constructor(count: number, readonly people: string[]) {
+    super('CONFLICT', `create conflicts ${count}`)
+  }
+}
+
+/** 平台说这批里有达人或商品不可用：整批都没建，拆小了再发能找出是谁 */
+export const isUnavailable = (message: string) => /OUTREACH_API:(50001702|CONFLICT)\b/.test(message)
 
 const nextName = (task: OutreachTask, groups: OutreachGroup[], total: number) => groupName(task.name, groups.length, Math.max(total, groups.length + 1))
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** 读一遍组里的人：这批里谁没进去。刚建好的组可能还没显示全，隔几秒再看一次；一个都对不上时说不清，返回 undefined */
+async function missingFrom(page: OutreachPage, groupId: string, items: OutreachItem[]): Promise<string[] | undefined> {
+  let missing: string[] | undefined
+  for (const wait of [0, 3000]) {
+    if (wait) await pause(wait)
+    try {
+      const people = new Set(groupCreators(ok(await page.api(`${BASE}/invitation_group/detail`, { invitation_group_id: groupId }), 'detail')?.invitation).map((row) => looseId(row.creatorId)))
+      const left = items.filter((item) => !people.has(looseId(item.creatorId))).map((item) => item.creatorId)
+      missing = left.length === items.length ? undefined : left
+      if (missing && !missing.length) return missing
+    } catch (error) {
+      // 已经加进去了，只是核对没读成：滑块、登录照常往外报会让这批重发，这里只当没核对清楚
+      console.warn('[outreach] group check failed', { groupId, message: String((error as Error)?.message || error).slice(0, 120) })
+      return undefined
+    }
+  }
+  return missing
+}
+
+/** 往已有的组里加人；平台说有人没加进去，就读一遍组看是谁 */
+async function addTo(page: OutreachPage, group: OutreachGroup, items: OutreachItem[]) {
+  const data = ok(await page.api(`${BASE}/invitation_group/creators_add`, { group_id: group.id, creator_ids: items.map((item) => item.creatorId) }), 'creators_add')
+  const success = data?.success_cnt != null ? Number(data.success_cnt) || 0 : items.length
+  const skipped = (Number(data?.conflict_cnt) || 0) + (Number(data?.invited_cnt) || 0)
+  const missing = skipped || success < items.length ? await missingFrom(page, group.id, items) : undefined
+  return { group: { ...group, count: group.count + success }, added: success, platformSkipped: skipped, missing }
+}
 
 /**
  * 上次发到一半断了：先看平台上这批人进组没有。
@@ -140,7 +179,7 @@ async function alreadyInvited(page: OutreachPage, task: OutreachTask, items: Out
  * `message` 是这一组的邀约文案（同组的人看到同一段话）。
  * `beforeWrite` 在真正提交前叫一次（新建组时带组名）：先记下来，断了才知道要核对什么。
  */
-export async function inviteBatch(page: OutreachPage, task: OutreachTask, items: OutreachItem[], message: string, totalGroups: number, beforeWrite?: (name?: string) => void): Promise<InviteResult> {
+export async function inviteBatch(page: OutreachPage, task: OutreachTask, items: OutreachItem[], message: string, totalGroups: number, beforeWrite?: (name?: string) => void, when?: { now: number; region?: string }): Promise<InviteResult> {
   if (items.some((item) => item.recheck)) {
     let done: InviteResult | undefined
     try {
@@ -161,40 +200,46 @@ export async function inviteBatch(page: OutreachPage, task: OutreachTask, items:
     // 补满：只往已有的组里加，满了也不新建
     const index = fillTarget(groups)
     if (index < 0) throw new OutreachApiError('FILL_FULL', 'every group is full')
-    const group = groups[index]
     beforeWrite?.()
-    const data = ok(await page.api(`${BASE}/invitation_group/creators_add`, { group_id: group.id, creator_ids: ids }), 'creators_add')
-    const success = data?.success_cnt != null ? Number(data.success_cnt) || 0 : ids.length
-    const skipped = (Number(data?.conflict_cnt) || 0) + (Number(data?.invited_cnt) || 0)
-    groups[index] = { ...group, count: group.count + success }
-    return { groups, groupId: group.id, added: success, platformSkipped: skipped }
+    const { group, ...result } = await addTo(page, groups[index], items)
+    groups[index] = group
+    return { groups, groupId: group.id, ...result }
   }
   const room = roomLeft(groups)
   if (room >= items.length) {
-    const group = groups[groups.length - 1]
     beforeWrite?.()
-    const data = ok(await page.api(`${BASE}/invitation_group/creators_add`, { group_id: group.id, creator_ids: ids }), 'creators_add')
-    const success = data?.success_cnt != null ? Number(data.success_cnt) || 0 : ids.length
-    const skipped = (Number(data?.conflict_cnt) || 0) + (Number(data?.invited_cnt) || 0)
-    groups[groups.length - 1] = { ...group, count: group.count + success }
-    return { groups, groupId: group.id, added: success, platformSkipped: skipped }
+    const { group, ...result } = await addTo(page, groups[groups.length - 1], items)
+    groups[groups.length - 1] = group
+    return { groups, groupId: group.id, ...result }
   }
 
   const name = nextName(task, groups, totalGroups)
   beforeWrite?.(name)
-  const created = ok(await page.api(`${BASE}/invitation_group/create`, createBody({ name, message, endAt: task.endAt || Date.now() + 30 * 86_400_000, freeSample: task.freeSample !== false, autoReview: task.sampleAutoReview, products: task.products || [], items })), 'create')
+  const created = ok(await page.api(`${BASE}/invitation_group/create`, createBody({ name, message, endAt: groupEndAt(task, when?.now ?? Date.now(), regionOffset(when?.region)), freeSample: task.freeSample !== false, autoReview: task.sampleAutoReview, products: task.products || [], items })), 'create')
   let id = createdId(created)
   let count = items.length
+  let sure = false
   if (!id) {
     // 建组接口返回里没有组号：平台建好后要过几秒才搜得到，多等几次
     for (const wait of [2000, 3000, 5000, 8000]) {
       await new Promise((resolve) => setTimeout(resolve, wait))
       const found = findGroup(ok(await page.api(`${BASE}/invitation_group/search`, searchBody(name)), 'search'), name)
-      if (found) { id = found.id; count = found.count || items.length; break }
+      if (found) { id = found.id; count = found.count || items.length; sure = found.count >= items.length; break }
     }
   }
-  // 建组已经成功（code 0），就算一直搜不到组号也算发出去了，不能标失败（否则重发会重复邀约）；
-  // 组号留空，下一批会另建新组
+  if (!id) {
+    // 平台回「有人冲突」又搜不到组：就是没建（12-18 真试过），拆小了再发
+    const conflicts = Array.isArray(created?.conflict_list) ? created.conflict_list.length : 0
+    if (conflicts) {
+      // 名单里认得出是谁的，直接跳过这几位
+      const listed = new Set((JSON.stringify(created.conflict_list).match(/\d{4,}/g) || []).map(looseId))
+      throw new InviteConflictError(conflicts, items.filter((item) => listed.has(looseId(item.creatorId))).map((item) => item.creatorId))
+    }
+    // 平台说建好了却一直搜不到：说不清，不算成功，也绝不重发
+    throw new Error(`${INVITE_UNSURE}:no group`)
+  }
+  const missing = sure ? undefined : await missingFrom(page, id, items)
+  if (missing) count = items.length - missing.length
   groups.push({ id, name, count })
-  return { groups, groupId: id, added: Math.min(count, items.length), platformSkipped: Math.max(0, items.length - count) }
+  return { groups, groupId: id, added: Math.min(count, items.length), platformSkipped: Math.max(0, items.length - count), missing }
 }

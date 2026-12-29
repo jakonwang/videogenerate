@@ -6,6 +6,7 @@ import { collectWantedAvatars, takeWantedAvatars } from '../modules/tiktok-creat
 import type { HubReply, HubTask } from '../modules/tiktok-creator-hub/hubWorker'
 import { ledgerService } from '../modules/tiktok-creator-hub/ledger'
 import { creatorMoneyService } from '../modules/tiktok-creator-hub/moneyReport'
+import { creatorPicksService } from '../modules/tiktok-creator-hub/picks'
 import { onOrderIndexProgress, orderIndexJobs, syncOrdersVersion } from '../modules/tiktok-creator-hub/repo'
 
 /** 达人算账、建订单索引在这里跑：几万行订单放主线程会卡住整个软件 */
@@ -21,7 +22,9 @@ const jobs: Record<string, Run> = {
   'money.report': creatorMoneyService.report,
   'money.rows': creatorMoneyService.rows,
   'money.map': creatorMoneyService.map,
+  'money.product': creatorMoneyService.product,
   'money.soldPairs': creatorMoneyService.soldPairs,
+  'picks.compute': creatorPicksService.compute,
   'ledger.list': ledgerService.list,
   'ledger.listPacked': ledgerService.listPacked,
   'ledger.rowsFor': ledgerService.rowsFor,

@@ -7,7 +7,7 @@ const load = () => import('@desktop-views/TiktokGmvMaxOptimizerView.vue')
 </script>
 
 <template>
-  <WebDesktopModule title="GMV Max" :load="load">
+  <WebDesktopModule title="广告投放" :load="load">
     <template #fallback><GmvView /></template>
   </WebDesktopModule>
 </template>

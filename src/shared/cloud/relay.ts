@@ -6,7 +6,7 @@
 export const RELAY_MODULES = {
   tiktokGmvMax: { channel: 'plugin:tiktokGmvMax:', blocked: ['selectEvidenceAttachment', 'onSyncProgress'] },
   tiktokCreatorHub: { channel: 'plugin:tiktokCreatorHub:', blocked: ['openBackend', 'openCreatorBackend'] },
-  /** 店铺 / 销售与库存：经营、利润、早报、库存都在电脑上（商家后台登录在电脑上）；打开商家后台窗口只能在电脑端 */
+  /** 店铺 / 库存补货：经营、利润、早报、库存都在电脑上（商家后台登录在电脑上）；打开商家后台窗口只能在电脑端 */
   sellerInventory: { channel: 'plugin:sellerInventory:', blocked: ['openSellerCenter'] },
   /** 混剪数据洞察：成片台账、效果分析、关联投放素材、送去发布 */
   /**
@@ -71,6 +71,8 @@ export const RELAY_MODULES = {
    */
   storeProducts: { channel: 'storeProducts:', blocked: ['openEditor'] },
   storeEdits: { channel: 'storeEdits:', blocked: ['exportSheet', 'importSheet'] },
+  /** 首图效果（只读）：该不该换图、哪种拍法点的人多 */
+  imageResults: { channel: 'imageResults:', only: ['advice', 'looks'] },
   brandTemplates: { channel: 'brandTemplates:', blocked: ['export'] },
   listingDrafts: { channel: 'listingDrafts:' },
   productCodes: { channel: 'productCodes:', blocked: ['importPreview', 'export', 'exportSheet'] },

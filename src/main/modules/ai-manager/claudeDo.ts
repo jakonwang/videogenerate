@@ -160,7 +160,7 @@ async function doSamples(command: any, name: string): Promise<ClaudeDoResult> {
   const waiting = detail.filter((item) => item.status === 'queued' || item.status === 'running').length
   const checking = task.items.filter((item) => item.status === 'done' && item.sampleQueued).length
   const notes = [
-    waiting ? `${waiting} 个还在排队，软件会接着办，别再下一次${['paused', 'verify'].includes(task.status) ? '（任务停住了，去「邀约与消息 → 任务」看）' : ''}` : '',
+    waiting ? `${waiting} 个还在排队，软件会接着办，别再下一次${['paused', 'verify'].includes(task.status) ? '（任务停住了，去「消息 → 任务」看）' : ''}` : '',
     checking ? `${checking} 个已提交，平台还没处理完，要再核对` : '',
   ].filter(Boolean)
   // 还在排队的不能说没办成：说没办成会让人再批一次
@@ -368,7 +368,7 @@ export const claudeDo = {
   /** 上次没办完软件就关了：标成中断，不重做 */
   async recover() {
     const stuck = (await store.read()).records.filter((item) => item.status === 'running')
-    for (const record of stuck) await save({ ...record, status: 'interrupted', finishedAt: deps.now(), results: record.results.map((item) => (item.status === 'running' ? { ...item, status: 'interrupted' as const, message: item.do === 'samples' ? '办到一半软件关了。已经排上队的样品软件会接着办，先看平台和「邀约与消息 → 任务」，别再批一次' : '办到一半软件关了，没有重做。先看平台上办成没有' } : item)) })
+    for (const record of stuck) await save({ ...record, status: 'interrupted', finishedAt: deps.now(), results: record.results.map((item) => (item.status === 'running' ? { ...item, status: 'interrupted' as const, message: item.do === 'samples' ? '办到一半软件关了。已经排上队的样品软件会接着办，先看平台和「消息 → 任务」，别再批一次' : '办到一半软件关了，没有重做。先看平台上办成没有' } : item)) })
   },
 
   /** 每隔几秒看一眼有没有新指令；有就办，返回办完的记录 */

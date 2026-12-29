@@ -1,0 +1,90 @@
+/* 达人中心「今天」、达人与效果的子栏、几家店一起发 */
+.ct-page .is-warning, .ct-page .is-info, .ct-page .is-danger, .ct-page .is-success { background: none; }
+.ct-page .is-warning { color: var(--km-warning); }
+.ct-page .is-info { color: var(--km-info); }
+.ct-page .is-danger { color: var(--km-danger); }
+.ct-page .is-success { color: var(--km-success); }
+.ct-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.ct-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ct-head { display: flex; align-items: center; gap: 10px; padding: 13px 18px; border-bottom: 1px solid var(--km-line); font-size: 13px; }
+.ct-head > b { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.ct-head__right { margin-left: auto; }
+.ct-head.is-inner { padding: 0 0 8px; border: 0; }
+.ct-wait { display: grid; gap: 14px; padding: 18px; }
+.ct-wait .vg-skeleton { height: 34px; }
+.ct-todo { display: grid; grid-template-columns: 22px minmax(44px, auto) minmax(0, 1fr) minmax(80px, auto); align-items: center; gap: 14px; min-height: 62px; padding: 8px 18px; border-bottom: 1px solid var(--km-line); }
+.ct-todo:last-child { border-bottom: 0; }
+.ct-todo__n { font-size: 12px; color: var(--km-muted); white-space: nowrap; }
+.ct-todo__n b { margin-right: 3px; font-size: 22px; font-weight: 600; color: var(--km-text); font-variant-numeric: tabular-nums; }
+.ct-todo__main { min-width: 0; }
+.ct-page .ct-todo > svg { background: none; }
+.ct-todo__main > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ct-todo__main > div b { flex: none; }
+.ct-chips { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--km-muted); font-variant-numeric: tabular-nums; }
+.ct-todo__main b { display: block; font-weight: 600; }
+.ct-todo__main small { display: block; font-size: 13px; line-height: 19px; color: var(--km-muted); }
+.ct-ok { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 52px 20px 56px; text-align: center; }
+.ct-ok > b { font-size: 18px; font-weight: 600; }
+.ct-ok > small { font-size: 13px; color: var(--km-muted); }
+.ct-ok .vg-btn { margin-top: 10px; }
+.ct-shops b { font-weight: 600; white-space: nowrap; }
+.ct-shops td.is-zero { color: var(--km-muted); }
+.ct-auto { display: flex; gap: 10px; padding: 9px 0; color: var(--km-muted); }
+.ct-auto + .ct-auto { border-top: 1px solid var(--km-line); }
+.ct-auto > svg { flex: none; margin-top: 2px; }
+.ct-auto > div { flex: 1; min-width: 0; font-size: 13px; color: var(--km-text); }
+.ct-auto b { display: block; font-weight: 600; }
+.ct-auto small { display: block; font-size: 13px; line-height: 19px; color: var(--km-muted); }
+.ct-bar { height: 4px; margin-top: 7px; border-radius: 9px; background: var(--km-line); overflow: hidden; }
+.ct-bar i { display: block; height: 100%; background: var(--km-info); }
+.ct-none { margin: 4px 0 0; font-size: 13px; }
+/* 几家店的账 */
+.ct-page > .vg-card { margin-top: 14px; }
+.ct-shops td.num { white-space: nowrap; }
+.ct-shops td small { display: block; font-size: 12px; line-height: 16px; color: var(--km-muted); }
+.ct-shops tfoot td { border-top: 1px solid var(--km-border); font-weight: 600; }
+.ct-shops tfoot td small { font-weight: 400; }
+/* 今天最值得联系的人 */
+.ct-group { padding: 0 18px 6px; }
+.ct-group + .ct-group { border-top: 1px solid var(--km-line); }
+.ct-group__h { display: flex; align-items: baseline; gap: 8px; padding: 12px 0 4px; font-size: 13px; }
+.ct-group__h b { font-weight: 600; }
+.ct-group__none { margin: 0; padding: 2px 0 10px; font-size: 13px; }
+.ct-man { display: grid; grid-template-columns: 16px minmax(0, 1fr) repeat(3, minmax(56px, auto)) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; }
+.ct-man + .ct-man { border-top: 1px solid var(--km-line); }
+.ct-man .vg-list__sub { white-space: normal; }
+.ct-man__n { text-align: right; white-space: nowrap; font-size: 13px; }
+.ct-man__n b { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ct-man__n b.is-late { color: var(--km-warning); }
+.ct-man__n b.is-none { font-weight: 400; color: var(--km-muted); }
+.ct-man__n small { display: block; font-size: 12px; line-height: 16px; color: var(--km-muted); }
+@media (max-width: 1240px) {
+  .ct-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .ct-head { flex-wrap: wrap; }
+  .ct-head__right { margin-left: 0; }
+}
+@media (max-width: 720px) {
+  .ct-man { grid-template-columns: 16px repeat(3, minmax(0, 1fr)) auto; }
+  .ct-man > .ch-person { grid-column: 2 / 5; }
+  .ct-man > .vg-btn { grid-area: 1 / 5; }
+  .ct-man__n { grid-row: 2; text-align: left; }
+  .ct-man__n:nth-child(3) { grid-column: 2; }
+  .ct-man__n:nth-child(4) { grid-column: 3; }
+  .ct-man__n:nth-child(5) { grid-column: 4; }
+}
+
+/* 几家店一起发 */
+.ch-multi.vg-dialog { max-width: 560px; }
+.cx-shops { border: 1px solid var(--km-border); border-radius: 12px; overflow: hidden; flex: none; }
+.cx-shop { display: flex; align-items: center; gap: 10px; padding: 11px 14px; background: var(--km-canvas); }
+.cx-shop + .cx-shop { border-top: 1px solid var(--km-line); }
+.cx-shop > div { flex: 1; min-width: 0; }
+.cx-shop b { display: block; font-weight: 600; }
+.cx-shop small { display: block; font-size: 12px; line-height: 19px; color: var(--km-muted); }
+.cx-shop .km-tag, .cx-shop .vg-btn { flex: none; }
+.cx-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cx-label select { width: 180px; }
+.cx-zh { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; color: var(--km-muted); white-space: pre-wrap; }
+.cx-zh svg { flex: none; margin-top: 3px; }

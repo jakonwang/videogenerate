@@ -71,7 +71,7 @@ function profitOf(style: GrowthStyle, money: SupplyMoney, unitCost: number | nul
 }
 
 /** 每个在卖的款还能卖几天，不管缺不缺 */
-export type SupplyDays = { code: string; title: string; units7: number; stock: number; counted: boolean; daysLeft: number; /** 分了颜色规格的：最缺的那个还能卖几天 */ shortestVariantDays?: number }
+export type SupplyDays = { code: string; title: string; units7: number; stock: number; counted: boolean; countedStock?: number; daysLeft: number; /** 分了颜色规格的：最缺的那个还能卖几天 */ shortestVariantDays?: number }
 
 export function supplyRestock(styles: GrowthStyle[], source: GrowthSource, settings: Pick<GrowthSettings, 'leadDays' | 'safetyDays'>, money: SupplyMoney): { rows: SupplyRestockRow[]; skipped: number; days: SupplyDays[] } {
   const cover = settings.leadDays + settings.safetyDays
@@ -94,9 +94,11 @@ export function supplyRestock(styles: GrowthStyle[], source: GrowthSource, setti
     const item = shortOf.get(base.key)
     const back = backend(style, need)
     const flags: SupplyFlag[] = []
-    const sharedShort = !base.counted && back.repeated && back.shared.suggest > (item?.suggest || 0)
+    // 盘点只拿来对照：和平台差得多就先核对；对得上，就说明几个链接不是同一堆货
+    const gap = base.onPlatform && base.countedStock !== undefined && Math.abs(back.all - base.countedStock) > Math.max(back.all, base.countedStock) * R.mismatch
+    const sharedShort = base.onPlatform && (!base.counted || gap) && back.repeated && back.shared.suggest > (item?.suggest || 0)
     if (sharedShort) flags.push('links')
-    if (base.counted && Math.abs(back.all - base.stock) > Math.max(back.all, base.stock) * R.mismatch) flags.push('gap')
+    if (gap) flags.push('gap')
     if (never.has(style.code)) flags.push('never')
     // 不缺货、库存也没疑问的不列
     if (!item && !sharedShort && !flags.includes('gap') && !flags.includes('never')) continue
@@ -120,7 +122,7 @@ export function supplyRestock(styles: GrowthStyle[], source: GrowthSource, setti
       key: base.key, code: base.code, title: base.title, image: base.image, kind: base.kind, shops: base.shops,
       links: new Set(style.skus.filter((sku) => sku.live || sku.units7).map((sku) => `${sku.shopKey}:${sku.productId}`)).size,
       units7: shown.units7, ...(part ? { whole7: base.units7 } : {}), units30: Math.round(sum(style.skus.map((sku) => (sold30.get(`${sku.shopKey}:${sku.skuId}`) || 0) * packOf(sku.skuName, sku.title).size))), daily: Number((shown.units7 / 7).toFixed(1)), stock: shown.stock, counted: base.counted, daysLeft: shown.daysLeft,
-      state, flags, suggest, shared: sharedShort ? back.shared : undefined, backendStock: base.counted ? back.all : undefined,
+      state, flags, suggest, shared: sharedShort ? back.shared : undefined, countedStock: base.countedStock, backendStock: base.counted ? back.all : undefined,
       variants: suggest === null ? [] : item!.variants,
       unitCost, money: suggest === null || unitCost === null ? null : Math.round(unitCost * suggest),
       profit30: profit ? Math.round(profit.value) : null, ...(profit?.guess ? { profitGuess: true } : {}),
@@ -131,7 +133,7 @@ export function supplyRestock(styles: GrowthStyle[], source: GrowthSource, setti
   const late = (row: SupplyRestockRow) => Number(row.state === 'buy' && row.daysLeft < settings.leadDays)
   const earns = (row: SupplyRestockRow) => (row.profit30 === null ? 1 : row.profit30 > 0 ? 2 : 0)
   rows.sort((a, b) => order[a.state] - order[b.state] || (a.state === 'check' ? b.units7 - a.units7 : 0) || late(b) - late(a) || earns(b) - earns(a) || (b.profit30 || 0) - (a.profit30 || 0) || b.units7 - a.units7)
-  const days = all.map((item) => ({ code: item.code, title: item.title, units7: item.units7, stock: item.stock, counted: item.counted, daysLeft: Math.floor(item.stock / (item.units7 / 7)), ...(item.variants.length ? { shortestVariantDays: item.daysLeft } : {}) })).sort((a, b) => a.daysLeft - b.daysLeft)
+  const days = all.map((item) => ({ code: item.code, title: item.title, units7: item.units7, stock: item.stock, counted: item.counted, countedStock: item.countedStock, daysLeft: Math.floor(item.stock / (item.units7 / 7)), ...(item.variants.length ? { shortestVariantDays: item.daysLeft } : {}) })).sort((a, b) => a.daysLeft - b.daysLeft)
   return { rows, skipped: short.skipped, days }
 }
 

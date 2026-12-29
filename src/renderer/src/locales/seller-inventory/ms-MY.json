@@ -1,5 +1,5 @@
 {
-  "title": "Jualan & Inventori",
+  "title": "Stok & tambah stok",
   "subtitle": "Gabungkan jualan, hasil dan stok semua kedai mengikut kod SKU anda sendiri, dapatkan amaran tambah stok dan kenal pasti produk terlaris. Penyegerakan baca sahaja daripada TikTok Shop Seller Center.",
   "back": "Kembali ke kotak alat",
   "allShops": "Semua kedai",
@@ -43,7 +43,7 @@
     "skuUnit": "SKU"
   },
   "tabs": {
-    "overview": "Gambaran keseluruhan",
+    "overview": "Tambah stok hari ini",
     "daily": "Jualan harian",
     "stock": "Stok",
     "mapping": "Pemetaan SKU",
@@ -98,7 +98,12 @@
     "stockNone": "Belum ditetapkan",
     "inbound": "Stok masuk",
     "detail": "Butiran",
-    "total": "Jumlah"
+    "total": "Jumlah",
+    "book": "Rekod {n}",
+    "bookDiff": "Rekod sendiri {book}, beza {diff} dengan platform",
+    "bookSame": "Sama dengan rekod sendiri",
+    "editPlatform": "Ubah stok platform",
+    "editPlatformHint": "Ubah stok SKU ini di platform melalui Pengurusan produk"
   },
   "risk": {
     "out": "Habis dijual",
@@ -147,10 +152,10 @@
     "save": "Simpan",
     "saved": "Disimpan",
     "ledgerTitle": "Lejar stok",
-    "ledgerEmpty": "Belum ada rekod. Buat satu \"Kiraan\" bagi setiap SKU; stok kemudian berkurang mengikut jualan secara automatik.",
+    "ledgerEmpty": "Belum ada rekod. Kira stok setiap SKU sekali; jualan akan ditolak secara automatik dan dibandingkan dengan stok platform.",
     "remove": "Padam",
     "confirmRemove": "Padam rekod stok ini?",
-    "howItWorks": "SKU yang belum pernah dikira menunjukkan stok Seller Center. SKU yang sudah dikira menggunakan: kiraan + stok masuk ± pelarasan − unit terjual sejak itu."
+    "howItWorks": "Peringatan tambah stok ikut stok platform. Kiraan anda (kiraan + masuk ± pelarasan − jualan selepas itu) dipaparkan berasingan dan ditanda jika berbeza. SKU yang tiada di platform guna rekod sendiri. Merekod stok masuk tidak mengubah stok platform; guna \"Ubah stok platform\"."
   },
   "mapping": {
     "intro": "Petakan produk setiap kedai kepada kod SKU anda sendiri. Jualan dan stok dengan kod yang sama akan digabungkan. Produk yang mempunyai SKU penjual dalam Seller Center dipetakan secara automatik.",
@@ -205,6 +210,7 @@
     "addInbound": "Stok masuk / kiraan",
     "needCode": "Berikan kod dalam \"Pemetaan SKU\" dahulu untuk merekod stok.",
     "cost": "Kos seunit (untuk untung)",
+    "costShared": "Kos seunit dikongsi: ubah di sini, halaman iklan, pencipta dan stok untuk gaya yang sama turut berubah.",
     "costPlaceholder": "Kos seunit"
   },
   "errors": {
@@ -217,7 +223,8 @@
   "addShop": "Tambah kedai",
   "updateCookie": "Tampal cookie untuk log masuk",
   "cookieSaved": "Log masuk untuk {shop} dikemas kini; menyegerak semula",
-  "sharedLogin": "Log masuk kedai diurus di satu tempat di bawah \"Kedai\" di bar sisi dan dikongsi dengan Hab Pencipta; kemas kini di mana-mana akan mengemas kini semua.",
-  "manageShops": "Kedai",
-  "showMore": "Tunjuk 100 lagi ({n} berbaki)"
+  "sharedLogin": "Log masuk kedai diurus di satu tempat di bawah \"Akaun kedai\" di bar sisi dan dikongsi dengan Hab Pencipta; kemas kini di mana-mana akan mengemas kini semua.",
+  "manageShops": "Akaun kedai",
+  "showMore": "Tunjuk 100 lagi ({n} berbaki)",
+  "amountScope": "Pesanan batal telah ditolak, bayaran balik belum. Tarikh lebih lama daripada laporan kedai dan termasuk yang batal kemudian."
 }

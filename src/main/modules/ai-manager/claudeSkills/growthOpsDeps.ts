@@ -26,7 +26,7 @@ export type AdsData = {
 }
 export type Shop = { id: string; name: string }
 type PoolRow = { creatorId: string; handle: string; nickname: string; avatar?: string; invitedIn90d?: boolean; collaborated?: boolean; blocked?: boolean; blockedByShop?: boolean }
-type SampleRow = { overdue: boolean; sample: { creatorId: string; stage: string } }
+type SampleRow = { overdue: boolean; postedAt?: number; sample: { creatorId: string; stage: string } }
 type StoredItem = OutreachItem & { unconfirmed?: boolean }
 export type ShopGoods = { productId: string; title: string; thumb?: string; price?: number; currency?: string; stock?: number }
 

@@ -5,7 +5,7 @@
   "allShops": "ร้านค้าทั้งหมด ({count})",
   "noShopNotice": "ยังไม่มีร้านค้า นำเข้า Cookie ของร้านค้าก่อน แล้วจึงซิงค์สินค้าตัวอย่าง",
   "tabs": {
-    "fulfillment": "การส่งผลงาน",
+    "fulfillment": "อัตราโพสต์วิดีโอ",
     "samples": "สินค้าตัวอย่าง",
     "costs": "ต้นทุนสินค้าตัวอย่าง",
     "shops": "ร้านค้า",
@@ -13,7 +13,11 @@
     "discover": "ค้นหาครีเอเตอร์",
     "videos": "วิดีโอ",
     "creators": "ครีเอเตอร์",
-    "orders": "คำสั่งซื้อ"
+    "orders": "คำสั่งซื้อ",
+    "today": "วันนี้",
+    "find": "หาครีเอเตอร์",
+    "sampling": "ส่งตัวอย่าง",
+    "effect": "บัญชีผลงานครีเอเตอร์"
   },
   "actions": {
     "back": "กลับไปที่ปลั๊กอิน",
@@ -73,12 +77,14 @@
       "affiliate": "Via Affiliate Center",
       "seller": "Via Seller Center"
     },
-    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works"
+    "backendHint": "TikTok is moving the Affiliate Center into Seller Center; the app uses whichever one works",
+    "goAccounts": "จัดการที่บัญชีร้านค้า",
+    "manage": "จัดการ"
   },
   "cookie": {
     "addTitle": "เพิ่มร้านค้า",
     "updateTitle": "อัปเดต Cookie ของ \"{name}\"",
-    "subtitle": "นำเข้า Cookie การเข้าสู่ระบบของร้านค้า แอปจะตรวจสอบก่อนว่าเป็นของร้านใดแล้วจึงบันทึก การเข้าสู่ระบบนี้ใช้ร่วมกันทั้งศูนย์ครีเอเตอร์และยอดขายและสต็อก อัปเดตครั้งเดียวมีผลทั้งสองที่",
+    "subtitle": "นำเข้า Cookie การเข้าสู่ระบบของร้านค้า แอปจะตรวจสอบก่อนว่าเป็นของร้านใดแล้วจึงบันทึก การเข้าสู่ระบบนี้ใช้ร่วมกันทั้งศูนย์ครีเอเตอร์และสต็อกและเติมของ อัปเดตครั้งเดียวมีผลทั้งสองที่",
     "step1": "ติดตั้งส่วนขยาย Cookie-Editor ใน Chrome แล้วเข้าสู่ระบบ Seller Center (seller-vn.tiktok.com) หรือ Affiliate Center (affiliate.tiktok.com) ของร้านนี้ใน Chrome ทั้งสองใช้การเข้าสู่ระบบเดียวกัน",
     "step2": "ในหน้า Seller Center หรือ Affiliate Center ให้เปิด Cookie-Editor คลิก Export แล้วเลือก JSON (จะคัดลอกไปยังคลิปบอร์ด)",
     "step3": "วางด้านล่าง หรือเลือกไฟล์ .json ที่ส่งออกมา",
@@ -120,10 +126,13 @@
     "noCost": "ยังไม่ได้ใส่ต้นทุน",
     "override": "กำหนดเอง",
     "sub": {
-      "review": "Review",
-      "ship": "Shipping & nudges",
-      "effect": "Results",
-      "records": "All records"
+      "review": "รออนุมัติ",
+      "ship": "รอส่ง",
+      "effect": "ผลลัพธ์",
+      "records": "ทั้งหมด",
+      "nudge": "ทวงวิดีโอ",
+      "fulfillment": "อัตราโพสต์",
+      "costs": "ต้นทุนตัวอย่าง"
     },
     "todo": {
       "pending": "To review",
@@ -174,22 +183,35 @@
       "costAbout": "sample cost about {cost}",
       "clearPick": "Clear",
       "dlgTitle": "Review sample requests",
-      "started": "Processing {n} requests. See progress in Outreach.",
+      "started": "Processing {n} requests. See progress in \"ข้อความ\".",
       "taskName": "Approve {a} reject {r}",
       "keepCol": "Left for you",
       "reasonLabel": "Reason",
       "rejectNote": "A rejected creator cannot request this product again for 30 days.",
-      "shipNote": "Ship the {n} approved samples within 7 days (Shipping & nudges counts down).",
+      "shipNote": "Ship the {n} approved samples within 7 days (รอส่ง counts down).",
       "leftToday": "{n} more can be approved today under your rules.",
       "batchNote": "The platform takes at most {max} per call; this runs in {n} batches.",
       "checkAfter": "Each batch is checked after it runs. Slider checks pause for you to solve.",
-      "over7": "Over 7 days"
+      "over7": "Over 7 days",
+      "dropped": "เปลี่ยนตัวกรองแล้ว ยกเลิกการเลือกที่มองไม่เห็น {n} รายการ",
+      "suggestTip": "จัดการเฉพาะ {n} รายการที่กรองอยู่ตอนนี้",
+      "approveList": "ที่จะอนุมัติ",
+      "rejectList": "ที่จะปฏิเสธ",
+      "listHint": "เอาเครื่องหมายออกเพื่อข้ามในครั้งนี้",
+      "flagged": "{n} รายการที่ระบบไม่แนะนำให้อนุมัติ ตรวจดูก่อน",
+      "applyAt": "ขอเมื่อ {date}",
+      "avgPlays": "เฉลี่ย {n}",
+      "colOne": "ต้นทุนชิ้นนี้",
+      "colPlays": "ยอดดูมัธยฐาน",
+      "gmvHidden": "ไม่มีข้อมูล",
+      "startedStay": "เริ่มดำเนินการ {n} ชิ้นแล้ว เสร็จแล้วหน้านี้จะอัปเดตเอง"
     },
     "verdictTab": {
       "all": "Pending",
       "approve": "Approve",
       "reject": "Reject",
-      "review": "Needs you"
+      "review": "Needs you",
+      "any": "ทั้งหมด"
     },
     "verdict": {
       "approve": "Approve",
@@ -207,7 +229,8 @@
       "costMissing": "Sample cost missing",
       "dailyMax": "Daily limit of {max} reached",
       "cannotApprove": "The platform cannot approve this now",
-      "levelC": "Level C, needs your review"
+      "levelC": "Level C, needs your review",
+      "noVideoPosted": "พลาด {n} ครั้ง แต่เคยโพสต์ {posted} ครั้ง"
     },
     "rejectReason": {
       "1": "Creator does not meet requirements",
@@ -224,7 +247,7 @@
       "platformOnWarn": "The platform auto approval is also on. Only one should run, so the app will not auto review.",
       "title": "Auto review rules",
       "whoTitle": "Who qualifies",
-      "whoHint": "All checked conditions must hold",
+      "whoHint": "ต้องผ่านทุกเงื่อนไขที่เลือก ครีเอเตอร์เดิมที่โพสต์มากกว่าที่พลาดจะให้คุณดูเอง ไม่ปฏิเสธอัตโนมัติ",
       "followersMin": {
         "pre": "At least",
         "post": "followers"
@@ -256,7 +279,7 @@
         "suggest": "Only mark as suggested"
       },
       "passHint": {
-        "approve": "Logged under Outreach",
+        "approve": "Logged under \"ข้อความ\"",
         "suggest": "The app will not approve for you"
       },
       "failTitle": "When it does not",
@@ -317,12 +340,17 @@
       "today": "today",
       "autoNext": "Auto reminder {n} on {when}",
       "dueNext": "Due {when}",
-      "sent": "Queued {n} reminder messages. See progress in Outreach.",
+      "sent": "Queued {n} reminder messages. See progress in \"ข้อความ\".",
       "dayN": "day {n}",
       "nudged": "{n}x, {date}",
       "nudgeOne": "Remind",
       "nudgeN": "Message {n}",
-      "deadlineOnArrival": "เริ่มนับเมื่อได้รับของ"
+      "deadlineOnArrival": "เริ่มนับเมื่อได้รับของ",
+      "postedWait": "โพสต์แล้ว {date} รอแพลตฟอร์มอัปเดต",
+      "awaitingNote": "ข้อมูลวิดีโอของแพลตฟอร์มช้ากว่าจริงหนึ่งถึงสองวัน หลังซิงค์ ตัวอย่างที่พบวิดีโอของสินค้าเดียวกันจะย้ายไปที่ \"Video posted\" อัตโนมัติ",
+      "queued": "อยู่ในคิว",
+      "queuedNext": "รอส่งข้อความเตือน นับเมื่อส่งแล้ว",
+      "sentStay": "เข้าคิวข้อความทวงวิดีโอ {n} ข้อความ จะทยอยส่ง"
     },
     "nudge": {
       "savedOn": "Auto reminders are on",
@@ -336,8 +364,8 @@
       "firstPost": "days after arrival, send:",
       "secondPre": "If still none",
       "secondPost": "days later, send once more:",
-      "autoNote": "Uses the DM pace and quota. Skips people messaged today or with 5 unanswered messages.",
-      "sendNote": "One DM task per product, same pace and quota as DMs. People messaged today are skipped.",
+      "autoNote": "ระบบจะอัปเดตสถานะก่อน คนที่โพสต์แล้วจะไม่เตือน ส่งช่วง 9:00–21:00 เวลาท้องถิ่นของร้าน ข้ามคนที่ส่งข้อความหาแล้ววันนี้หรือส่งครบ 5 ข้อความแล้วยังไม่ตอบ",
+      "sendNote": "ระบบจะอัปเดตสถานะก่อน คนที่โพสต์แล้วจะไม่เตือน ส่งช่วง 9:00–21:00 เวลาท้องถิ่นของร้าน นับเฉพาะที่ส่งออกไปจริง และข้ามคนที่ส่งข้อความหาแล้ววันนี้",
       "footTip": "Slider checks pause for you to solve",
       "turnOff": "Turn off",
       "empty": "The message cannot be empty"
@@ -377,7 +405,7 @@
       "noteNoSale": "posted, no sales",
       "noteNoSaleYet": "posted, no sales yet",
       "toList": "Add to list",
-      "ruleNote": "ควรส่งอีก: โพสต์แล้ว มียอดขาย และมีกำไร (ถ้าต้นทุนไม่ครบ ดูว่ายอดขายถึง 5 เท่าของต้นทุนตัวอย่างหรือไม่) หยุดส่ง: รับ 2 ครั้งขึ้นไปแต่ไม่โพสต์ หรือโพสต์ 3 ครั้งขึ้นไปแต่ไม่มียอดขาย กำไรใช้บัญชีเดียวกับหน้าภาพรวม",
+      "ruleNote": "ควรส่งอีก: โพสต์แล้ว มียอดขาย และมีกำไร (ถ้าต้นทุนไม่ครบ ดูว่ายอดขายถึง 5 เท่าของต้นทุนตัวอย่างหรือไม่) หยุดส่ง: รับ 2 ครั้งขึ้นไปแต่ไม่โพสต์ หรือโพสต์ 3 ครั้งขึ้นไปแต่ไม่มียอดขาย กำไรใช้บัญชีเดียวกับหน้าเงินลงทุนและผลตอบแทน",
       "noCostYet": "No sample costs yet",
       "videosN": " ({n})",
       "wastedHintNoCost": "No video or no sales",
@@ -391,24 +419,56 @@
     },
     "retry": "ลองอีกครั้ง",
     "noShipping": "ยังไม่ได้ใส่ค่าส่ง",
-    "costMissingN": "{n} รายการยังไม่มีต้นทุน",
-    "costMissingHint": "มี {n} รายการยังไม่มีต้นทุน จึงไม่รวมในยอดด้านบน"
+    "costMissingN": "ตัวอย่าง {n} ชิ้นยังไม่มีต้นทุน",
+    "costMissingHint": "ตัวอย่าง {n} ชิ้นยังไม่มีต้นทุน จึงไม่รวมในยอดด้านบน",
+    "record": {
+      "col": "ประวัติกับร้าน",
+      "line": "ส่ง {s} · โพสต์ {f}",
+      "lineShop": "ร้านนี้: ส่ง {s} · โพสต์ {f}",
+      "earn": "กำไร {n}",
+      "lose": "ขาดทุน {n}",
+      "gmv": "ยอดขาย {n}",
+      "noSale": "ยังไม่มียอดขาย",
+      "first": "ขอตัวอย่างครั้งแรก",
+      "none": "ยังไม่เคยส่งตัวอย่าง",
+      "failed": "อ่านไม่ได้",
+      "failedTip": "อ่านประวัติไม่ได้ แต่ยังตรวจคำขอได้ตามปกติ",
+      "tip": "ที่ร้านนี้: ส่งตัวอย่าง {s} ชิ้น โพสต์แล้ว {f} ชิ้น เกินกำหนดยังไม่โพสต์ {o} ชิ้น",
+      "tipNet": "90 วันล่าสุด: ยอดขาย {gmv} กำไร {net}",
+      "tipNoNet": "90 วันล่าสุดยอดขาย {gmv} ต้นทุนยังไม่ครบ จึงคำนวณกำไรไม่ได้",
+      "tipGmv": "90 วันล่าสุดยอดขาย {gmv}"
+    },
+    "line": {
+      "unit": "ชิ้น",
+      "working": "กำลังดำเนินการ",
+      "progress": "ดูความคืบหน้า",
+      "sorted": "ใกล้หมดเวลาอยู่บนสุด",
+      "expiring": "ถูกยกเลิกอัตโนมัติใน 2 วัน",
+      "shipFirst": "ชิ้น เร็วสุดเหลือ {days} วัน",
+      "late": "ชิ้น เกิน 7 วัน {n} ชิ้น",
+      "sent": "ส่งแล้ว",
+      "posted": "ลงวิดีโอแล้ว",
+      "overdue": "เลยกำหนดยังไม่ลง",
+      "spent": "ค่าตัวอย่าง",
+      "missing": "ยังไม่กรอกต้นทุน",
+      "missingOf": "ชิ้น ({n} สินค้า)"
+    }
   },
   "fulfillment": {
-    "overallRate": "อัตราการส่งผลงานรวม",
+    "overallRate": "อัตราโพสต์วิดีโอรวม",
     "creators": "ครีเอเตอร์",
     "shipped": "สินค้าตัวอย่างที่จัดส่ง",
     "fulfilled": "ส่งผลงานแล้ว",
     "overdue": "เกินกำหนด",
     "pending": "อยู่ในระยะเวลา",
     "sampleCost": "ต้นทุนสินค้าตัวอย่างรวม",
-    "rule": "วิธีคิด: ตัวอย่างที่ส่งแล้วนับว่าส่งผลงานเมื่อครีเอเตอร์โพสต์วิดีโอหรือ LIVE ที่เกี่ยวข้อง กำหนดส่งใช้ตามแพลตฟอร์ม หากไม่มีจะประมาณจาก วันที่ขอ + {buffer} วันขนส่ง + {window} วันสำหรับโพสต์ อัตรา = ส่งผลงานแล้ว / (ส่งผลงานแล้ว + เกินกำหนด) ไม่นับรายการที่ยังไม่ครบกำหนด กำลังจัดส่ง หรือยกเลิกก่อนส่งถึง",
+    "rule": "วิธีคิด: ตัวอย่างที่ส่งแล้วนับว่าส่งผลงานเมื่อครีเอเตอร์โพสต์วิดีโอหรือ LIVE ที่เกี่ยวข้อง กำหนดส่งใช้ตามแพลตฟอร์ม หากไม่มีจะประมาณจาก วันที่ขอ + {buffer} วันขนส่ง + {window} วันสำหรับโพสต์ อัตราโพสต์วิดีโอ = ส่งผลงานแล้ว / (ส่งผลงานแล้ว + เกินกำหนด) ไม่นับรายการที่ยังไม่ครบกำหนด กำลังจัดส่ง หรือยกเลิกก่อนส่งถึง",
     "windowDays": "ระยะเวลาโพสต์ (วัน)",
     "bufferDays": "เผื่อเวลาขนส่ง (วัน)",
     "search": "ค้นหาครีเอเตอร์",
     "onlyDue": "เฉพาะครีเอเตอร์ที่มีสินค้าตัวอย่างเลยกำหนดแล้ว",
     "emptyTitle": "ยังไม่มีครีเอเตอร์ที่คำนวณอัตราได้",
-    "colRate": "การส่งผลงาน",
+    "colRate": "อัตราโพสต์วิดีโอ",
     "colShipped": "จัดส่งแล้ว",
     "colFulfilled": "ส่งผลงานแล้ว",
     "colOverdue": "เกินกำหนด",
@@ -416,14 +476,23 @@
     "colCost": "ต้นทุนสินค้าตัวอย่าง",
     "colLastApplied": "ขอล่าสุด",
     "notDue": "ยังไม่ถึงกำหนด",
-    "missingCost": "{count} รายการยังไม่มีต้นทุน",
-    "missingCostHint": "สินค้าเหล่านี้ยังไม่มีต้นทุน จึงไม่รวมในยอดรวม"
+    "missingCost": "ตัวอย่าง {count} ชิ้นยังไม่มีต้นทุน",
+    "missingCostHint": "สินค้าเหล่านี้ยังไม่มีต้นทุน จึงไม่รวมในยอดรวม",
+    "rateHint": "อัตราโพสต์วิดีโอ = โพสต์แล้ว ÷ (โพสต์แล้ว + เกินกำหนดยังไม่โพสต์) ไม่นับรายการที่ยังไม่ครบกำหนด"
+  },
+  "costInput": {
+    "unread": "อ่านตัวเลขนี้ไม่ออก กรุณาเขียนแบบ {sample}",
+    "lowUsual": "ต่ำกว่าสินค้าอื่นมาก (ปกติ {money})",
+    "lowPrice": "ต่ำกว่าราคาขายมากเกินไป (ราคาขาย {money})",
+    "lowZeros": "ใส่เลข 0 ไม่ครบหรือเปล่า?",
+    "again": "ถ้าถูกแล้ว กดบันทึกอีกครั้ง",
+    "confirm": "ถูกแล้ว บันทึก"
   },
   "costs": {
     "search": "ค้นหาชื่อสินค้าหรือ ID",
     "onlyMissing": "เฉพาะสินค้าที่ไม่มีต้นทุน",
     "missing": "สินค้าที่จัดส่งแล้ว {count} รายการไม่มีต้นทุน",
-    "hint": "กรอกต้นทุนและค่าส่งของสินค้าตัวอย่างหนึ่งชิ้นต่อสินค้า (สกุลเงินของร้าน) จะใช้กับสินค้าตัวอย่างทุกชิ้นของสินค้านั้น แก้ไขรายชิ้นได้ในแท็บสินค้าตัวอย่าง",
+    "hint": "กรอกต้นทุนและค่าส่งของสินค้าตัวอย่างหนึ่งชิ้นต่อสินค้า (สกุลเงินของร้าน) จะใช้กับสินค้าตัวอย่างทุกชิ้นของสินค้านั้น แก้ไขรายชิ้นได้ในแท็บสินค้าตัวอย่าง ต้นทุนใช้ร่วมกันทั้งแอป แก้ที่นี่แล้วหน้าโฆษณา ครีเอเตอร์ และสต็อกของแบบเดียวกันจะเปลี่ยนตาม",
     "emptyTitle": "ยังไม่มีสินค้า",
     "colSamples": "คำขอ",
     "colShipped": "จัดส่งแล้ว",
@@ -450,7 +519,7 @@
     "cookieImported": "เพิ่ม \"{name}\" แล้ว กำลังซิงค์ข้อมูล",
     "cookieMerged": "มี \"{name}\" อยู่แล้ว อัปเดต Cookie แล้ว",
     "costSaved": "บันทึกต้นทุนแล้ว",
-    "settingsSaved": "บันทึกเกณฑ์การส่งผลงานแล้ว",
+    "settingsSaved": "บันทึกการตั้งค่าแล้ว",
     "syncedAll": "ซิงค์ \"{name}\" แล้ว: สินค้าตัวอย่าง {samples} ครีเอเตอร์ {creators} วิดีโอ {videos} คำสั่งซื้อ {orders}",
     "syncedPartly": "ซิงค์ \"{name}\" แล้ว แต่ส่วนเหล่านี้ล้มเหลว: {stages} ลองใหม่ภายหลังได้",
     "profileSaved": "บันทึกแล้ว",
@@ -542,7 +611,14 @@
     "noHistory": "ยังไม่เคยร่วมงานกับร้านนี้ (หรือยังไม่ได้ซิงค์ข้อมูล)",
     "noSamples": "ไม่มีสินค้าตัวอย่าง",
     "noShopVideos": "ไม่มีวิดีโอที่มีสินค้าของร้านนี้ในช่วงเวลานี้",
-    "profileTitle": "แท็กและหมายเหตุ"
+    "profileTitle": "แท็กและหมายเหตุ",
+    "fulfillTitle": "การส่งผลงาน",
+    "weSent": "ส่งไปแล้ว",
+    "posted": "โพสต์แล้ว",
+    "overdue": "เกินกำหนด",
+    "pieces": "{n} ชิ้น",
+    "editProfile": "แก้ไขช่องทางติดต่อและแท็ก",
+    "notSaved": "ยังไม่บันทึก กดดาวเพื่อบันทึก"
   },
   "contact": {
     "title": "ช่องทางติดต่อ",
@@ -634,7 +710,11 @@
     "AI_TIMEOUT": "AI ตอบช้าเกินไป ลองอีกครั้ง",
     "SAMPLE_NOT_FOUND": "ไม่พบรายการตัวอย่างนี้ ซิงค์แล้วดูอีกครั้ง",
     "SPARK_UNKNOWN": "ไม่พบรายการรหัสอนุญาตนี้แล้ว รีเฟรชแล้วดูอีกครั้ง",
-    "SYNC_TRUNCATED": "ข้อมูลมากเกินไป อ่านได้เพียง {detail} รายการ ลดจำนวนวันแล้วซิงค์อีกครั้ง"
+    "SPARK_NO_ADS": "ร้านนี้ยังไม่ได้เชื่อมบัญชีโฆษณา TikTok กรุณาเชื่อมใหม่ที่หน้าโฆษณา",
+    "SPARK_NO_TOOL": "สิทธิ์โฆษณาปัจจุบันเพิ่มวิดีโอด้วยรหัสไม่ได้ กรุณาเชื่อมใหม่แล้วลองอีกครั้ง",
+    "SPARK_REFUSED": "TikTok ไม่รับรหัสนี้: {detail}",
+    "SYNC_TRUNCATED": "ข้อมูลมากเกินไป อ่านได้เพียง {detail} รายการ ลดจำนวนวันแล้วซิงค์อีกครั้ง",
+    "SYNC_SHORT": "แพลตฟอร์มมีประมาณ {all} รายการ แต่ครั้งนี้อ่านได้เพียง {got} จึงเก็บข้อมูลเดิมไว้ก่อน อีกสักครู่ค่อยซิงค์ใหม่"
   },
   "sync": {
     "stage": {
@@ -646,36 +726,24 @@
     "rangeTitle": "ช่วงการซิงก์",
     "rangeHint": "จำนวนวันที่ดึงต่อการซิงก์ สถิติครีเอเตอร์และวิดีโอนับเต็มวันถึงวันก่อนเมื่อวาน คำสั่งซื้อนับตามวันที่สั่ง ยิ่งหลายวันยิ่งซิงก์ช้า",
     "analyticsDays": "ครีเอเตอร์และวิดีโอ (วัน)",
-    "orderDays": "คำสั่งซื้อ (วัน)"
+    "orderDays": "คำสั่งซื้อ (วัน)",
+    "autoTitle": "ซิงค์อัตโนมัติทุกวัน",
+    "autoHour": "เวลาท้องถิ่นของร้าน",
+    "autoHint": "เมื่อเปิดโปรแกรมอยู่ ระบบจะอัปเดตตัวอย่าง ครีเอเตอร์ วิดีโอ และคำสั่งซื้อวันละครั้งตามเวลานี้ เป็นสวิตช์เดียวกับในผู้จัดการ AI",
+    "autoNone": "อ่านสวิตช์นี้ไม่ได้ อัปเดตโปรแกรมบนคอมพิวเตอร์เป็นเวอร์ชันล่าสุดแล้วลองใหม่"
   },
   "overview": {
     "emptyTitle": "ยังไม่มีข้อมูลร้านค้า",
     "window": "ช่วง {start} ถึง {end}",
-    "noAnalytics": "ยังไม่ได้ซิงก์ข้อมูลครีเอเตอร์และวิดีโอ ซิงก์ร้านค้าก่อน",
     "gmv": "GMV ครีเอเตอร์",
     "commission": "ค่าคอมฯ โดยประมาณ",
-    "orders": "คำสั่งซื้อ",
-    "refunds": "ยอดคืนเงิน",
-    "content": "วิดีโอ / ไลฟ์",
-    "creators": "ครีเอเตอร์ที่ขาย / โพสต์",
-    "todoTitle": "สิ่งที่ต้องทำ",
-    "todoReview": "ตัวอย่างที่รอตรวจ",
-    "todoReviewHint": "อนุมัติในหลังบ้าน หรือตรวจในส่วนตัวอย่างสินค้า",
-    "todoOverdue": "ตัวอย่างเลยกำหนด",
-    "todoOverdueHint": "ส่งแล้วแต่เลยกำหนดโดยไม่มีคอนเทนต์",
-    "todoAwaiting": "รอคอนเทนต์",
-    "todoAwaitingHint": "ส่งแล้ว ยังอยู่ในช่วงโพสต์",
-    "todoCost": "สินค้าที่ส่งแล้วแต่ไม่มีต้นทุน",
-    "todoCostHint": "จำเป็นเพื่อให้ต้นทุนตัวอย่างและ ROI ครบถ้วน",
-    "todoShops": "ร้านค้าที่ต้องดูแล",
     "funnelTitle": "Funnel ตัวอย่างสินค้า",
     "funnelApplications": "คำขอ",
     "funnelShipped": "ส่งแล้ว",
     "funnelFulfilled": "ทำตามเงื่อนไขแล้ว",
     "funnelWithSales": "มียอดขาย",
     "funnelHint": "มียอดขาย: ตัวอย่างที่ทำตามเงื่อนไขแล้ว และครีเอเตอร์คนเดียวกันขายสินค้าเดียวกันภายในช่วงซิงก์คำสั่งซื้อ",
-    "fulfillmentRate": "ทำตามเงื่อนไข {rate}",
-    "byShop": "แยกตามร้านค้า"
+    "fulfillmentRate": "อัตราโพสต์วิดีโอ {rate}"
   },
   "videos": {
     "count": "วิดีโอ",
@@ -736,6 +804,8 @@
     "actualCommission": "ค่าคอมฯ จริง",
     "adsCommission": "ค่าคอมฯ โฆษณาร้านค้า",
     "refunded": "คำสั่งซื้อที่คืนเงิน",
+    "cancelled": "คำสั่งซื้อที่ยกเลิก",
+    "rule": "นับจำนวนตามเลขคำสั่งซื้อ จำนวน ยอดขาย และค่าคอมมิชชันไม่รวมคำสั่งซื้อที่ยกเลิกหรือคืนทั้งหมด ส่วนที่คืนเงินบางส่วน ({n} รายการ) คิดตามราคาเต็ม และหน้าเงินลงทุนและผลตอบแทนจะหักส่วนที่คืนออก",
     "viewOrders": "คำสั่งซื้อ",
     "viewCreators": "ตามครีเอเตอร์",
     "search": "ค้นหารหัสคำสั่งซื้อ ครีเอเตอร์ หรือสินค้า",
@@ -750,7 +820,8 @@
     "state": {
       "unsettled": "ยังไม่ชำระ",
       "settled": "ชำระแล้ว",
-      "refunded": "คืนเงินแล้ว"
+      "refunded": "คืนเงินแล้ว",
+      "cancelled": "ยกเลิกแล้ว"
     },
     "windowHint": "สั่งซื้อใน {days} วันล่าสุด",
     "emptyTitle": "ยังไม่มีข้อมูลคำสั่งซื้อ",
@@ -761,13 +832,72 @@
     "colState": "สถานะ",
     "colCommissionTotal": "ค่าคอมมิชชัน"
   },
+  "reach": {
+    "title": "ติดต่อ {n} คน",
+    "keep": "ปิดแล้วยังจำไว้",
+    "col": {
+      "who": "ครีเอเตอร์",
+      "views": "ยอดวิวมัธยฐาน",
+      "way": "วิธีติดต่อ"
+    },
+    "way": {
+      "invite": "ส่งคำเชิญ",
+      "message": "ส่งข้อความ",
+      "old": "ส่งข้อความแนะนำสินค้านี้",
+      "oldOff": "ไม่ส่งครั้งนี้",
+      "skip": "ข้าม: {why}"
+    },
+    "rest": "อีก {n} คน",
+    "oldToo": "{n} คนเคยร่วมงาน: ส่งข้อความแนะนำแทน",
+    "stock": "สต็อก {n}",
+    "sold": "{n} ออเดอร์ใน 28 วัน",
+    "creators": "{n} ครีเอเตอร์ขายได้ใน 30 วัน",
+    "sampleCost": "ส่ง 1 ชิ้นราว {money}",
+    "back": {
+      "noCost": "ยังไม่กรอกต้นทุน",
+      "few": "ยังคำนวณจุดคืนทุนไม่ได้",
+      "losing": "แต่ละออเดอร์ไม่มีกำไร"
+    },
+    "breakEven": "ขาย {n} ออเดอร์คืนทุน",
+    "change": "เปลี่ยน / เพิ่ม",
+    "changeOne": "เปลี่ยน",
+    "pick": "เลือกสินค้า",
+    "useThis": "ใช้ชิ้นนี้",
+    "why": "เหตุผลที่ควรรับ",
+    "reason": {
+      "sold": "{n} ออเดอร์ใน 28 วัน",
+      "soldFew": "ออเดอร์น้อย ไม่พูดถึงยอดขาย",
+      "sample": "ตัวอย่างฟรี",
+      "praise": "พูดถึงวิดีโอล่าสุดของเขา",
+      "praiseOld": "พูดถึงวิดีโอล่าสุดในข้อความ"
+    },
+    "text": "ข้อความ",
+    "partInvite": "เชิญ {n}",
+    "partOld": "ข้อความ {n}",
+    "sees": "ครีเอเตอร์จะเห็น",
+    "meaning": "ความหมาย: ",
+    "autoTemplate": "แอปเขียนให้",
+    "left": {
+      "invite": "วันนี้เชิญได้อีก {n} คน",
+      "message": "วันนี้ส่งข้อความได้อีก {n} คน",
+      "today": "{n} คนนี้ส่งครบวันนี้"
+    },
+    "needProduct": "เลือกสินค้าก่อน เพราะข้อความมีชื่อสินค้าและค่าคอม",
+    "followOn": "ไม่ตอบ {d} วันจะถามอีก สูงสุด {n} ครั้ง",
+    "stay": "ส่งเบื้องหลัง คุณยังอยู่หน้านี้",
+    "send": "ส่งถึง {n} คน",
+    "sent": "เข้าคิวส่ง {n} คนแล้ว",
+    "seeProgress": "ดูความคืบหน้า",
+    "multiOld": "ข้อความถึงคนที่เคยร่วมงาน"
+  },
   "outreach": {
-    "tab": "Outreach",
+    "tab": "ข้อความ",
     "sub": {
-      "tasks": "Tasks",
-      "inbox": "Messages",
-      "effect": "Results",
-      "groups": "Invitation groups"
+      "unreply": "ยังไม่ตอบ",
+      "inbox": "แชตทั้งหมด",
+      "tasks": "ความคืบหน้าการส่ง",
+      "groups": "กลุ่มคำเชิญ",
+      "effect": "ผลคำเชิญ"
     },
     "kind": {
       "invite": "Invite",
@@ -791,7 +921,8 @@
       "verify": "Needs check",
       "done": "Done",
       "stopped": "Stopped",
-      "queued": "Queued"
+      "queued": "Queued",
+      "waiting": "กำลังรอ"
     },
     "itemStatus": {
       "queued": "Queued",
@@ -806,10 +937,18 @@
       "verify": "The platform wants a slider check",
       "login": "Shop login expired. Update the cookie, then resume",
       "quota": "The platform's invite quota for today is used up",
+      "quotaWait": "โควตาของแพลตฟอร์มเต็มแล้ว จะลองใหม่ให้อัตโนมัติ",
+      "samplesOld": "ยังอัปเดตสถานะตัวอย่างไม่ได้ จึงยังไม่ส่ง จะลองใหม่อัตโนมัติใน 30 นาที",
+      "offline": "เชื่อมต่ออินเทอร์เน็ตไม่ได้ จะลองใหม่ให้อัตโนมัติ",
+      "unavailable": "แพลตฟอร์มปฏิเสธครีเอเตอร์ติดกันหลายคน น่าจะเป็นที่สินค้า ตรวจสอบสินค้าแล้วกดทำต่อ",
       "failures": "Stopped after 3 failures in a row",
-      "dailyLimit": "Today's limit is reached; continues after midnight",
+      "dailyLimit": "ครบจำนวนของวันนี้แล้ว จะส่งต่อให้อัตโนมัติ",
       "shopMissing": "The shop was removed",
-      "window": "Outside the sending window; starts automatically"
+      "window": "Outside the sending window; starts automatically",
+      "trialLow": "คนที่ลองส่งเข้ากลุ่มน้อยเกินไป จึงหยุดไว้ก่อน",
+      "trialCheck": "เชื่อมต่อแพลตฟอร์มเพื่อตรวจผลลองส่งไม่ได้ จะลองใหม่อัตโนมัติ",
+      "waitTrial": "รออีกร้านลองส่ง 1 คนก่อน มีผลแล้วค่อยส่ง",
+      "repeatRefused": "แพลตฟอร์มไม่ให้เชิญคนที่เคยร่วมงานซ้ำ จึงเปลี่ยนเป็นส่งข้อความ"
     },
     "skip": {
       "invited90d": "Invited in the last 90 days",
@@ -822,7 +961,11 @@
       "accepted": "Already accepted",
       "sampled": "Already requested a sample",
       "talked": "Chatted after the invitation",
-      "groupFull": "No room in the groups"
+      "groupFull": "No room in the groups",
+      "conflict": "แพลตฟอร์มไม่ได้เพิ่มให้ น่าจะถูกเชิญด้วยสินค้าเดียวกันแล้ว",
+      "taskMax": "ส่งได้ครั้งละไม่เกิน 2,000 คน ไว้ส่งครั้งหน้า",
+      "posted": "โพสต์วิดีโอแล้ว ไม่ต้องเตือน",
+      "refused": "แพลตฟอร์มไม่ให้เชิญซ้ำ เปลี่ยนเป็นส่งข้อความ"
     },
     "bar": {
       "selected": "{count} selected",
@@ -833,7 +976,6 @@
       "message": "Send DM",
       "invite": "Invite",
       "more": "More",
-      "oneShop": "Pick one shop at the top first; outreach goes from one shop at a time",
       "limit": "At most {count} at a time"
     },
     "marks": {
@@ -891,9 +1033,13 @@
       "statGroups": "Groups",
       "groupsHint": "Up to 50 per group; group names get ①②③ added",
       "pace": "{batch} per batch, about {gap} s apart; {left} left today for this shop; about {time}",
+      "paceShort": "รอบละ {batch} คน เว้นประมาณ {gap} วินาที",
+      "spread": "วันนี้ส่ง {today} คน อีก {rest} คนส่งวันละไม่เกิน {perDay} คน เสร็จราว {date} แค่เปิดแอปไว้ก็จะส่งต่อเอง",
+      "spreadFrom": "เริ่มส่ง {start} วันละไม่เกิน {perDay} คน เสร็จราว {date} แค่เปิดแอปไว้ก็จะส่งต่อเอง",
+      "taskMax": "ส่งได้ครั้งละไม่เกิน {max} คน อีก {count} คนยังไม่ส่งรอบนี้ ไว้เลือกใหม่ครั้งหน้า",
       "adjust": "Adjust",
       "noneLeft": "Everyone selected would be skipped; nothing to send",
-      "background": "Track progress in Outreach → Tasks. You can close this window and keep working",
+      "background": "Track progress in \"ข้อความ\" → Tasks. You can close this window and keep working",
       "defaultTemplate": "Invite default",
       "sampleReview": "Sample requests",
       "reviewManual": "Review manually",
@@ -906,6 +1052,7 @@
       "content": "Message",
       "contentHint": "You can use each creator's name. The platform allows 5 messages before a reply",
       "pace": "About {gap} s per creator; {left} left today for this shop; about {time}",
+      "paceShort": "เว้นประมาณ {gap} วินาทีต่อคน",
       "start": "Start sending ({count})",
       "how": "The app opens each creator's page in this shop's backend and sends the message from the chat, just like you would"
     },
@@ -930,19 +1077,33 @@
       "colStatus": "Status",
       "colNext": "Next",
       "colCreated": "Created",
-      "progress": "{done}/{total}",
+      "progress": "ส่งแล้ว {done} / ต้องส่ง {total}",
+      "progressDone": "เสร็จ {done} / ทั้งหมด {total}",
       "nextIn": "in {seconds} s",
-      "nextTomorrow": "Tomorrow",
+      "nextToday": "วันนี้ {time}",
+      "nextTomorrow": "พรุ่งนี้ {time}",
+      "nextSoon": "อีกสักครู่",
+      "nextResume": "ส่งต่อ {time}",
+      "nextRetry": "ลองใหม่ {time}",
+      "shopLocal": "{time} (เวลาของร้าน)",
       "pause": "Pause",
       "resume": "Resume",
       "stop": "Stop",
       "stopConfirm": "Stop this task? Anything not sent yet won't be sent.",
+      "stopConfirmFollow": "หยุดการเชิญนี้ไหม ส่วนที่ยังไม่ส่งจะไม่ส่งอีก และการติดตามอัตโนมัติจะหยุดไปด้วย",
+      "stopConfirmFollowTask": "หยุดการติดตามนี้ไหม ส่วนที่ยังไม่ส่งจะไม่ส่งอีก และการติดตามอัตโนมัติของการเชิญนั้นจะปิดไปด้วย",
       "retry": "Retry failed",
       "remove": "Delete record",
       "removeConfirm": "Delete this task's record? Anything already sent stays sent.",
+      "removeConfirmFollow": "ลบบันทึกการเชิญนี้ไหม ที่ส่งไปแล้วจะไม่ถูกเรียกคืน และจะไม่ติดตามอัตโนมัติอีก",
+      "removeConfirmFollowTask": "ลบบันทึกการติดตามนี้ไหม ที่ส่งไปแล้วจะไม่ถูกเรียกคืน และการติดตามอัตโนมัติของการเชิญนั้นจะปิดไปด้วย",
       "detail": "Details",
       "platformSkipped": "The platform says {count} were already invited or in conflict and were not added",
       "groups": "Invitation groups",
+      "groupsCount": "กลุ่มคำเชิญ {n} กลุ่ม",
+      "expand": "แสดงทั้งหมด",
+      "collapse": "ย่อ",
+      "skipWhy": "ทำไมถึงข้าม",
       "all": "All",
       "more": "{count} more, show more",
       "verifyTitle": "{shop}: the platform wants a slider check",
@@ -1009,7 +1170,71 @@
       "nProducts": "{n} products",
       "nGroups": "{n} groups",
       "incomplete": "ต้นทุนไม่ครบ",
-      "incompleteHint": "มีสินค้าที่ยังไม่ใส่ต้นทุน กำไรสุทธิจึงเป็นเพียงค่าสูงสุด ใส่ต้นทุนให้ครบเพื่อคำนวณผลตอบแทน"
+      "incompleteHint": "มีสินค้าที่ยังไม่ใส่ต้นทุน กำไรสุทธิจึงเป็นเพียงค่าสูงสุด ใส่ต้นทุนให้ครบเพื่อคำนวณผลตอบแทน",
+      "per100": "{n} คนในทุก 100 คน",
+      "per100Reply": "ตอบรับ {n} ใน 100 คน",
+      "ofResponded": "{rate} ของคนที่ตอบรับ",
+      "ofShipped": "{rate} ของคนที่ได้ตัวอย่าง",
+      "ofPosted": "{rate} ของคนที่ลงวิดีโอ",
+      "fewPeople": "มีแค่ {n} คน น้อยเกินไป",
+      "fitTitle": "เลือกคนแม่นไหม",
+      "fitNone": "มีเฉพาะคำเชิญที่ส่งตั้งแต่เวอร์ชันนี้",
+      "msgTitle": "ข้อความไหนได้ผลกว่า",
+      "where": "ส่งไปแล้ว คนหายไปที่ขั้นไหน",
+      "groupsAt": "ข้อมูลคำเชิญถึง {time} อัปเดตทุกเช้า",
+      "emptyDays": "{n} วันที่ผ่านมายังไม่ได้ส่งคำเชิญ",
+      "colStrong": "สัดส่วนที่เหมาะมาก",
+      "colStage": "ติดที่ขั้นไหน",
+      "colText": "ข้อความ",
+      "step": {
+        "creators": "ส่งคำเชิญ",
+        "responded": "ตอบรับ",
+        "shipped": "ส่งตัวอย่างแล้ว",
+        "posted": "ลงวิดีโอแล้ว",
+        "sold": "มียอดขาย"
+      },
+      "view": {
+        "flow": "ดูขั้นตอน",
+        "money": "ดูต้นทุนและผลตอบแทน"
+      },
+      "go": {
+        "find": "ไปหาคนที่เหมาะมาก",
+        "tasks": "ดูความคืบหน้าการส่ง",
+        "ship": "ไปส่งตัวอย่าง",
+        "post": "ไปทวงวิดีโอ",
+        "money": "ดูต้นทุนและผลตอบแทน"
+      },
+      "diag": {
+        "ok": "ทุกขั้นตอนปกติ",
+        "okDesc": "ทำแบบเดิมต่อไป และหาคนที่เหมาะมากเพิ่มได้",
+        "few": "ส่งน้อยเกินไป ยังสรุปไม่ได้",
+        "fewDesc": "ส่งครบ 100 คนถึงจะเห็นชัดว่าหายที่ขั้นไหน",
+        "early": "เพิ่งส่งไป รออีกหน่อย",
+        "earlyDesc": "การตอบรับใช้เวลาไม่กี่วัน จากได้ตัวอย่างถึงลงวิดีโอใช้สองถึงสามสัปดาห์",
+        "respond": "ปัญหาอยู่ที่ขั้นแรก: ตอบรับน้อยเกินไป",
+        "respondDesc": "เปลี่ยนคนที่เลือกก่อน แล้วค่อยแก้ข้อความ",
+        "respondTimes": "เปลี่ยนคนที่เลือกก่อน แล้วค่อยแก้ข้อความ กลุ่ม “เหมาะมาก” ตอบรับมากกว่ากลุ่ม “ไม่ค่อยเหมาะ” {times} เท่า",
+        "ship": "ปัญหาอยู่ที่การส่งตัวอย่าง: ตอบรับแล้วแต่ยังไม่ได้ส่ง",
+        "shipDesc": "ตรวจคำขอแล้วส่งของออกไป ถ้าปล่อยนานแพลตฟอร์มจะยกเลิก",
+        "post": "ปัญหาอยู่ที่วิดีโอ: ได้ตัวอย่างแล้วแต่ลงวิดีโอน้อย",
+        "postDesc": "ทวงคนที่ได้รับของแล้ว ครั้งหน้าลดการส่งให้คนที่รับแล้วไม่ลง",
+        "sell": "ปัญหาอยู่ที่ขั้นสุดท้าย: ลงวิดีโอแล้วขายไม่ออก",
+        "sellDesc": "เปลี่ยนไปใช้สินค้าที่ขายง่าย ดูว่าตัวไหนขายได้"
+      },
+      "stage": {
+        "ok": "ปกติ",
+        "few": "น้อยเกินไป ยังไม่สรุป",
+        "early": "เพิ่งส่ง",
+        "respond": "ตอบรับน้อย",
+        "ship": "ยังไม่ส่งตัวอย่าง",
+        "post": "รับตัวอย่างแต่ไม่ลงวิดีโอ",
+        "sell": "ลงแล้วขายไม่ออก"
+      },
+      "days": {
+        "label": "คำเชิญที่ส่งในช่วง",
+        "recent": "{n} วันที่ผ่านมา",
+        "all": "ทั้งหมด"
+      }
     },
     "errors": {
       "OUTREACH_TASK_NOT_FOUND": "Task not found; it may have been deleted.",
@@ -1047,6 +1272,8 @@
       "OUTREACH_SAMPLE_NOTHING": "The selected requests were already handled or are no longer pending",
       "OUTREACH_PAGE_OFFLINE": "ไม่มีเครือข่าย เปิดหน้าแพลตฟอร์มไม่ได้ ต่อเน็ตได้แล้วลองใหม่",
       "API_QUOTA": "โควตาเชิญของวันนี้หมดแล้ว ส่งต่อพรุ่งนี้",
+      "API_UNAVAILABLE": "แพลตฟอร์มแจ้งว่าครีเอเตอร์หรือสินค้านี้ยังเชิญไม่ได้ในตอนนี้",
+      "OUTREACH_NO_REPLY": "แพลตฟอร์มตอบกลับช้าเกินไป ลองใหม่อีกครั้งในไม่กี่นาที",
       "OUTREACH_RETRY_NONE": "รายการเหล่านี้อาจส่งไปแล้ว จึงไม่ส่งซ้ำอัตโนมัติ ตรวจสอบบนแพลตฟอร์มก่อน"
     },
     "created": "Started: {count} creators queued",
@@ -1085,6 +1312,7 @@
     "follow": {
       "title": "Auto follow-up",
       "hint": "Message creators who have not accepted after a few days, up to 2 rounds",
+      "switchHint": "หยุดการเชิญหรือลบงานติดตามก็จะปิดส่วนนี้ด้วย",
       "afterInvite": "After the invitation",
       "afterFirst": "After follow-up 1",
       "days": "Days",
@@ -1253,16 +1481,104 @@
       "productsNote": "Up to {max} products per group. Creators who accepted see the new products and commission.",
       "productsStart": "Apply {n} changes - {groups} groups",
       "tooNew": "{n} of the selected groups are less than {days} days old and will be left alone this time (creators need time to see the invitation). Set the days to 0 to clean them now."
+    },
+    "fit": {
+      "strong": "เหมาะมาก",
+      "maybe": "ลองได้",
+      "weak": "ไม่ค่อยเหมาะ"
+    },
+    "trial": {
+      "people": "{n} คน",
+      "dropWeak": "ตัด {n} คนที่ไม่ค่อยเหมาะออก",
+      "title": "ส่งแบบไหน",
+      "trial": "ลองส่ง {n} คนก่อน ถ้าปกติค่อยส่งที่เหลือ",
+      "recommended": "แนะนำ",
+      "trialDesc": "ส่งหนึ่งกลุ่มดูว่าแพลตฟอร์มรับไหม ถ้ามีปัญหาจะกระทบแค่ {n} คนนี้",
+      "all": "ส่งทั้งหมดเลย",
+      "allDesc": "ส่งครบ {n} คนตามโควตาต่อวัน ไม่ตรวจระหว่างทาง",
+      "stepSend": "ลองส่ง 1 กลุ่ม {n} คน",
+      "stepSendBest": "เลือก {n} คนที่เหมาะที่สุดก่อน",
+      "stepSendFirst": "ส่ง {n} คนแรกในรายการก่อน",
+      "stepCheck": "ส่งเสร็จแล้วตรวจบนแพลตฟอร์ม",
+      "stepCheckDesc": "ดูว่า {n} คนนี้เข้ากลุ่มจริงไหม",
+      "stepRest": "เข้ากลุ่ม {pass} คนขึ้นไป ส่งอีก {rest} คนที่เหลืออัตโนมัติ",
+      "stepStop": "ไม่ถึง {pass} คนจะหยุด",
+      "stepStopDesc": "แจ้งคุณในหน้า “วันนี้” และไม่ส่งให้คนที่เหลือเลย",
+      "waitYou": "รอคุณ",
+      "days": "ประมาณ {n} วัน",
+      "followOn": "ติดตามอัตโนมัติ: เปิด",
+      "followOff": "ติดตามอัตโนมัติ: ปิด",
+      "more": "ตั้งค่าเพิ่มเติม",
+      "start": "ลองส่ง {n} คนก่อน",
+      "sendRest": "ส่งอีก {n} คนที่เหลือต่อ",
+      "openMessage": "ดูข้อความที่ส่งแทน",
+      "state": {
+        "sending": "กำลังลองส่ง {size} คน",
+        "passed": "ลองส่ง: เข้ากลุ่ม {n}/{size} ปกติ",
+        "failed": "ลองส่ง {size} คน เข้ากลุ่มแค่ {n} คน ที่เหลือยังไม่ส่ง"
+      }
+    },
+    "repeat": {
+      "title": "ส่งสินค้าใหม่ให้ครีเอเตอร์เก่า",
+      "sub": "เลือกเฉพาะคนที่เคยร่วมงานและขายได้",
+      "empty": "ยังไม่มีครีเอเตอร์เก่าที่ขายได้",
+      "emptyDesc": "ซิงค์ข้อมูลก่อน เมื่อมีคนขายได้จะแสดงที่นี่",
+      "noProduct": "ยังไม่เลือกสินค้า คนของร้านนี้จะยังไม่ส่ง",
+      "pick": "เลือกสินค้า",
+      "change": "เปลี่ยนสินค้า",
+      "use": "ใช้ตัวนี้",
+      "who": "เลือกใคร",
+      "filter": {
+        "orders": "ขายได้ {n} ออเดอร์ขึ้นไป",
+        "recent": "ลงวิดีโอใน {n} วันที่ผ่านมา",
+        "same": "เคยขายสินค้าประเภทเดียวกัน",
+        "sameOf": "เคยขาย: {kinds}",
+        "noVideo": "ไม่เอาคนที่รับตัวอย่างแล้วไม่ลง"
+      },
+      "all": "เลือกทุกคนที่ตรงเงื่อนไข",
+      "matched": "ตรงเงื่อนไข {n} คน",
+      "orders": "ออเดอร์",
+      "how": "ติดต่ออย่างไร",
+      "followers": "ผู้ติดตาม {n}",
+      "nobody": "ไม่มีคนตรงเงื่อนไข ลองเอาเงื่อนไขออกบ้าง",
+      "way": {
+        "pickFirst": "เลือกสินค้าให้ร้านนี้ก่อน",
+        "expired": "ร้านหมดอายุการเข้าสู่ระบบ ยังไม่ส่ง",
+        "invited": "เคยเชิญสินค้านี้แล้ว เปลี่ยนเป็นข้อความ",
+        "message": "ส่งข้อความ",
+        "invite": "ส่งคำเชิญ"
+      },
+      "kind": {
+        "earring": "ต่างหู",
+        "necklace": "สร้อยคอ",
+        "bracelet": "สร้อยข้อมือ",
+        "otherJewelry": "เครื่องประดับอื่น"
+      },
+      "firstTitle": "ใช้ครั้งแรก ส่ง 1 คนก่อน",
+      "firstDesc": "ยังไม่เคยลองว่าแพลตฟอร์มให้เชิญคนที่เคยร่วมงานซ้ำได้ไหม ถ้าสำเร็จจะส่งอีก {n} คนที่เหลือ ถ้าไม่ได้จะเปลี่ยนเป็นส่งข้อความแนะนำสินค้าใหม่ทั้งหมด",
+      "firstOnly": "ยังไม่เคยลองว่าแพลตฟอร์มให้เชิญคนที่เคยร่วมงานซ้ำได้ไหม ถ้าไม่ได้จะเปลี่ยนเป็นส่งข้อความแนะนำสินค้าใหม่",
+      "noInvite": "แพลตฟอร์มไม่ให้เชิญคนที่เคยร่วมงานซ้ำ ครั้งนี้จึงส่งข้อความแนะนำสินค้าใหม่ให้ทุกคน",
+      "texts": "ดูข้อความที่จะส่ง",
+      "text": {
+        "invite": "ข้อความในคำเชิญ",
+        "message": "ข้อความเมื่อเปลี่ยนเป็นแชท"
+      },
+      "startFirst": "ส่ง 1 คนก่อน",
+      "foot": "{list} ใช้บัญชีของแต่ละร้าน",
+      "footShop": "{shop} {n} คน",
+      "footNone": "เลือกสินค้าและคนแล้วส่งได้เลย",
+      "created": "จัดคิวแล้ว ดูความคืบหน้าในหน้างาน",
+      "net90": "กำไรสุทธิ 90 วัน"
     }
   },
   "find": {
     "src": {
       "market": "Creator marketplace",
-      "marketDesc": "All TikTok creators, live from the platform",
-      "my": "My creators",
-      "myDesc": "Applied for samples, collaborated, sold or contacted",
-      "library": "Creator library",
-      "libraryDesc": "Your saved lists and imports"
+      "marketDesc": "ค้นหาครีเอเตอร์บน TikTok โดยตรง ไม่ส่งอะไรออกไป",
+      "my": "เคยร่วมงาน",
+      "myDesc": "เคยขอตัวอย่าง ร่วมงาน ขายของ หรือเคยติดต่อ",
+      "library": "รายชื่อ",
+      "libraryDesc": "รายชื่อที่บันทึกและนำเข้า"
     },
     "live": "LIVE",
     "live2": "Live",
@@ -1273,7 +1589,7 @@
     "clearCategory": "Clear categories",
     "followers": "Followers",
     "units": "Units sold",
-    "gmv30": "30-day GMV",
+    "gmv30": "ยอดขาย 30 วัน",
     "avgViews": "Avg views",
     "engagement": "Engagement",
     "audience": "Audience",
@@ -1300,15 +1616,17 @@
     "tplSaved": "Template \"{name}\" saved",
     "exclude": "Skip",
     "ex": {
-      "contacted": "Contacted by this shop in {days} days",
+      "contacted": "ร้านนี้ติดต่อแล้วใน {days} วัน",
       "contactedOff": "Show contacted ones too",
       "contactedLabel": "Skip recently contacted",
-      "contactedHint": "Invited or messaged from KLIPMILL",
+      "contactedHint": "เคยเชิญหรือส่งข้อความจาก KLIPMILL หรือกำลังรออยู่ในคิวเชิญ",
       "platformInvited": "Invited in 90 days (platform)",
       "platformInvitedHint": "The platform shows this shop invited them in the last 90 days, from any tool",
-      "connected": "Already working with us",
+      "connected": "เคยร่วมงานกับร้านนี้",
       "connectedHint": "Applied for our samples or collaborated with this shop",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "otherShop": "ร้านอื่นติดต่อแล้วใน {days} วัน",
+      "otherShopHint": "ร้านอื่นของคุณเคยเชิญหรือส่งข้อความจาก KLIPMILL"
     },
     "exNote": "Skipped creators are hidden and never selected",
     "reset": "Clear",
@@ -1335,7 +1653,9 @@
       "followers": "Followers",
       "avgViews": "Avg views",
       "engagement": "Engagement",
-      "relevance": "Relevance"
+      "relevance": "Relevance",
+      "fit": "เหมาะกับการขายเครื่องประดับ",
+      "fulfillment": "อัตราส่งผลงาน"
     },
     "emptyTitle": "No matching creators",
     "emptyDesc": "Try another keyword or loosen the filters.",
@@ -1357,14 +1677,16 @@
         "units": "Units sold",
         "avgViews": "Avg views",
         "engagement": "Engagement",
-        "followers": "Followers"
+        "followers": "Followers",
+        "fit": "เหมาะกับการขายเครื่องประดับ",
+        "fulfillment": "อัตราส่งผลงานสูงไปต่ำ"
       },
       "byFilter": "Current filters: ",
       "autoSkip": "Auto-skip: ",
       "noRules": "nobody",
       "reads": "About {reads} platform reads (20 each)",
       "about": "{time}",
-      "quotaNote": "Pick as many as you like. The platform limits new invites per day, so sending is spread over several days automatically.",
+      "quotaNote": "เลือกกี่คนก็ได้ ระบบจะแบ่งส่งคำเชิญหลายวันตามโควตาต่อวันให้อัตโนมัติ ส่งได้ครั้งละไม่เกิน 2,000 คน ที่เหลือไว้ส่งครั้งหน้า",
       "reading": "{pages} reads done",
       "progress": "{picked} picked, {excluded} skipped",
       "left": "{time} left",
@@ -1409,7 +1731,8 @@
         "sources": "Source",
         "tags": "Tags & notes",
         "score": "Score",
-        "orders": "จำนวนออเดอร์"
+        "orders": "จำนวนออเดอร์",
+        "fulfillment": "อัตราส่งผลงาน"
       },
       "rel": {
         "samples": "{count} samples",
@@ -1527,15 +1850,125 @@
       "waitingShow": "Show them",
       "waitingRemind": "Remind all"
     },
-    "splitNote": "TikTok ให้ครีเอเตอร์ประมาณ 1,300 คนต่อการค้นหา จึงแบ่งเป็นการค้นหาย่อย {n} ครั้งเพื่ออ่านต่อ"
+    "splitNote": "TikTok ให้ครีเอเตอร์ประมาณ 1,300 คนต่อการค้นหา จึงแบ่งเป็นการค้นหาย่อย {n} ครั้งเพื่ออ่านต่อ",
+    "repeatOpen": "ส่งสินค้าใหม่ให้ครีเอเตอร์เดิม",
+    "goodsLabel": "สินค้าที่จะให้ขาย",
+    "goods": {
+      "earring": "ต่างหู",
+      "necklace": "สร้อยคอ",
+      "bracelet": "สร้อยข้อมือ",
+      "otherJewelry": "เครื่องประดับอื่น"
+    },
+    "fit": {
+      "col": "เหมาะขายเครื่องประดับไหม",
+      "strong": "เหมาะมาก",
+      "maybe": "ลองได้",
+      "weak": "ไม่ค่อยเหมาะ",
+      "sum": "อ่านแล้ว {loaded} คน เหมาะมาก {strong} ลองได้ {maybe}",
+      "first": "คนที่เหมาะอยู่ก่อน เปิดหน้าถัดไปจะอ่านต่อ",
+      "goOn": "เปิดหน้าถัดไปจะอ่านต่อ",
+      "pickStrong": "เลือก {n} คนที่เหมาะมาก",
+      "allStrong": "เหมาะมากทั้งหมด",
+      "why": {
+        "sales": "เคยขาย{kinds} ได้ {orders} ออเดอร์ให้ {shop}",
+        "salesPlain": "ทำได้ {orders} ออเดอร์ให้ {shop}",
+        "sold": "{hits} จาก {total} วิดีโอขาย{kinds}",
+        "soldLive": "{hits} จาก {total} วิดีโอขาย{kinds} แต่ขายผ่าน LIVE เป็นหลัก",
+        "jewelry": "เคยขาย{kinds} แต่ยังไม่เคยขายสิ่งที่คุณเลือก",
+        "style": "ขาย{categories} ยังไม่เห็นขายเครื่องประดับ",
+        "live": "ขายอย่างอื่นผ่าน LIVE ยังไม่เห็นวิดีโอขายเครื่องประดับ",
+        "other": "ขาย{categories} ไม่เกี่ยวกับเครื่องประดับ",
+        "otherPlain": "ขายของที่ไม่เกี่ยวกับเครื่องประดับ",
+        "unknown": "แพลตฟอร์มไม่ได้ให้วิดีโอและหมวดหมู่"
+      }
+    },
+    "colSold": "วิดีโอล่าสุดขายอะไร",
+    "colSellBy": "ขายผ่าน",
+    "colShops": "กับร้านของเรา",
+    "noVideos": "แพลตฟอร์มไม่ได้ให้วิดีโอ",
+    "noProducts": "วิดีโอไม่ได้ติดสินค้า",
+    "plays": "{n} การดู",
+    "notPublic": "ไม่เปิดเผย",
+    "sellBy": {
+      "video": "วิดีโอ",
+      "live": "LIVE",
+      "both": "วิดีโอและ LIVE"
+    },
+    "link": {
+      "orders": "{shop}: {n} ออเดอร์",
+      "worked": "เคยร่วมงานกับ {shop}",
+      "invited": "{shop} เชิญเมื่อ {days} วันก่อน",
+      "invitedToday": "{shop} เชิญวันนี้",
+      "messaged": "{shop} ส่งข้อความเมื่อ {days} วันก่อน",
+      "messagedToday": "{shop} ส่งข้อความวันนี้"
+    },
+    "catPick": {
+      "search": "ค้นหาหมวดหมู่",
+      "selling": "ที่คุณขาย",
+      "near": "มักขายเครื่องประดับด้วย",
+      "other": "อื่น ๆ",
+      "picked": "เลือก {n}",
+      "none": "ไม่พบหมวดหมู่นี้",
+      "subs": "หมวดย่อยใน{name}",
+      "all": "{name}ทั้งหมด",
+      "loading": "กำลังโหลดหมวดย่อย",
+      "noSubs": "ไม่มีหมวดย่อย เลือกทั้งหมดได้",
+      "multi": "เลือกได้หลายรายการ",
+      "done": "เสร็จแล้ว"
+    },
+    "rate": {
+      "col": "อัตราส่งผลงาน",
+      "tip": "อัตราส่งผลงานจากแพลตฟอร์ม: ได้รับตัวอย่างแล้วโพสต์ตรงเวลาแค่ไหน ไม่มีตัวเลขหมายถึงแพลตฟอร์มไม่ให้ข้อมูล ไม่ใช่ 0",
+      "unknown": "ไม่มีข้อมูล",
+      "ours": "ส่ง {n} โพสต์ {m}",
+      "none": "ยังไม่เคยส่งตัวอย่าง",
+      "any": "อัตราส่งผลงานใดก็ได้",
+      "min": "ส่งผลงาน {n}% ขึ้นไป รวมที่ไม่มีข้อมูล",
+      "only": "เฉพาะ {n}% ขึ้นไป",
+      "hidden": "มีข้อมูล {known} คน ซ่อน {n} คนที่ไม่ถึงเกณฑ์"
+    },
+    "resort": "อ่านเพิ่มแล้ว จัดเรียงใหม่",
+    "useShop": "ค้นหาในนามร้าน",
+    "postedDays": "{n} วันก่อน",
+    "postedToday": "วันนี้",
+    "unitsN": "{n} ชิ้น",
+    "avgOf": "เฉลี่ย {n}",
+    "colViews": "ยอดดู",
+    "viewsTip": "บนคือค่ามัธยฐาน ล่างคือค่าเฉลี่ย",
+    "even": {
+      "by": "คิดจาก “{title}”",
+      "noShip": "ยังไม่ได้กรอกค่าส่ง จึงไม่ได้รวม"
+    }
   },
   "inbox": {
+    "oldestFirst": "รอนานสุดอยู่บนสุด",
+    "autoWrite": "ร่างคำตอบให้อัตโนมัติ",
+    "autoWriteHint": "เปิดแชตที่ยังไม่ตอบจะร่างคำตอบให้ข้อความละหนึ่งครั้งและใช้แต้ม จะส่งเมื่อคุณกดส่งเท่านั้น",
+    "autoFailed": "ร่างคำตอบไม่สำเร็จ กด “AI suggestion” เพื่อลองใหม่ หรือเขียนเอง",
+    "asking": "เขาถามว่า: ",
+    "about": "ตอบข้อความของเรา: ",
+    "needYou": "ต้องให้คุณดู",
+    "means": "ความหมาย: ",
+    "writeMine": "เขียนเอง",
+    "sendNext": "ส่งแล้วดูคนถัดไป",
+    "allDone": "ตอบแล้ว ไม่มีใครรออยู่",
+    "suggesting": "กำลังเขียน…",
+    "views": "ยอดวิวมัธยฐาน",
+    "engagement": "การมีส่วนร่วม",
+    "ourOrders": "ออเดอร์กับร้าน",
+    "sellBy": "ขายผ่าน",
+    "women": "แฟนผู้หญิง",
+    "fans": "{n} ผู้ติดตาม",
+    "tlInvite": "ส่งคำเชิญแล้ว",
+    "deal": "สินค้าที่คุยกัน",
+    "dealRate": "ค่าคอม {n}%",
+    "dealMore": "อีก {n} แบบ",
     "refresh": "Refresh now",
     "syncing": "Reading new messages…",
     "neverSynced": "Not read yet",
     "justSynced": "Synced just now",
     "syncedAgo": "Synced {n} min ago",
-    "platformUnreply": "{n} not replied on the platform",
+    "platformUnreply": "บนแพลตฟอร์มยังไม่ตอบ {n} แชต",
     "search": "Search creators or messages…",
     "filter": {
       "all": "All",
@@ -1571,8 +2004,8 @@
     "byAuto": "Auto-reply · ",
     "byApp": "Sent from app · ",
     "aiTitle": "AI suggested reply",
-    "another": "Another",
-    "useIt": "Use this",
+    "another": "เขียนแบบอื่น",
+    "useIt": "แก้ก่อนส่ง",
     "placeholder": "Write your reply. It is translated into the creator's language before sending…",
     "willSend": "Will send ({lang}): ",
     "suggest": "AI suggestion",
@@ -1584,8 +2017,8 @@
     "pick": "Pick a conversation on the left",
     "followers": "Followers",
     "gmv30": "GMV 30d",
-    "rate": "Fulfillment",
-    "samplesWithUs": "Samples from us",
+    "rate": "อัตราโพสต์วิดีโอ",
+    "samplesWithUs": "ตัวอย่างสินค้า",
     "todo": "To do",
     "noTodo": "Nothing to handle",
     "pendingSample": "Sample request pending",
@@ -1595,7 +2028,7 @@
       "review": "Needs your look"
     },
     "sampleStarted": "Started handling {n} sample requests",
-    "history": "History",
+    "history": "ความคืบหน้ากับเรา",
     "tlSample": "Requested sample: {title}",
     "tlVideo": "Posted a video",
     "tlOrders": "Brought {n} orders",
@@ -1622,7 +2055,7 @@
       "isOff": "Off",
       "hint": "Only the types turned on below are answered. Templates are translated into the creator's language when sent. You can use {name}, {commission} and {product}.",
       "note": {
-        "sample": "Says we will review soon, or tells them how to request",
+        "sample": "ยังไม่ขอก็บอกวิธีขอ ถ้าอนุมัติหรือส่งของแล้วจะตอบตามความคืบหน้าจริง",
         "commission": "Answers with the invitation's commission",
         "yes": "Off by default: better to reply yourself"
       },
@@ -1633,16 +2066,18 @@
       "dailyPre": "Daily max",
       "dailyPost": "({n} today)",
       "windowPre": "Only in this time window (shop local time)",
-      "archiveRejected": "Archive conversations where the creator clearly declined",
+      "archiveRejected": "เก็บแชตที่ครีเอเตอร์ปฏิเสธชัดเจนโดยอัตโนมัติ",
       "watch": "When not on the message page, check every 5 min in the background and show a notice",
       "foot": "Auto-replies are sent through the Seller Center chat page, just like manual ones, and marked \"Auto-reply\"",
       "save": "Save",
-      "saved": "Auto-reply settings saved"
+      "saved": "Auto-reply settings saved",
+      "readFirst": "ก่อนส่งจะอ่านแชตทั้งหมด แพลตฟอร์มจะแสดงว่าอ่านแล้ว ถ้าไม่แน่ใจจะไม่ส่งและให้คุณตอบเอง",
+      "archiveNote": "เก็บเฉพาะแชตที่ AI ตัดสินว่าปฏิเสธ ไม่เก็บถ้าเดาจากคำสำคัญ"
     },
     "toast": {
-      "title": "{n} creators replied",
-      "open": "Reply",
-      "more": "and {n} more"
+      "title": "ครีเอเตอร์ {n} คนตอบกลับคุณ",
+      "open": "ดู",
+      "more": "และอีก {n} คน"
     },
     "card": {
       "title": "To reply",
@@ -1652,7 +2087,7 @@
       "unsynced": "Counts start after you open Messages"
     },
     "errors": {
-      "INBOX_NO_CONVERSATION": "Conversation not found on the chat page. Refresh and try again",
+      "INBOX_NO_CONVERSATION": "ค้นหาย้อนหลังแล้วแต่ยังไม่พบแชตนี้ ดูได้ใน Seller Center",
       "INBOX_COVERED": "ป๊อปอัปของแพลตฟอร์มบังหน้าแชตอยู่ เปิดหลังบ้าน ปิดป๊อปอัป แล้วลองใหม่",
       "INBOX_WRONG_CHAT": "The chat page opened a different creator, so nothing was sent. Please try again",
       "INBOX_NO_EDITOR": "No message box on the chat page. This chat may not accept replies",
@@ -1669,19 +2104,35 @@
       "INBOX_NO_SEND_BUTTON": "ข้อความยังไม่ถูกส่ง กรุณาตอบในกล่องข้อความ",
       "INBOX_TYPE_FAILED": "ข้อความยังไม่ถูกส่ง กรุณาตอบในกล่องข้อความ",
       "INBOX_NOT_SENT": "ข้อความยังไม่ถูกส่ง กรุณาตอบในกล่องข้อความ",
-      "INBOX_BAD_CATEGORY": "Unknown type"
-    }
+      "INBOX_BAD_CATEGORY": "Unknown type",
+      "INBOX_CHECK_FIRST": "ข้อความก่อนหน้ายังไม่ยืนยันว่าส่งแล้วหรือไม่ อีกหนึ่งนาทีค่อยตรวจสอบใหม่",
+      "INBOX_ALREADY_SENT": "ข้อความนี้ส่งออกไปแล้ว จึงไม่ได้ส่งซ้ำ",
+      "INBOX_CHINESE_TEXT": "ข้อความนี้เป็นภาษาจีน ครีเอเตอร์อ่านไม่ออก แปลก่อนแล้วค่อยส่ง"
+    },
+    "platformUnreplyRead": "บนแพลตฟอร์มยังไม่ตอบ {n} แชต อ่านมาที่นี่แล้ว {m} แชต",
+    "more": "อ่านแชตเก่ากว่านี้",
+    "moreBusy": "กำลังอ่านแชตเก่ากว่านี้ อาจใช้เวลานานกว่าหนึ่งนาที…",
+    "moreDone": "อ่านเพิ่มได้ {n} แชต",
+    "moreNone": "ไม่พบแชตที่เก่ากว่านี้",
+    "stateUnsure": "รอยืนยัน",
+    "stateLost": "ส่งไม่สำเร็จ",
+    "check": "ตรวจสอบ",
+    "refill": "ใส่กลับในช่องพิมพ์",
+    "refillConfirm": "ในช่องพิมพ์มีข้อความอื่นอยู่ จะแทนที่ด้วยข้อความนี้ไหม",
+    "sentUnsure": "กดส่งแล้วแต่ไม่เห็นข้อความขึ้น ยังไม่แน่ใจว่าส่งออกไปหรือไม่",
+    "checkedUnsure": "ยังไม่เห็นข้อความนี้ อีกหนึ่งนาทีค่อยตรวจสอบใหม่",
+    "checkedLost": "ตรวจสอบแล้ว ข้อความยังไม่ได้ส่ง ส่งใหม่ได้",
+    "checkedSent": "ตรวจสอบแล้ว ข้อความส่งออกไปแล้ว"
   },
   "ledger": {
     "view": {
-      "lists": "รายชื่อ",
       "board": "บอร์ดตามขั้น",
-      "rules": "กฎปรับระดับ"
+      "rules": "กฎปรับระดับ",
+      "back": "กลับไปรายชื่อ"
     },
     "search": "ค้นหาครีเอเตอร์",
     "listPick": "รายชื่อ",
     "allCreators": "รายชื่อ: ครีเอเตอร์ทั้งหมด",
-    "refresh": "รีเฟรช",
     "loading": "กำลังคำนวณบัญชีของแต่ละคน…",
     "smartTitle": "รายชื่ออัตโนมัติ (อัปเดตทุกวัน)",
     "myTitle": "รายชื่อของฉัน",
@@ -1690,7 +2141,7 @@
     "smart": {
       "sold30": "ขายได้ใน 30 วัน",
       "repeat": "รายชื่อทำงานซ้ำ",
-      "roi3": "คุ้มค่าตัวอย่าง (กำไร ≥ 3 เท่า)",
+      "roi3": "คุ้มค่าตัวอย่าง",
       "noVideo": "ส่งแล้วไม่ลงวิดีโอ",
       "repliedNoDeal": "ตอบแล้วยังไม่ร่วม",
       "bigNoSale": "คนตามเยอะ ขายไม่ได้"
@@ -1706,11 +2157,6 @@
     "noBlocked": "ไม่ถูกบล็อก",
     "headMeta": "{count} คน · อัปเดต {time}",
     "todayNew": "วันนี้ใหม่ {n} คน",
-    "stat": {
-      "gmv": "ยอดขายที่คนเหล่านี้ทำได้",
-      "cost": "ต้นทุนสินค้าและค่าธรรมเนียม",
-      "invest": "รายจ่ายรวม (ตัวอย่าง ค่าคอม โฆษณา)"
-    },
     "times": "{n}x",
     "pcs": "{n}",
     "pcsSample": "ตัวอย่าง {n} ชิ้น",
@@ -1722,7 +2168,16 @@
       "commission": "ค่าคอม",
       "gmv": "ยอดขาย",
       "net": "กำไรสุทธิ",
-      "level": "ระดับ"
+      "level": "ระดับ",
+      "levelWhy": "ระดับและเหตุผล",
+      "sampleSpend": "ค่าตัวอย่าง",
+      "goodsCost": "ต้นทุนสินค้า",
+      "ads": "โฆษณา",
+      "back": "ได้คืนต่อ 1 ที่จ่าย",
+      "lastVideo": "วิดีโอล่าสุด",
+      "next": "ขั้นต่อไป",
+      "sent": "ตัวอย่างที่ส่ง",
+      "posted": "ตัวอย่างที่ลงวิดีโอแล้ว"
     },
     "stage": {
       "todo": "รอติดต่อ",
@@ -1739,13 +2194,13 @@
     "blockHintTip": "กฎแจ้งเตือน: รับตัวอย่างหลายครั้งแต่ไม่ลงวิดีโอ อาจพิจารณาบล็อก (ไม่บล็อกอัตโนมัติ)",
     "costMissing": "ต้นทุนไม่ครบ กำไรจริงต่ำกว่านี้",
     "costMissingCount": "{n} คนต้นทุนไม่ครบ",
-    "netRule": "กำไรสุทธิ = ยอดขาย − ต้นทุน − ค่าธรรมเนียม − ตัวอย่าง − ค่าคอม − โฆษณา ตรงกับหน้าภาพรวม",
+    "netRule": "กำไรสุทธิ = ยอดขาย − ต้นทุน − ค่าธรรมเนียม − ตัวอย่าง − ค่าคอม − โฆษณา ตรงกับหน้าเงินลงทุนและผลตอบแทน",
     "emptyTitle": "ยังไม่มีใครในรายชื่อนี้",
     "emptyDesc": "หลังซิงค์ร้าน ระบบจะคำนวณจากตัวอย่าง วิดีโอ และออเดอร์ให้เอง",
     "invite": "ส่งคำเชิญ",
     "message": "ส่งข้อความ",
     "addRepeat": "เพิ่มในรายชื่อทำงานซ้ำ",
-    "addToList": "เพิ่มในรายชื่ออื่น…",
+    "addToList": "เพิ่มในรายชื่อ",
     "oneShop": "เลือกได้ครั้งละร้านเดียว",
     "repeatAdded": "เพิ่ม {count} คนในรายชื่อทำงานซ้ำแล้ว",
     "repeatRemoved": "นำ {count} คนออกจากรายชื่อทำงานซ้ำแล้ว",
@@ -1845,7 +2300,7 @@
       "rate": "ค่าคอม {rate}",
       "noVideoYet": "ส่งแล้วไม่ลงวิดีโอ",
       "advice": "คำแนะนำ",
-      "costNote": "ตัวเลขเดียวกับภาพรวมและรายชื่อ นับโฆษณาเฉพาะวิดีโอของคนนี้",
+      "costNote": "ตัวเลขเดียวกับหน้าเงินลงทุนและผลตอบแทนและรายชื่อ นับโฆษณาเฉพาะวิดีโอของคนนี้",
       "profile": "ดูข้อมูลครีเอเตอร์",
       "inviteNew": "เชิญทำสินค้าใหม่",
       "inRepeat": "อยู่ในรายชื่อทำงานซ้ำแล้ว",
@@ -1887,9 +2342,101 @@
       "saved": "บันทึกกฎแล้ว"
     },
     "samplesAll": "ส่งไปทั้งหมด {n} ชิ้น",
-    "samplesIn": "รวม {n} ตัวอย่าง"
+    "samplesIn": "รวม {n} ตัวอย่าง",
+    "fixed": {
+      "all": "ครีเอเตอร์ทั้งหมด",
+      "blocked": "ถูกบล็อก"
+    },
+    "sum": {
+      "gmv": "ยอดขาย"
+    },
+    "people": "{n} คน",
+    "unpick": "ยกเลิกการเลือก",
+    "already": "คนเหล่านี้อยู่ในรายชื่อแล้ว",
+    "why": {
+      "up": "เลื่อนขึ้น: {text}",
+      "down": "ลดระดับ: {text}",
+      "lost": "30 วันขายได้แค่ {n} ไม่ถึง {need}",
+      "manual": "คุณกำหนดเอง",
+      "gmv": "30 วันขายได้ {n}",
+      "roi": "กำไร {n} เท่าของค่าตัวอย่าง",
+      "noVideo": "ตัวอย่าง {n} ชิ้นครบกำหนดแล้วยังไม่ลงวิดีโอ",
+      "decay": "ไม่มีออเดอร์ {n} วัน",
+      "sold": "เคยลงวิดีโอและมียอดขาย",
+      "keep": "กรอกต้นทุนไม่ครบ คงระดับเดิมไว้ก่อน",
+      "score": "ตามคะแนนรวมของครีเอเตอร์",
+      "below": "วิดีโอและยอดขายยังไม่พอเลื่อนระดับ"
+    },
+    "pick": {
+      "all": "ทั้งหมด",
+      "earn": "ได้กำไร",
+      "quiet": "หยุดลง",
+      "lose": "ขาดทุน",
+      "unsure": "ยังไม่ชัด"
+    },
+    "pickTip": {
+      "all": "ทุกคนในรายชื่อนี้",
+      "earn": "ต้นทุนครบและมีกำไร",
+      "quiet": "เคยขายได้ แต่ไม่ลงวิดีโอใหม่เกิน 14 วัน",
+      "lose": "กำไรสุทธิติดลบ",
+      "unsure": "มีสินค้าที่ยังไม่กรอกต้นทุน กำไรจึงเป็นแค่ค่าสูงสุด"
+    },
+    "levelAny": "ทุกระดับ",
+    "manageLists": "จัดการรายชื่อของฉัน",
+    "blockHintShort": "ควรบล็อก",
+    "line": {
+      "orders": "คำสั่งซื้อ",
+      "orderUnit": "รายการ",
+      "ordersAll": "รวมทั้งหมด {n} รายการ",
+      "samples": "ส่งตัวอย่าง",
+      "missing": "ของยอดขายยังไม่มีต้นทุน",
+      "noSample": "ยังไม่เคยส่ง",
+      "noVideo": "ยังไม่มี",
+      "notFilled": "ยังไม่กรอก",
+      "daysAgo": "{n} วันก่อน",
+      "today": "วันนี้",
+      "spent": "จ่าย {money}"
+    },
+    "act": {
+      "askCode": "ขอรหัสโฆษณา",
+      "newStyle": "ชวนขายรุ่นใหม่",
+      "otherShop": "ชวนไปร้าน {shop}",
+      "comeBack": "ขอให้ถ่ายอีก",
+      "fillCost": "กรอกต้นทุน",
+      "stopAds": "ไปหยุดโฆษณา",
+      "nudgeVideo": "ทวงวิดีโอ",
+      "tryOther": "ลองสินค้าอื่น",
+      "drop": "เลิกส่ง",
+      "followUp": "ส่งข้อความติดตาม",
+      "invite": "ส่งคำเชิญ"
+    },
+    "actTip": {
+      "askCode": "มีวิดีโอที่น่าลงโฆษณาแต่ยังไม่มีรหัส ไปขอที่หน้าวิดีโอ",
+      "newStyle": "ขายสม่ำเสมอ มีรุ่นใหม่ชวนคนนี้ก่อน",
+      "otherShop": "ขายดีในร้านนี้ แต่อีกร้านยังไม่เคยติดต่อ",
+      "comeBack": "เคยขายได้ แต่ไม่ได้ลงวิดีโอใหม่มาสักพัก",
+      "fillCost": "ยังไม่กรอกต้นทุน จึงบอกไม่ได้ว่ากำไรหรือขาดทุน",
+      "stopAds": "โฆษณาขาดทุน ไปดูและหยุดเองที่หน้าโฆษณา ที่นี่ไม่หยุดให้",
+      "nudgeVideo": "ได้ตัวอย่างแล้วยังไม่ลงวิดีโอ ไปทวงที่หน้าตัวอย่าง",
+      "tryOther": "ลงวิดีโอแล้วขายไม่ได้ ชวนด้วยสินค้าอื่น",
+      "drop": "รับตัวอย่างหลายครั้งไม่ลงวิดีโอ เปิดเพื่อบล็อก",
+      "followUp": "คุยค้างไว้ ส่งข้อความถามต่อ",
+      "invite": "ยังไม่เคยติดต่อ ส่งคำเชิญก่อน"
+    }
   },
   "spark": {
+    "apply": "เพิ่มในบัญชีโฆษณา",
+    "applyAgain": "ลองอีกครั้ง",
+    "applyTip": "เพิ่มรหัสในบัญชีโฆษณา TikTok ของร้านนี้ ไม่เปลี่ยนงบและไม่สร้างโฆษณาใหม่",
+    "applied": "เพิ่มในบัญชีโฆษณา TikTok แล้ว",
+    "applyFailed": "เพิ่มไม่สำเร็จ",
+    "inAds": "อยู่ในบัญชีโฆษณาแล้ว",
+    "inAdsUntil": "อยู่ในบัญชีโฆษณาแล้ว · หมดอายุ {date}",
+    "savedTo": "บันทึกรหัสให้วิดีโอวันที่ {date} แล้ว",
+    "savedPlain": "บันทึกรหัสแล้ว",
+    "noVideo": "ไม่มีวิดีโอที่รอรหัสนี้ วางรหัสได้ที่หน้าวิดีโอ",
+    "auto": "เพิ่มรหัสในบัญชีโฆษณาอัตโนมัติ",
+    "autoConfirm": "เมื่อครีเอเตอร์ส่งรหัส แอปจะเพิ่มในบัญชีโฆษณา TikTok ของร้านนั้นทันที ไม่เปลี่ยนงบและไม่สร้างโฆษณา แต่แคมเปญ GMV MAX ที่ทำงานอยู่อาจใช้วิดีโอนี้ รหัสเก่าต้องกดเพิ่มเอง เปิดใช้ไหม",
     "col": "Spark code",
     "all": "All",
     "worth": "Worth ads",
@@ -2027,5 +2574,228 @@
     "title": "ยังไม่ได้บันทึก",
     "text": "ถ้าปิดตอนนี้ ข้อมูลที่กรอกไว้จะหายไป",
     "ok": "ปิดโดยไม่บันทึก"
+  },
+  "dataTime": {
+    "at": "ข้อมูลถึง {time}",
+    "stale": "{stages} ยังไม่อัปเดต ยังเป็นข้อมูล {date}",
+    "staleUnknown": "{stages} ยังไม่อัปเดต",
+    "never": "ยังไม่เคยซิงค์",
+    "neverShops": "{names} ยังไม่เคยซิงค์"
+  },
+  "effect": {
+    "creators": "คลังครีเอเตอร์",
+    "money": "เงินลงทุนและผลตอบแทน",
+    "videos": "วิดีโอ",
+    "orders": "ออเดอร์แอฟฟิลิเอต"
+  },
+  "today": {
+    "title": "สิ่งที่ต้องทำวันนี้",
+    "hint": "ทำเสร็จแล้วจะหายไป",
+    "unit": {
+      "review": "-",
+      "ship": "-",
+      "reply": "คน",
+      "nudge": "-",
+      "stopped": "-",
+      "login": "ร้าน"
+    },
+    "time": {
+      "soon": "ไม่ถึง 1 ชั่วโมง",
+      "hours": "{n} ชั่วโมง",
+      "days": "{n} วัน"
+    },
+    "day": {
+      "today": "วันนี้ {time}",
+      "tomorrow": "พรุ่งนี้ {time}"
+    },
+    "done": {
+      "title": "วันนี้ทำแล้ว: ",
+      "review": "ตรวจตัวอย่าง {n}",
+      "reply": "ตอบข้อความ {n}",
+      "nudge": "เตือนวิดีโอ {n}"
+    },
+    "review": {
+      "title": "ตัวอย่างรอตรวจ",
+      "go": "ไปตรวจ",
+      "expiring": "{n} รายการหมดอายุวันนี้",
+      "first": "เร็วสุดเหลือ {time}",
+      "over": "{n} รายการเกินกำหนดแล้ว แพลตฟอร์มอาจยกเลิกได้ทุกเมื่อ"
+    },
+    "ship": {
+      "title": "รอจัดส่ง",
+      "go": "ไปจัดส่ง",
+      "first": "ด่วนสุดเหลือ {time}",
+      "late": "รายการด่วนสุดเลยกำหนดส่งแล้ว"
+    },
+    "reply": {
+      "title": "ครีเอเตอร์รอคุณตอบ",
+      "go": "ไปตอบ",
+      "first": "รอนานสุด {time}",
+      "none": "ข้อความล่าสุดยังไม่ได้ตอบ"
+    },
+    "nudge": {
+      "title": "เตือนให้ลงวิดีโอได้",
+      "go": "เตือน",
+      "sub": "ได้รับของครบ 7 วันแล้วยังไม่ลง เตือนไม่ถึง 2 ครั้ง"
+    },
+    "stopped": {
+      "title": "คำเชิญหยุดส่ง",
+      "any": "การส่งหยุดอยู่",
+      "go": "ดูเหตุผล",
+      "left": "ยังไม่ได้ส่งอีก {n} คน"
+    },
+    "login": {
+      "title": "ร้านหมดอายุการล็อกอิน",
+      "go": "อัปเดตล็อกอิน",
+      "sub": "หมดอายุแล้วซิงก์ไม่ได้และไม่ได้รับข้อความใหม่"
+    },
+    "unknown": {
+      "title": "ยังไม่รู้ว่าวันนี้มีอะไรต้องทำ",
+      "samples": "{names} ยังไม่เคยซิงก์ตัวอย่าง",
+      "inbox": "{names} ยังไม่เคยอ่านข้อความ",
+      "openInbox": "ไปอ่านข้อความ"
+    },
+    "clear": {
+      "title": "วันนี้ทำครบแล้ว",
+      "desc": "คำขอและข้อความใหม่จะขึ้นที่นี่เอง",
+      "tomorrow": "พรุ่งนี้เตือนวิดีโอได้ {n} รายการ",
+      "go": "หาครีเอเตอร์ใหม่"
+    },
+    "shops": {
+      "title": "{n} ร้าน",
+      "review": "รอตรวจ",
+      "ship": "รอจัดส่ง",
+      "reply": "ยังไม่ตอบ",
+      "nudge": "เตือนได้",
+      "gmv": "ยอดขาย 30 วัน",
+      "unknown": "ยังไม่ได้อ่าน ไม่ใช่ 0",
+      "title30": "{n} ร้าน 30 วันล่าสุด",
+      "colGmv": "ยอดขาย",
+      "sellers": "ครีเอเตอร์ที่มีออเดอร์",
+      "total": "รวม",
+      "own": "บัญชีเรา {money}"
+    },
+    "auto": {
+      "title": "ซอฟต์แวร์กำลังทำ",
+      "hint": "คุณไม่ต้องดูแล",
+      "invite": "ส่งคำเชิญ",
+      "message": "ส่งข้อความ",
+      "follow": "ติดตามอัตโนมัติ",
+      "sync": "ซิงก์อัตโนมัติ",
+      "used": "วันนี้ {used} / {limit} คน",
+      "leftToday": " เหลือ {n} คนส่งต่อวันนี้",
+      "leftLater": " เหลือ {n} คนส่งต่อในวันถัดไป",
+      "followSub": "ตั้งแต่{time} ประมาณ {n} คน",
+      "none": "ตอนนี้ไม่มีคำเชิญหรือข้อความที่กำลังส่ง"
+    },
+    "book": {
+      "title": "30 วันล่าสุด",
+      "go": "ดูรายละเอียด",
+      "gmv": "ยอดขาย (หักคืนเงิน)"
+    },
+    "pick": {
+      "title": "คนที่ควรติดต่อวันนี้",
+      "all": "ติดต่อ {n} คนพร้อมกัน",
+      "allHint": "คนใหม่ได้คำเชิญ คนที่เคยร่วมงานได้ข้อความ ดูก่อนส่งได้",
+      "back": "เคยขายดี ช่วงนี้หยุดไป",
+      "cross": "ขายได้ในร้านหนึ่ง อีกร้านยังไม่ได้ชวน",
+      "fresh": "คนใหม่ที่กำลังขายสินค้าคล้ายกัน",
+      "people": "{n} คน",
+      "more": "ดูอีก {n} คน",
+      "sold": "ขายได้ {n} ออเดอร์",
+      "fromShop": "{shop} {n} ออเดอร์",
+      "quiet": "ไม่ได้ลงวิดีโอ",
+      "lastVideo": "วิดีโอล่าสุด",
+      "plays": "ยอดวิวกลาง",
+      "counting": "กำลังเลือกคน ครั้งแรกใช้เวลาไม่กี่วินาที…",
+      "none": {
+        "back": "คนที่ขายดียังลงวิดีโออยู่ทุกคน",
+        "cross": "ตอนนี้ยังไม่มีคนที่เหมาะ",
+        "fresh": "ยังไม่มีในรายชื่อ ลองค้นหาครีเอเตอร์สักครั้ง"
+      }
+    }
+  },
+  "multi": {
+    "title": {
+      "message": "ส่งข้อความถึงครีเอเตอร์ {n} คน",
+      "invite": "เชิญครีเอเตอร์ {n} คน"
+    },
+    "sub": "อยู่ใน {n} ร้าน แต่ละร้านส่งด้วยบัญชีของตัวเอง",
+    "andMore": "{names} และอื่น ๆ รวม {n} คน",
+    "skipped": "ข้าม {names}: {why}",
+    "expired": "ล็อกอินหมดอายุ อัปเดตแล้วค่อยส่ง",
+    "spread": "วันนี้ส่ง {today} คน อีก {rest} คนส่งต่อในวันถัดไป",
+    "noProducts": "ร้านนี้ยังไม่เคยเลือกสินค้า กด “ส่งเฉพาะร้านนี้” เพื่อเลือก",
+    "products": "ใช้สินค้า {n} ชิ้นที่เลือกครั้งก่อน ค่าคอมมิชชัน {rate}",
+    "single": "ส่งเฉพาะร้านนี้",
+    "state": {
+      "wait": "กำลังตรวจ",
+      "send": "ส่ง {n} คน",
+      "sent": "จัดคิวแล้ว",
+      "expired": "ครั้งนี้ไม่ส่ง",
+      "noProducts": "ครั้งนี้ไม่ส่ง",
+      "nobody": "ไม่มีคนที่ส่งได้",
+      "failed": "อ่านไม่ได้"
+    },
+    "content": "เนื้อหา",
+    "template": "เลือกเทมเพลต",
+    "chinese": "ดูความหมายภาษาจีน",
+    "mixed": "ร้านเหล่านี้อยู่คนละประเทศ ตรวจให้แน่ใจว่าครีเอเตอร์อ่านภาษานี้ได้",
+    "foot": "ส่งเวลา {from}–{to} ตามเวลาร้าน",
+    "footInvite": "ส่งเวลา {from}–{to} ตามเวลาร้าน · มีผล 30 วัน แจกตัวอย่างฟรี ไม่ติดตามอัตโนมัติ",
+    "send": "ส่งถึง {n} คน"
+  },
+  "cat": {
+    "600001": "ของใช้ในบ้าน",
+    "600024": "เครื่องครัว",
+    "600154": "สิ่งทอและของตกแต่งผ้า",
+    "600942": "เครื่องใช้ไฟฟ้าในบ้าน",
+    "601152": "เสื้อผ้าผู้หญิงและชุดชั้นใน",
+    "601303": "แฟชั่นมุสลิม",
+    "601352": "รองเท้า",
+    "601450": "ความงามและของใช้ส่วนตัว",
+    "601739": "มือถือและอิเล็กทรอนิกส์",
+    "601755": "คอมพิวเตอร์และอุปกรณ์สำนักงาน",
+    "602118": "อุปกรณ์สัตว์เลี้ยง",
+    "602284": "แม่และเด็ก",
+    "603014": "กีฬาและกลางแจ้ง",
+    "604206": "ของเล่นและงานอดิเรก",
+    "604453": "เฟอร์นิเจอร์",
+    "604579": "เครื่องมือและฮาร์ดแวร์",
+    "604968": "ปรับปรุงบ้าน",
+    "605196": "รถยนต์และมอเตอร์ไซค์",
+    "605248": "เครื่องประดับแฟชั่น",
+    "700437": "อาหารและเครื่องดื่ม",
+    "700645": "สุขภาพ",
+    "802184": "แฟชั่นเด็ก",
+    "824328": "เสื้อผ้าผู้ชายและชุดชั้นใน",
+    "824584": "กระเป๋าและกระเป๋าเดินทาง",
+    "834312": "สินค้าดิจิทัล",
+    "951432": "ของสะสม",
+    "953224": "จิวเวลรี่"
+  },
+  "catSub": {
+    "costume": "เครื่องประดับ (ต่างหู สร้อยคอ สร้อยข้อมือ)",
+    "hair": "เครื่องประดับผม",
+    "wigs": "วิกผมและแฮร์พีซ",
+    "watches": "นาฬิกา",
+    "eyewear": "แว่นตา",
+    "clothes": "เครื่องประดับเสื้อผ้า",
+    "wedding": "เครื่องประดับงานแต่ง",
+    "silver": "เครื่องเงิน",
+    "gold": "ทอง",
+    "platinum": "แพลทินัมและทองเค",
+    "pearl": "ไข่มุก",
+    "crystal": "คริสตัล",
+    "diamond": "เพชร",
+    "jade": "หยก",
+    "amber": "อำพัน",
+    "gems": "อัญมณี"
+  },
+  "own": {
+    "tag": "บัญชีของเรา",
+    "mark": "นี่คือบัญชีของฉันเอง",
+    "hint": "ไม่แนะนำและไม่จัดอันดับ แต่ยอดขายยังนับรวมในยอดรวม",
+    "line": "มีบัญชีของเราอีก {n} บัญชี ยอดขาย {money} ไม่จัดอันดับ"
   }
 }

@@ -194,7 +194,7 @@ onBeforeUnmount(() => clearInterval(clock))
         <li v-if="report?.shop.state.lastSyncError">{{ friendlySyncError(report.shop.state.lastSyncError, locale) }}</li>
         <li v-for="(problem, index) in stageProblems" :key="index">{{ problem }}</li>
       </ul>
-      <button v-if="String(report?.shop.state.lastSyncError || '').includes('LOGIN')" type="button" class="vg-btn vg-btn--sm" @click="router.push({ path: '/shops', query: { tab: 'accounts' } })">{{ t('shops.updateCookie') }}</button>
+      <button v-if="String(report?.shop.state.lastSyncError || '').includes('LOGIN')" type="button" class="vg-btn vg-btn--sm" @click="router.push({ path: '/shops/accounts', query: { shop: shopKey } })">{{ t('shops.updateCookie') }}</button>
       <button v-else type="button" class="vg-btn vg-btn--sm" @click="sync">{{ t('sellerInv.syncAgain') }}</button>
     </div>
 
@@ -269,7 +269,7 @@ onBeforeUnmount(() => clearInterval(clock))
         <div class="vg-card__head shop-detail__card-head">
           <h2 class="vg-card__title">{{ t('shops.topSkus') }}</h2>
           <span class="shop-detail__small">{{ t('shops.stockSummary', { out: report.outOfStock, reorder: report.reorder }) }}</span>
-          <button type="button" class="vg-btn vg-btn--sm" @click="router.push('/plugins/seller-inventory')">{{ t('shops.openSales') }}</button>
+          <button type="button" class="vg-btn vg-btn--sm" @click="router.push({ path: '/plugins/seller-inventory', query: { shop: shopKey } })">{{ t('shops.openSales') }}</button>
         </div>
         <div class="vg-table-wrap shop-detail__table">
           <table class="vg-table vg-table--compact">

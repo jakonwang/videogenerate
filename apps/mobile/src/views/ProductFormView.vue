@@ -57,8 +57,8 @@ const chain = computed(() => {
   return [
     { label: '素材', icon: Clapperboard, value: String(videos.filter((v) => v.status === 'succeeded').length + productClones.value.filter((p) => p.finalFileId).length), sub: `可用成片 · 生成中 ${videos.filter((v) => v.status === 'queued' || v.status === 'running').length}` },
     { label: '发布', icon: Send, value: String(productPublish.value.length), sub: '已发布视频' },
-    { label: '投放', icon: Megaphone, value: bound ? '查看' : '—', sub: bound ? '在 GMV Max 查看投放数据' : '绑定店铺商品后可见' },
-    { label: '达人', icon: Users, value: bound ? '查看' : '—', sub: bound ? '在达人中心查看带货达人' : '绑定店铺商品后可见' },
+    { label: '投放', icon: Megaphone, value: bound ? '查看' : '—', sub: bound ? '在「广告投放」查看投放数据' : '绑定店铺商品后可见' },
+    { label: '达人', icon: Users, value: bound ? '查看' : '—', sub: bound ? '在「达人管理」查看带货达人' : '绑定店铺商品后可见' },
   ]
 })
 const nextSteps = computed(() => {

@@ -2,12 +2,13 @@ import type { OutreachChange, OutreachConversation, OutreachFunnel, OutreachKind
 import type { MuseAccount, MuseCreateInput, MuseJob, MusePromptKind, MusePromptVersion, MuseQueue, MuseSettings } from '../main/modules/muse-creative-studio/types'
 import type { BrandCopy, BrandCreateInput, BrandItemView, BrandLiveRow, BrandKit, BrandKitInput, BrandTemplate, BrandTemplatesState } from '../shared/brandTemplates'
 import type { BrandLineup } from '../shared/brandLineup'
+import type { ImageAdviceResult, ImageLookRow } from '../shared/imageResults'
 import type { ChangeKind, ChangePlan, CopyInput, CopyMode, CopyPlan, CopyTarget, EditBatch, InfoChoices, InfoPlan, InfoValues, RemovedRow, SkuChangeInput, DetailChangeInput, DetailIdea, DetailRow, TitleChangeInput, TitleIdea, TitleRewriteInput } from '../shared/storeEdits'
 import type { SheetApply, SheetLang, SheetPlan } from '../shared/storeSheet'
 import type { IdentityQueue, StoreCounts, StorePage, StoreProductRow, StoreQuery, StoreShop, StyleListRow } from '../shared/storeProducts'
 import type { ListingAttribute, ListingCategoryOption, ListingDraftView, ListingOptions, ListingShopOption, ListingStage } from '../shared/listingDraft'
 import type { ListingDraftPatch } from '../main/modules/listing-drafts/service'
-import type { LaunchCreateInput, LaunchDetailCopy, LaunchJob, LaunchJobStatus, LaunchMarket, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
+import type { LaunchCreateInput, LaunchDetailCopy, LaunchJob, LaunchJobStatus, LaunchMarket, LaunchPhotoGroup, LaunchStage, LaunchVideoEngine } from '../shared/productLaunch'
 import type { LaunchPublishPlan, LaunchPublishSettingsView } from '../shared/productLaunchPublish'
 import type { OwnAiClaudePatch, OwnAiStatus } from '../shared/ownAi'
 import type { ChatApprovalApi } from '../shared/chatApproval'
@@ -1002,10 +1003,12 @@ const api = {
   },
   /** 一键上新：商品图 → 各国标题详情 → 视频 → 审核收件箱 */
   productLaunch: {
-    info: () => ipcRenderer.invoke('productLaunch:info') as Promise<{ videoEngines: LaunchVideoEngine[] }>,
+    info: () => ipcRenderer.invoke('productLaunch:info') as Promise<{ videoEngines: LaunchVideoEngine[]; /** 做图用批量做图那一套（服务器上没有） */ brandImages?: boolean }>,
     list: () => ipcRenderer.invoke('productLaunch:list') as Promise<Array<LaunchJob & { status: LaunchJobStatus }>>,
     get: (id: string) => ipcRenderer.invoke('productLaunch:get', id) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     create: (input: LaunchCreateInput) => ipcRenderer.invoke('productLaunch:create', input) as Promise<LaunchJob & { status: LaunchJobStatus }>,
+    groupPhotos: (input: { paths: string[] }) => ipcRenderer.invoke('productLaunch:groupPhotos', input) as Promise<{ groups: LaunchPhotoGroup[] }>,
+    approveImages: (input: { jobId: string; itemId: string }) => ipcRenderer.invoke('productLaunch:approveImages', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     retry: (input: { jobId: string; itemId: string; stage: LaunchStage }) => ipcRenderer.invoke('productLaunch:retry', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     skip: (input: { jobId: string; itemId: string; stage: LaunchStage }) => ipcRenderer.invoke('productLaunch:skip', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
     setPaused: (input: { jobId: string; paused: boolean }) => ipcRenderer.invoke('productLaunch:setPaused', input) as Promise<(LaunchJob & { status: LaunchJobStatus }) | null>,
@@ -1056,6 +1059,11 @@ const api = {
     identity: () => ipcRenderer.invoke('storeProducts:identity') as Promise<IdentityQueue>,
     dismiss: (input: { id?: string; code?: string; key?: string; undo?: boolean }) => ipcRenderer.invoke('storeProducts:dismiss', input) as Promise<{ ok: true }>,
   },
+  /** 商品管理 · 首图效果：该不该换图、哪种拍法点的人多（只读） */
+  imageResults: {
+    advice: () => ipcRenderer.invoke('imageResults:advice') as Promise<ImageAdviceResult>,
+    looks: () => ipcRenderer.invoke('imageResults:looks') as Promise<ImageLookRow[]>,
+  },
   /** 商品管理 · 批量补资料、操作记录和恢复 */
   storeEdits: {
     planInfo: (input: { ids: string[]; overwrite?: boolean }) => ipcRenderer.invoke('storeEdits:planInfo', input) as Promise<InfoPlan>,
@@ -1088,6 +1096,9 @@ const api = {
   /** 一键上新 · 品牌模板：批量给商品套整套主图和详情图 */
   brandTemplates: {
     state: () => ipcRenderer.invoke('brandTemplates:state') as Promise<BrandTemplatesState>,
+    get: (id: string) => ipcRenderer.invoke('brandTemplates:get', id) as Promise<BrandItemView | null>,
+    acceptShot: (input: { id: string; key: string; accepted?: boolean }) => ipcRenderer.invoke('brandTemplates:acceptShot', input) as Promise<BrandItemView>,
+    skipShot: (input: { id: string; key: string }) => ipcRenderer.invoke('brandTemplates:skipShot', input) as Promise<BrandItemView>,
     saveKit: (input: BrandKitInput) => ipcRenderer.invoke('brandTemplates:saveKit', input) as Promise<BrandKit>,
     createTemplate: (input: { name: string; description?: string; referencePath?: string }) => ipcRenderer.invoke('brandTemplates:createTemplate', input) as Promise<BrandTemplate>,
     removeTemplate: (id: string) => ipcRenderer.invoke('brandTemplates:removeTemplate', id) as Promise<{ ok: true }>,
@@ -1273,7 +1284,10 @@ const api = {
     getFulfillment: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:getFulfillment', shopId) as Promise<CreatorHubFulfillmentReport>,
     discoverCreators: (payload: CreatorHubDiscoverQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:discoverCreators', payload) as Promise<CreatorHubDiscoverResult>,
     // 第一期「找人」
-    marketBrowse: (payload: { query: CreatorHubMarketQuery; rules?: Partial<CreatorHubExclusions>; page: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketBrowse', payload) as Promise<CreatorHubMarketPage>,
+    marketBrowse: (payload: { query: CreatorHubMarketQuery; rules?: Partial<CreatorHubExclusions>; page: number; /** 只要读到的人里「很适合」的，全部给出来 */ strong?: boolean; /** 哪个页面在要：同一个页面换了条件，旧的不再往下读 */ client?: string; /** 够一页就先给 */ quick?: boolean; /** 只再读一点，不给人 */ settle?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketBrowse', payload) as Promise<CreatorHubMarketPage>,
+    marketMeta: (payload: { shopId: string; categories?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketMeta', payload) as Promise<import('../shared/creatorHubFind').CreatorHubMarketMeta>,
+    repeatCandidates: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:repeatCandidates', shopId) as Promise<import('../shared/creatorFit').RepeatPage>,
+    repeatStart: (payload: import('../shared/creatorFit').RepeatStartInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:repeatStart', payload) as Promise<import('../shared/creatorOutreach').OutreachTaskRow[]>,
     marketPickStart: (payload: { query: CreatorHubMarketQuery; rules?: Partial<CreatorHubExclusions>; count: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketPickStart', payload) as Promise<CreatorHubPickProgress>,
     marketPickProgress: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketPickProgress', shopId) as Promise<CreatorHubPickProgress | null>,
     marketWarm: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:marketWarm', shopId) as Promise<void>,
@@ -1306,6 +1320,9 @@ const api = {
     removeTemplate: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:removeTemplate', id) as Promise<CreatorHubMessageTemplate[]>,
     openCreatorBackend: (payload: { shopId: string; creatorId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:openCreatorBackend', payload) as Promise<{ url: string; loggedIn: boolean }>,
     getCreatorDetail: (payload: { shopId: string; creatorId?: string; handle?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:getCreatorDetail', payload) as Promise<CreatorHubCreatorDetail>,
+    creatorPicks: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:creatorPicks', shopId) as Promise<import('../shared/creatorPicks').CreatorPicks>,
+    ownAccounts: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:ownAccounts') as Promise<import('../shared/creatorOwn').OwnAccounts>,
+    setOwnAccount: (payload: { shopId: string; creatorId?: string; handle?: string; own: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setOwnAccount', payload) as Promise<import('../shared/creatorOwn').OwnAccounts>,
     outreachSettings: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachSettings') as Promise<OutreachSettings>,
     outreachSaveSettings: (payload: Partial<OutreachSettings>) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachSaveSettings', payload) as Promise<OutreachSettings>,
     outreachPlan: (payload: OutreachPlanInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachPlan', payload) as Promise<OutreachPlan>,
@@ -1314,6 +1331,7 @@ const api = {
     outreachDetail: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachDetail', id) as Promise<OutreachTaskDetail>,
     outreachPause: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachPause', id) as Promise<OutreachTaskRow>,
     outreachResume: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachResume', id) as Promise<OutreachTaskRow>,
+    outreachFollow: (id: string, on: boolean) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachFollow', id, on) as Promise<OutreachTaskRow>,
     outreachStop: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachStop', id) as Promise<OutreachTaskRow>,
     outreachRetry: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachRetry', id) as Promise<OutreachTaskRow>,
     outreachRemove: (id: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachRemove', id) as Promise<{ ok: true }>,
@@ -1322,9 +1340,12 @@ const api = {
     outreachOpenChat: (payload: { shopId: string; creatorId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachOpenChat', payload) as Promise<{ url: string; loggedIn: boolean }>,
     outreachMarks: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachMarks', shopId) as Promise<OutreachMark[]>,
     outreachProducts: (payload: { shopId: string; q?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachProducts', payload) as Promise<OutreachProductList>,
+    outreachProductFacts: (payload: import('../shared/productFacts').ProductFactsInput) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachProductFacts', payload) as Promise<import('../shared/productFacts').ProductFacts>,
+    outreachToday: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachToday', shopId) as Promise<import('../shared/creatorToday').CreatorTodayShop[]>,
+    outreachChinese: (payload: { text: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachChinese', payload) as Promise<string>,
     outreachRewrite: (payload: { text: string; kind: OutreachKind; count?: number }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachRewrite', payload) as Promise<string[]>,
     outreachConversations: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachConversations', shopId) as Promise<OutreachConversation[]>,
-    outreachFunnel: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachFunnel', shopId) as Promise<OutreachFunnel>,
+    outreachFunnel: (shopId?: string, days?: number) => ipcRenderer.invoke('plugin:tiktokCreatorHub:outreachFunnel', shopId, days) as Promise<OutreachFunnel>,
     groupsSummary: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsSummary', shopId) as Promise<import('../shared/creatorOutreach').OutreachGroupSummary>,
     groupsList: (query: import('../shared/creatorOutreach').OutreachGroupQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsList', query) as Promise<import('../shared/creatorOutreach').OutreachGroupPage>,
     groupsSync: (shopId: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:groupsSync', shopId) as Promise<import('../shared/creatorOutreach').OutreachGroupSummary>,
@@ -1344,7 +1365,7 @@ const api = {
     samplesNudge: (input: { shopId: string; applyIds: string[]; message?: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesNudge', input) as Promise<OutreachTaskRow[]>,
     samplesEffect: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:samplesEffect', shopId) as Promise<import('../shared/creatorSamples').SampleEffectPage>,
     inboxList: (query: import('../shared/creatorInbox').InboxQuery) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxList', query) as Promise<import('../shared/creatorInbox').InboxPage>,
-    inboxRefresh: (shopId: string, quiet?: boolean) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxRefresh', shopId, quiet) as Promise<import('../shared/creatorInbox').InboxPage>,
+    inboxRefresh: (shopId: string, quiet?: boolean, more?: boolean) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxRefresh', shopId, quiet, more) as Promise<import('../shared/creatorInbox').InboxPage>,
     inboxThread: (payload: { shopId: string; conversationId: string; local?: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxThread', payload) as Promise<import('../shared/creatorInbox').InboxThread>,
     inboxSuggest: (payload: { shopId: string; conversationId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxSuggest', payload) as Promise<import('../shared/creatorInbox').InboxSuggestion>,
     inboxTranslate: (payload: { shopId: string; conversationId: string; text: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:inboxTranslate', payload) as Promise<{ lang: string; text: string }>,
@@ -1366,13 +1387,29 @@ const api = {
     setRepeat: (payload: { keys: string[]; repeat: boolean }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setRepeat', payload) as Promise<{ changed: number }>,
     setLevel: (payload: { key: string; level: import('../shared/creatorLedger').LedgerLevel | null }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:setLevel', payload) as Promise<unknown>,
     saveFilterList: (payload: { id?: string; name: string; filter: import('../shared/creatorLedger').LedgerFilter }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveFilterList', payload) as Promise<{ id: string; name: string }>,
-    sparkList: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkList', shopId) as Promise<{ records: import('../shared/creatorLedger').SparkRecord[]; worth: string[] }>,
+    sparkList: (shopId?: string) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkList', shopId) as Promise<{ records: import('../shared/creatorLedger').SparkRecord[]; worth: string[]; auto?: boolean }>,
     sparkRequested: (payload: { shopId: string; videos: Array<{ videoId: string; creatorId: string }> }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkRequested', payload) as Promise<import('../shared/creatorLedger').SparkRecord[]>,
     sparkSetCode: (payload: { videoId: string; code: string | null }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkSetCode', payload) as Promise<import('../shared/creatorLedger').SparkRecord>,
+    sparkApply: (payload: { videoId: string }) => ipcRenderer.invoke('plugin:tiktokCreatorHub:sparkApply', payload) as Promise<import('../shared/creatorLedger').SparkRecord>,
+    saveSparkAuto: (on: boolean) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveSparkAuto', on) as Promise<boolean>,
+    onSparkChanged: (callback: () => void) => {
+      const handler = () => callback()
+      ipcRenderer.on('plugin:tiktokCreatorHub:sparkChanged', handler)
+      return () => { ipcRenderer.off('plugin:tiktokCreatorHub:sparkChanged', handler) }
+    },
     onInboxChanged: (callback: (payload: import('../shared/creatorInbox').InboxChange) => void) => {
       const handler = (_event: unknown, payload: import('../shared/creatorInbox').InboxChange) => callback(payload)
       ipcRenderer.on('plugin:tiktokCreatorHub:inboxChanged', handler)
       return () => { ipcRenderer.off('plugin:tiktokCreatorHub:inboxChanged', handler) }
+    },
+    /** 每天自动同步达人数据（和 AI 店长里的是同一个开关） */
+    getAutoSync: () => ipcRenderer.invoke('plugin:tiktokCreatorHub:getAutoSync') as Promise<import('../shared/creatorHub').CreatorHubAutoSync>,
+    saveAutoSync: (input: import('../shared/creatorHub').CreatorHubAutoSync) => ipcRenderer.invoke('plugin:tiktokCreatorHub:saveAutoSync', input) as Promise<import('../shared/creatorHub').CreatorHubAutoSync>,
+    /** 点了电脑右下角的新回复通知：打开那家店、那个人 */
+    onInboxOpen: (callback: (payload: { shopId: string; conversationId: string }) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: { shopId: string; conversationId: string }) => callback(payload)
+      ipcRenderer.on('plugin:tiktokCreatorHub:inboxOpen', handler)
+      return () => { ipcRenderer.off('plugin:tiktokCreatorHub:inboxOpen', handler) }
     },
     onOutreachChanged: (callback: (payload: OutreachChange) => void) => {
       const handler = (_event: unknown, payload: OutreachChange) => callback(payload)
@@ -1388,9 +1425,9 @@ const api = {
     undoV2Change: (payload: { id: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:undoV2Change', payload),
     getDashboard: (payload?: { startDate?: string; endDate?: string; includeCreativeMetrics?: boolean }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getDashboard', payload),
     getCampaignWorkspace: (payload: { campaignId: string; startDate?: string; endDate?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getCampaignWorkspace', payload),
-    getCampaignPage: (payload?: { page?: number; pageSize?: number; startDate?: string; endDate?: string; storeId?: string; campaignType?: string; status?: string; pacingState?: string; search?: string; minSpend?: number; minOrders?: number; minRoi?: number; minUtilization?: number; sortBy?: string; sortDirection?: 'asc' | 'desc' }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getCampaignPage', payload),
+    getCampaignPage: (payload?: { campaignIds?: string[]; page?: number; pageSize?: number; startDate?: string; endDate?: string; storeId?: string; campaignType?: string; status?: string; pacingState?: string; search?: string; minSpend?: number; minOrders?: number; minRoi?: number; minUtilization?: number; sortBy?: string; sortDirection?: 'asc' | 'desc' }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getCampaignPage', payload),
     getCreativePage: (payload?: { page?: number; pageSize?: number; startDate?: string; endDate?: string; storeId?: string; campaignId?: string; source?: string; state?: string; segment?: string; search?: string; minSpend?: number; minOrders?: number; minRoi?: number; maxCpa?: number; minCtr?: number; sortBy?: string; sortDirection?: 'asc' | 'desc' }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getCreativePage', payload),
-    getProductPage: (payload?: { page?: number; pageSize?: number; startDate?: string; endDate?: string; storeId?: string; campaignId?: string; state?: string; allocationState?: string; search?: string; minSpend?: number; minOrders?: number; minRoi?: number; minScore?: number; sortBy?: string; sortDirection?: 'asc' | 'desc' }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductPage', payload),
+    getProductPage: (payload?: { productIds?: string[]; page?: number; pageSize?: number; startDate?: string; endDate?: string; storeId?: string; campaignId?: string; state?: string; allocationState?: string; search?: string; minSpend?: number; minOrders?: number; minRoi?: number; minScore?: number; sortBy?: string; sortDirection?: 'asc' | 'desc' }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductPage', payload),
     getProductCostPage: (payload?: { page?: number; pageSize?: number; storeId?: string; campaignId?: string; scope?: string; completeness?: string; search?: string; sortBy?: string; sortDirection?: 'asc' | 'desc'; startDate?: string; endDate?: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductCostPage', payload),
     getProductCost: (payload: { storeId: string; campaignId: string; productId: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductCost', payload),
     getProductSpecs: (payload: { productId: string }) => ipcRenderer.invoke('plugin:tiktokGmvMax:getProductSpecs', payload) as Promise<Array<{ skuId: string; name: string; sellerSku: string }>>,

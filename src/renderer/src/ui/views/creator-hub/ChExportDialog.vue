@@ -79,6 +79,7 @@ function cell(row: AnyRow, field: CreatorHubExportField, rate: number): string |
       return gmv != null ? Math.round(gmv * rate * 100) / 100 : (!my && row.gmvRange) || ''
     }
     case 'units': return my ? row.orders : row.unitsSold
+    case 'fulfillment': return row.platformFulfillmentRate == null ? '' : formatPercent(row.platformFulfillmentRate, 0)
     case 'avgViews': return my ? '' : row.avgViews
     case 'audience': return my || !row.topGender ? '' : `${row.topGender.key}${row.topGender.share != null ? ` ${formatPercent(row.topGender.share, 0)}` : ''}${row.topAges[0] ? ` · ${row.topAges[0]}` : ''}`
     case 'zalo': return zaloNumber(contact) || ''

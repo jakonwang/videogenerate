@@ -59,12 +59,12 @@ async function decide(id: string, decision: 'approve' | 'reject') {
 </script>
 
 <template>
-  <PageHeader title="GMV Max" back="/create" />
+  <PageHeader title="广告投放" back="/create" />
   <main class="m-page m-page--no-tabs">
     <div v-if="loaded && !digest" class="m-card m-empty">
       <span class="m-empty__icon"><Monitor :size="28" /></span>
       <span class="m-empty__title">还没有投放数据</span>
-      <span class="m-empty__text">在电脑端登录同一个账号并连接 GMV Max，数据会自动同步到这里</span>
+      <span class="m-empty__text">在电脑端登录同一个账号并连接 GMV MAX，数据会自动同步到这里</span>
     </div>
 
     <template v-else-if="digest">

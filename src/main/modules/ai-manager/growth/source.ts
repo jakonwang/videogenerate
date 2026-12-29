@@ -42,7 +42,7 @@ export async function loadGrowthSource(now: number): Promise<GrowthSource | null
       days.push(row)
     }
     await breathe()
-    // 和「销售与库存」同一个口径：有订单的日子用订单，更早的用罗盘
+    // 和「库存补货」同一个口径：有订单的日子用订单，更早的用罗盘
     const ordersFrom = shop.state.ordersFrom || shiftDate(today, 1)
     const rows = sellerInventoryRepo.dailyFromCompass(shop.shopKey, from, ordersFrom)
     // 订单一次读完要顿一两秒：几天一段地读

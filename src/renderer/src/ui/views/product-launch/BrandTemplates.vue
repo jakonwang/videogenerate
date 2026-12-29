@@ -1,33 +1,28 @@
 <script setup lang="ts">
-import { vNeed } from '@/lib/teamNeed'
 import { askConfirm } from '@/lib/askUser'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Check, CircleAlert, CircleCheck, Gift, ImagePlus, Images, LayoutTemplate, LoaderCircle, Package, PenLine, Plus, RefreshCw, Send, Sparkles, Store, Trash2, X } from 'lucide-vue-next'
+import { Check, CircleAlert, CircleCheck, Gift, ImagePlus, LoaderCircle, Package, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-vue-next'
 import { ut } from '@/lib/uiText'
 import ProductSelectDialog from '@/ui/components/ProductSelectDialog.vue'
 import { thumbnailUrl } from '@/lib/localMedia'
-import BrandItemCard from './BrandItemCard.vue'
-import BrandLineupDialog from './BrandLineupDialog.vue'
-import BrandLiveDialog from './BrandLiveDialog.vue'
 import BrandLivePicker from './BrandLivePicker.vue'
-import BrandKitDialog from './BrandKitDialog.vue'
 import BrandSceneDialog from './BrandSceneDialog.vue'
-import ListingImageViewer from './ListingImageViewer.vue'
 import { brandDemo } from './brandDemos'
-import { BRAND_MAX_COVERS, BRAND_MAX_ITEMS, BRAND_SHOTS, brandImagesPerProduct, type BrandLiveRow, type BrandShot, type BrandTemplate, type BrandTemplatesState } from '../../../../../shared/brandTemplates'
+import { BRAND_MAX_COVERS, BRAND_MAX_ITEMS, BRAND_SHOTS, brandImagesPerProduct, type BrandLiveRow, type BrandShot, type BrandTemplate } from '../../../../../shared/brandTemplates'
+import { messageOf, type ProgressStore } from './useProgress'
 import type { ListingDraftView } from '../../../../../shared/listingDraft'
 
-/** 商品管理 · 品牌模板：选商品 → 选模板 → 批量出整套主图和详情图 → 检查后放进上架草稿 */
-const props = defineProps<{ view: 'new' | 'done'; /** 从「店铺商品」带过来要换图的商品 */ liveIds?: string[] }>()
-const emit = defineEmits<{ used: []; count: [count: number]; view: [view: 'new' | 'done']; editor: [draftId: string] }>()
+/** 商品管理 · 只做图：选商品 → 选模板 → 出整套主图和详情图，不上架。做好的图在「进度」里看、导出、放进草稿或换到店铺 */
+const props = defineProps<{ store: ProgressStore; /** 地址里带过来要换图的在售商品 */ liveIds?: string[] }>()
+const emit = defineEmits<{ created: []; kit: [] }>()
 const { t } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.brand.${key}`, params)
 
 type Pick = { key: string; draftId?: string; productId?: string; live?: { shopKey: string; productId: string }; path: string; name: string; facts: string }
 type Product = { id: string; name: string; coverImagePath?: string; images?: Array<{ filePath: string; isCover?: boolean }> }
 
-const state = ref<BrandTemplatesState | null>(null)
+const state = props.store.brand
 const drafts = ref<ListingDraftView[]>([])
 const products = ref<Product[]>([])
 const picks = ref<Pick[]>([])
@@ -35,50 +30,32 @@ const SOURCES = [{ key: 'draft', label: 'fromDraft' }, { key: 'live', label: 'fr
 const source = ref<(typeof SOURCES)[number]['key']>('draft')
 const byFile = computed(() => source.value === 'upload' || source.value === 'library')
 const pickerOpen = ref(false)
-const kitOpen = ref(false)
 const sceneOpen = ref(false)
-const liveOpen = ref(false)
 const livePicker = ref<InstanceType<typeof BrandLivePicker> | null>(null)
-const templateIds = ref<string[]>(['luxe'])
-const lineupId = ref('')
+const templateIds = ref<string[]>(['life'])
 const shots = ref<BrandShot[]>([...BRAND_SHOTS])
 const giftBox = ref(false)
-const selected = ref<string[]>([])
 const busy = ref('')
 const error = ref('')
 const notice = ref('')
 const points = ref<number | null>(null)
-const viewer = ref<{ images: string[]; index: number; title: string } | null>(null)
 
 const kit = computed(() => state.value?.kit || null)
 const kitReady = computed(() => Boolean(kit.value?.updatedAt && kit.value.brandName))
 const templates = computed(() => state.value?.templates || [])
-const items = computed(() => state.value?.items || [])
-/** 「做好的图」的数量显示在标签行右边 */
-watch(() => items.value.length, (count) => emit('count', count), { immediate: true })
-const working = computed(() => items.value.filter((item) => item.status === 'queued' || item.status === 'running').length)
-const isSwapping = (item: BrandTemplatesState['items'][number]) => item.liveSwap?.status === 'queued' || item.liveSwap?.status === 'running'
-const waiting = computed(() => items.value.filter((item) => item.status === 'confirm'))
-const lineupItem = computed(() => items.value.find((item) => item.id === lineupId.value))
-const swapping = computed(() => items.value.filter(isSwapping).length)
-const reviewing = computed(() => items.value.filter((item) => item.liveSwap?.status === 'review').length)
-const ready = computed(() => items.value.filter((item) => item.outputs.length && !['confirm', 'queued', 'running'].includes(item.status)))
-const chosen = computed(() => ready.value.filter((item) => selected.value.includes(item.id)))
 const usableDrafts = computed(() => drafts.value.filter((draft) => draft.status !== 'running' && draft.sourceImages.length))
-const perProduct = computed(() => brandImagesPerProduct(templateIds.value.length, shots.value, giftBox.value && Boolean(kit.value?.giftBoxPath)))
+const perProduct = computed(() => brandImagesPerProduct(templateIds.value, shots.value, giftBox.value && Boolean(kit.value?.giftBoxPath)))
 const total = computed(() => perProduct.value * picks.value.length)
 const blocked = computed(() => (!picks.value.length ? k('needProduct') : !templateIds.value.length ? k('needTemplate') : ''))
 
-const messageOf = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const templateName = (template: BrandTemplate | undefined) => (template ? template.name || k(`template.${template.id}`) : k('templateGone'))
 const templateImage = (template: BrandTemplate) => (template.scenePath ? thumbnailUrl(template.scenePath, 260) : brandDemo(template.id))
 
 async function load() {
-  state.value = await window.api.brandTemplates.state()
-  const alive = new Set(state.value.items.map((item) => item.id))
-  selected.value = selected.value.filter((id) => alive.has(id))
-  const known = new Set(state.value.templates.map((template) => template.id))
+  await props.store.load()
+  if (!state.value) return
+  const known = new Set(templates.value.map((template) => template.id))
   templateIds.value = templateIds.value.filter((id) => known.has(id))
 }
 
@@ -142,7 +119,6 @@ function toggleLive({ shopKey, row }: { shopKey: string; row: BrandLiveRow }) {
 }
 /** 店铺商品页带过来的：缺必填资料、有没提交完的修改的换不了，说明白留在原处 */
 async function takeLive(ids: string[]) {
-  emit('used')
   source.value = 'live'
   const rows = await window.api.storeProducts.get(ids).catch(() => [])
   const shops = new Set((await window.api.brandTemplates.liveShops().catch(() => [])).map((shop) => shop.shopKey))
@@ -182,72 +158,15 @@ function onSceneCreated(id: string) {
 
 const start = () =>
   act('start', async () => {
-    const made = await window.api.brandTemplates.create(plain({
+    await window.api.brandTemplates.create(plain({
       items: picks.value.map((pick) => ({ draftId: pick.draftId, productId: pick.productId, live: pick.live, imagePaths: pick.draftId || pick.productId || pick.live ? undefined : [pick.path], name: pick.name, facts: pick.facts })),
       templateIds: templateIds.value,
       shots: shots.value,
       giftBox: giftBox.value && Boolean(kit.value?.giftBoxPath),
     }))
     picks.value = []
-    selected.value = made.map((item) => item.id)
-    emit('view', 'done')
+    emit('created')
   })
-
-async function onKitSaved() {
-  kitOpen.value = false
-  await act('recompose', async () => {
-    if (ready.value.length) await window.api.brandTemplates.recompose(ready.value.map((item) => item.id))
-  })
-}
-
-/* ---- 做好的图 ---- */
-const confirmLineup = (input: Parameters<typeof window.api.brandTemplates.confirmLineup>[0]) =>
-  act('lineup', async () => {
-    const { count } = await window.api.brandTemplates.confirmLineup(input)
-    lineupId.value = ''
-    notice.value = k('lineup.started', { count })
-  })
-const allChosen = computed(() => ready.value.length > 0 && ready.value.every((item) => selected.value.includes(item.id)))
-const toggleAll = () => { selected.value = allChosen.value ? [] : ready.value.map((item) => item.id) }
-const toggleItem = (id: string) => { selected.value = selected.value.includes(id) ? selected.value.filter((item) => item !== id) : [...selected.value, id] }
-const applyOnes = (ids: string[]) =>
-  act('apply', async () => {
-    const { count } = await window.api.brandTemplates.applyToDraft(ids)
-    notice.value = k('applied', { count })
-  })
-const exportOnes = (ids: string[]) =>
-  act('export', async () => {
-    const { count } = await window.api.brandTemplates.export(ids)
-    if (count) notice.value = k('exported', { count })
-  })
-const removeOnes = async (ids: string[]) => {
-  if (!(await askConfirm(k('removeConfirm', { count: ids.length }), { danger: true }))) return
-  void act('remove', () => window.api.brandTemplates.remove(ids))
-}
-const livesChosen = computed(() => chosen.value.filter((item) => item.live && !isSwapping(item)))
-const tried = computed(() => items.value.some((item) => item.liveSwap && ['review', 'done', 'restored'].includes(item.liveSwap.status)))
-const swapLive = (input: { ids: string[]; keepOld: boolean }) => {
-  liveOpen.value = false
-  void act('swap', async () => {
-    const { count } = await window.api.brandTemplates.swapLive(input)
-    notice.value = k('live.started', { count })
-  })
-}
-const checkLive = () =>
-  act('check', async () => {
-    const { done, waiting } = await window.api.brandTemplates.checkLive()
-    notice.value = k('live.checked', { done, waiting })
-  })
-const draftsChosen = computed(() => chosen.value.filter((item) => item.draftId))
-
-let timer: ReturnType<typeof setTimeout> | undefined
-function poll() {
-  clearTimeout(timer)
-  timer = setTimeout(async () => {
-    if ((working.value || swapping.value) && !busy.value) await load().catch(() => undefined)
-    poll()
-  }, 4000)
-}
 
 onMounted(async () => {
   const [, rows, library, pricing] = await Promise.all([
@@ -262,29 +181,16 @@ onMounted(async () => {
   if (props.liveIds?.length) await takeLive([...props.liveIds])
   giftBox.value = Boolean(kit.value?.giftBoxPath)
   if (pricing?.ok) points.value = pricing.models.find((model) => model.capability === 'image' && model.enabled && model.model === state.value?.imageModel)?.points ?? pricing.defaults.points.image
-  poll()
 })
-onUnmounted(() => clearTimeout(timer))
-watch(() => props.view, () => { void load().catch(() => undefined) })
+/** 填好品牌资料回来，礼盒照片可能刚放上 */
+watch(() => kit.value?.giftBoxPath, (path) => { giftBox.value = Boolean(path) })
 </script>
 
 <template>
   <div class="brt" data-testid="brand-templates">
-    <div class="vg-card brt__kit">
-      <b>{{ k('kitTitle') }}</b>
-      <span class="brt__mark" :class="{ 'is-empty': !kitReady, 'has-logo': kit?.wordmarkPath }">
-        <img v-if="kit?.wordmarkPath" :src="thumbnailUrl(kit.wordmarkPath, 160)" alt="" />
-        <b v-else>{{ kit?.brandName || k('kitEmpty') }}</b>
-      </span>
-      <small>{{ kitReady ? k('kitReady', { gift: kit?.giftBoxPath ? k('has') : k('hasNot'), policy: kit?.policyVi ? k('has') : k('hasNot') }) : k('kitHint') }}</small>
-      <button type="button" class="vg-btn vg-btn--sm" data-testid="brand-kit-open" @click="kitOpen = true"><PenLine :size="14" />{{ kitReady ? k('kitEdit') : k('kitFill') }}</button>
-    </div>
-
     <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><span>{{ error }}</span><button type="button" class="vg-icon-btn vg-icon-btn--sm" :aria-label="k('close')" @click="error = ''"><X :size="14" /></button></div>
     <div v-if="notice" class="vg-notice vg-notice--success" role="status"><Check :size="14" /><span>{{ notice }}</span></div>
 
-    <!-- 套模板 -->
-    <template v-if="view === 'new'">
       <section class="vg-card brt__card">
         <div class="brt__step"><h2>1 {{ k('step1') }}</h2><p>{{ k('selected', { count: picks.length }) }} · {{ k('step1Hint', { max: BRAND_MAX_ITEMS }) }}</p>
           <div class="vg-seg vg-seg--sm" role="group" :aria-label="k('step1')">
@@ -343,71 +249,18 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
         <div class="km-actionbar__right">
           <small v-if="!kitReady" class="brt__sum">{{ k('kitHint') }}</small>
           <small v-else-if="points !== null && total" class="brt__sum" :title="k('startHint')">{{ k('estimate') }} {{ k('pointsAbout', { points: points * total }) }} · {{ k('estimateNote') }}</small>
-          <button v-if="!kitReady" type="button" class="vg-btn vg-btn--primary" @click="kitOpen = true"><PenLine :size="16" />{{ k('kitFill') }}</button>
+          <button v-if="!kitReady" type="button" class="vg-btn vg-btn--primary" data-testid="brand-kit-fill" @click="emit('kit')"><PenLine :size="16" />{{ k('kitFill') }}</button>
           <button v-else type="button" class="vg-btn vg-btn--primary" :disabled="Boolean(blocked) || Boolean(busy)" data-testid="brand-start" @click="start"><LoaderCircle v-if="busy === 'start'" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ k('start') }}</button>
         </div>
       </div>
-    </template>
-
-    <!-- 做好的图 -->
-    <div v-else class="brt__done">
-      <div v-if="items.length" class="vg-card brt__bar">
-        <button type="button" class="vg-btn vg-btn--sm" :disabled="!ready.length" @click="toggleAll"><Check :size="14" />{{ allChosen ? k('unselectAll') : k('selectAll') }}</button>
-        <span>{{ k('selected', { count: chosen.length }) }}</span>
-        <button v-if="waiting.length" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy)" data-testid="brand-lineup-all" @click="confirmLineup({ ids: waiting.map((item) => item.id) })"><Check :size="14" />{{ k('lineup.all', { count: waiting.length }) }}</button>
-        <span v-if="working" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('working', { count: working }) }}</span>
-        <span v-if="swapping" class="vg-pill vg-pill--blue"><LoaderCircle :size="12" class="vg-spin" />{{ k('live.swapping', { count: swapping }) }}</span>
-        <span class="brt__bar-actions">
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" v-need="'exportDelete'" @click="removeOnes(chosen.map((item) => item.id))"><Trash2 :size="14" />{{ k('delete') }}</button>
-          <button type="button" class="vg-btn vg-btn--sm" :disabled="!chosen.length || Boolean(busy)" @click="exportOnes(chosen.map((item) => item.id))"><Images :size="14" />{{ k('export') }}</button>
-          <button v-if="reviewing" type="button" class="vg-btn vg-btn--sm" :disabled="Boolean(busy) || Boolean(swapping)" data-testid="brand-live-check" @click="checkLive"><LoaderCircle v-if="busy === 'check'" :size="14" class="vg-spin" /><RefreshCw v-else :size="14" />{{ k('live.check', { count: reviewing }) }}</button>
-          <button v-if="livesChosen.length" type="button" class="vg-btn vg-btn--sm" :class="{ 'vg-btn--primary': !draftsChosen.length }" :disabled="Boolean(busy)" v-need="['products','editShopProducts']" data-testid="brand-live-open" @click="liveOpen = true"><Store :size="14" />{{ k('live.swap', { count: livesChosen.length }) }}</button>
-          <button v-if="draftsChosen.length || !livesChosen.length" type="button" class="vg-btn vg-btn--primary vg-btn--sm" :disabled="!draftsChosen.length || Boolean(busy)" :title="draftsChosen.length ? '' : k('applyNone')" data-testid="brand-apply" @click="applyOnes(draftsChosen.map((item) => item.id))"><LoaderCircle v-if="busy === 'apply'" :size="14" class="vg-spin" /><Send v-else :size="14" />{{ k('apply', { count: draftsChosen.length }) }}</button>
-        </span>
-      </div>
-      <BrandItemCard
-        v-for="item in items"
-        :key="item.id"
-        :item="item"
-        :templates="templates"
-        :selected="selected.includes(item.id)"
-        :busy="Boolean(busy)"
-        :template-name="templateName"
-        @toggle="toggleItem(item.id)"
-        @view="viewer = $event"
-        @act="act('item', $event)"
-        @remove="removeOnes([item.id])"
-        @lineup="lineupId = item.id"
-        @restore="item.live && restoreLive(item.live, item.name)"
-        @editor="emit('editor', item.draftId || '')"
-      />
-      <div v-if="!items.length" class="vg-empty">
-        <span class="vg-empty__icon"><LayoutTemplate :size="22" /></span>
-        <p>{{ k('noItems') }}</p>
-        <button type="button" class="vg-btn vg-btn--primary" @click="emit('view', 'new')"><Plus :size="14" />{{ k('viewNew') }}</button>
-      </div>
-    </div>
 
     <ProductSelectDialog :open="pickerOpen" :products="products" multiple :selected-ids="picks.filter((pick) => pick.productId).map((pick) => pick.productId!)" @close="pickerOpen = false" @select="pickProducts([$event])" @select-many="pickProducts" />
-    <BrandKitDialog v-if="kitOpen && kit" :kit="kit" @close="kitOpen = false" @saved="onKitSaved" />
-    <BrandLineupDialog v-if="lineupItem?.copy" :key="lineupItem.id" :item="lineupItem" :has-gift-box="Boolean(kit?.giftBoxPath)" :points="points" :busy="busy === 'lineup'" @close="lineupId = ''" @confirm="confirmLineup" />
-    <BrandLiveDialog v-if="liveOpen && livesChosen.length" :items="livesChosen" :tried="tried" @close="liveOpen = false" @confirm="swapLive" />
     <BrandSceneDialog v-if="sceneOpen" :points="points" @close="sceneOpen = false" @created="onSceneCreated" />
-    <ListingImageViewer v-if="viewer" :images="viewer.images" :index="viewer.index" :title="viewer.title" @update:index="viewer!.index = $event" @close="viewer = null" />
   </div>
 </template>
 
 <style scoped>
 .brt { display: flex; flex: 1; flex-direction: column; gap: 14px; }
-.brt__kit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; font-size: 13px; }
-.brt__kit > b { color: var(--km-text); font-size: 14px; }
-.brt__kit > small { flex: 1; min-width: 180px; color: var(--km-muted); font-size: 13px; }
-.brt__mark { display: grid; place-items: center; max-width: 160px; height: 32px; overflow: hidden; padding: 0 14px; border-radius: var(--km-radius-md); background: var(--km-raised); color: var(--km-text); }
-/* Logo 多半是深色字，只有白底上才看得清 */
-.brt__mark.has-logo { background: white; }
-.brt__mark img { max-width: 130px; max-height: 24px; object-fit: contain; }
-.brt__mark b { max-width: 130px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.brt__mark.is-empty b { color: var(--km-muted); font-weight: 400; }
 .brt__card { display: flex; flex-direction: column; gap: 12px; }
 .brt__card h2 { margin: 0; flex-shrink: 0; font-size: 14px; font-weight: 600; color: var(--km-text); }
 .brt__card p { margin: 0; font-size: 13px; color: var(--km-muted); }
@@ -452,8 +305,5 @@ watch(() => props.view, () => { void load().catch(() => undefined) })
 .brt__gift { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--theme-text-secondary); }
 .brt__gift small { font-size: 12px; color: var(--theme-text-muted); }
 .brt__sum { color: var(--km-muted); font-size: 13px; }
-.brt__done { display: flex; flex-direction: column; gap: 12px; }
-.brt__bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; font-size: 13px; color: var(--theme-text-secondary); }
-.brt__bar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 @media (max-width: 1360px) { .brt__picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

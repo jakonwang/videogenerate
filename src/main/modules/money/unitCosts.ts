@@ -1,14 +1,14 @@
 /**
  * 每份进价 + 头程：全软件只认这一处。
  *
- * 进价有三个地方能填：投放中心的商品成本、达人中心的商品成本、「销售与库存」的款号进价。
- * 同一个商品几处都填过、又不一样时：谁最后改的听谁的——在哪个页面改都立刻生效；同一时间改的，
+ * 进价有三个地方能填：投放中心的商品成本、达人中心的商品成本、「库存补货」的款号进价。
+ * 改了一处，costSync.ts 会把另外几处写成一样。万一还是不一样：谁最后改的听谁的；同一时间改的，
  * 按商品填的（投放 → 达人）优先于按款号填的。0 和空都算没填，返回 null，绝不当成不要钱。
  * 算法（多件装、规格、款号对应、头程）和投放的真实保本线是同一份代码。
  */
 import { getAppPaths } from '../../lib/paths'
 import { normalizeCode } from '../../../shared/sellerInventory'
-import { makeUnitCost, openReadonly, readCostIdentity, type CostIdentity } from '../tiktok-gmv-max/settlementBreakEven'
+import { makeUnitCost, openReadonly, readCostIdentity, type CostIdentity } from './costBase'
 import type { GmvMaxProductCost, GmvMaxStoreCost } from '../tiktok-gmv-max/types'
 
 export type UnitCostSource = 'creator' | 'sku' | 'ads'
@@ -134,6 +134,13 @@ export function buildUnitCosts(input: UnitCostInput, version = ''): UnitCostBook
   }
 }
 
+/**
+ * 投放的保本线用：和真实盈利同一份进价；这份认不出来的（比如商品已经从店铺表里没了）再按原来的算。
+ */
+export function withUnitCosts(book: Pick<UnitCostBook, 'costOf'>, fallback: ReturnType<typeof makeUnitCost>): ReturnType<typeof makeUnitCost> {
+  return (line) => book.costOf(line)?.cost ?? fallback(line)
+}
+
 type Reader = NonNullable<ReturnType<typeof openReadonly>>
 const FILES = ['tiktok-gmv-max.sqlite', 'tiktok-creator-hub.sqlite', 'seller-inventory.sqlite'] as const
 
@@ -157,6 +164,14 @@ function fingerprint([ads, hub, shop]: [Reader | null, Reader | null, Reader | n
   const stamp = (db: Reader | null, table: string) => JSON.stringify(rows(db, `SELECT COUNT(*) AS n, MAX(updated_at) AS at, SUM(updated_at % 1000003) AS mix FROM ${table}`)[0] || '')
   return [getAppPaths().dbDir, stamp(ads, 'gmv_product_costs'), stamp(ads, 'gmv_store_costs'), stamp(hub, 'ch_product_costs'), stamp(hub, 'ch_shops'),
     stamp(shop, 'si_platform_skus'), stamp(shop, 'si_mappings'), JSON.stringify(rows(shop, 'SELECT code, payload FROM si_sku_settings')), JSON.stringify(rows(shop, "SELECT COUNT(*) AS n, COUNT(NULLIF(code, '')) AS c FROM si_products"))].join('|')
+}
+
+/** 达人中心、款号这两处的进价改没改过（投放那边的自己另外看）。很快，可以放进缓存的键里 */
+export function costEditsVersion(): string {
+  return withDatabases(([, hub, shop]) => [
+    JSON.stringify(rows(hub, 'SELECT COUNT(*) AS n, MAX(updated_at) AS at, SUM(updated_at % 1000003) AS mix FROM ch_product_costs')[0] || ''),
+    JSON.stringify(rows(shop, "SELECT code, json_extract(payload, '$.cost') AS cost FROM si_sku_settings WHERE json_extract(payload, '$.cost') > 0 ORDER BY code")),
+  ].join('|'))
 }
 
 let cached: { key: string; book: UnitCostBook } | null = null

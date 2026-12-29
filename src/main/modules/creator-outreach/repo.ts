@@ -21,6 +21,7 @@ import {
 } from '../../../shared/creatorOutreach'
 import type { SampleAction, SampleNudgeMark } from '../../../shared/creatorSamples'
 import type { InboxConversation, InboxMessage } from '../../../shared/creatorInbox'
+import { mergeSent } from '../../../shared/creatorInbox'
 
 type Statement = { run(...params: unknown[]): unknown; get(...params: unknown[]): unknown; all(...params: unknown[]): unknown[] }
 type Database = { exec(sql: string): unknown; prepare(sql: string): Statement; close?: () => unknown }
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS co_daily (shop_id TEXT NOT NULL, kind TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS co_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS co_groups (shop_id TEXT NOT NULL, id TEXT NOT NULL, status TEXT NOT NULL, start_at INTEGER NOT NULL, end_at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (shop_id, id));
 CREATE INDEX IF NOT EXISTS idx_co_groups_shop ON co_groups(shop_id, status, start_at);
+CREATE TABLE IF NOT EXISTS co_accepts (shop_id TEXT NOT NULL, group_id TEXT NOT NULL, creator_id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (shop_id, group_id, creator_id));
 CREATE TABLE IF NOT EXISTS co_nudges (shop_id TEXT NOT NULL, apply_id TEXT NOT NULL, count INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (shop_id, apply_id));
 CREATE TABLE IF NOT EXISTS co_inbox_convs (shop_id TEXT NOT NULL, conversation_id TEXT NOT NULL, last_at INTEGER NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (shop_id, conversation_id));
 CREATE INDEX IF NOT EXISTS idx_co_inbox_convs_last ON co_inbox_convs(shop_id, last_at);
@@ -109,6 +111,13 @@ export const outreachRepo = {
     const raw = db().prepare('SELECT payload FROM co_tasks WHERE id = ?').get(id)
     return raw ? parse<OutreachTask>(raw) : undefined
   },
+  /** 邀约任务，新的在前：和别的任务分开数，审样品、催视频再多也挤不掉 */
+  inviteTasks(shopId?: string, limit = 300): OutreachTask[] {
+    const rows = shopId
+      ? db().prepare("SELECT payload FROM co_tasks WHERE kind = 'invite' AND shop_id = ? ORDER BY created_at DESC LIMIT ?").all(shopId, limit)
+      : db().prepare("SELECT payload FROM co_tasks WHERE kind = 'invite' ORDER BY created_at DESC LIMIT ?").all(limit)
+    return rows.map((raw) => parse<OutreachTask>(raw))
+  },
   listTasks(shopId?: string, limit = 200): OutreachTask[] {
     const rows = shopId
       ? db().prepare('SELECT payload FROM co_tasks WHERE shop_id = ? ORDER BY created_at DESC LIMIT ?').all(shopId, limit)
@@ -118,6 +127,10 @@ export const outreachRepo = {
   /** 还要接着发的任务，先建的先发 */
   activeTasks(): OutreachTask[] {
     return db().prepare("SELECT payload FROM co_tasks WHERE status IN ('running', 'verify') ORDER BY created_at").all().map((raw) => parse<OutreachTask>(raw))
+  },
+  /** 等另一家店先试发 1 人的任务（暂停着的也算） */
+  waitingTasks(): OutreachTask[] {
+    return db().prepare("SELECT payload FROM co_tasks WHERE status IN ('running', 'verify', 'paused') AND json_extract(payload, '$.repeat.waitFor') IS NOT NULL ORDER BY created_at").all().map((raw) => parse<OutreachTask>(raw))
   },
   removeTask(id: string) {
     transaction(() => {
@@ -173,8 +186,9 @@ export const outreachRepo = {
     const rows = db().prepare("SELECT i.creator_id AS id FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE i.shop_id = ? AND t.kind = ? AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").all(shopId, kind) as Array<{ id: string }>
     return new Set(rows.map((row) => row.id))
   },
+  /** 前面还排着几人；暂停的任务今天不会发，不占名额 */
   queuedCount(shopId: string, kind: OutreachKind): number {
-    const row = db().prepare("SELECT COUNT(*) AS n FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE i.shop_id = ? AND t.kind = ? AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").get(shopId, kind) as { n: number }
+    const row = db().prepare("SELECT COUNT(*) AS n FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE i.shop_id = ? AND t.kind = ? AND t.status IN ('running', 'verify') AND i.status IN ('queued', 'running')").get(shopId, kind) as { n: number }
     return Number(row?.n) || 0
   },
   /** 上次关软件时正发着的达人，放回队列；邀约、样品标上「先核对」。私信分不清发没发出去：不重发，记成「可能已发出」并算联系过 */
@@ -203,6 +217,12 @@ export const outreachRepo = {
     return row.v
   },
 
+  /** 这位达人在这个任务里的那一条 */
+  itemOf(taskId: string, creatorId: string): OutreachItem | undefined {
+    const raw = db().prepare('SELECT payload FROM co_items WHERE task_id = ? AND creator_id = ? LIMIT 1').get(taskId, creatorId)
+    return raw ? parse<OutreachItem>(raw) : undefined
+  },
+
   marks(shopId?: string): OutreachMark[] {
     const rows = (shopId
       ? db().prepare('SELECT shop_id, creator_id, invited_at, messaged_at, messages FROM co_marks WHERE shop_id = ?').all(shopId)
@@ -216,13 +236,14 @@ export const outreachRepo = {
   markMessaged(shopId: string, creatorId: string, at: number) {
     db().prepare('INSERT INTO co_marks (shop_id, creator_id, messaged_at, messages) VALUES (?, ?, ?, 1) ON CONFLICT(shop_id, creator_id) DO UPDATE SET messaged_at = excluded.messaged_at, messages = co_marks.messages + 1').run(shopId, creatorId, at)
   },
-  /** 达人回复了：平台的 5 条限制重新算 */
-  markReplied(shopId: string, creatorId: string) {
-    db().prepare('UPDATE co_marks SET messages = 0 WHERE shop_id = ? AND creator_id = ?').run(shopId, creatorId)
+  /** 达人回复了：平台的「连发 5 条没回」重新算；since = 他回复之后我们又发了几条 */
+  markReplied(shopId: string, creatorId: string, since = 0) {
+    db().prepare('UPDATE co_marks SET messages = MIN(messages, ?) WHERE shop_id = ? AND creator_id = ?').run(since, shopId, creatorId)
   },
 
   usedToday(shopId: string, kind: OutreachKind | 'sampleApprove' | 'inboxAuto', day: number): number {
-    const row = db().prepare('SELECT count FROM co_daily WHERE shop_id = ? AND kind = ? AND day = ?').get(shopId, kind, day) as { count: number } | undefined
+    // 以前按电脑时区的 0 点记，现在按店铺当地：前后差不到半天的都算同一天
+    const row = db().prepare('SELECT SUM(count) AS count FROM co_daily WHERE shop_id = ? AND kind = ? AND day > ? AND day <= ?').get(shopId, kind, day - 43_200_000, day + 43_200_000) as { count: number } | undefined
     return Number(row?.count) || 0
   },
   addUsed(shopId: string, kind: OutreachKind | 'sampleApprove' | 'inboxAuto', day: number, count: number) {
@@ -260,6 +281,23 @@ export const outreachRepo = {
     const raw = db().prepare('SELECT value FROM co_settings WHERE key = ?').get(`groups:${shopId}`) as { value: string } | undefined
     try { return raw ? JSON.parse(raw.value) : undefined } catch { return undefined }
   },
+  /** 谁接受了邀约（读组详情得到的）；count = 平台列表上这个组写的接受人数，没变就不用再读 */
+  saveAccepts(shopId: string, groupId: string, creatorIds: string[], count: number, at: number) {
+    const insert = db().prepare('INSERT OR IGNORE INTO co_accepts (shop_id, group_id, creator_id, at) VALUES (?, ?, ?, ?)')
+    transaction(() => { for (const id of creatorIds) insert.run(shopId, groupId, id, at) })
+    outreachRepo.saveShopValue('acceptCounts', shopId, { ...outreachRepo.acceptCounts(shopId), [groupId]: count })
+  },
+  acceptCounts(shopId: string): Record<string, number> { return outreachRepo.shopValue<Record<string, number>>('acceptCounts', shopId) || {} },
+  /** 接受过的人：「店:组:达人」 */
+  accepts(shopId?: string): Set<string> {
+    const rows = db().prepare('SELECT shop_id, group_id, creator_id FROM co_accepts WHERE (? IS NULL OR shop_id = ?)').all(shopId ?? null, shopId ?? null) as Array<{ shop_id: string; group_id: string; creator_id: string }>
+    return new Set(rows.map((row) => `${row.shop_id}:${row.group_id}:${row.creator_id}`))
+  },
+  /** 接受记录、邀约组同步时间变没变 */
+  acceptStamp(): string {
+    const row = db().prepare("SELECT (SELECT COUNT(*) FROM co_accepts) || ':' || COALESCE((SELECT group_concat(json_extract(value, '$.at')) FROM co_settings WHERE key LIKE 'groups:%'), '') AS v").get() as { v: string }
+    return row.v
+  },
   /** 软件建过的组号（任务里记着的） */
   ourGroupIds(shopId: string): Set<string> {
     const ids = new Set<string>()
@@ -292,6 +330,11 @@ export const outreachRepo = {
     db().prepare('INSERT INTO co_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(`${key}:${shopId}`, JSON.stringify(value))
   },
   /** 正在排队 / 处理的样品申请：applyId → 通过还是拒绝 */
+  /** 催视频的私信还在排队（或正在发）的样品：`店:申请编号` */
+  busyNudges(shopId?: string): Set<string> {
+    const rows = db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'message' AND (? IS NULL OR i.shop_id = ?) AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").all(shopId ?? null, shopId ?? null)
+    return new Set(rows.flatMap((raw) => { const item = parse<OutreachItem>(raw); return (item.nudgeFor || []).map((id) => `${item.shopId}:${id}`) }))
+  },
   busyApplies(shopId?: string): Map<string, SampleAction> {
     const rows = (shopId
       ? db().prepare("SELECT i.payload FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'samples' AND i.shop_id = ? AND t.status IN ('running', 'verify', 'paused') AND i.status IN ('queued', 'running')").all(shopId)
@@ -308,6 +351,15 @@ export const outreachRepo = {
       ? db().prepare('SELECT shop_id, apply_id, count, last_at FROM co_nudges WHERE shop_id = ?').all(shopId)
       : db().prepare('SELECT shop_id, apply_id, count, last_at FROM co_nudges').all()) as Array<{ shop_id: string; apply_id: string; count: number; last_at: number }>
     return rows.map((row) => ({ shopId: row.shop_id, applyId: row.apply_id, count: Number(row.count) || 0, lastAt: Number(row.last_at) || 0 }))
+  },
+  /** 从这个时间起办完了几件：审过的样品、催过的样品、在软件里回过的人 */
+  doneSince(shopId: string, since: number) {
+    const count = (sql: string) => Number((db().prepare(sql).get(shopId, since) as { count: number } | undefined)?.count) || 0
+    return {
+      review: count("SELECT COUNT(*) AS count FROM co_items i JOIN co_tasks t ON t.id = i.task_id WHERE t.kind = 'samples' AND i.shop_id = ? AND i.status = 'done' AND json_extract(i.payload, '$.at') >= ?"),
+      nudge: count('SELECT COUNT(*) AS count FROM co_nudges WHERE shop_id = ? AND last_at >= ?'),
+      reply: count("SELECT COUNT(DISTINCT conversation_id) AS count FROM co_inbox_msgs WHERE shop_id = ? AND at >= ? AND json_extract(payload, '$.by') IS NOT NULL AND COALESCE(json_extract(payload, '$.state'), '') <> 'lost'"),
+    }
   },
   markNudged(shopId: string, applyIds: string[], at: number) {
     const write = db().prepare('INSERT INTO co_nudges (shop_id, apply_id, count, last_at) VALUES (?, ?, 1, ?) ON CONFLICT(shop_id, apply_id) DO UPDATE SET count = co_nudges.count + 1, last_at = excluded.last_at')
@@ -328,8 +380,17 @@ export const inboxRepo = {
     const write = db().prepare('INSERT INTO co_inbox_convs (shop_id, conversation_id, last_at, payload) VALUES (?, ?, ?, ?) ON CONFLICT(shop_id, conversation_id) DO UPDATE SET last_at = excluded.last_at, payload = excluded.payload')
     transaction(() => { for (const row of rows) write.run(row.shopId, row.conversationId, row.lastAt, JSON.stringify(row)) })
   },
+  /** 聊天记录（核对过没发出去的不算） */
   messages(shopId: string, conversationId: string): InboxMessage[] {
-    return db().prepare('SELECT payload FROM co_inbox_msgs WHERE shop_id = ? AND conversation_id = ? ORDER BY at ASC').all(shopId, conversationId).map((row) => parse<InboxMessage>(row))
+    return inboxRepo.allMessages(shopId, conversationId).filter((row) => row.state !== 'lost')
+  },
+  /** 连没发出去的也带上（界面上给你看）；软件发的和平台上读到的同一句只留一条 */
+  allMessages(shopId: string, conversationId: string): InboxMessage[] {
+    return mergeSent(db().prepare('SELECT payload FROM co_inbox_msgs WHERE shop_id = ? AND conversation_id = ? ORDER BY at ASC').all(shopId, conversationId).map((row) => parse<InboxMessage>(row))).rows
+  },
+  removeMessages(shopId: string, conversationId: string, ids: string[]) {
+    const remove = db().prepare('DELETE FROM co_inbox_msgs WHERE shop_id = ? AND conversation_id = ? AND message_id = ?')
+    transaction(() => { for (const id of ids) remove.run(shopId, conversationId, id) })
   },
   saveMessages(rows: InboxMessage[]) {
     const write = db().prepare('INSERT INTO co_inbox_msgs (shop_id, conversation_id, message_id, at, payload) VALUES (?, ?, ?, ?, ?) ON CONFLICT(shop_id, conversation_id, message_id) DO UPDATE SET at = excluded.at, payload = excluded.payload')

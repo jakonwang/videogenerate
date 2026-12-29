@@ -72,12 +72,20 @@
       "listings": "上架",
       "shops": "店铺",
       "creators": "达人",
-      "inventory": "销售与库存",
+      "inventory": "库存补货",
       "gmv": "GMV MAX",
-      "overview": "总览"
+      "overview": "总览",
+      "stores": "各店",
+      "shopAccounts": "店铺账号",
+      "goods": "店铺商品",
+      "launchNew": "上新",
+      "launchProgress": "进度",
+      "goodsAnalysis": "商品分析"
     },
     "library": "素材管理",
-    "launch": "商品管理"
+    "launch": "商品管理",
+    "creators": "达人管理",
+    "ads": "广告投放"
   },
   "line": {
     "muse": "Muse创意室",
@@ -837,7 +845,7 @@
       "lastDays": "近{count}天",
       "refresh": "刷新",
       "totalGmv": "总成交 GMV",
-      "totalGmvHint": "投放 GMV + 达人带货 GMV",
+      "totalGmvHint": "店铺后台的全店成交，直播、视频、商品卡都在里面",
       "previous": "较上期 {value}",
       "trend": "经营趋势",
       "trendEmpty": "连接 GMV MAX 投放账号后，这里显示每天的走势",
@@ -866,7 +874,13 @@
       "more": "更多明细",
       "moreHint": "AI 建议、重做原因、发布情况和历次周复盘",
       "times": "{value} 倍",
-      "perContent": "{value} 单/条"
+      "perContent": "{value} 单/条",
+      "yesterday": "昨天",
+      "partAds": "其中投放",
+      "partAdsHint": "平台算给广告的成交，是全店成交的一部分；同一单也可能是达人带来的",
+      "partCreators": "其中达人",
+      "partCreatorsHint": "达人直播和达人视频的成交，是全店成交的一部分",
+      "basis": "都算到昨天。总成交是店铺后台的全店数，含后来取消的订单；投放和达人是其中的一部分，同一单可能两边都算，不要相加。"
     }
   },
   "tools": {
@@ -926,7 +940,7 @@
         "desc": "生成商品标题、卖点和图片，导出上架表格"
       },
       "seller-inventory": {
-        "name": "销售与库存",
+        "name": "库存补货",
         "desc": "多店铺按统一 SKU 看每日销量、库存预警和爆款"
       },
       "tiktok-creator-hub": {
@@ -1596,7 +1610,7 @@
     "colAccounts": "发视频的 TikTok 账号",
     "noShop": "不上架",
     "shopLoggedOut": "没登录",
-    "noVnShop": "还没有越南店铺，先到「店铺管理」添加",
+    "noVnShop": "还没有越南店铺，先到「店铺账号」添加",
     "shopOnlyVN": "{market}店暂时不能自动上架（平台接口还没接）",
     "noAccounts": "还没有发布账号，先到「视频发布」接入 CreatOK 或云手机",
     "accountsFailed": "读不到发布账号：{reason}",
@@ -1673,6 +1687,8 @@
       "failed": "失败"
     },
     "goFix": "去补资料",
+    "copySkipped": "标题和详情跳过了，还没写。可以让 AI 再写一次，也可以到「上新」的编辑资料里自己填。",
+    "rewriteCopy": "再写一次",
     "openDraft": "看草稿",
     "openPlan": "看发布计划",
     "publishRunning": "发布中：商品审核、视频按时间表发，进度在「发布计划」",

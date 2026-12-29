@@ -716,6 +716,12 @@
   },
   "filters": {
     "type": "推广类型",
-    "clear": "清除筛选"
+    "clear": "清除筛选",
+    "focusCampaigns": "只看你点过来的这 {count} 个计划，你之前存的筛选先不用。",
+    "focusProducts": "只看你点过来的这个款（{count} 个商品链接），你之前存的筛选先不用。",
+    "focusNoCampaigns": "没找到这几个计划，可能已经删了，或者还没同步过来。",
+    "focusNoProducts": "投放里没有这个商品的数据，可能没在投，或者还没同步过来。",
+    "showAllCampaigns": "看全部计划",
+    "showAllProducts": "看全部商品"
   }
 }
