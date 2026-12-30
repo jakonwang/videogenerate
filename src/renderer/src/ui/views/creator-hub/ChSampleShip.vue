@@ -127,13 +127,9 @@ function onSaved(enabled: boolean) {
 
 <template>
   <div class="vg-stack cs-page" data-testid="creator-hub-sample-ship">
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
-      <div class="km-filter" role="group">
-        <button v-for="key in STAGES[mode]" :key="key" type="button" class="km-filter__item" :class="{ 'is-on': stage === key, 'is-zero': !page?.counts[key] }" :data-testid="`creator-hub-sample-stage-${key}`" @click="stage = key">{{ t(`creatorHub.samples.ship.stage.${key}`) }}<b>{{ formatCount(page?.counts[key] || 0) }}</b></button>
-      </div>
-      <div class="km-filterrow__right">
-        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.ship.search')" /></label>
+      <div class="km-subrow__right">
         <button v-if="mode === 'nudge' && shop && isOwner()" type="button" class="vg-btn" data-testid="creator-hub-sample-nudge-auto" @click="dialog = 'auto'">
           <AlarmClock :size="14" />{{ nudge?.enabled ? t('creatorHub.samples.nudge.chipOn', { days: nudge.days[1] ? `${nudge.days[0]}、${nudge.days[0] + nudge.days[1]}` : nudge.days[0] }) : t('creatorHub.samples.nudge.chipOff') }}
         </button>
@@ -142,6 +138,12 @@ function onSaved(enabled: boolean) {
     <slot name="stats" />
 
     <section class="vg-card vg-card--flush cg-card">
+    <div class="km-tablebar">
+        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.ship.search')" /></label>
+      <div class="km-filter" role="group">
+        <button v-for="key in STAGES[mode]" :key="key" type="button" class="km-filter__item" :class="{ 'is-on': stage === key, 'is-zero': !page?.counts[key] }" :data-testid="`creator-hub-sample-stage-${key}`" @click="stage = key">{{ t(`creatorHub.samples.ship.stage.${key}`) }}<b>{{ formatCount(page?.counts[key] || 0) }}</b></button>
+      </div>
+    </div>
     <div v-if="stage === 'toShip' && filtered.length" class="co-pace cs-inline-note"><Truck :size="15" /><span>{{ t('creatorHub.samples.ship.toShipNote') }}</span></div>
 
     <div v-if="stage === 'awaiting' && filtered.length" class="co-pace cs-inline-note"><AlarmClock :size="15" /><span>{{ t('creatorHub.samples.ship.awaitingNote') }}</span></div>

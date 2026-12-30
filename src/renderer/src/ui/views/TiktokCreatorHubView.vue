@@ -41,7 +41,7 @@ import ChLedgerPanel from './creator-hub/ChLedgerPanel.vue'
 import ChFindPanel from './creator-hub/ChFindPanel.vue'
 import ChOrdersPanel from './creator-hub/ChOrdersPanel.vue'
 import ChDataTime from './creator-hub/ChDataTime.vue'
-import { TAB_STAGES } from './creator-hub/dataTime'
+import { dataTimeOf, TAB_STAGES } from './creator-hub/dataTime'
 import ChProfileDialog from './creator-hub/ChProfileDialog.vue'
 import ChRepeatDialog from './creator-hub/ChRepeatDialog.vue'
 import ChSamplesPanel from './creator-hub/ChSamplesPanel.vue'
@@ -50,7 +50,7 @@ import ChTodayPanel from './creator-hub/ChTodayPanel.vue'
 import ChVideosPanel from './creator-hub/ChVideosPanel.vue'
 import ChZaloDialog from './creator-hub/ChZaloDialog.vue'
 import { parseRows, warmTableFonts } from './creator-hub/creatorHubRows'
-import { creatorHubError, joinNames, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload, type ProfileSaved } from './creator-hub/creatorHubFormat'
+import { creatorHubError, formatDateTime, joinNames, loadMoneyRates, type CreatorDetailTarget, type DetailSavePayload, type ProfileSaved } from './creator-hub/creatorHubFormat'
 import './creator-hub/creator-hub.css'
 import './creator-hub/creator-outreach.css'
 import './creator-hub/creator-ledger.css'
@@ -191,6 +191,9 @@ const scopeShops = computed(() => (selectedShop.value ? [selectedShop.value] : s
 const dataStages = computed(() => TAB_STAGES[tab.value === 'effect' ? effect.value : tab.value])
 const scopeRunning = computed(() => scopeShops.value.some((shop) => progress.value[shop.id]?.status === 'running'))
 const expiredShops = computed(() => scopeShops.value.filter((shop) => shop.loginState === 'expired'))
+/** 登录过期的店已经在下面那条说了，右上角不再重复；「今天」没有那条，照旧都算 */
+const timeShops = computed(() => (tab.value === 'overview' ? scopeShops.value : scopeShops.value.filter((shop) => shop.loginState !== 'expired')))
+const expiredAt = computed(() => (dataStages.value ? dataTimeOf(expiredShops.value, dataStages.value, Date.now()).at : undefined))
 /** 登录过期的同步不了：打开设置去更新登录 */
 function syncStale(ids: string[]) {
   const list = shops.value.filter((shop) => ids.includes(shop.id))
@@ -730,7 +733,7 @@ onBeforeUnmount(() => {
   <div ref="pageEl" class="vg-scope vg-page ch-page" data-testid="creator-hub-page">
     <!-- 店铺、同步、数据时间、设置都在标签这一行，不再单独占一条页头 -->
     <KmTabs :model-value="tab" :items="tabs" @update:model-value="openTab">
-      <ChDataTime v-if="dataStages && scopeShops.length" :shops="scopeShops" :stages="dataStages" :running="scopeRunning" @sync="syncStale" />
+      <ChDataTime v-if="dataStages && timeShops.length" :shops="timeShops" :stages="dataStages" :running="scopeRunning" @sync="syncStale" />
       <button v-if="shops.length" class="vg-btn vg-btn--sm vg-btn--ghost" :disabled="scopeRunning || Boolean(selectedShop && busy[selectedShop.id])" data-testid="creator-hub-sync-current" @click="syncStale(scopeShops.map((shop) => shop.id))">
         <RefreshCw :size="14" :class="{ 'vg-spin': scopeRunning }" />
         <template v-if="scopeRunning && selectedShop && progress[selectedShop.id]?.stage">{{ t(`creatorHub.sync.stage.${progress[selectedShop.id]?.stage}`) }} {{ progress[selectedShop.id]?.rows || 0 }}</template>
@@ -749,9 +752,9 @@ onBeforeUnmount(() => {
     </div>
     <!-- 「今天」的清单里已经有这一条 -->
     <div v-if="expiredShops.length && tab !== 'overview'" class="vg-notice vg-notice--warning ch-login" data-testid="creator-hub-login-expired">
-      <AlertTriangle :size="16" /><span>{{ ut('k_lay_shops_hub_expired', [joinNames(expiredShops.map((shop) => shop.name), locale)]) }}</span>
+      <AlertTriangle :size="16" /><span>{{ ut('k_lay_shops_hub_expired', [joinNames(expiredShops.map((shop) => shop.name), locale)]) }}<small v-if="expiredAt" class="vg-num">{{ t('creatorHub.dataTime.at', { time: formatDateTime(expiredAt).slice(5) }) }}</small></span>
       <button v-if="isOwner()" class="vg-btn vg-btn--sm" @click="cookieDialog = { open: true, shop: expiredShops[0] }">{{ t('creatorHub.shops.updateCookie') }}</button>
-      <button class="vg-btn vg-btn--sm" @click="router.push('/shops/accounts')">{{ ut('k_lay_shops_accounts') }}</button>
+      <button class="vg-btn vg-btn--sm vg-btn--ghost" @click="router.push('/shops/accounts')">{{ ut('k_lay_shops_accounts') }}</button>
     </div>
 
     <ChTodayPanel
@@ -782,7 +785,7 @@ onBeforeUnmount(() => {
         <ChMoneySection v-if="shops.length" :shops="scopeShops" :shop-id="shopFilter" :tick="overview" :fill="fillToken" @saved="refreshCosts().catch(fail)" @notify="notify">
           <template #nav><ChEffectNav v-model="effect" :items="EFFECTS" /></template>
         </ChMoneySection>
-        <div v-else class="km-filterrow"><ChEffectNav v-model="effect" :items="EFFECTS" /></div>
+        <div v-else class="km-subrow"><ChEffectNav v-model="effect" :items="EFFECTS" /></div>
         <ChFunnelCard :totals="overview?.totals" @fulfillment="openTab('fulfillment')" />
       </div>
       <ChVideosPanel v-else-if="effect === 'videos'" :videos="videos" :loading="shown.videos !== keyOf('videos')" :shops="shops" :show-shop="showShopColumn" :shop-id="shopFilter" :spark-tick="sparkTick" :preset="videoPreset" @spark="openSpark" @notify="notify">

@@ -15,7 +15,9 @@
 .ch-page .ch-cost-btn:hover { background: var(--km-raised); }
 
 .ch-page .ch-login { align-items: center; }
+.ch-page .ch-login { padding-block: 4px; }
 .ch-page .ch-login > span { flex: 1; }
+.ch-page .ch-login small { margin-left: 10px; color: var(--km-muted); font-size: 12px; }
 .ch-page .ch-funnel { display: flex; flex-direction: column; gap: 10px; }
 .ch-page .ch-funnel__row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 64px 52px; align-items: center; gap: 10px; font-size: 12px; }
 .ch-page .ch-funnel__label { color: var(--km-body); }
@@ -50,6 +52,7 @@
 .ch-page .ch-tog:hover { border-color: var(--km-border); color: var(--km-text); }
 .ch-page .ch-tog.is-on { border-color: color-mix(in srgb, var(--km-brand) 38%, transparent); background: var(--km-selected); color: var(--km-brand-text); }
 .ch-page .ch-tog.is-on::before { border-color: var(--km-brand); background: var(--km-brand); box-shadow: inset 0 0 0 2px var(--km-selected); }
+.ch-page .km-tablebar .ch-tog, .ch-page .km-tablebar .ch-tog.is-on { height: var(--km-control-sm); border-color: transparent; background: none; }
 /* Pool card: summary bar + one-line toolbar + table */
 /* clip 而不是 hidden：hidden 会让底部操作栏的 sticky 失效 */
 .ch-page .ch-pool-card { overflow: clip; }
@@ -63,12 +66,10 @@
 .ch-page .ch-sum__dot.is-blue { background: var(--km-info); }
 .ch-page .ch-sum__dot.is-violet { background: var(--km-info); }
 .ch-page .ch-sum__dot.is-amber { background: var(--km-warning); }
-.ch-page .ch-pool-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--km-line); }
-.ch-page .ch-pool-toolbar .ch-search { width: 220px; }
 .ch-page .ch-pool-toolbar .vg-select { width: 128px; min-width: 0; flex: none; }
-.ch-page :is(.ch-disc-form, .ch-pool-toolbar) .vg-seg { padding: 3px; gap: 2px; border: 1px solid var(--km-border); border-radius: 8px; background: var(--km-raised); }
-.ch-page :is(.ch-disc-form, .ch-pool-toolbar) .vg-seg__btn { border-radius: 6px; }
-.ch-page :is(.ch-disc-form, .ch-pool-toolbar) .vg-seg__btn.is-active { background: var(--km-selected); color: var(--km-brand-text); }
+.ch-page .ch-disc-form .vg-seg { padding: 3px; gap: 2px; border: 1px solid var(--km-border); border-radius: 8px; background: var(--km-raised); }
+.ch-page .ch-disc-form .vg-seg__btn { border-radius: 6px; }
+.ch-page .ch-disc-form .vg-seg__btn.is-active { background: var(--km-selected); color: var(--km-brand-text); }
 .ch-page .ch-info { display: inline-flex; margin-left: 4px; color: var(--km-muted); vertical-align: -2px; cursor: help; }
 .ch-page .ch-tier { display: inline-flex; align-items: center; gap: 7px; }
 .ch-page .ch-tier__badge { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-style: normal; font-size: 12px; font-weight: 800; background: color-mix(in srgb, var(--km-danger) 16%, transparent); color: var(--km-danger); }

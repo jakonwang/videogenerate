@@ -59,6 +59,8 @@ html[data-app-theme] body #app .prd-page :is(.prd-btn--sm, .prd-btn--xs):not(.pr
 html[data-app-theme] body #app :is(.vg-seg__btn, .pl-tab) { height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 13px; }
 html[data-app-theme] body #app .vg-seg__btn:hover:not(:disabled) { background: var(--km-hover); }
 html[data-app-theme] body #app :is(.vg-seg__btn, .pl-tab).is-active { border-color: color-mix(in srgb, var(--km-brand) 45%, transparent); background: var(--km-selected); color: var(--km-brand-text); font-weight: 600; }
+/* 表头筛选里不要边框，和 km-filter 一个样 */
+html[data-app-theme] body #app .km-tablebar .vg-seg__btn { height: var(--km-control-sm); padding: 0 10px; border-color: transparent; }
 html[data-app-theme] body #app .vg-seg { gap: 2px; }
 /* GMV 的提示色跟品牌色 */
 html[data-app-theme] body #app .gmv-workspace.gv-skin { --status-info: var(--km-info); }

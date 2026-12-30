@@ -91,13 +91,24 @@ function stateTone(state: string) {
 <template>
   <div class="vg-stack" data-testid="creator-hub-orders">
     <ChIndexHint :waiting="!data && !error" />
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
+    </div>
+
+    <!-- 还没读到就别显示 0，免得以为没订单 -->
+    <ChStatLine v-if="data" :items="stats" />
+    <p v-if="data" class="vg-muted ch-small">{{ t('creatorHub.orders.rule', { n: formatCount(summary.refunded) }) }}</p>
+
+    <section class="vg-card vg-card--flush">
+      <div class="km-tablebar">
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.orders.search')" />
+        </div>
       <div class="vg-seg vg-seg--sm">
         <button class="vg-seg__btn" :class="{ 'is-active': view === 'orders' }" @click="view = 'orders'">{{ t('creatorHub.orders.viewOrders') }}</button>
         <button class="vg-seg__btn" :class="{ 'is-active': view === 'creators' }" @click="view = 'creators'">{{ t('creatorHub.orders.viewCreators') }}</button>
       </div>
-      <div class="km-filterrow__right">
         <select v-model="filters.content" class="vg-select" :aria-label="t('creatorHub.orders.colContent')">
           <option value="all">{{ t('creatorHub.orders.allContent') }}</option>
           <option value="video">{{ t('creatorHub.orders.content.video') }}</option>
@@ -112,18 +123,8 @@ function stateTone(state: string) {
           <option value="refunded">{{ t('creatorHub.orders.state.refunded') }}</option>
           <option value="cancelled">{{ t('creatorHub.orders.state.cancelled') }}</option>
         </select>
-        <div class="vg-search">
-          <Search :size="15" />
-          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.orders.search')" />
-        </div>
+        <span class="km-tablebar__note">{{ t('creatorHub.orders.windowHint', { days: windowDays }) }}</span>
       </div>
-    </div>
-
-    <!-- 还没读到就别显示 0，免得以为没订单 -->
-    <ChStatLine v-if="data" :items="stats">{{ t('creatorHub.orders.windowHint', { days: windowDays }) }}</ChStatLine>
-    <p v-if="data" class="vg-muted ch-small">{{ t('creatorHub.orders.rule', { n: formatCount(summary.refunded) }) }}</p>
-
-    <section class="vg-card vg-card--flush">
       <div v-if="error" class="vg-notice vg-notice--danger" role="alert"><AlertCircle :size="16" /><span>{{ t('creatorHub.common.loadFailed') }}：{{ error }}</span><button class="vg-link" @click="load">{{ t('creatorHub.common.retry') }}</button></div>
       <div v-if="!data" class="cf-loading"><template v-if="!error"><RefreshCw :size="16" class="vg-spin" />{{ t('creatorHub.common.loading') }}</template></div>
       <div v-else-if="data.empty" class="vg-empty">

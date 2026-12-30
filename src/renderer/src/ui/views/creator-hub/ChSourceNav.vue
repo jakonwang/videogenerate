@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // 找达人的三个来源：达人广场｜合作过｜名单
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import KmSubTabs from '../../components/km/KmSubTabs.vue'
 import { FIND_SOURCES, type FindSource } from './creatorHubFormat'
 
-defineProps<{ modelValue: FindSource }>()
-defineEmits<{ 'update:modelValue': [value: FindSource] }>()
+const value = defineModel<FindSource>({ required: true })
 const { t } = useI18n()
+const tabs = computed(() => FIND_SOURCES.map((key) => ({ key, label: t(`creatorHub.find.src.${key}`), title: t(`creatorHub.find.src.${key}Desc`), testid: `creator-hub-src-${key}` })))
 </script>
 
 <template>
-  <div class="vg-seg vg-seg--sm cf-srcnav" role="tablist">
-    <button v-for="item in FIND_SOURCES" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': modelValue === item }" role="tab" :aria-selected="modelValue === item" :title="t(`creatorHub.find.src.${item}Desc`)" :data-testid="`creator-hub-src-${item}`" @click="$emit('update:modelValue', item)">{{ t(`creatorHub.find.src.${item}`) }}</button>
-  </div>
+  <KmSubTabs :model-value="value" :items="tabs" @update:model-value="value = $event as FindSource" />
 </template>

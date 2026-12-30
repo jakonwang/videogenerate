@@ -166,7 +166,7 @@ function onRulesSaved(enabled: boolean) {
     <div v-if="shop && page?.platformAuto && rules?.enabled" class="vg-notice vg-notice--warning"><AlertTriangle :size="16" /><span>{{ t('creatorHub.samples.rules.platformOnWarn') }}</span></div>
 
     <section v-if="sub === 'review' && failed && !page" class="vg-stack">
-      <div class="km-filterrow"><ChSampleNav v-model="sub" :items="SUBS" :counts="counts" /></div>
+      <div class="km-subrow"><ChSampleNav v-model="sub" :items="SUBS" :counts="counts" /></div>
       <div class="vg-card vg-card--flush vg-empty" role="alert">
         <span class="vg-empty__icon"><AlertTriangle :size="26" /></span>
         <h3>{{ failed }}</h3>
@@ -194,11 +194,11 @@ function onRulesSaved(enabled: boolean) {
             <button v-if="isOwner()" type="button" class="vg-btn" data-testid="creator-hub-samples-rules" @click="rulesOpen = true"><Bot :size="14" />{{ rules?.enabled ? t('creatorHub.samples.rules.chipOn') : t('creatorHub.samples.rules.chipOff') }}</button>
             <button type="button" class="vg-btn" :disabled="syncing" data-testid="creator-hub-samples-sync" @click="sync"><RefreshCw :size="14" :class="{ 'vg-spin': syncing }" />{{ t('creatorHub.samples.review.sync') }}</button>
           </template>
-          <span v-else class="cs-hint">{{ t('creatorHub.samples.pickShop') }}</span>
         </template>
         <template #stats>
-          <ChStatLine :items="stats"><template v-if="shop && page?.autoCheckedAt">{{ t('creatorHub.samples.rules.checkedAt', { time: formatDateTime(page.autoCheckedAt) }) }} · </template>{{ t('creatorHub.samples.line.sorted') }}</ChStatLine>
+          <ChStatLine :items="stats" />
         </template>
+        <template #note><template v-if="!shop">{{ t('creatorHub.samples.pickShop') }} · </template><template v-if="shop && page?.autoCheckedAt">{{ t('creatorHub.samples.rules.checkedAt', { time: formatDateTime(page.autoCheckedAt) }) }} · </template>{{ t('creatorHub.samples.line.sorted') }}</template>
       </ChSampleReview>
       <ChSampleShip
         v-else-if="sub === 'ship' || sub === 'nudge'"
@@ -230,7 +230,7 @@ function onRulesSaved(enabled: boolean) {
         <template #nav><ChSampleNav v-model="sub" :items="SUBS" :counts="counts" /></template>
       </ChCostsPanel>
       <div v-else class="vg-stack">
-        <div class="km-filterrow"><ChSampleNav v-model="sub" :items="SUBS" :counts="counts" /></div>
+        <div class="km-subrow"><ChSampleNav v-model="sub" :items="SUBS" :counts="counts" /></div>
         <div class="vg-card vg-empty">
           <span class="vg-empty__icon"><Store :size="26" /></span>
           <h3>{{ t('creatorHub.costs.pickShopTitle') }}</h3>

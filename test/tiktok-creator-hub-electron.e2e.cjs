@@ -268,7 +268,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 1)
     await orders.locator('select').nth(1).selectOption('all')
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 3)
-    await orders.locator('.vg-seg').nth(1).locator('.vg-seg__btn').nth(1).click()
+    await orders.locator('.vg-seg').first().locator('.vg-seg__btn').nth(1).click()
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="creator-hub-orders"] tbody tr').length === 2)
     await page.screenshot({ path: path.join(artifacts, 'orders-dark-teal.png') })
 

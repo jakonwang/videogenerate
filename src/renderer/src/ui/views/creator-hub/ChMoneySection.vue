@@ -258,14 +258,14 @@ async function setRepeat(key: string, repeat: boolean) {
 
 <template>
   <div class="vg-stack cm" data-testid="creator-hub-money">
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
-      <div class="km-filterrow__right">
+      <div class="km-subrow__right">
       <RefreshCw v-if="loading && report" :size="13" class="vg-spin cm-spin" />
       <span v-if="range" class="vg-muted cm-range">{{ formatDate(range.start) }} – {{ formatDate(range.end) }}</span>
-      <div class="vg-seg vg-seg--sm" role="tablist">
-        <button v-for="item in MONEY_DAYS" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': days === item }" :data-testid="`creator-hub-money-days-${item}`" @click="days = item">{{ t('creatorHub.money.days', { n: item }) }}</button>
-      </div>
+      <select v-model.number="days" class="vg-select" :aria-label="t('creatorHub.money.title')" data-testid="creator-hub-money-days">
+        <option v-for="item in MONEY_DAYS" :key="item" :value="item">{{ t('creatorHub.money.days', { n: item }) }}</option>
+      </select>
       </div>
     </div>
 
@@ -303,18 +303,18 @@ async function setRepeat(key: string, repeat: boolean) {
       </div>
       <ul v-if="warnings.length && warningsOpen" class="cm-list" data-testid="creator-hub-money-warnings"><li v-for="text in warnings" :key="text">{{ text }}</li></ul>
 
-      <div class="km-filterrow cm-tools">
+      <div class="km-tablebar cm-tools">
+          <div v-if="by !== 'shop'" class="vg-search"><Search :size="14" /><input v-model="q" class="vg-input" :placeholder="t(`creatorHub.money.search.${by}`)" /></div>
         <div class="vg-seg vg-seg--sm">
           <button v-for="item in views" :key="item" type="button" class="vg-seg__btn" :class="{ 'is-active': by === item }" :data-testid="`creator-hub-money-by-${item}`" @click="by = item">{{ t(`creatorHub.money.by.${item}`) }}</button>
         </div>
-        <div v-if="by !== 'shop'" class="km-filterrow__right">
-          <span class="cm-count">{{ t('creatorHub.money.creatorsLine', { n: formatCount(report.creators), lose: formatCount(report.losing) }) }}</span>
-          <span v-if="ownLine" class="cm-count" :title="ownLine.names" data-testid="creator-money-own">{{ ownLine.text }}</span>
-          <select v-model="only" class="vg-select" :aria-label="t('creatorHub.money.only.all')">
+          <select v-if="by !== 'shop'" v-model="only" class="vg-select" :aria-label="t('creatorHub.money.only.all')">
             <option v-for="item in ['all', 'earn', 'lose', 'unsure']" :key="item" :value="item">{{ t(`creatorHub.money.only.${item}`) }}</option>
           </select>
-          <div class="vg-search"><Search :size="14" /><input v-model="q" class="vg-input" :placeholder="t(`creatorHub.money.search.${by}`)" /></div>
-        </div>
+        <span v-if="by !== 'shop'" class="km-tablebar__note">
+          <span class="cm-count">{{ t('creatorHub.money.creatorsLine', { n: formatCount(report.creators), lose: formatCount(report.losing) }) }}</span>
+          <span v-if="ownLine" class="cm-count" :title="ownLine.names" data-testid="creator-money-own">{{ ownLine.text }}</span>
+        </span>
       </div>
       <div class="ch-table-scroll" :class="{ 'is-busy': rowsBusy && rows }">
         <table class="vg-table vg-table--compact cm-table" data-testid="creator-hub-money-table">

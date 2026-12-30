@@ -1,14 +1,15 @@
 <script setup lang="ts">
-// 「达人与效果」里的四页：达人库 / 投入和回报 / 视频 / 联盟订单
+// 「达人账」里的四页：达人 / 投入和回报 / 视频 / 联盟订单
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import KmSubTabs from '../../components/km/KmSubTabs.vue'
 
-defineProps<{ items: string[] }>()
+const props = defineProps<{ items: string[] }>()
 const value = defineModel<string>({ required: true })
 const { t } = useI18n()
+const tabs = computed(() => props.items.map((key) => ({ key, label: t(`creatorHub.effect.${key}`), testid: `creator-hub-effect-${key}` })))
 </script>
 
 <template>
-  <div class="vg-seg vg-seg--sm" role="tablist">
-    <button v-for="item in items" :key="item" type="button" role="tab" class="vg-seg__btn" :class="{ 'is-active': value === item }" :aria-selected="value === item" :data-testid="`creator-hub-effect-${item}`" @click="value = item">{{ t(`creatorHub.effect.${item}`) }}</button>
-  </div>
+  <KmSubTabs v-model="value" :items="tabs" />
 </template>

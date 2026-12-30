@@ -7,7 +7,8 @@ import { askConfirm } from '@/lib/askUser'
 import { watchingInbox } from '@/lib/inboxWatching'
 import { can, isOwner } from '@/lib/teamAccess'
 import { vNeed } from '@/lib/teamNeed'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { SUB_TOOLS } from './subTools'
 import { Archive, ArchiveRestore, Bot, Check, ChevronDown, ExternalLink, Inbox, Languages, Loader2, RefreshCw, Search, Send, Settings2, ShieldAlert, Sparkles, Tag, Wand2, X, Zap } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubCreatorDetail, CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -27,6 +28,7 @@ import './creator-inbox.css'
 const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; tick: number; target?: InboxTarget | null; /** 没回的 / 全部聊天 */ view?: 'unreply' | 'all' }>()
 const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error']; opened: []; /** 有人回完了：没回的人数要更新 */ counted: [] }>()
 const { t } = useI18n()
+const tools = inject(SUB_TOOLS, ref(null))
 const api = window.api.tiktokCreatorHub
 const POLL_MS = 60_000
 /** 从提醒跳过来：要打开的店和会话，等店铺列表到了、切好店再打开 */
@@ -657,9 +659,11 @@ onBeforeUnmount(() => {
 <template>
   <section class="vg-card vg-card--flush ci" data-testid="creator-inbox">
     <div class="ci-bar">
-      <select v-if="!shopId && shops.length > 1" v-model="pickedShop" class="vg-input ci-shop" :aria-label="t('creatorHub.shopSwitch')">
+      <Teleport v-if="tools" :to="tools">
+      <select v-if="!shopId && shops.length > 1" v-model="pickedShop" class="vg-select co-shoppick" :aria-label="t('creatorHub.shopSwitch')">
         <option v-for="item in shops" :key="item.id" :value="item.id">{{ item.name }}</option>
       </select>
+      </Teleport>
       <span class="ci-live" :class="{ 'is-err': syncError }">
         <span class="ci-dot" />
         <template v-if="syncError">{{ syncError }}</template>

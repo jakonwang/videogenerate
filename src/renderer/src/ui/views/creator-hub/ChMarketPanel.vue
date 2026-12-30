@@ -434,10 +434,13 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
       <p>{{ t('creatorHub.find.pickShopDesc') }}</p>
     </div>
     <template v-else>
+      <div class="km-subrow">
+        <slot name="nav" />
+        <div class="km-subrow__right"><slot name="tools" /></div>
+      </div>
       <section class="vg-card vg-card--flush cf-market">
         <div class="cf-fbox">
           <div class="cf-frow cf-frow--main">
-            <slot name="nav" />
             <label class="vg-search cf-key">
               <Search :size="15" />
               <input v-model="form.keyword" class="vg-input" :placeholder="t('creatorHub.find.keyword')" :aria-label="t('creatorHub.find.keyword')" data-testid="creator-hub-market-keyword" @keydown.enter="search" />
@@ -452,7 +455,6 @@ const exportFileName = computed(() => `${t('creatorHub.find.src.market')}_${prop
             <button type="button" class="vg-btn vg-btn--outline" :class="{ 'is-dirty': dirty }" :disabled="loading" data-testid="creator-hub-market-search" @click="search"><RefreshCw v-if="loading" :size="14" class="vg-spin" /><Search v-else :size="14" />{{ t('creatorHub.find.search') }}</button>
             <span class="cf-frow__rt">
               <select class="vg-select cf-sortpick" :value="sortOf(applied.sort)" :disabled="loading" :title="t('creatorHub.find.sortBy')" :aria-label="t('creatorHub.find.sortBy')" data-testid="creator-hub-market-sort" @change="setSort(($event.target as HTMLSelectElement).value as CreatorHubMarketSort)"><option v-for="item in SORTS" :key="item" :value="item">{{ t('creatorHub.find.sortBy') }} · {{ t(`creatorHub.find.sort.${item}`) }}</option></select>
-              <slot name="tools" />
             </span>
           </div>
           <div v-if="showMore" class="cf-frow cf-morebox">

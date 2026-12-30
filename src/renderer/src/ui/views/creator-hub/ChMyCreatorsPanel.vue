@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 我的达人：和本店有过往来的人（申请过样品、合作过、带过货、被我们邀约 / 私信过），一眼看出每个人走到哪一步。
 import { computed, ref, watch } from 'vue'
-import { Download, Eye, MessageCircle, MessageSquare, Package, RotateCcw, ScanSearch, Send, ShoppingBag, UserRoundCheck, Video, WandSparkles } from 'lucide-vue-next'
+import { Download, Eye, MessageCircle, MessageSquare, Package, RotateCcw, ScanSearch, Search, Send, ShoppingBag, UserRoundCheck, Video, WandSparkles } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { CREATOR_HUB_MY_SEGMENTS, inMySegment, type CreatorHubMyRow, type CreatorHubMySegment } from '../../../../../shared/creatorHubFind'
@@ -15,7 +15,8 @@ import { poolRowOf, initialOf, formatCount, formatDate, formatMoney, formatMoney
 import type { CreatorMoneyMap } from '../../../../../shared/creatorMoney'
 import { useMoneyDays } from './creatorMoneyDays'
 
-const props = defineProps<{ rows: CreatorHubMyRow[]; shops: CreatorHubShop[]; showShop: boolean; marks?: Record<string, OutreachMark>; loading?: boolean; /** 搜索框在页头右侧 */ q: string }>()
+const props = defineProps<{ rows: CreatorHubMyRow[]; shops: CreatorHubShop[]; showShop: boolean; marks?: Record<string, OutreachMark>; loading?: boolean }>()
+const q = defineModel<string>('q', { required: true })
 const emit = defineEmits<{
   detail: [row: CreatorHubMyRow]
   similar: [row: CreatorHubMyRow]
@@ -34,14 +35,14 @@ const now = Date.now()
 
 const counts = computed(() => Object.fromEntries(CREATOR_HUB_MY_SEGMENTS.map((key) => [key, props.rows.filter((row) => inMySegment(row, key, now)).length])) as Record<CreatorHubMySegment, number>)
 const filtered = computed(() => {
-  const text = props.q.trim().toLowerCase()
+  const text = q.value.trim().toLowerCase()
   return props.rows.filter((row) => inMySegment(row, segment.value, now) && (!text || `${row.creatorHandle} ${row.creatorNickname} ${row.tags.join(' ')} ${row.note || ''}`.toLowerCase().includes(text)))
 })
 const paged = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
 const selectedRows = computed(() => props.rows.filter((row) => selected.value.has(row.key)))
 const allOnPage = computed(() => paged.value.length > 0 && paged.value.every((row) => selected.value.has(row.key)))
 const shopNames = computed(() => new Map(props.shops.map((item) => [item.id, item.name])))
-watch([segment, () => props.q], () => { page.value = 1 })
+watch([segment, q], () => { page.value = 1 })
 
 function toggleRow(key: string) {
   const next = new Set(selected.value)
@@ -103,11 +104,10 @@ const exportName = computed(() => `${t('creatorHub.find.src.my')}_${new Date().t
 <template>
   <div class="vg-stack" data-testid="creator-hub-my">
     <section class="vg-card vg-card--flush">
-      <div class="cf-fbox">
-        <div class="cf-frow">
-          <div class="cf-seg">
-            <button v-for="key in CREATOR_HUB_MY_SEGMENTS" :key="key" type="button" class="cf-chip" :class="{ 'is-on': segment === key }" @click="segment = key">{{ t(`creatorHub.find.my.seg.${key}`) }} <em>{{ formatCount(counts[key]) }}</em></button>
-          </div>
+      <div class="km-tablebar">
+        <label class="vg-search"><Search :size="15" /><input v-model="q" class="vg-input" :placeholder="t('creatorHub.find.my.search')" :aria-label="t('creatorHub.find.my.search')" /></label>
+        <div class="km-filter" role="group">
+            <button v-for="key in CREATOR_HUB_MY_SEGMENTS" :key="key" type="button" class="km-filter__item" :class="{ 'is-on': segment === key }" @click="segment = key">{{ t(`creatorHub.find.my.seg.${key}`) }} <b>{{ formatCount(counts[key]) }}</b></button>
         </div>
       </div>
       <div v-if="!rows.length" class="vg-empty">

@@ -4,17 +4,6 @@
 .cl-page .is-warn, .cl-book .is-warn { color: var(--km-warning); }
 
 
-/* 一行小字数据：寄样、达人账、视频、订单共用 */
-.ch-statline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 0 2px; font-size: 13px; line-height: 22px; color: var(--km-muted); }
-.ch-statline__it { display: inline-flex; align-items: baseline; gap: 5px; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; white-space: nowrap; }
-.ch-statline__it b { font-weight: 600; color: var(--km-text); font-variant-numeric: tabular-nums; }
-.ch-statline__it.is-go { cursor: pointer; }
-.ch-statline__it.is-go:hover { color: var(--km-text); text-decoration: underline; text-underline-offset: 3px; }
-.ch-statline__it.is-warn b { color: var(--km-warning); }
-.ch-statline__it.is-bad b { color: var(--km-danger); }
-.ch-statline__it.is-good b { color: var(--km-success); }
-.ch-statline__right { margin-left: auto; font-size: 12px; }
-
 /* 履约率颜色、两行小格 */
 .cl-rate.is-green { color: var(--km-success); }
 .cl-rate.is-amber { color: var(--km-warning); }
@@ -25,7 +14,7 @@
 .cs-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--km-muted); white-space: nowrap; }
 
 /* 「名单」按钮和菜单 */
-.cl-listbtn { display: inline-flex; align-items: center; gap: 6px; height: var(--km-control-md); max-width: 220px; padding: 0 12px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: transparent; color: var(--km-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.cl-listbtn { display: inline-flex; align-items: center; gap: 6px; height: var(--km-control-sm); max-width: 220px; padding: 0 12px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: transparent; color: var(--km-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .cl-listbtn b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--km-text); }
 .cl-listbtn:hover { background: var(--km-hover); }
 .cl-listbtn.is-on { border-color: var(--km-brand); }
@@ -235,7 +224,7 @@ html[data-app-theme] body #app .ch-page .cl-table th { white-space: normal; word
 .cm-miss label small { font-size: 12px; color: var(--km-muted); white-space: nowrap; }
 .cm-miss input { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
 .cm-noimg { display: inline-grid; place-items: center; flex: none; color: var(--km-muted); background: var(--km-hover); }
-.cm-tools { padding: 12px 18px; border-top: 1px solid var(--km-line); }
+.cm-tools { border-top: 1px solid var(--km-line); }
 .cm-attn { padding-inline: 18px; }
 .cm-attn > svg { flex: none; color: var(--km-warning); }
 .cm .is-open { transform: rotate(180deg); }

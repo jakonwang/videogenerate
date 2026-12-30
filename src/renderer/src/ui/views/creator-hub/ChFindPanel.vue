@@ -4,7 +4,7 @@ import { askConfirm } from '@/lib/askUser'
 import { computed, nextTick, onActivated, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { recallPage, usePageLoader } from '@/lib/pageCache'
 import { parseRows } from './creatorHubRows'
-import { ClipboardPaste, FileInput, Gift, List, Pencil, Plus, Search, Star, Trash2 } from 'lucide-vue-next'
+import { ClipboardPaste, FileInput, Gift, List, Pencil, Plus, Star, Trash2 } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubPoolCreator, CreatorHubPoolRow, CreatorHubShop } from '../../../../../shared/creatorHub'
 import { similarQuery, type CreatorHubListSummary, type CreatorHubMarketQuery, type CreatorHubMyRow } from '../../../../../shared/creatorHubFind'
@@ -231,14 +231,10 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
 
 <template>
   <div ref="root" class="vg-stack" data-testid="creator-hub-find">
-    <div v-if="source !== 'market' || !findShop" class="km-filterrow">
+    <div v-if="source !== 'market' || !findShop" class="km-subrow">
       <ChSourceNav v-model="source" />
-      <span class="vg-muted cf-srcnote">{{ t(`creatorHub.find.src.${source}Desc`) }}</span>
-      <div class="km-filterrow__right">
-        <template v-if="source === 'my'">
-          <label class="vg-search"><Search :size="15" /><input v-model="myQuery" class="vg-input" :placeholder="t('creatorHub.find.my.search')" :aria-label="t('creatorHub.find.my.search')" /></label>
-          <button type="button" class="vg-btn vg-btn--outline" data-testid="creator-hub-repeat-open" @click="emit('repeat')"><Gift :size="14" />{{ t('creatorHub.find.repeatOpen') }}</button>
-        </template>
+      <div class="km-subrow__right">
+        <button v-if="source === 'my'" type="button" class="vg-btn vg-btn--outline" data-testid="creator-hub-repeat-open" @click="emit('repeat')"><Gift :size="14" />{{ t('creatorHub.find.repeatOpen') }}</button>
         <button v-else type="button" class="vg-btn vg-btn--outline" :disabled="!findShop" :title="findShop?.name || ''" data-testid="creator-hub-import-open" @click="importOpen = true"><FileInput :size="14" />{{ t('creatorHub.find.import.open') }}</button>
       </div>
     </div>
@@ -260,7 +256,7 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
       <template #nav><ChSourceNav v-model="source" /></template>
       <template #tools>
         <select v-if="!selectedShop && shops.length > 1" class="vg-select cf-shoppick" :value="findShop?.id" :title="t('creatorHub.find.useShop')" :aria-label="t('creatorHub.find.useShop')" data-testid="creator-hub-find-shop" @change="useShop(($event.target as HTMLSelectElement).value)"><option v-for="shop in shops" :key="shop.id" :value="shop.id">{{ shop.name }}</option></select>
-        <button type="button" class="vg-icon-btn" :title="t('creatorHub.find.import.open')" :aria-label="t('creatorHub.find.import.open')" data-testid="creator-hub-import-open" @click="importOpen = true"><FileInput :size="15" /></button>
+        <button type="button" class="vg-btn vg-btn--outline" data-testid="creator-hub-import-open" @click="importOpen = true"><FileInput :size="14" />{{ t('creatorHub.find.import.open') }}</button>
       </template>
     </ChMarketPanel></KeepAlive>
     <KeepAlive><ChMyCreatorsPanel
@@ -271,7 +267,7 @@ const libExportName = computed(() => `${t('creatorHub.find.src.library')}_${acti
       :show-shop="showShop"
       :marks="marks"
       :loading="myLoading"
-      :q="myQuery"
+      v-model:q="myQuery"
       @detail="myDetail"
       @similar="findSimilar"
       @invite="(rows) => emit('invite', rows)"

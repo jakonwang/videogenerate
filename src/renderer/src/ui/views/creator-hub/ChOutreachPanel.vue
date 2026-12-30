@@ -3,8 +3,10 @@ import { askConfirm } from '@/lib/askUser'
 import { isOwner } from '@/lib/teamAccess'
 import { vNeed } from '@/lib/teamNeed'
 import { usePageLoader } from '@/lib/pageCache'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { AlarmClock, AlertTriangle, BarChart3, CalendarClock, Eraser, ExternalLink, Inbox, Layers, ListChecks, ListPlus, Loader2, MessageSquare, PackageCheck, Pause, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Timer, Trash2, X } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import KmSubTabs from '../../components/km/KmSubTabs.vue'
+import { SUB_TOOLS } from './subTools'
+import { AlarmClock, AlertTriangle, CalendarClock, Eraser, ExternalLink, Layers, ListChecks, ListPlus, Loader2, MessageSquare, PackageCheck, Pause, Play, RotateCcw, Send, Settings2, ShieldAlert, Square, Timer, Trash2, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
 import { regionOffset, type OutreachItem, type OutreachItemStatus, type OutreachSettings, type OutreachSkip, type OutreachTaskDetail, type OutreachTaskRow } from '../../../../../shared/creatorOutreach'
@@ -18,14 +20,14 @@ import { initialOf, creatorHubError, formatCount, formatDate, formatDateTime } f
 
 /** 没回的、全部聊天是同一页，只是先看哪些 */
 type Sub = 'unreply' | 'inbox' | 'tasks' | 'groups' | 'effect'
-const SUBS = [{ key: 'unreply', icon: Inbox }, { key: 'inbox', icon: MessageSquare }, { key: 'tasks', icon: ListChecks }, { key: 'groups', icon: Layers }, { key: 'effect', icon: BarChart3 }] as const
+const SUBS = ['unreply', 'inbox', 'tasks', 'groups', 'effect'] as const
 const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; showShop: boolean; tick: number; inboxTarget?: InboxTarget | null; /** 从「今天」点过来：打开这个任务 */ taskTarget?: string }>()
 const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error']; goDiscover: []; /** 去达人广场找很适合的人 */ goFind: []; goSamples: [stage: 'toShip' | 'awaiting']; inboxOpened: []; taskOpened: [] }>()
 const { t } = useI18n()
 const api = window.api.tiktokCreatorHub
 const SUB_KEY = 'creatorHub.outreachSub'
 
-const sub = ref<Sub>(SUBS.find((item) => item.key === localStorage.getItem(SUB_KEY))?.key || 'unreply')
+const sub = ref<Sub>(SUBS.find((key) => key === localStorage.getItem(SUB_KEY)) || 'unreply')
 watch(sub, (value) => { try { localStorage.setItem(SUB_KEY, value) } catch { /* storage unavailable */ } })
 // 别处点「去回复」、新回复提醒：切到消息
 watch(() => props.inboxTarget, (value) => { if (value) sub.value = value.conversationId && !value.filter ? 'inbox' : 'unreply' }, { immediate: true })
@@ -53,7 +55,10 @@ const GROUPS_SHOWN = 3
 const longMessage = (text: string) => text.length > 90 || text.split('\n').length > 3
 const busyId = ref('')
 const settings = ref<OutreachSettings | null>(null)
+const subTabs = computed(() => SUBS.map((key) => ({ key, label: t(`creatorHub.outreach.sub.${key}`), count: (key === 'unreply' && waiting.value) || undefined, alert: (key === 'tasks' && attention.value) || undefined, testid: `creator-outreach-sub-${key}` })))
 const showSettings = ref(false)
+const subTools = ref<HTMLElement | null>(null)
+provide(SUB_TOOLS, subTools)
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | null = null
 
@@ -311,11 +316,11 @@ function onGroupTask(task: OutreachTaskRow) {
 
 <template>
   <div class="vg-stack" data-testid="creator-outreach-panel">
-    <div class="km-filterrow">
-      <div class="vg-seg vg-seg--sm" role="tablist">
-        <button v-for="item in SUBS" :key="item.key" type="button" class="vg-seg__btn" :class="{ 'is-active': sub === item.key }" role="tab" :aria-selected="sub === item.key" :data-testid="`creator-outreach-sub-${item.key}`" @click="sub = item.key"><component :is="item.icon" :size="14" />{{ t(`creatorHub.outreach.sub.${item.key}`) }}<span v-if="item.key === 'unreply' && waiting" class="vg-num">{{ waiting }}</span><span v-if="item.key === 'tasks' && attention" class="km-tag danger">{{ attention }}</span></button>
-      </div>
-      <div class="km-filterrow__right">
+    <div class="km-subrow">
+      <KmSubTabs :model-value="sub" :items="subTabs" @update:model-value="sub = $event as Sub" />
+      <div class="km-subrow__right">
+        <!-- 聊天、邀约组自己的店铺和操作放到这里（SUB_TOOLS） -->
+        <span ref="subTools" class="co-subtools" />
         <select v-if="sub === 'effect'" v-model.number="effectDays" class="vg-select" :aria-label="t('creatorHub.outreach.effect.days.label')" data-testid="creator-hub-effect-days">
           <option v-for="n in EFFECT_DAYS" :key="n" :value="n">{{ n ? t('creatorHub.outreach.effect.days.recent', { n }) : t('creatorHub.outreach.effect.days.all') }}</option>
         </select>

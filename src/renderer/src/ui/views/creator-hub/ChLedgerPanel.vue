@@ -198,7 +198,7 @@ const stats = computed<StatItem[]>(() => {
     { key: 'samples', label: t('creatorHub.ledger.line.samples'), value: formatCount(counts.value.samples), sub: t('creatorHub.samples.line.unit') },
     { key: 'rate', label: t('creatorHub.fulfillment.colRate'), value: due ? formatPercent(counts.value.posted / due, 0) : '–', title: t('creatorHub.fulfillment.rateHint') },
   ]
-  if (has('seeProfit') && counts.value.missingGmv > 0 && all.gmv > 0) out.push({ key: 'missing', label: '', value: formatPercent(counts.value.missingGmv / all.gmv, 0), sub: t('creatorHub.ledger.line.missing'), tone: 'warn', go: () => emit('go', 'money') })
+  if (has('seeProfit') && all.gmv > 0 && counts.value.missingGmv / all.gmv >= 0.005) out.push({ key: 'missing', label: '', value: formatPercent(counts.value.missingGmv / all.gmv, 0), sub: t('creatorHub.ledger.line.missing'), tone: 'warn', go: () => emit('go', 'money') })
   return out
 })
 const roiTone = (roi?: number) => (roi != null && roi < 1 ? 'is-bad' : '')
@@ -450,12 +450,37 @@ const { dialogEl, requestClose } = useChDialog({ close: () => { filterDlg.value.
 
 <template>
   <div class="vg-stack cl-page" data-testid="creator-hub-ledger">
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
-      <div v-if="view === 'lists'" class="vg-seg vg-seg--sm" role="group">
+      <div class="km-subrow__right">
+        <select v-model="days" class="vg-select" :aria-label="t('creatorHub.money.title')" data-testid="creator-hub-ledger-days">
+          <option v-for="item in MONEY_DAYS" :key="item" :value="item">{{ t('creatorHub.money.days', { n: item }) }}</option>
+        </select>
+        <button v-if="view === 'lists'" type="button" class="vg-btn" data-testid="creator-hub-ledger-board" @click="view = 'board'"><Kanban :size="14" />{{ t('creatorHub.ledger.view.board') }}</button>
+        <button v-else type="button" class="vg-btn" data-testid="creator-hub-ledger-lists" @click="view = 'lists'"><ListChecks :size="14" />{{ t('creatorHub.ledger.view.back') }}</button>
+        <button type="button" class="vg-btn" data-testid="creator-hub-ledger-rules" @click="rulesOpen = true"><Crown :size="14" />{{ t('creatorHub.ledger.view.rules') }}</button>
+        <button v-if="view === 'lists'" v-need="'exportDelete'" type="button" class="vg-btn" :disabled="exporting || !filtered.length" data-testid="creator-hub-ledger-export" @click="exportRows"><Download :size="14" />{{ t('creatorHub.find.export.open') }}</button>
+      </div>
+    </div>
+
+    <ChIndexHint :waiting="!data && loading" />
+    <div v-if="!data && loading" class="vg-card vg-empty"><RefreshCw :size="22" class="is-spin" /><p>{{ t('creatorHub.ledger.loading') }}</p></div>
+
+    <div v-else-if="!data && loadError" class="vg-card vg-empty"><p>{{ loadError }}</p><button class="vg-btn vg-btn--sm" @click="load">{{ t('creatorHub.money.retry') }}</button></div>
+
+    <template v-else-if="data && view === 'lists'">
+        <ChStatLine :items="stats" />
+        <section class="vg-card vg-card--flush cl-main">
+          <div class="km-tablebar">
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="q" class="vg-input" :placeholder="t('creatorHub.ledger.search')" />
+        </div>
+      <div class="vg-seg vg-seg--sm" role="group">
         <button v-for="pick in PICKS" :key="pick" type="button" class="vg-seg__btn" :class="{ 'is-active': only === pick }" :aria-pressed="only === pick" :title="t(`creatorHub.ledger.pickTip.${pick}`)" :data-testid="`creator-hub-ledger-pick-${pick}`" @click="only = pick">{{ t(`creatorHub.ledger.pick.${pick}`) }}<em v-if="data" class="cg-n">{{ formatCount(pickCounts[pick]) }}</em></button>
       </div>
-      <div v-if="view === 'lists'" ref="listBox" class="vg-menu-wrap" @keydown.esc="listOpen && ($event.stopPropagation(), (listOpen = false))">
+            <i class="km-tablebar__sep" />
+      <div ref="listBox" class="vg-menu-wrap" @keydown.esc="listOpen && ($event.stopPropagation(), (listOpen = false))">
         <button type="button" class="cl-listbtn" :class="{ 'is-on': active !== 'all' }" :aria-expanded="listOpen" aria-haspopup="menu" :title="activeRule" data-testid="creator-hub-ledger-list" @click="listOpen = !listOpen">{{ t('creatorHub.ledger.listPick') }}<b>{{ activeName || '-' }}</b><ChevronDown :size="14" /></button>
         <div v-if="listOpen && data" v-float-menu class="vg-menu vg-menu--left cl-lists" role="menu">
           <button type="button" role="menuitem" :class="{ 'is-on': active === 'all' }" data-testid="creator-hub-ledger-all" @click="pickList('all')"><Users :size="14" /><span>{{ t('creatorHub.ledger.fixed.all') }}</span><b>{{ formatCount(membersOf('all').length) }}</b></button>
@@ -476,38 +501,12 @@ const { dialogEl, requestClose } = useChDialog({ close: () => { filterDlg.value.
           <button type="button" role="menuitem" :class="{ 'is-on': active === 'blocked' }" data-testid="creator-hub-ledger-blocked" @click="pickList('blocked')"><Ban :size="14" /><span>{{ t('creatorHub.ledger.fixed.blocked') }}</span><b>{{ formatCount(membersOf('blocked').length) }}</b></button>
         </div>
       </div>
-      <select v-if="view === 'lists'" v-model="level" class="vg-select cl-levelpick" :aria-label="t('creatorHub.ledger.col.level')" data-testid="creator-hub-ledger-level">
+      <select v-model="level" class="vg-select cl-levelpick" :aria-label="t('creatorHub.ledger.col.level')" data-testid="creator-hub-ledger-level">
         <option value="">{{ t('creatorHub.ledger.levelAny') }}</option>
         <option v-for="item in ['A', 'B', 'C']" :key="item" :value="item">{{ t('creatorHub.ledger.filter.levelIs', { level: item }) }}</option>
       </select>
-      <div class="km-filterrow__right">
-        <select v-if="view === 'board'" v-model="boardList" class="vg-select" :aria-label="t('creatorHub.ledger.listPick')">
-          <option value="all">{{ t('creatorHub.ledger.allCreators') }}</option>
-          <option v-for="item in data?.smart || []" :key="item.id" :value="item.id">{{ t(`creatorHub.ledger.smart.${item.id}`) }}</option>
-          <option v-for="item in data?.lists || []" :key="item.id" :value="item.id">{{ item.name }}</option>
-        </select>
-        <div class="vg-search cl-search">
-          <Search :size="15" />
-          <input v-model="q" class="vg-input" :placeholder="t('creatorHub.ledger.search')" />
-        </div>
-        <select v-model="days" class="vg-select" :aria-label="t('creatorHub.money.title')" data-testid="creator-hub-ledger-days">
-          <option v-for="item in MONEY_DAYS" :key="item" :value="item">{{ t('creatorHub.money.days', { n: item }) }}</option>
-        </select>
-        <button v-if="view === 'lists'" v-need="'exportDelete'" type="button" class="vg-btn" :disabled="exporting || !filtered.length" data-testid="creator-hub-ledger-export" @click="exportRows"><Download :size="14" />{{ t('creatorHub.find.export.open') }}</button>
-        <button v-if="view === 'lists'" type="button" class="vg-btn" data-testid="creator-hub-ledger-board" @click="view = 'board'"><Kanban :size="14" />{{ t('creatorHub.ledger.view.board') }}</button>
-        <button v-else type="button" class="vg-btn" data-testid="creator-hub-ledger-lists" @click="view = 'lists'"><ListChecks :size="14" />{{ t('creatorHub.ledger.view.back') }}</button>
-        <button type="button" class="vg-btn" data-testid="creator-hub-ledger-rules" @click="rulesOpen = true"><Crown :size="14" />{{ t('creatorHub.ledger.view.rules') }}</button>
-      </div>
-    </div>
-
-    <ChIndexHint :waiting="!data && loading" />
-    <div v-if="!data && loading" class="vg-card vg-empty"><RefreshCw :size="22" class="is-spin" /><p>{{ t('creatorHub.ledger.loading') }}</p></div>
-
-    <div v-else-if="!data && loadError" class="vg-card vg-empty"><p>{{ loadError }}</p><button class="vg-btn vg-btn--sm" @click="load">{{ t('creatorHub.money.retry') }}</button></div>
-
-    <template v-else-if="data && view === 'lists'">
-        <ChStatLine :items="stats"><span :title="`${activeRule}${activeRule ? '\n' : ''}${t('creatorHub.ledger.headMeta', { count: formatCount(members.length), time: updatedText })}`">{{ t('creatorHub.ledger.people', { n: formatCount(filtered.length) }) }}<template v-if="active !== 'blocked'"> · {{ t('creatorHub.ledger.noBlocked') }}</template></span></ChStatLine>
-        <section class="vg-card vg-card--flush cl-main">
+            <span class="km-tablebar__note" :title="`${activeRule}${activeRule ? '\n' : ''}${t('creatorHub.ledger.headMeta', { count: formatCount(members.length), time: updatedText })}`">{{ t('creatorHub.ledger.people', { n: formatCount(filtered.length) }) }}<template v-if="active !== 'blocked'"> · {{ t('creatorHub.ledger.noBlocked') }}</template></span>
+          </div>
           <div v-if="weakRows.length" class="vg-notice vg-notice--warning cl-weak">
             <span>{{ t('creatorHub.ledger.repeatOut.notice', { n: weakRows.length }) }}</span>
             <button class="vg-btn vg-btn--sm" data-testid="creator-hub-repeat-pick" @click="selected = new Set(weakRows.map((row) => row.key))">{{ t('creatorHub.ledger.repeatOut.pick') }}</button>
@@ -596,7 +595,20 @@ const { dialogEl, requestClose } = useChDialog({ close: () => { filterDlg.value.
         </section>
     </template>
 
-    <ChLedgerBoard v-else-if="data" :rows="boardRows" :shops="shops" @open="(key) => (detailKey = key)" @stuck="onStuck" @invite="(list) => send('invite', list)" />
+    <template v-else-if="data">
+      <div class="km-tablebar is-alone">
+        <div class="vg-search">
+        <Search :size="15" />
+        <input v-model="q" class="vg-input" :placeholder="t('creatorHub.ledger.search')" />
+      </div>
+        <select v-model="boardList" class="vg-select" :aria-label="t('creatorHub.ledger.listPick')">
+        <option value="all">{{ t('creatorHub.ledger.allCreators') }}</option>
+        <option v-for="item in data?.smart || []" :key="item.id" :value="item.id">{{ t(`creatorHub.ledger.smart.${item.id}`) }}</option>
+        <option v-for="item in data?.lists || []" :key="item.id" :value="item.id">{{ item.name }}</option>
+        </select>
+      </div>
+      <ChLedgerBoard :rows="boardRows" :shops="shops" @open="(key) => (detailKey = key)" @stuck="onStuck" @invite="(list) => send('invite', list)" />
+    </template>
 
     <ChLedgerDialog
       :row-key="detailKey"

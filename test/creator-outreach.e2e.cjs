@@ -315,12 +315,12 @@ async function main() {
     /* 4. 换店：慢的那个店后回来，不能盖住现在这个店；选中的要清掉 */
     await open('outreach', 'all', 'groups')
     await panel.locator('tbody tr', { hasText: '组 A1' }).waitFor()
-    assert.equal(await panel.locator('select').first().inputValue(), A, '下拉框要写着现在是哪个店')
+    assert.equal(await page.locator('.co-subtools select').first().inputValue(), A, '下拉框要写着现在是哪个店')
     await panel.locator('tbody tr').first().click()
     await app.evaluate((_e, shop) => { globalThis.waits[shop] = 900 }, B)
-    await panel.locator('select').first().selectOption(B)
+    await page.locator('.co-subtools select').first().selectOption(B)
     assert.equal(await actbar.count(), 0, '换店要清掉选中')
-    await panel.locator('select').first().selectOption(A)
+    await page.locator('.co-subtools select').first().selectOption(A)
     await page.waitForTimeout(1500)
     assert.match(await panel.locator('tbody tr').first().innerText(), /组 A1/)
     await app.evaluate(() => { globalThis.waits = {} })
@@ -435,7 +435,7 @@ async function main() {
     await page.getByText('AI 暂时用不了').first().waitFor()
     // 换店：上一个店的会话和草稿都清掉
     await id('creator-inbox-draft').fill('给 A 店的话')
-    await page.locator('.ci-shop').selectOption(B)
+    await page.locator('.co-subtools select').selectOption(B)
     await conv(3).waitFor()
     assert.equal(await id('creator-inbox-draft').count(), 0)
 
@@ -505,7 +505,7 @@ async function main() {
       assert.deepEqual(await next(api), [taskId])
     }
     await id('creator-outreach-sub-tasks').click()
-    await id('creator-outreach-panel').locator('.km-filterrow button[aria-expanded]').click()
+    await id('creator-outreach-panel').locator('.km-subrow button[aria-expanded]').click()
     await id('creator-outreach-settings').locator('input').first().fill('12')
     await id('creator-outreach-settings').locator('button').click()
     const [saved] = await next('outreachSaveSettings')

@@ -266,7 +266,10 @@ button.co-sect__head { cursor: pointer; }
 .ch-page .co-kind.is-follow { background: color-mix(in srgb, var(--km-info) 16%, transparent); color: var(--km-info); }
 
 /* ===== 第二期：邀约组 ===== */
-.ch-page .cg-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ch-page .co-subtools { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.ch-page .co-subtools:empty { display: none; }
+.ch-page .co-shoppick { width: 180px; }
+.ch-page .cs-hint { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
 .ch-page .cg-synced { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
 .ch-page .cg-quota { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .ch-page .cg-q { padding: 12px 16px; border-radius: 12px; border: 1px solid var(--km-border); background: var(--km-panel); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -281,7 +284,6 @@ button.co-sect__head { cursor: pointer; }
 .ch-page .cg-meter.is-warn u { background: var(--km-warning); }
 .ch-page .cg-amber { color: var(--km-warning); }
 .ch-page .cg-card { overflow: visible; }
-.ch-page .cg-fbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--km-line); }
 .ch-page .cg-n { font-style: normal; margin-left: 5px; font-size: 12px; opacity: 0.75; }
 .ch-page .cg-table td { vertical-align: middle; }
 .ch-page .cg-table tbody tr { cursor: pointer; }
@@ -327,7 +329,6 @@ button.co-sect__head { cursor: pointer; }
 /* ---------------- 寄样管理（第三期）：待办、审核、发货与催视频、样品效果 */
 .ch-page .cs-todo__card { text-align: left; font: inherit; color: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
 .ch-page .cs-todo__card:hover { border-color: color-mix(in srgb, var(--km-brand) 38%, transparent); }
-.ch-page .cs-hint { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
 .ch-page .cs-table td { vertical-align: middle; }
 /* 窗口不够宽时表格横着滚，操作按钮一直贴在右边，不用滚过去才点得到 */
 .ch-page .cs-sticky th:last-child, .ch-page .cs-sticky tbody td:last-child { position: sticky; right: 0; box-shadow: -1px 0 0 var(--km-line); }
@@ -367,7 +368,6 @@ button.co-sect__head { cursor: pointer; }
 /* ---------------- 收件箱（第四期） */
 .ch-page .ci { overflow: hidden; }
 .ch-page .ci-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--km-line); flex-wrap: wrap; }
-.ch-page .ci-shop { width: 200px; height: 32px; }
 .ch-page .ci-live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--km-muted); }
 .ch-page .ci-live.is-err { color: var(--km-danger); }
 .ch-page .ci-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--km-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--km-brand) 18%, transparent); flex: none; }

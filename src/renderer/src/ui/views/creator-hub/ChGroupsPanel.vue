@@ -3,7 +3,8 @@ import { askConfirm } from '@/lib/askUser'
 import { isOwner } from '@/lib/teamAccess'
 import { vNeed } from '@/lib/teamNeed'
 // 「邀约与消息」→ 邀约组：平台上这个店的定向邀约组（软件建的 + 后台手动建的），看接受情况，批量清理 / 补满 / 改商品 / 续期 / 结束。
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { SUB_TOOLS } from './subTools'
 import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, CircleX, Eraser, Gauge, Layers, ListPlus, MessageSquare, Package, RefreshCw, Repeat, Search } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -17,6 +18,7 @@ import ChGroupProductsDialog from './ChGroupProductsDialog.vue'
 const props = defineProps<{ shops: CreatorHubShop[]; shopId?: string; tick: number }>()
 const emit = defineEmits<{ notify: [text: string, tone: 'info' | 'success' | 'error']; started: [task: OutreachTaskRow] }>()
 const { t } = useI18n()
+const tools = inject(SUB_TOOLS, ref(null))
 const api = window.api.tiktokCreatorHub
 const DAY = 86_400_000
 
@@ -205,18 +207,17 @@ async function openVerify() {
   <div class="vg-stack cg" data-testid="creator-outreach-groups">
     <div v-if="!shops.length" class="vg-card vg-empty"><span class="vg-empty__icon"><Layers :size="26" /></span><h3>{{ t('creatorHub.outreach.groups.noShop') }}</h3></div>
     <template v-else-if="shop">
-      <div class="cg-top">
-        <select v-if="!shopId && shops.length > 1" v-model="pickedShop" class="vg-select vg-select--sm" style="width: 220px" :aria-label="t('creatorHub.outreach.tasks.colShop')">
+      <Teleport v-if="tools" :to="tools">
+        <select v-if="!shopId && shops.length > 1" v-model="pickedShop" class="vg-select co-shoppick" :aria-label="t('creatorHub.outreach.tasks.colShop')">
           <option v-for="item in shops" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
         <span class="vg-muted cg-synced">
           <template v-if="summary?.syncing"><RefreshCw :size="13" class="vg-spin" />{{ t('creatorHub.outreach.groups.syncing') }}</template>
           <template v-else-if="summary?.syncedAt">{{ t('creatorHub.outreach.groups.syncedAt', { time: formatDateTime(summary.syncedAt) }) }}</template>
         </span>
-        <span style="flex: 1" />
         <button class="vg-btn vg-btn--sm vg-btn--outline" :disabled="summary?.syncing" data-testid="creator-outreach-groups-sync" @click="sync"><RefreshCw :size="13" :class="{ 'vg-spin': summary?.syncing }" />{{ t('creatorHub.outreach.groups.sync') }}</button>
         <button class="vg-btn vg-btn--sm vg-btn--primary" :disabled="!summary?.syncedAt" data-testid="creator-outreach-groups-clean" @click="openDialog('clean')"><Eraser :size="13" />{{ t('creatorHub.outreach.groups.cleanAll') }}</button>
-      </div>
+      </Teleport>
 
       <div v-if="syncError" class="vg-notice vg-notice--danger cf-alert" role="alert"><AlertTriangle :size="16" /><span>{{ syncError }}</span><em><button v-if="summary?.error === 'OUTREACH_VERIFY' && isOwner()" class="vg-btn vg-btn--sm vg-btn--primary" @click="openVerify">{{ t('creatorHub.find.verify') }}</button><button class="vg-btn vg-btn--sm" @click="sync">{{ t('creatorHub.find.retry') }}</button></em></div>
 
@@ -249,16 +250,16 @@ async function openVerify() {
       </div>
 
       <section class="vg-card vg-card--flush cg-card">
-        <div class="cg-fbar">
+        <div class="km-tablebar">
+          <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.outreach.groups.search')" /></label>
           <div class="vg-seg vg-seg--sm">
             <button v-for="key in (['ongoing', 'ending', 'ended'] as const)" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': tab === key }" @click="tab = key">{{ t(`creatorHub.outreach.groups.tab.${key}`, { days: GROUP_ENDING_DAYS }) }}<em class="cg-n">{{ formatCount(key === 'ongoing' ? ongoingCount : summary?.counts[key] || 0) }}</em></button>
           </div>
           <div class="vg-seg vg-seg--sm">
             <button v-for="key in (['all', 'ours', 'backend'] as const)" :key="key" type="button" class="vg-seg__btn" :class="{ 'is-active': source === key }" @click="source = key">{{ t(`creatorHub.outreach.groups.source.${key}`) }}</button>
           </div>
-          <button type="button" class="co-chip" :class="{ 'is-on': acceptedOnly }" @click="acceptedOnly = !acceptedOnly">{{ t('creatorHub.outreach.groups.acceptedOnly') }}</button>
-          <button type="button" class="co-chip" :class="{ 'is-on': notFull }" @click="notFull = !notFull">{{ t('creatorHub.outreach.groups.notFull', { n: INVITE_GROUP_MAX }) }}</button>
-          <label class="vg-search" style="margin-left: auto; width: 240px"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.outreach.groups.search')" /></label>
+          <button type="button" class="km-filter__item" :class="{ 'is-on': acceptedOnly }" @click="acceptedOnly = !acceptedOnly">{{ t('creatorHub.outreach.groups.acceptedOnly') }}</button>
+          <button type="button" class="km-filter__item" :class="{ 'is-on': notFull }" @click="notFull = !notFull">{{ t('creatorHub.outreach.groups.notFull', { n: INVITE_GROUP_MAX }) }}</button>
         </div>
 
         <div v-if="neverSynced || (summary?.syncing && !rows.length)" class="vg-empty">

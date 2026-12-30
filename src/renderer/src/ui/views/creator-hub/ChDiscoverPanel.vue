@@ -265,7 +265,7 @@ function scoreTitle(row: CreatorHubPoolRow) {
         <button type="button" class="ch-sum" @click="filters.tier = 'A'"><span class="ch-sum__label"><i class="ch-sum__dot is-violet" />{{ t('creatorHub.discover.statTierA') }}</span><b class="vg-num">{{ formatCount(stats.tierA) }}</b></button>
         <button type="button" class="ch-sum" @click="filters.starredOnly = true"><span class="ch-sum__label"><i class="ch-sum__dot is-amber" />{{ t('creatorHub.discover.statStarred') }}</span><b class="vg-num">{{ formatCount(stats.starred) }}</b></button>
       </div>
-      <div class="ch-pool-toolbar">
+      <div class="km-tablebar ch-pool-toolbar">
         <label class="vg-search ch-search">
           <Search :size="15" />
           <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.discover.filterSearch')" />

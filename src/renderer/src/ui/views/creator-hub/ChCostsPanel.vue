@@ -118,19 +118,19 @@ function save(row: Row) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-costs">
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
-      <button type="button" class="km-filter__item pending" :class="{ 'is-on': onlyMissing }" :aria-pressed="onlyMissing" @click="onlyMissing = !onlyMissing">{{ t('creatorHub.costs.onlyMissing') }}<b>{{ missingCount }}</b></button>
-      <div class="km-filterrow__right">
-        <div class="vg-search">
-          <Search :size="15" />
-          <input v-model="q" class="vg-input" :placeholder="t('creatorHub.costs.search')" />
-        </div>
-      </div>
     </div>
     <p class="vg-muted ch-small">{{ t('creatorHub.costs.hint') }}</p>
 
     <section class="vg-card vg-card--flush">
+      <div class="km-tablebar">
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="q" class="vg-input" :placeholder="t('creatorHub.costs.search')" />
+        </div>
+      <button type="button" class="km-filter__item pending" :class="{ 'is-on': onlyMissing }" :aria-pressed="onlyMissing" @click="onlyMissing = !onlyMissing">{{ t('creatorHub.costs.onlyMissing') }}<b>{{ missingCount }}</b></button>
+      </div>
       <div v-if="!rows.length" class="vg-empty">
         <span class="vg-empty__icon"><Wallet :size="26" /></span>
         <h3>{{ t('creatorHub.costs.emptyTitle') }}</h3>

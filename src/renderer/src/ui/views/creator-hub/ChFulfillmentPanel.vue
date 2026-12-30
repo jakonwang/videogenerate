@@ -57,20 +57,20 @@ function toggleSort(key: SortKey) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-fulfillment">
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
-      <button type="button" class="km-filter__item" :class="{ 'is-on': filters.onlyDue }" :aria-pressed="filters.onlyDue" @click="filters.onlyDue = !filters.onlyDue">{{ t('creatorHub.fulfillment.onlyDue') }}</button>
-      <div class="km-filterrow__right">
-        <div class="vg-search">
-          <Search :size="15" />
-          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.fulfillment.search')" />
-        </div>
-      </div>
     </div>
 
     <ChStatLine :items="stats" />
 
     <section class="vg-card vg-card--flush">
+      <div class="km-tablebar">
+        <div class="vg-search">
+          <Search :size="15" />
+          <input v-model="filters.q" class="vg-input" :placeholder="t('creatorHub.fulfillment.search')" />
+        </div>
+      <button type="button" class="km-filter__item" :class="{ 'is-on': filters.onlyDue }" :aria-pressed="filters.onlyDue" @click="filters.onlyDue = !filters.onlyDue">{{ t('creatorHub.fulfillment.onlyDue') }}</button>
+      </div>
       <div v-if="!report?.creators.length" class="vg-empty">
         <span class="vg-empty__icon"><Users :size="26" /></span>
         <h3>{{ report ? t('creatorHub.fulfillment.emptyTitle') : t('creatorHub.samples.review.loading') }}</h3>

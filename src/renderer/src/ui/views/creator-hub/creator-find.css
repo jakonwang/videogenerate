@@ -2,14 +2,12 @@
    颜色只用 --km-* 变量（跟主题走）。 */
 
 /* ===== 来源切换 ===== */
-.ch-page .cf-srcnote { flex: 1 1 200px; min-width: 0; font-size: 13px; }
 
 /* ===== 筛选区 ===== */
 /* 类目、模板的弹层要能伸出卡片 */
 .ch-page .cf-market { overflow: visible; }
 .ch-page .cf-key { flex: 0 1 210px; min-width: 150px; }
 .ch-page .cf-goods { flex-wrap: wrap; }
-.ch-page .cf-srcnav { flex: none; flex-wrap: nowrap; }
 .ch-page .cf-frow--main { gap: 6px; }
 .ch-page .cf-frow--main > .cf-key { flex: 1 1 120px; min-width: 120px; max-width: 260px; }
 .ch-page .cf-frow--main > .cf-cat { flex: 0 1 130px; min-width: 110px; }
@@ -20,7 +18,7 @@
 .ch-page .cf-ratepick { width: 122px; min-width: 0; flex: none; text-overflow: ellipsis; }
 .ch-page .cf-ratepick.is-on { border-color: var(--km-brand); color: var(--km-brand-text); }
 .ch-page .cf-sortpick { width: 144px; min-width: 0; text-overflow: ellipsis; }
-.ch-page .cf-shoppick { width: 130px; min-width: 0; text-overflow: ellipsis; }
+.ch-page .cf-shoppick { width: 180px; min-width: 0; text-overflow: ellipsis; }
 .ch-page .cf-goods .cf-tpl__btn { max-width: 160px; }
 .ch-page .cf-goods .cf-tpl__menu { left: 0; right: auto; width: 180px; }
 /* 履约率：八成以上绿，五成以上黄，更低红 */
@@ -114,9 +112,6 @@
 .ch-page .cf-table-wrap.is-busy table { opacity: .45; transition: opacity .2s; }
 
 /* ===== 我的达人 ===== */
-.ch-page .cf-seg { display: flex; gap: 6px; flex-wrap: wrap; }
-.ch-page .cf-seg .cf-chip { height: 30px; padding: 0 12px; border-radius: 8px; }
-.ch-page .cf-seg .cf-chip em { font-style: normal; color: var(--km-muted); font-size: 12px; font-weight: 400; }
 .ch-page .cf-journey { display: flex; align-items: center; gap: 3px; }
 .ch-page .cf-journey i { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--km-raised); color: var(--km-muted); }
 .ch-page .cf-journey i.is-on { background: var(--km-selected); color: var(--km-brand-text); }

@@ -141,17 +141,9 @@ function onStarted(count: number) {
 
 <template>
   <div class="vg-stack cs-page" data-testid="creator-hub-sample-review">
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
-      <label class="cs-pick"><span>{{ t('creatorHub.samples.review.colVerdict') }}</span>
-        <select v-model="verdict" class="vg-select" data-testid="creator-hub-sample-verdict">
-          <option value="all">{{ t('creatorHub.samples.verdictTab.any') }} {{ formatCount(page?.counts.pending || 0) }}</option>
-          <option v-for="key in (['approve', 'reject', 'review'] as const)" :key="key" :value="key">{{ t(`creatorHub.samples.verdictTab.${key}`) }} {{ formatCount(page?.counts[key] || 0) }}</option>
-        </select>
-      </label>
-      <button type="button" class="km-filter__item" :class="{ 'is-on': expiringOnly }" :aria-pressed="expiringOnly" @click="expiringOnly = !expiringOnly">{{ t('creatorHub.samples.review.expiringOnly') }}<b v-if="page?.counts.expiring">{{ page.counts.expiring }}</b></button>
-      <div class="km-filterrow__right">
-        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.review.search')" /></label>
+      <div class="km-subrow__right">
         <button type="button" class="vg-btn vg-btn--soft" :disabled="!filtered.some((row) => !row.queued && row.verdict !== 'review')" :title="t('creatorHub.samples.review.suggestTip', { n: filtered.length })" data-testid="creator-hub-sample-by-suggestion" @click="bySuggestion"><ClipboardCheck :size="14" />{{ t('creatorHub.samples.review.bySuggestion') }}</button>
         <slot name="tools" />
       </div>
@@ -159,6 +151,17 @@ function onStarted(count: number) {
     <slot name="stats" />
 
     <section class="vg-card vg-card--flush cg-card">
+    <div class="km-tablebar">
+        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.review.search')" /></label>
+      <label class="cs-pick"><span>{{ t('creatorHub.samples.review.colVerdict') }}</span>
+        <select v-model="verdict" class="vg-select" data-testid="creator-hub-sample-verdict">
+          <option value="all">{{ t('creatorHub.samples.verdictTab.any') }} {{ formatCount(page?.counts.pending || 0) }}</option>
+          <option v-for="key in (['approve', 'reject', 'review'] as const)" :key="key" :value="key">{{ t(`creatorHub.samples.verdictTab.${key}`) }} {{ formatCount(page?.counts[key] || 0) }}</option>
+        </select>
+      </label>
+      <button type="button" class="km-filter__item" :class="{ 'is-on': expiringOnly }" :aria-pressed="expiringOnly" @click="expiringOnly = !expiringOnly">{{ t('creatorHub.samples.review.expiringOnly') }}<b v-if="page?.counts.expiring">{{ page.counts.expiring }}</b></button>
+      <span class="km-tablebar__note"><slot name="note" /></span>
+    </div>
     <div v-if="!rows.length" class="vg-empty">
       <span class="vg-empty__icon"><ClipboardCheck :size="26" /></span>
       <h3>{{ !page ? t('creatorHub.samples.review.loading') : t('creatorHub.samples.review.emptyTitle') }}</h3>

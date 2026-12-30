@@ -119,19 +119,21 @@ async function addToList(payload: { listId?: string; newListName?: string }) {
 
 <template>
   <div class="vg-stack" data-testid="creator-hub-sample-effect">
-    <div class="km-filterrow">
+    <div class="km-subrow">
       <slot name="nav" />
-      <div class="km-filter" role="group">
-        <button v-for="item in (['all', 'again', 'stop', 'wait'] as const)" :key="item" type="button" class="km-filter__item" :class="{ 'is-on': advice === item, 'is-zero': !page?.counts[item] }" @click="advice = item">{{ t(`creatorHub.samples.effect.tab.${item}`) }}<b>{{ formatCount(page?.counts[item] || 0) }}</b></button>
-      </div>
-      <div class="km-filterrow__right">
-        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.effect.search')" /></label>
+      <div class="km-subrow__right">
         <button type="button" class="vg-btn vg-btn--soft" :disabled="!page?.counts.again" @click="pickAgain"><ListPlus :size="14" />{{ t('creatorHub.samples.effect.saveAgain', { n: page?.counts.again || 0 }) }}</button>
       </div>
     </div>
     <ChStatLine v-if="summary" :items="stats" />
 
     <section class="vg-card vg-card--flush cg-card">
+      <div class="km-tablebar">
+        <label class="vg-search"><Search :size="15" /><input v-model="query" class="vg-input" :placeholder="t('creatorHub.samples.effect.search')" /></label>
+      <div class="km-filter" role="group">
+        <button v-for="item in (['all', 'again', 'stop', 'wait'] as const)" :key="item" type="button" class="km-filter__item" :class="{ 'is-on': advice === item, 'is-zero': !page?.counts[item] }" @click="advice = item">{{ t(`creatorHub.samples.effect.tab.${item}`) }}<b>{{ formatCount(page?.counts[item] || 0) }}</b></button>
+      </div>
+      </div>
       <div v-if="failed && !page" class="vg-empty" role="alert">
         <span class="vg-empty__icon"><AlertTriangle :size="26" /></span>
         <h3>{{ failed }}</h3>
