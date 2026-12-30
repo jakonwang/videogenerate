@@ -2,6 +2,7 @@
  * 批量做图 · 一个链接里有几种：不同颜色、不同款、几件一套、只是包装不同。
  * 先认清楚卖的是什么，再决定出哪些图；这里放类型、出图清单、提示词和核对规则（纯函数）。
  */
+import { shopMarket, type ShopMarket } from './shopMarket'
 import { parseLooseJson } from './looseJson'
 import { cautiousSizeMm, cleanSizeMm, productSizeRule } from './productSize'
 import { BRAND_CATEGORIES, BRAND_LIVE_MAX_MAIN, BRAND_SHOTS, LIFE_LOOKS, brandCovers, isLifeTemplate, isWornTemplate, type BrandBox, type BrandCategory, type BrandItem, type BrandShot, type BrandShotState, type BrandTemplate } from './brandTemplates'
@@ -17,7 +18,7 @@ export type BrandSpecValue = { id: string; name: string; image?: string }
 export type BrandOption = {
   id: string
   name: string
-  /** 印在图上的越南语 */
+  /** 印在图上的当地语言（字段名是历史原因） */
   nameVi: string
   /** pack = 只是包装、数量不同，不单独画 */
   kind: BrandOptionKind
@@ -95,11 +96,15 @@ export const brandGiftPlace = (lineup: BrandLineup): 'card' | 'scene' => (lineup
 /* ------------------------------------------------------------------ 看图 */
 
 /** 接在看图提示词后面：分清几种颜色、几件一套 */
-export function buildLineupAnalyzeRules(values: Array<{ id: string; name: string; photo?: number }>) {
+export function buildLineupAnalyzeRules(values: Array<{ id: string; name: string; photo?: number }>, market?: ShopMarket) {
+  const { language } = shopMarket(market)
+  const nameRule = language === 'Vietnamese'
+    ? 'short Vietnamese, e.g. Hồng; a silver color is Trắng bạc and a gold color is Màu vàng, never plain Bạc or Vàng, which would claim real silver or gold'
+    : `short ${language}; for a silver or gold color say silver-tone or gold-tone in ${language}, never the bare word for the metal, which would claim real silver or gold`
   return [
     'The photos belong to ONE shop listing, but the listing may offer several colors or designs to choose from, or sell several pieces together as a set. Add these two keys to the JSON:',
     `"parts":[{"category":"${BRAND_CATEGORIES.join('|')}","subject":"English, under 45 words, same rules as subject, for this piece only: motifs, stones between two neighboring motifs, chain, clasp","sizeMm":{"value":number,"stated":true|false},"photos":[numbers of every photo that clearly shows this piece, in any version, clearest first],"box":[ymin,xmin,ymax,xmax]}],`,
-    '"options":[{"valueIds":["ids from the list below"],"name":"short Simplified Chinese, 1-6 characters, e.g. 粉色","nameVi":"short Vietnamese, e.g. Hồng; a silver color is Trắng bạc and a gold color is Màu vàng, never plain Bạc or Vàng, which would claim real silver or gold","kind":"color|style|pack","look":"English, under 15 words: the colors of stones and metal of this version as seen in its photo (say pale, light or deep; ignore the color name the seller gives)","photos":[1-3 numbers, clearest first]}]',
+    `"options":[{"valueIds":["ids from the list below"],"name":"short Simplified Chinese, 1-6 characters, e.g. 粉色","nameVi":"${nameRule}","kind":"color|style|pack","look":"English, under 15 words: the colors of stones and metal of this version as seen in its photo (say pale, light or deep; ignore the color name the seller gives)","photos":[1-3 numbers, clearest first]}]`,
     'box: tight bounding box, 0-1000, of the whole piece in the first photo listed for it.',
     'parts: what the buyer receives in ONE order. One pair of earrings is one part. Two parts only if the name, facts or option names say they are sold together as a set, or the photos show clearly matching pieces presented as one set.',
     'options: every version the buyer can choose. kind "color" = same design, other stone or metal color. kind "style" = another design or another kind of jewelry. kind "pack" = the same product with another box, quantity, length or purity; it looks the same, so it is never drawn. Merge values that look the same into one option with several valueIds. If nothing can be chosen, return one option.',
@@ -505,20 +510,20 @@ export function buildZoomFixPrompt(input: { lineup: BrandLineup; state: Pick<Bra
 
 /* ------------------------------------------------------------------ 图上的小字 */
 
-const VI: Record<BrandCategory, string> = { necklace: 'dây chuyền', bracelet: 'lắc tay', earring: 'đôi bông tai', ring: 'nhẫn', other: '' }
 /** 合照写清楚几件、几种颜色；单独图写颜色名 */
-export function brandShotCaption(lineup: BrandLineup, state: Pick<BrandShotState, 'shot' | 'optionId'>) {
+export function brandShotCaption(lineup: BrandLineup, state: Pick<BrandShotState, 'shot' | 'optionId'>, market?: ShopMarket) {
+  const words = shopMarket(market)
   if (state.shot === 'option') return lineup.options.find((entry) => entry.id === state.optionId)?.nameVi || ''
   if (state.shot !== 'group') return ''
-  const names = lineup.parts.map((part) => VI[part.category])
-  const set = lineup.set ? `Bộ ${lineup.parts.length} món${names.every(Boolean) ? `: ${names.join(' + ')}` : ''}` : ''
+  const names = lineup.parts.map((part) => words.pieces[part.category])
+  const set = lineup.set ? `${words.set(lineup.parts.length)}${names.every(Boolean) ? `: ${names.join(' + ')}` : ''}` : ''
   const colors = lineup.options.map((option) => option.nameVi).filter(Boolean)
   const several = lineup.options.length > 1 && colors.length === lineup.options.length
   if (!several) return set
-  const word = lineup.options.every((option) => option.kind === 'color') ? 'màu' : 'mẫu'
+  const word = lineup.options.every((option) => option.kind === 'color') ? words.color : words.style
   // 太长印不下，只写几种
   const tail = colors.length > 4 ? '' : `: ${colors.join(' · ')}`
-  return set ? `Bộ ${lineup.parts.length} món · ${colors.length} ${word}${tail}` : `${colors.length} ${word}${tail}`
+  return set ? `${words.set(lineup.parts.length)} · ${colors.length} ${word}${tail}` : `${colors.length} ${word}${tail}`
 }
 
 /** 做好的图对应哪些规格值；只是包装不同的用「商品+礼盒」那张 */

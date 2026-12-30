@@ -4,7 +4,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Box, CircleAlert, CircleCheck, DollarSign, ImagePlus, Languages, LoaderCircle, Sparkles, Stamp, Upload, X } from 'lucide-vue-next'
 import { ut } from '@/lib/uiText'
-import { DEFAULT_LISTING_PRICING, LISTING_MAX_LINKS, listingPrice, normalizeListingOptions, parse1688Links, type ListingOptions } from '../../../../../shared/listingDraft'
+import { LISTING_MAX_LINKS, listingPrice, normalizeListingOptions, parse1688Links, type ListingOptions, type ListingPricing } from '../../../../../shared/listingDraft'
+import { SHOP_MARKET_CODES, marketPrice, shopMarket, type ShopMarket } from '../../../../../shared/shopMarket'
 
 /** 一键上新 · 新建：粘贴 1688 链接 + 选优化方案 → 开始采集并优化 */
 const emit = defineEmits<{ created: [ids: string[]]; classic: [] }>()
@@ -24,7 +25,21 @@ const canStart = computed(() => parsed.value.ok.length > 0 && !tooMany.value && 
 /** 例子：成本 ¥30 的商品卖多少 */
 const sample = computed(() => listingPrice(30, options.value.pricing))
 const messageOf = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
-const vnd = (value: number) => `₫${Math.round(value).toLocaleString('vi-VN')}`
+
+/* ---- 上到哪个国家：文案语言、币种、定价跟着换 ---- */
+const regions = ref<string[]>([])
+/** 有店的国家才列出来，只有一个国家就不用选 */
+const marketChoices = computed(() => SHOP_MARKET_CODES.filter((code) => code === options.value.market || regions.value.includes(code)))
+const pricings = ref<Partial<Record<ShopMarket, ListingPricing>>>({})
+const symbol = computed(() => shopMarket(options.value.market).symbol)
+const lang = computed(() => t(`ai.launch.lang.${options.value.market}`))
+const marketName = (code: ShopMarket) => t(`ai.launch.market.${code}`)
+const money = (value: number) => marketPrice(value, options.value.market)
+function setMarket(market: ShopMarket) {
+  pricings.value[options.value.market] = { ...options.value.pricing }
+  options.value.pricing = { ...(pricings.value[market] || shopMarket(market).pricing) }
+  options.value.market = market
+}
 
 async function start() {
   if (!canStart.value) return
@@ -42,12 +57,21 @@ async function start() {
 }
 
 function resetPricing() {
-  options.value.pricing = { ...DEFAULT_LISTING_PRICING }
+  options.value.pricing = { ...shopMarket(options.value.market).pricing }
 }
 
 onMounted(async () => {
-  const [settings, list] = await Promise.all([window.api.listingDrafts.settings().catch(() => null), window.api.productWatermark.listTemplates({ ownerComputer: true }).catch(() => [])])
-  if (settings) options.value = normalizeListingOptions(settings.options)
+  const [settings, list, shops] = await Promise.all([window.api.listingDrafts.settings().catch(() => null), window.api.productWatermark.listTemplates({ ownerComputer: true }).catch(() => []), window.api.listingDrafts.shops().catch(() => [])])
+  if (settings) {
+    options.value = normalizeListingOptions(settings.options)
+    pricings.value = settings.pricings || {}
+  }
+  regions.value = shops.map((shop) => shop.region)
+  // 上次的国家已经没有店了：换到有店的
+  if (regions.value.length && !regions.value.includes(options.value.market)) {
+    const open = SHOP_MARKET_CODES.find((code) => regions.value.includes(code))
+    if (open) setMarket(open)
+  }
   templates.value = Array.isArray(list) ? list : []
   if (options.value.watermarkTemplateId && !templates.value.some((item) => item.id === options.value.watermarkTemplateId)) options.value.watermarkTemplateId = ''
 })
@@ -72,10 +96,13 @@ onMounted(async () => {
     </section>
 
     <aside class="vg-card vg-card--flush lnw__plan">
-      <div class="lnw__head"><h2>{{ k('planTitle') }}</h2><span class="km-tag neutral lnw__found">{{ k('marketVN') }}</span></div>
+      <div class="lnw__head"><h2>{{ k('planTitle') }}</h2>
+        <select v-if="marketChoices.length > 1" class="vg-select vg-select--sm lnw__found lnw__market" :value="options.market" :aria-label="k('marketPick')" data-testid="listing-market" @change="setMarket(($event.target as HTMLSelectElement).value as ShopMarket)"><option v-for="code in marketChoices" :key="code" :value="code">{{ k('marketShop', { market: marketName(code) }) }}</option></select>
+        <span v-else class="km-tag neutral lnw__found">{{ k('marketShop', { market: marketName(options.market) }) }}</span>
+      </div>
       <div class="lnw__opt"><Box :size="17" /><span class="lnw__text"><b>{{ k('optCollect') }}</b><small>{{ k('optCollectDesc') }}</small></span><small>{{ ut('k_lay_goods_must') }}</small></div>
-      <div class="lnw__opt"><Languages :size="17" /><span class="lnw__text"><b>{{ k('optCopy') }}</b><small>{{ k('optCopyDesc') }}</small></span>
-        <button type="button" class="vg-switch" :class="{ 'is-on': options.copy }" role="switch" :aria-checked="options.copy" :aria-label="k('optCopy')" @click="options.copy = !options.copy"><span class="vg-switch__track"></span></button>
+      <div class="lnw__opt"><Languages :size="17" /><span class="lnw__text"><b>{{ k('optCopy', { lang }) }}</b><small>{{ k('optCopyDesc', { market: marketName(options.market) }) }}</small></span>
+        <button type="button" class="vg-switch" :class="{ 'is-on': options.copy }" role="switch" :aria-checked="options.copy" :aria-label="k('optCopy', { lang })" @click="options.copy = !options.copy"><span class="vg-switch__track"></span></button>
       </div>
       <div class="lnw__opt"><Stamp :size="17" /><span class="lnw__text"><b>{{ k('optWatermark') }}</b><small>{{ templates.length ? ut('k_lay_goods_wm_main') : k('noTemplates') }}</small></span>
         <select v-model="options.watermarkTemplateId" class="vg-select lnw__select" :aria-label="k('optWatermark')">
@@ -83,14 +110,14 @@ onMounted(async () => {
           <option v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}</option>
         </select>
       </div>
-      <div class="lnw__opt"><DollarSign :size="17" /><span class="lnw__text"><b>{{ k('optPricing') }}</b><small>{{ k('pricingLine', { rate: options.pricing.rate, markup: options.pricing.markup, shipping: vnd(options.pricing.shipping), stock: options.defaultStock }) }}</small><small>{{ k('pricingSample', { price: vnd(sample) }) }}</small></span>
+      <div class="lnw__opt"><DollarSign :size="17" /><span class="lnw__text"><b>{{ k('optPricing') }}</b><small>{{ k('pricingLine', { rate: options.pricing.rate, markup: options.pricing.markup, shipping: money(options.pricing.shipping), stock: options.defaultStock }) }}</small><small>{{ k('pricingSample', { price: money(sample) }) }}</small></span>
         <button type="button" class="vg-btn vg-btn--sm" :title="k('advanced')" :aria-expanded="advanced" data-testid="listing-pricing" @click="advanced = !advanced">{{ ut('k_lay_goods_edit') }}</button>
       </div>
       <div v-if="advanced" class="lnw__adv">
-        <label><span>{{ k('rate') }}</span><input v-model.number="options.pricing.rate" type="number" min="1" class="vg-input vg-input--sm" /></label>
+        <label><span>{{ k('rate', { symbol }) }}</span><input v-model.number="options.pricing.rate" type="number" min="0.01" step="any" class="vg-input vg-input--sm" /></label>
         <label><span>{{ k('markup') }}</span><input v-model.number="options.pricing.markup" type="number" min="0.1" step="0.1" class="vg-input vg-input--sm" /></label>
-        <label><span>{{ k('shipping') }}</span><input v-model.number="options.pricing.shipping" type="number" min="0" step="1000" class="vg-input vg-input--sm" /></label>
-        <label><span>{{ k('roundTo') }}</span><input v-model.number="options.pricing.roundTo" type="number" min="1" class="vg-input vg-input--sm" /></label>
+        <label><span>{{ k('shipping', { symbol }) }}</span><input v-model.number="options.pricing.shipping" type="number" min="0" step="any" class="vg-input vg-input--sm" /></label>
+        <label><span>{{ k('roundTo', { symbol }) }}</span><input v-model.number="options.pricing.roundTo" type="number" min="0.01" step="any" class="vg-input vg-input--sm" /></label>
         <label><span>{{ k('defaultStock') }}</span><input v-model.number="options.defaultStock" type="number" min="0" class="vg-input vg-input--sm" /></label>
         <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="resetPricing">{{ k('resetPricing') }}</button>
       </div>
@@ -99,7 +126,7 @@ onMounted(async () => {
   </div>
   <div class="km-actionbar">
     <span :class="parsed.ok.length ? 'km-ok' : 'km-lack'"><component :is="parsed.ok.length ? CircleCheck : CircleAlert" />{{ parsed.ok.length ? ut('k_lay_goods_n_products', [parsed.ok.length]) : ut('k_lay_goods_no_product') }}</span>
-    <span v-if="options.copy" class="km-ok"><CircleCheck />{{ k('optCopy') }}</span>
+    <span v-if="options.copy" class="km-ok"><CircleCheck />{{ k('optCopy', { lang }) }}</span>
     <div class="km-actionbar__right">
       <small class="lnw__hint">{{ k('collectCost') }} · {{ k('startHint') }}</small>
       <button type="button" class="vg-btn vg-btn--primary" :disabled="!canStart" data-testid="listing-start" @click="start"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Sparkles v-else :size="16" />{{ k('startCollect') }}</button>
@@ -130,6 +157,7 @@ onMounted(async () => {
 .lnw__opt small, .lnw__next { font-size: 12px; line-height: 1.5; color: var(--km-muted); }
 .lnw__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: var(--km-text); }
 .lnw__text b { font-weight: 600; }
+.lnw__market { width: auto; }
 .lnw__select { width: 132px; }
 .lnw__adv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; margin: 0 16px 14px 47px; }
 .lnw__adv label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--km-muted); }

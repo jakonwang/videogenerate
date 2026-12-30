@@ -308,9 +308,9 @@ async function launchPublishFlow(ctx: any) {
     libraryProductIds: async () => [],
   })
 
-  // 全自动没确认风险不让建；配了泰国店铺不让建（只支持越南）
+  // 全自动没确认风险不让建；配了美国店铺不让建（还不能自动上架）
   await assert.rejects(productLaunchService.create({ markets: ['VN'], options: {}, publishMode: 'auto', targets: { VN: { accounts: [{ uid: 'u1', name: '@a' }] } }, items: [{ source: 'upload', imagePath: pool[0] }] }), /风险/)
-  await assert.rejects(productLaunchService.create({ markets: ['TH'], options: {}, publishMode: 'afterReview', targets: { TH: { shopKey: 'shop-th', accounts: [] } }, items: [{ source: 'upload', imagePath: pool[0] }] }), /越南/)
+  await assert.rejects(productLaunchService.create({ markets: ['US'], options: {}, publishMode: 'afterReview', targets: { US: { shopKey: 'shop-us', accounts: [] } }, items: [{ source: 'upload', imagePath: pool[0] }] }), /越南/)
 
   const job = await productLaunchService.create({
     markets: ['VN'],

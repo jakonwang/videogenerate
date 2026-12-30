@@ -4,7 +4,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { configureAppPathRuntime } from '../src/main/lib/paths'
-import { listingChecklist, listingPrice, listingSkuCode, listingSkuLabel, normalize1688Detail, parse1688Links, parse1688OfferId, parseListingCopy, DEFAULT_LISTING_PRICING } from '../src/shared/listingDraft'
+import { listingChecklist, listingPrice, listingSkuCode, listingSkuLabel, normalize1688Detail, parse1688Links, parse1688OfferId, parseListingCopy } from '../src/shared/listingDraft'
+import { SHOP_MARKETS, marketPrice, parseMarketPrice } from '../src/shared/shopMarket'
 import { normalizeJustoneSettings } from '../src/shared/justone'
 
 const DETAIL = {
@@ -41,8 +42,13 @@ async function main() {
   assert.equal(collected.detailImages[0], 'https://img/d1.jpg')
   assert.throws(() => normalize1688Detail(null), /没找到/)
 
-  assert.equal(listingPrice(28.5, DEFAULT_LISTING_PRICING), 275000) // 28.5×3500×2.6+15000 = 274350 → 275000
-  assert.equal(listingPrice(0, DEFAULT_LISTING_PRICING), 0)
+  assert.equal(listingPrice(28.5, SHOP_MARKETS.VN.pricing), 275000) // 28.5×3500×2.6+15000 = 274350 → 275000
+  assert.equal(listingPrice(0, SHOP_MARKETS.VN.pricing), 0)
+  // 泰铢、林吉特有小数，取整不能带出浮点尾巴
+  assert.equal(listingPrice(28.5, SHOP_MARKETS.TH.pricing), 376) // 28.5×4.8×2.6+20 = 375.68
+  assert.equal(listingPrice(28.5, SHOP_MARKETS.MY.pricing), 49.3)
+  assert.deepEqual([parseMarketPrice('199.000 ₫', 'VN'), parseMarketPrice('199,000', 'ID'), parseMarketPrice('1,299.50', 'TH'), parseMarketPrice('฿199', 'TH'), parseMarketPrice('', 'TH')], [199000, 199000, 1299.5, 199, 0])
+  assert.deepEqual([marketPrice(199000, 'VN'), marketPrice(1299.5, 'TH')], ['₫199.000', '฿1,299.5'])
   assert.equal(listingSkuCode('a 152', 0), 'A-152-01')
   assert.deepEqual(parseListingCopy('```json\n{"titles":["Túi  đeo chéo"],"titlesZh":["女士斜挎包"],"description":"• x","options":{"颜色":"Màu"},"values":{"黑色":"Đen"}}\n```'), { titles: ['Túi đeo chéo'], titlesZh: ['女士斜挎包'], description: '• x', options: { 颜色: 'Màu' }, values: { 黑色: 'Đen' } })
   assert.throws(() => parseListingCopy('no'), /格式/)
@@ -62,6 +68,7 @@ async function main() {
     const published: string[] = []
     const linked: string[] = []
     let chatFails = true
+    const thaiPrompts: string[] = []
     const shops = [{ shopKey: 'vn1', name: 'LUNA VN', region: 'VN', loggedIn: true }, { shopKey: 'th1', name: 'Lumi TH', region: 'TH', loggedIn: true }]
     setListingDraftsTestDependencies({
       justone: async (input) => {
@@ -70,7 +77,11 @@ async function main() {
       },
       download: async () => ({ buffer: Buffer.alloc(1000, 1), ext: '.jpg' }),
       credentials: async () => ({}),
-      chat: async () => {
+      chat: async ({ prompt }: any) => {
+        if (/TikTok Shop Thailand/.test(prompt)) {
+          thaiPrompts.push(prompt)
+          return { content: JSON.stringify({ titles: ['กระเป๋าสะพายข้างผู้หญิง มินิ สไตล์เกาหลี ใช้ได้ทุกวัน'], description: '• หนัง PU นุ่ม เช็ดทำความสะอาดง่าย\n• ขนาดกะทัดรัด', options: { 颜色: 'สี' }, values: { 黑色: 'ดำ', 酒红: 'แดงไวน์' } }) }
+        }
         if (chatFails) {
           chatFails = false
           throw new Error('AI 忙')
@@ -136,7 +147,7 @@ async function main() {
     assert.equal(draft.skus[0].price, Math.ceil((28.5 * 3500 * 2 + 15000) / 1000) * 1000)
     assert.equal((await listingDraftsService.settings()).options.pricing.markup, 2)
 
-    // 发布：只能发越南店，发完写回商品库
+    // 发布：越南的草稿只能发越南店，发完写回商品库
     await assert.rejects(listingDraftsService.publish({ ids: [draft.id], shopKeys: ['th1'] }), /越南/)
     await listingDraftsService.publish({ ids: [draft.id], shopKeys: ['vn1'], gapMinutes: [0, 0] })
     await listingDraftsService.idle()
@@ -161,6 +172,25 @@ async function main() {
     await listingDraftsService.idle()
     assert.equal(published.length, 2)
     assert.ok(calls.includes('/api/1688/get-item-description-images/v1'))
+
+    // 泰国店：语言、币种、定价跟着换；越南改过的定价还在；发错国家会拦住
+    const thai = (await listingDraftsService.create({ links: '6894410273385', options: { market: 'TH' } as any })).drafts[0]
+    await listingDraftsService.idle()
+    let th = (await listingDraftsService.get(thai.id))!
+    assert.equal(th.market, 'TH')
+    assert.deepEqual(th.skus.map((sku) => sku.price), [376, 395])
+    assert.equal(listingSkuLabel(th, th.skus[0]), 'ดำ')
+    assert.ok(/Thai/.test(thaiPrompts[0]) && /THB/.test(thaiPrompts[0]) && !/Vietnam|VND|đồng/.test(thaiPrompts[0]), 'no Vietnamese left in the Thai prompt')
+    const settings = await listingDraftsService.settings()
+    assert.deepEqual([settings.options.market, settings.options.pricing.rate, settings.pricings.VN.markup, settings.pricings.TH.markup], ['TH', 4.8, 2, 2.6])
+    th = (await listingDraftsService.update({ id: th.id, patch: { category: { id: '1', path: ['กระเป๋า'] }, skus: th.skus.map((sku) => ({ ...sku, price: 399.5 })) } }))!
+    assert.equal(th.skus[0].price, 399.5, 'baht keeps decimals')
+    assert.equal(th.status, 'ready')
+    await assert.rejects(listingDraftsService.publish({ ids: [th.id], shopKeys: ['vn1'] }), /泰国/)
+    await listingDraftsService.publish({ ids: [th.id], shopKeys: ['vn1', 'th1'], gapMinutes: [0, 0] })
+    await listingDraftsService.idle()
+    assert.deepEqual(published.slice(2), [`${th.id}@th1:draft:`], 'only the Thai shop gets it')
+    await listingDraftsService.remove(th.id)
 
     await listingDraftsService.remove(draft.id)
     assert.equal((await listingDraftsService.list()).length, 0)

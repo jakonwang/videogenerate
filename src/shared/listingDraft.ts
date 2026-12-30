@@ -1,9 +1,10 @@
 /**
  * 一键上新 · 1688 上架草稿：粘贴 1688 链接 → 采集 → AI 优化（越南语标题详情、规格翻译、定价、品牌水印）→ 检查 → 发到 TikTok 店铺。
  * 这里放三端共用的类型和纯函数；跑流程在 src/main/modules/listing-drafts。
- * 一期只做越南（VN）TikTok 店铺，发布方式是存成商家后台草稿。
+ * 每份草稿属于一个国家：文案语言、币种、类目属性都按它来，只能发到同一个国家的店铺。字段名里的 Vi 是历史原因，存的是当地语言。
  */
 import { findBannedWords } from './productLaunch'
+import { shopMarket, shopMarketOf, type ListingPricing, type ShopMarket } from './shopMarket'
 
 export const LISTING_MAX_LINKS = 20
 export const LISTING_MAX_IMAGES = 9
@@ -19,12 +20,13 @@ export type ListingStage = (typeof LISTING_STAGES)[number]
 export type ListingStageStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
 export type ListingStageState = { status: ListingStageStatus; error?: string; updatedAt: number }
 
-/** 定价：售价 = 1688 成本(¥) × 汇率(₫/¥) × 倍率 + 运费(₫)，再向上取整到 roundTo */
-export type ListingPricing = { rate: number; markup: number; shipping: number; roundTo: number }
-export const DEFAULT_LISTING_PRICING: ListingPricing = { rate: 3500, markup: 2.6, shipping: 15000, roundTo: 1000 }
+/** 定价：售价 = 1688 成本(¥) × 汇率(当地钱/¥) × 倍率 + 运费(当地钱)，再向上取整到 roundTo */
+export type { ListingPricing }
 
 export type ListingOptions = {
-  /** AI 写越南语标题、详情，翻译规格 */
+  /** 上到哪个国家的店铺 */
+  market: ShopMarket
+  /** AI 写当地语言的标题、详情，翻译规格 */
   copy: boolean
   /** 加品牌水印用哪个模板（商品水印里的模板）；空 = 不加 */
   watermarkTemplateId: string
@@ -48,7 +50,7 @@ export type ListingSku = {
   /** 每个规格属性选的值 id，顺序和 skuProps 一致 */
   valueIds: string[]
   costCny: number
-  /** 售价（越南盾） */
+  /** 售价（草稿所属国家的钱） */
   price: number
   stock: number
   sellerSku: string
@@ -56,7 +58,7 @@ export type ListingSku = {
 }
 
 export type ListingLogistics = { weightKg: number; lengthCm: number; widthCm: number; heightCm: number }
-/** name 是发到店里的越南语；label 是界面语言的显示名（只给人看） */
+/** name 是发到店里的当地语言；label 是界面语言的显示名（只给人看） */
 export type ListingAttributeOption = { id: string; name: string; label?: string }
 /** 类目属性；options 是商家后台给的可选值（选了就按 id 发，没有就当自定义文字） */
 export type ListingAttribute = { id: string; name: string; label?: string; required: boolean; value: string; options?: ListingAttributeOption[] }
@@ -93,7 +95,7 @@ export type ListingSource = {
 
 export type ListingDraft = {
   id: string
-  market: 'VN'
+  market: ShopMarket
   source: ListingSource
   options: ListingOptions
   stages: Record<ListingStage, ListingStageState>
@@ -102,7 +104,7 @@ export type ListingDraft = {
   code?: string
   title: string
   titleOptions: string[]
-  /** 越南语标题 → 中文意思（给看不懂越南语的人对照） */
+  /** 当地语言标题 → 中文意思（给看不懂的人对照） */
   titleZh?: Record<string, string>
   description: string
   /** 违禁词检查后还剩的词 */
@@ -273,25 +275,28 @@ export function normalize1688Detail(data: unknown, description?: unknown): Colle
 
 /* ------------------------------------------------------------------ 定价 / 编码 */
 
-export function normalizeListingPricing(input: Partial<ListingPricing> | undefined): ListingPricing {
+export function normalizeListingPricing(input: Partial<ListingPricing> | undefined, market: ShopMarket = 'VN'): ListingPricing {
+  const base = shopMarket(market).pricing
   const pick = (value: unknown, min: number, max: number, fallback: number) => {
     const n = Number(value)
     return Number.isFinite(n) && n >= min && n <= max ? n : fallback
   }
   return {
-    rate: pick(input?.rate, 1, 100_000, DEFAULT_LISTING_PRICING.rate),
-    markup: pick(input?.markup, 0.1, 100, DEFAULT_LISTING_PRICING.markup),
-    shipping: pick(input?.shipping, 0, 10_000_000, DEFAULT_LISTING_PRICING.shipping),
-    roundTo: pick(input?.roundTo, 1, 1_000_000, DEFAULT_LISTING_PRICING.roundTo),
+    rate: pick(input?.rate, 0.01, 100_000, base.rate),
+    markup: pick(input?.markup, 0.1, 100, base.markup),
+    shipping: pick(input?.shipping, 0, 10_000_000, base.shipping),
+    roundTo: pick(input?.roundTo, 0.01, 1_000_000, base.roundTo),
   }
 }
 
 export function normalizeListingOptions(input: Partial<ListingOptions> | undefined): ListingOptions {
   const stock = Math.round(Number(input?.defaultStock))
+  const market = shopMarketOf(input?.market)
   return {
+    market,
     copy: input?.copy !== false,
     watermarkTemplateId: str(input?.watermarkTemplateId),
-    pricing: normalizeListingPricing(input?.pricing),
+    pricing: normalizeListingPricing(input?.pricing, market),
     defaultStock: Number.isFinite(stock) && stock >= 0 ? Math.min(stock, 999_999) : 100,
   }
 }
@@ -299,7 +304,8 @@ export function normalizeListingOptions(input: Partial<ListingOptions> | undefin
 export function listingPrice(costCny: number, pricing: ListingPricing) {
   if (!(costCny > 0)) return 0
   const raw = costCny * pricing.rate * pricing.markup + pricing.shipping
-  return Math.ceil(raw / pricing.roundTo) * pricing.roundTo
+  // 取整到 0.1 这种小数时，去掉浮点误差
+  return Math.round(Math.ceil(raw / pricing.roundTo - 1e-9) * pricing.roundTo * 100) / 100
 }
 
 /** SKU 编码：款号（或 1688 商品 id）- 序号，例 A-152-01 */
@@ -308,7 +314,7 @@ export function listingSkuCode(base: string, index: number) {
   return `${head}-${String(index + 1).padStart(2, '0')}`
 }
 
-/** SKU 的显示名（越南语优先），例 Đen / M */
+/** SKU 的显示名（当地语言优先），例 Đen / M */
 export function listingSkuLabel(draft: Pick<ListingDraft, 'skuProps'>, sku: Pick<ListingSku, 'valueIds'>, lang: 'vi' | 'zh' = 'vi') {
   return draft.skuProps
     .map((prop, index) => {
@@ -322,32 +328,35 @@ export function listingSkuLabel(draft: Pick<ListingDraft, 'skuProps'>, sku: Pick
 /* ------------------------------------------------------------------ AI 文案 */
 
 export function buildListingCopyPrompt(input: {
+  market?: ShopMarket
   sourceTitle: string
   props: Array<{ name: string; value: string }>
   skuProps: Array<{ name: string; values: Array<{ name: string }> }>
-  priceVnd?: number
+  price?: number
   brand?: { name?: string; tone?: string; avoid?: string[] }
   avoid?: string[]
 }) {
   const props = input.props.slice(0, 30).map((prop) => `- ${prop.name}: ${prop.value}`).join('\n') || '- (none)'
   const specs = input.skuProps.map((prop) => `- ${prop.name}: ${prop.values.map((value) => value.name).join(' | ')}`).join('\n') || '- (none)'
+  const { country, language, locale, currency } = shopMarket(input.market)
+  const vn = language === 'Vietnamese'
   const brand = input.brand?.name ? `Brand name to use: ${input.brand.name}.` : 'Do not invent a brand name.'
   return [
-    'You are listing a product sourced from 1688 (China) on TikTok Shop Vietnam. The buyers read Vietnamese.',
+    `You are listing a product sourced from 1688 (China) on TikTok Shop ${country}. The buyers read ${language}.`,
     `Source title (Chinese): ${input.sourceTitle}`,
     'Source attributes:',
     props,
     'Variant options:',
     specs,
-    input.priceVnd ? `Selling price: about ${input.priceVnd.toLocaleString('vi-VN')} VND.` : '',
+    input.price ? `Selling price: about ${input.price.toLocaleString(locale)} ${currency}.` : '',
     brand,
     input.brand?.tone ? `Tone of voice: ${input.brand.tone}.` : '',
-    `Write ${LISTING_TITLE_OPTIONS} different Vietnamese titles, each ${LISTING_TITLE_MIN + 15}-120 characters: product type and key selling point first, then style / size / who it is for / use case. Never mention the material in the title (no metal, plating, alloy, silver, gold-plated, copper, fabric, plastic, leather or similar words such as "đồng", "mạ điện", "bạc 925", "kim bạc", "hợp kim", "chất liệu"; decorations a buyer can see, like "đính đá", are fine). Natural Vietnamese a shopper would search, no Chinese, no emoji, no ALL CAPS, no price, no shipping promises.`,
-    'Write a Vietnamese description: 5-8 short bullet lines starting with "• " (material, size, how to use, what is in the box), based only on the attributes above. Do not invent certifications, origin claims or guarantees.',
-    'Translate every variant option name and value to short Vietnamese (colours like "Đen", sizes stay as they are).',
+    `Write ${LISTING_TITLE_OPTIONS} different ${language} titles, each ${LISTING_TITLE_MIN + 15}-120 characters: product type and key selling point first, then style / size / who it is for / use case. Never mention the material in the title (no metal, plating, alloy, silver, gold-plated, copper, fabric, plastic, leather or similar words${vn ? ' such as "đồng", "mạ điện", "bạc 925", "kim bạc", "hợp kim", "chất liệu"' : ` in ${language}`}; decorations a buyer can see, like ${vn ? '"đính đá"' : 'rhinestones'}, are fine). Natural ${language} a shopper would search, no Chinese, no emoji, no ALL CAPS, no price, no shipping promises.`,
+    `Write a ${language} description: 5-8 short bullet lines starting with "• " (material, size, how to use, what is in the box), based only on the attributes above. Do not invent certifications, origin claims or guarantees.`,
+    `Translate every variant option name and value to short ${language} (colours${vn ? ' like "Đen"' : ''}, sizes stay as they are).`,
     [...(input.avoid || []), ...(input.brand?.avoid || [])].length ? `Never use these words: ${[...(input.avoid || []), ...(input.brand?.avoid || [])].join(', ')}.` : '',
     'Also give a short Simplified Chinese translation of each title, same order, so the seller can check the meaning.',
-    'Reply with JSON only: {"titles":["..."],"titlesZh":["中文意思"],"description":"...","options":{"<Chinese option name>":"<Vietnamese>"},"values":{"<Chinese value>":"<Vietnamese>"}}',
+    `Reply with JSON only: {"titles":["..."],"titlesZh":["中文意思"],"description":"...","options":{"<Chinese option name>":"<${language}>"},"values":{"<Chinese value>":"<${language}>"}}`,
   ]
     .filter(Boolean)
     .join('\n')
@@ -373,13 +382,14 @@ export function parseListingCopy(raw: string): ListingCopy {
   return { titles, titlesZh, description: str(parsed?.description), options: map(parsed?.options), values: map(parsed?.values) }
 }
 
-export function listingBannedWords(draft: Pick<ListingDraft, 'title' | 'description'>) {
-  return Array.from(new Set([...findBannedWords(draft.title, 'VN'), ...findBannedWords(draft.description, 'VN')]))
+export function listingBannedWords(draft: Pick<ListingDraft, 'title' | 'description'> & { market?: ShopMarket }) {
+  const market = shopMarketOf(draft.market)
+  return Array.from(new Set([...findBannedWords(draft.title, market), ...findBannedWords(draft.description, market)]))
 }
 
-/** 把一句越南语标题翻成中文（看意思用） */
-export function buildTitleTranslatePrompt(title: string) {
-  return `Translate this TikTok Shop Vietnam product title into short, natural Simplified Chinese so a Chinese seller understands it. Reply with the Chinese only, no quotes, no notes.\n\n${title}`
+/** 把一句标题翻成中文（看意思用） */
+export function buildTitleTranslatePrompt(title: string, market?: ShopMarket) {
+  return `Translate this TikTok Shop ${shopMarket(market).country} product title into short, natural Simplified Chinese so a Chinese seller understands it. Reply with the Chinese only, no quotes, no notes.\n\n${title}`
 }
 
 /** 标题翻译表只留当前要看的几条，免得越存越多 */
@@ -462,5 +472,7 @@ export function listingSettled(draft: Pick<ListingDraft, 'stages' | 'publishes'>
 /* ------------------------------------------------------------------ 页面用 */
 
 export type ListingDraftView = ListingDraft & { status: ListingDraftStatus; checks: ListingCheck[] }
+/** 上次用的方案，和每个国家各自的定价 */
+export type ListingSettings = { options: ListingOptions; pricings: Record<ShopMarket, ListingPricing>; publishGapMinutes: [number, number] }
 export type ListingShopOption = { shopKey: string; name: string; region: string; loggedIn: boolean }
 export type ListingCategoryOption = { id: string; path: string[] }

@@ -228,7 +228,7 @@ async function main() {
         await mkdir(path.dirname(outputPath), { recursive: true })
         await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#f2ede6' } }).png().toFile(outputPath)
       },
-      shops: async () => [{ shopKey: 's1', name: 'Lumée VN', region: 'VN', loggedIn: true }, { shopKey: 's2', name: 'TH', region: 'TH', loggedIn: true }],
+      shops: async () => [{ shopKey: 's1', name: 'Lumée VN', region: 'VN', loggedIn: true }, { shopKey: 's2', name: 'TH', region: 'TH', loggedIn: true }, { shopKey: 's3', name: 'US', region: 'US', loggedIn: true }],
       sleep: async () => undefined,
       seller: {
         list: async () => ({ total: 4, rows: Object.entries(shelf).map(([productId, item]) => ({ productId, name: item.name, thumb: '', sku: '' })) }),
@@ -251,8 +251,8 @@ async function main() {
         },
       },
     })
-    assert.deepEqual((await service.liveShops()).map((shop) => shop.shopKey), ['s1'], 'only Vietnam shops')
-    await assert.rejects(service.create({ items: [{ live: { shopKey: 's2', productId: 'L1' } }], templateIds: ['stone'], shots: ['cover'] }), /越南店铺/)
+    assert.deepEqual((await service.liveShops()).map((shop) => shop.shopKey), ['s1', 's2'], 'only shops whose language we can write')
+    await assert.rejects(service.create({ items: [{ live: { shopKey: 's3', productId: 'L1' } }], templateIds: ['stone'], shots: ['cover'] }), /这家店还不能做/)
     const made = await service.create({ items: ['L1', 'L2', 'L3', 'L4'].map((productId) => ({ live: { shopKey: 's1', productId } })), templateIds: ['stone', 'sage'], shots: ['cover', 'wear'] })
     await service.idle()
     const byLive = async (id: string) => (await service.state()).items.find((item) => item.live?.productId === id)!

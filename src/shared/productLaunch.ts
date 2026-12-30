@@ -4,6 +4,7 @@
  * 做好以后按 publishMode 发：先存草稿 / 审核后自动发 / 全自动（发布在电脑端跑，见 product-launch/publish.ts）。
  */
 
+import type { ShopMarket } from './shopMarket'
 import { brandImagesPerProduct, type BrandCategory, type BrandShot } from './brandTemplates'
 
 export const LAUNCH_MARKETS = [
@@ -156,7 +157,7 @@ export type LaunchItem = {
   sourceImagePath: string
   /** 这一款的全部实拍照片；第一张就是 sourceImagePath */
   sourceImages?: string[]
-  /** 按成本算的是越南盾 */
+  /** 手填的、按成本算的都是主要国家的钱（homeMarket：有越南按越南，没有就第一个） */
   price?: string
   priceFrom?: 'cost'
   stock?: number
@@ -168,8 +169,10 @@ export type LaunchItem = {
   brandItemId?: string
   /** 整套重做前的做图记录，不再用 */
   brandDropped?: string[]
-  /** 做图带出来的详情图（越南语），越南的详情用它 */
+  /** 做图带出来的详情图，字是 brandMarket 的语言，只给这个国家用 */
   brandDetail?: string[]
+  /** 没写 = 越南 */
+  brandMarket?: ShopMarket
   variants?: LaunchVariant[]
   /** 图是什么时候定下来的 */
   imagesAt?: number

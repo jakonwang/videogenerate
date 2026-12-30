@@ -12,6 +12,7 @@ import { brandDemo } from './brandDemos'
 import { BRAND_MAX_COVERS, BRAND_MAX_ITEMS, BRAND_SHOTS, brandImagesPerProduct, type BrandLiveRow, type BrandShot, type BrandTemplate } from '../../../../../shared/brandTemplates'
 import { messageOf, type ProgressStore } from './useProgress'
 import type { ListingDraftView } from '../../../../../shared/listingDraft'
+import { SHOP_MARKET_CODES, type ShopMarket } from '../../../../../shared/shopMarket'
 
 /** 商品管理 · 只做图：选商品 → 选模板 → 出整套主图和详情图，不上架。做好的图在「进度」里看、导出、放进草稿或换到店铺 */
 const props = defineProps<{ store: ProgressStore; /** 地址里带过来要换图的在售商品 */ liveIds?: string[] }>()
@@ -30,6 +31,11 @@ const SOURCES = [{ key: 'draft', label: 'fromDraft' }, { key: 'live', label: 'fr
 const source = ref<(typeof SOURCES)[number]['key']>('draft')
 const byFile = computed(() => source.value === 'upload' || source.value === 'library')
 const pickerOpen = ref(false)
+/** 图上的字用哪个国家的语言；草稿和在售商品按它自己的国家，不用选 */
+const market = ref<ShopMarket>('VN')
+const regions = ref<string[]>([])
+const marketChoices = computed(() => SHOP_MARKET_CODES.filter((code) => regions.value.includes(code)))
+const needMarket = computed(() => marketChoices.value.length > 1 && (byFile.value || picks.value.some((pick) => !pick.draftId && !pick.live)))
 const sceneOpen = ref(false)
 const livePicker = ref<InstanceType<typeof BrandLivePicker> | null>(null)
 const templateIds = ref<string[]>(['life'])
@@ -163,18 +169,22 @@ const start = () =>
       templateIds: templateIds.value,
       shots: shots.value,
       giftBox: giftBox.value && Boolean(kit.value?.giftBoxPath),
+      market: market.value,
     }))
     picks.value = []
     emit('created')
   })
 
 onMounted(async () => {
-  const [, rows, library, pricing] = await Promise.all([
+  const [, rows, library, pricing, shops] = await Promise.all([
     load().catch((cause) => { error.value = messageOf(cause) }),
     window.api.listingDrafts.list().catch(() => []),
     window.api.products.list().catch(() => []),
     window.api.cloud.pricing().catch(() => null),
+    window.api.listingDrafts.shops().catch(() => []),
   ])
+  regions.value = shops.map((shop) => shop.region)
+  if (marketChoices.value.length && !marketChoices.value.includes(market.value)) market.value = marketChoices.value[0]
   drafts.value = rows
   products.value = Array.isArray(library) ? library : []
   if (!usableDrafts.value.length) source.value = 'upload'
@@ -197,6 +207,7 @@ watch(() => kit.value?.giftBoxPath, (path) => { giftBox.value = Boolean(path) })
             <button v-for="item in SOURCES" :key="item.key" type="button" class="vg-seg__btn" :class="{ 'is-active': source === item.key }" :aria-pressed="source === item.key" :data-testid="`brand-source-${item.key}`" @click="source = item.key">{{ k(item.label) }}</button>
           </div>
         </div>
+        <label v-if="needMarket" class="brt__market"><span>{{ k('textLang') }}</span><select v-model="market" class="vg-select vg-select--sm" data-testid="brand-market"><option v-for="code in marketChoices" :key="code" :value="code">{{ t(`ai.launch.market.${code}`) }} · {{ t(`ai.launch.lang.${code}`) }}</option></select></label>
         <div v-if="source === 'draft'" class="brt__drafts">
           <button v-for="draft in usableDrafts" :key="draft.id" type="button" class="brt__draft" :class="{ 'is-on': picks.some((pick) => pick.draftId === draft.id) }" :title="draft.source.title" @click="toggleDraft(draft)">
             <img :src="thumbnailUrl(draft.sourceImages[0], 120)" alt="" /><span>{{ draft.source.title || draft.title }}</span><em><Check :size="11" /></em>
@@ -260,6 +271,8 @@ watch(() => kit.value?.giftBoxPath, (path) => { giftBox.value = Boolean(path) })
 </template>
 
 <style scoped>
+.brt__market { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--km-muted); }
+.brt__market select { width: auto; }
 .brt { display: flex; flex: 1; flex-direction: column; gap: 14px; }
 .brt__card { display: flex; flex-direction: column; gap: 12px; }
 .brt__card h2 { margin: 0; flex-shrink: 0; font-size: 14px; font-weight: 600; color: var(--km-text); }

@@ -1,9 +1,10 @@
 /**
  * 一键上新 · 品牌模板：先填一次品牌资料（Logo、礼盒、保修），再选场景模板，批量给商品出整套主图和详情长图。
  * 商品由 AI 按参考图放进真实光影的场景，品牌名、款名、参数由程序排版（字不会写错，改字不扣点）。
- * 这里放类型、内置模板、提示词和纯函数；跑流程在 src/main/modules/brand-templates。图上的字只做越南语。
+ * 这里放类型、内置模板、提示词和纯函数；跑流程在 src/main/modules/brand-templates。图上的字用店铺所在国家的语言，没写国家的老记录都是越南。
  */
 import { parseLooseJson } from './looseJson'
+import { shopMarket, type ShopMarket } from './shopMarket'
 import { cautiousSizeMm, productSizeRule } from './productSize'
 import { buildLineupAnalyzeRules, type BrandLineup, type BrandSpecValue } from './brandLineup'
 
@@ -143,13 +144,15 @@ export type BrandKit = {
   policy: string
   /** 图上用的越南语 */
   policyVi: string
+  /** 其他国家图上用的，第一次用到时翻好存着；改了规则就清掉重翻 */
+  policyBy?: Partial<Record<ShopMarket, string>>
   updatedAt: number
 }
 export const DEFAULT_BRAND_ACCENT = '#97745f'
 export const emptyBrandKit = (): BrandKit => ({ brandName: '', accent: DEFAULT_BRAND_ACCENT, policy: '', policyVi: '', updatedAt: 0 })
 
 export type BrandSpec = { label: string; value: string }
-/** 图上的字，全是越南语，可以手改 */
+/** 图上的字，用店铺所在国家的语言，可以手改 */
 export type BrandCopy = {
   name: string
   moodTitle: string
@@ -252,6 +255,8 @@ export type BrandItem = {
   draftId?: string
   productId?: string
   live?: BrandLiveRef
+  /** 图上的字给哪个国家的买家看；没写 = 越南 */
+  market?: ShopMarket
   liveSwap?: BrandLiveSwap
   name: string
   /** 上架草稿或店铺里的规格值（带规格图） */
@@ -312,6 +317,8 @@ export type BrandCreateInput = {
   giftBox?: boolean
   /** 生活照只用这几种拍法；空 = 轮着用 */
   looks?: string[]
+  /** 图上的字用哪个国家的语言；在售商品和上架草稿按它自己的国家 */
+  market?: ShopMarket
   /** 认出好几种颜色也直接出图，不等确认 */
   auto?: boolean
   launchItemId?: string
@@ -453,9 +460,10 @@ export function buildBrandScenePrompt(description: string, hasReference: boolean
   ].filter(Boolean).join('\n')
 }
 
-export function buildBrandAnalyzePrompt(input: { name: string; facts: string; imageCount: number; brandName: string; /** 要分清颜色和件数时带上规格值（可以是空的） */ values?: Array<{ id: string; name: string; photo?: number }> }) {
+export function buildBrandAnalyzePrompt(input: { market?: ShopMarket; name: string; facts: string; imageCount: number; brandName: string; /** 要分清颜色和件数时带上规格值（可以是空的） */ values?: Array<{ id: string; name: string; photo?: number }> }) {
+  const { country, language } = shopMarket(input.market)
   return [
-    `You prepare one product for a premium TikTok Shop Vietnam listing. ${input.imageCount} photo(s) of ${input.values ? 'ONE listing' : 'the SAME product'} are attached, numbered from 1.`,
+    `You prepare one product for a premium TikTok Shop ${country} listing. ${input.imageCount} photo(s) of ${input.values ? 'ONE listing' : 'the SAME product'} are attached, numbered from 1.`,
     `Product name from the seller: ${input.name || '(none)'}`,
     `Known facts from the seller or supplier (may be Chinese):\n${input.facts || '(none)'}`,
     input.brandName ? `Brand: ${input.brandName}` : '',
@@ -464,14 +472,14 @@ export function buildBrandAnalyzePrompt(input: { name: string; facts: string; im
     `"category":"${BRAND_CATEGORIES.join('|')}",`,
     '"subject":"English, under 60 words: exactly what the product looks like - every motif, petal/leaf/stone count, order of parts, metal color, chain or band type. Only what is visible.",',
     '"sizeMm":{"value":number,"stated":true|false},',
-    '"name":"short Vietnamese product name, 2-5 words, no brand",',
-    '"moodTitle":"Vietnamese, 2-5 words, an emotional line","moodText":"Vietnamese, 1-2 short sentences, under 130 characters, about how it looks and when to wear it",',
-    '"craftTitle":"Vietnamese, 3-6 words","craftText":"Vietnamese, one sentence under 90 characters about a visible detail",',
-    `"specs":[{"label":"Vietnamese label","value":"Vietnamese value, under 24 characters"}]}`,
+    `"name":"short ${language} product name, 2-5 words, no brand",`,
+    `"moodTitle":"${language}, 2-5 words, an emotional line","moodText":"${language}, 1-2 short sentences, under 130 characters, about how it looks and when to wear it",`,
+    `"craftTitle":"${language}, 3-6 words","craftText":"${language}, one sentence under 90 characters about a visible detail",`,
+    `"specs":[{"label":"${language} label","value":"${language} value, under 24 characters"}]}`,
     `Rules for specs: at most ${BRAND_MAX_SPECS}, translate ONLY facts given above that a buyer cares about (material, size, weight, stone, closure, color). Never guess. Skip supplier data such as origin, stock, customs, wholesale or sample info. If no facts are given, return only style and color you can see.`,
     'sizeMm: real size in millimeters of one piece. Earring: one earring from top to bottom as worn; necklace: the pendant only, not the chain; bracelet: its largest motif; ring: the ornament on top; other: the longest side. Use the number in the facts if there is one (stated true; ignore packaging size and chain length). Otherwise estimate (stated false) from parts with known size such as posts, clasps, hands or ears in the photos, and prefer the smaller plausible value because macro photos make jewelry look big: studs are usually 5-10, huggie hoops 10-14, small drops 14-22, only long drops and tassels 30-50, pendants 10-22, ring ornaments 5-12.',
-    'Never write Vàng or Bạc alone for a color; write Ánh vàng or Ánh bạc unless the facts say real gold or silver. Do not promise anything (warranty, waterproof, no fading, hypoallergenic) that is not in the facts.',
-    input.values ? buildLineupAnalyzeRules(input.values) : '',
+    `${language === 'Vietnamese' ? 'Never write Vàng or Bạc alone for a color; write Ánh vàng or Ánh bạc' : `For a color never write the bare ${language} word for gold or silver; write gold-tone or silver-tone in ${language}`} unless the facts say real gold or silver. Do not promise anything (warranty, waterproof, no fading, hypoallergenic) that is not in the facts.`,
+    input.values ? buildLineupAnalyzeRules(input.values, input.market) : '',
   ].filter(Boolean).join('\n')
 }
 
@@ -494,8 +502,8 @@ export function buildBrandCheckPrompt(keys: string[], size?: { category: BrandCa
 const policyLines = (value: string) => value.split(/\n+/).map((item) => item.trim()).filter(Boolean).slice(0, 6)
 
 /** 每条前面带 [1] [2]：模型有时会把换行吃掉，靠编号拆回来 */
-export const buildPolicyPrompt = (policy: string) =>
-  `Translate this shop warranty / exchange policy into natural, polite, concise Vietnamese for customers. Keep every number and condition, add nothing. Keep the [1] [2] markers, one rule per line, plain text without bullets.\n\n${policyLines(policy).map((item, index) => `[${index + 1}] ${item}`).join('\n')}`
+export const buildPolicyPrompt = (policy: string, market?: ShopMarket) =>
+  `Translate this shop warranty / exchange policy into natural, polite, concise ${shopMarket(market).language} for customers. Keep every number and condition, add nothing. Keep the [1] [2] markers, one rule per line, plain text without bullets.\n\n${policyLines(policy).map((item, index) => `[${index + 1}] ${item}`).join('\n')}`
 
 export const parsePolicy = (reply: string) => policyLines(reply.replace(/\s*\[\d+\]\s*/g, '\n')).join('\n')
 

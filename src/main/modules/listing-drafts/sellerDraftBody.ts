@@ -1,8 +1,9 @@
 /**
  * 把上架草稿拼成商家后台「存草稿」接口（POST /api/v1/product/local/draft/save）要的请求体。
- * 字段照商家后台「添加商品」页面自己发的请求抄（2026-12 越南站实录），纯函数，方便单测。
+ * 字段照商家后台「添加商品」页面自己发的请求抄（2026-12 越南站实录，其他国家同一套接口，只换国家和币种），纯函数，方便单测。
  */
 import { listingSellableSkus, listingSingleSku, type ListingDraft } from '../../../shared/listingDraft'
+import { roundPrice, shopMarket, shopMarketOf } from '../../../shared/shopMarket'
 
 export type SellerImage = { uri: string; width: number; height: number }
 
@@ -99,6 +100,8 @@ export function buildSellerDraftBody(input: {
   if (!draft.category?.id) throw new Error('还没选类目')
   if (!input.images.length) throw new Error('没有主图')
 
+  const market = shopMarketOf(draft.market)
+  const { currency } = shopMarket(market)
   // 规格：最多 3 维
   const props = listingSingleSku(draft) ? [] : draft.skuProps.slice(0, 3)
   const withImages = props.length > 0 && Boolean(input.skuImages) && draftSkuImagePaths(draft).length > 0 && draftSkuImagePaths(draft).every((path) => input.skuImages!.has(path))
@@ -120,12 +123,12 @@ export function buildSellerDraftBody(input: {
           return { id: prop.id, name: prop.text, value_id: value.id, value_name: value.name }
         })
       : []
-    const price = String(Math.round(sku.price))
+    const price = String(roundPrice(sku.price, market))
     return {
       id: input.newId(),
       seller_sku: sku.sellerSku,
       properties,
-      base_price: { list_price: price, list_price_display: '', sale_price: price, sale_price_display: '', localized_dutiable_price: '0', region: 'VN', currency: 'VND', audit_list_price: '' },
+      base_price: { list_price: price, list_price_display: '', sale_price: price, sale_price_display: '', localized_dutiable_price: '0', region: market, currency, audit_list_price: '' },
       quantities: [{ available_quantity: Math.max(0, Math.round(sku.stock)), warehouse_id: warehouseId }],
       pre_order_ship_day: 0,
       fulfillment_info: {},

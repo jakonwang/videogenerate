@@ -1,3 +1,4 @@
+import { shopMarketOf } from '../../../shared/shopMarket'
 import type { TeamRelayActor } from '../../../shared/cloud/team'
 
 /**
@@ -22,7 +23,7 @@ export type TeamScopeDeps = {
   /** 「我自己改过」那条记录是哪个系列的 */
   adChangeCampaign: (id: string) => Promise<string | undefined>
   /** 店主定的上架定价 */
-  listingPricing: () => Promise<unknown>
+  listingPricing: (market?: unknown) => Promise<unknown>
   publishTasks: () => Promise<Task[]>
   /** 平台商品编号 → 在哪几家店 */
   productShops: (productIds: string[]) => Promise<Map<string, string[]>>
@@ -53,7 +54,7 @@ const defaults: TeamScopeDeps = {
   campaigns: async () => (await import('../tiktok-gmv-max/sqlite')).gmvMaxRepo.listCampaigns(),
   recommendation: async (id) => (await import('../tiktok-gmv-max/sqlite')).gmvMaxRepo.getRecommendation(id),
   adChangeCampaign: async (id) => (await import('../tiktok-gmv-max/v2Workspace')).listV2Changes().find((item) => item.id === id)?.campaignId,
-  listingPricing: async () => (await (await import('../listing-drafts/service')).listingDraftsService.settings()).options.pricing,
+  listingPricing: async (market) => (await (await import('../listing-drafts/service')).listingDraftsService.settings()).pricings[shopMarketOf(market)],
   publishTasks: async () => await (await import('../tiktok-publisher/repo')).creatokPublisherRepo.list(),
   async productShops(ids) {
     const { storeProductsService } = await import('../store-products/service')

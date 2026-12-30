@@ -42,14 +42,19 @@ async function main() {
     assert.match(await kpis.innerText(), /▼ 35%/) // 1820 vs 2800
     assert.match(await kpis.innerText(), /其中达人/)
 
-    await page.locator('[data-testid="overview-signals-toggle"]').click()
     const signals = page.locator('[data-testid="overview-signals"]')
-    const text = await signals.innerText()
+    const signalTab = (key) => page.locator(`[data-testid="overview-tab-${key}"]`).click()
+    let text = ''
+    for (const key of ['problems', 'growth', 'todos']) {
+      await signalTab(key)
+      text += await signals.innerText()
+    }
     for (const pattern of [/投放 GMV 下滑/, /花费涨了/, /个计划在花钱但没出单/, /项链测款/, /在投放但没有新素材|主力素材(疲劳|约 \d+ 天后撑不住|已跌破)/, /跑出爆款素材|有达人视频在出单/, /寄样申请待审核/]) {
       assert.match(text, pattern)
     }
     await page.screenshot({ path: join(shots, '01-overview.png'), fullPage: true })
 
+    await signalTab('problems')
     // Clicking a problem opens the module that can fix it.
     await signals.locator('.dash-signal', { hasText: '投放 GMV 下滑' }).locator('.dash-signal__main').click()
     await page.waitForFunction(() => window.location.hash.includes('tiktok-gmv-max-optimizer'))
@@ -75,16 +80,14 @@ async function main() {
     await page.waitForFunction(() => /没有这个商品/.test(document.querySelector('[data-testid="gmv-focus"]')?.textContent || ''))
     await page.screenshot({ path: join(shots, '01d-ads-product.png') })
 
-    /** 回到总览，把全部提醒展开 */
-    const showSignals = async () => {
-      const toggle = page.locator('[data-testid="overview-signals-toggle"]')
-      await toggle.waitFor({ state: 'visible' })
-      if (!(await signals.isVisible().catch(() => false))) await toggle.click()
+    /** 回到总览，打开某一类提醒 */
+    const showSignals = async (key) => {
+      await signalTab(key)
       await signals.waitFor({ state: 'visible' })
     }
     // 有人看没人买：落到店铺商品的同名筛选，条数一样
     await page.evaluate(() => { window.location.hash = '#/insights' })
-    await showSignals()
+    await showSignals('problems')
     await signals.locator('.dash-signal', { hasText: '2 个商品有人看、没人买' }).locator('.dash-signal__main').click()
     await page.waitForFunction(() => window.location.hash.includes('/launch') && window.location.hash.includes('filter=nosale'))
     await page.getByText('没人买二').first().waitFor({ state: 'visible' })
@@ -94,7 +97,7 @@ async function main() {
 
     // 达人没回消息：落到消息页「没回」，回过的不在里面
     await page.evaluate(() => { window.location.hash = '#/insights' })
-    await showSignals()
+    await showSignals('todos')
     await signals.locator('.dash-signal', { hasText: '2 个达人的消息还没回' }).locator('.dash-signal__main').click()
     await page.getByText('creator_2').first().waitFor({ state: 'visible' })
     assert.equal(await page.getByText('creator_3').count(), 0)

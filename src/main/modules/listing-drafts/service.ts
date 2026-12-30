@@ -16,6 +16,7 @@ import {
   LISTING_MAX_LINKS,
   LISTING_STAGES,
   buildListingCopyPrompt,
+  normalizeListingPricing,
   freshListingStages,
   listingBannedWords,
   listingChecklist,
@@ -43,16 +44,26 @@ import {
   type ListingSku,
   type ListingStage,
 } from '../../../shared/listingDraft'
+import { SHOP_MARKET_CODES, isShopMarket, roundPrice, shopMarket, shopMarketOf, type ListingPricing, type ShopMarket } from '../../../shared/shopMarket'
 import { mayStartJob, onAutomationBack } from '../../lib/teamGate'
 
-type Db = { schemaVersion: 1; drafts: ListingDraft[]; /** 点了删除的：草稿 id → 时间，云同步用 */ deleted?: Record<string, number>; options?: Partial<ListingOptions>; publishGapMinutes?: [number, number] }
+type Db = { schemaVersion: 1; drafts: ListingDraft[]; /** 点了删除的：草稿 id → 时间，云同步用 */ deleted?: Record<string, number>; options?: Partial<ListingOptions>; /** 每个国家各自的定价 */ pricings?: Partial<Record<ShopMarket, ListingPricing>>; publishGapMinutes?: [number, number] }
 const store = createJsonStore<Db>('listing-drafts.json', () => ({ schemaVersion: 1, drafts: [] }), (db) => ({
   schemaVersion: 1,
   drafts: Array.isArray(db?.drafts) ? db.drafts : [],
   options: db?.options,
+  pricings: db?.pricings,
   deleted: db?.deleted || {},
   publishGapMinutes: Array.isArray(db?.publishGapMinutes) ? db.publishGapMinutes : undefined,
 }))
+
+/** 这个国家的定价：没单独存过的，上次用的方案正好是它就用那份，否则用默认 */
+const pricingFor = (db: Db, market: ShopMarket) => normalizeListingPricing(db.pricings?.[market] || (shopMarketOf(db.options?.market) === market ? db.options?.pricing : undefined), market)
+const keepPricing = (db: Db, options: ListingOptions) => {
+  // 换国家前，先把上次那个国家的留下
+  if (db.options?.pricing) { const last = shopMarketOf(db.options.market); db.pricings = { [last]: pricingFor(db, last), ...db.pricings } }
+  db.pricings = { ...db.pricings, [options.market]: options.pricing }
+}
 
 const text = (value: unknown) => String(value ?? '').trim()
 /** 界面语言 → 类目显示语言 */
@@ -266,12 +277,12 @@ async function runCopy(draft: ListingDraft) {
   const [credentials, brand] = await Promise.all([deps.credentials(), deps.brand().catch(() => ({}))])
   const images = (await Promise.all(draft.images.slice(0, 2).map((image) => imageInput(image.original)))).filter((image): image is NonNullable<typeof image> => Boolean(image))
   const enabled = draft.skus.filter((sku) => sku.enabled && sku.price > 0)
-  const priceVnd = enabled.length ? Math.min(...enabled.map((sku) => sku.price)) : undefined
+  const price = enabled.length ? Math.min(...enabled.map((sku) => sku.price)) : undefined
   const write = async (avoid?: string[]) => {
     const result = await deps.chat({
       credentials,
-      system: 'You write e-commerce listings for TikTok Shop Vietnam. Reply with JSON only.',
-      prompt: buildListingCopyPrompt({ sourceTitle: draft.source.title, props: draft.source.props, skuProps: draft.skuProps, priceVnd, brand, avoid }),
+      system: `You write e-commerce listings for TikTok Shop ${shopMarket(draft.market).country}. Reply with JSON only.`,
+      prompt: buildListingCopyPrompt({ sourceTitle: draft.source.title, props: draft.source.props, skuProps: draft.skuProps, price, brand, avoid, market: draft.market }),
       images,
       timeoutMs: 120_000,
     })
@@ -279,7 +290,7 @@ async function runCopy(draft: ListingDraft) {
   }
   // 命中违禁词就带着这些词重写一次；还有就留着标出来给人看
   let copy = await write()
-  const hits = listingBannedWords({ title: copy.titles.join('\n'), description: copy.description })
+  const hits = listingBannedWords({ market: draft.market, title: copy.titles.join('\n'), description: copy.description })
   if (hits.length) copy = (await write(hits).catch(() => null)) || copy
   draft.titleOptions = copy.titles
   draft.title = copy.titles[0]
@@ -398,6 +409,7 @@ async function setPublish(draftId: string, shopKey: string, patch: Partial<Listi
 async function runPublish(draft: ListingDraft, shopKey: string) {
   const shop = (await deps.shops()).find((item) => item.shopKey === shopKey)
   if (!shop) return await setPublish(draft.id, shopKey, { status: 'failed', error: '店铺已经删掉了' })
+  if (shop.region !== shopMarketOf(draft.market)) return await setPublish(draft.id, shopKey, { status: 'failed', error: `这个商品是给${shopMarket(draft.market).name}店铺做的，不能发到这家店` })
   if (!listingReady(draft)) return await setPublish(draft.id, shopKey, { status: 'failed', error: '还有必填项没填好，先到「上新」第 2 步「编辑资料」里补齐' })
   await setPublish(draft.id, shopKey, { status: 'running', step: 'images', error: undefined })
   try {
@@ -471,7 +483,9 @@ export const listingDraftsService = {
   /** 上次用的优化方案 */
   async settings() {
     const db = await store.read()
-    return { options: normalizeListingOptions(db.options), publishGapMinutes: db.publishGapMinutes || [3, 8] }
+    const options = normalizeListingOptions(db.options)
+    const pricings = Object.fromEntries(SHOP_MARKET_CODES.map((market) => [market, pricingFor(db, market)])) as Record<ShopMarket, ListingPricing>
+    return { options: { ...options, pricing: pricings[options.market] }, pricings, publishGapMinutes: db.publishGapMinutes || ([3, 8] as [number, number]) }
   },
 
   /** keepDefaults：只看部分店铺的成员用，不改全部店共用的默认设置 */
@@ -492,11 +506,13 @@ export const listingDraftsService = {
       ok.push({ url: link.short ? `https://detail.1688.com/offer/${offerId}.html` : link.url, offerId })
     }
     if (!ok.length) throw new Error(`短链接解析不出商品，换成电脑上的商品链接试试：${unresolved.slice(0, 3).join('、')}`)
-    const options = normalizeListingOptions(input?.options)
+    // 没带定价的，用这个国家存过的
+    const market = shopMarketOf(input?.options?.market)
+    const options = normalizeListingOptions({ ...input?.options, market, pricing: input?.options?.pricing || pricingFor(await store.read(), market) })
     const at = deps.now()
     const drafts: ListingDraft[] = ok.map((link, index) => ({
       id: randomUUID(),
-      market: 'VN',
+      market: options.market,
       source: { kind: '1688', url: link.url, offerId: link.offerId, title: '', props: [] },
       options,
       stages: freshListingStages(options, at),
@@ -517,7 +533,9 @@ export const listingDraftsService = {
     }))
     await store.mutate((db) => {
       db.drafts.unshift(...drafts)
-      if (!input.keepDefaults) db.options = options
+      if (input.keepDefaults) return
+      keepPricing(db, options)
+      db.options = options
     })
     for (const draft of drafts) rememberJobMember(`listing:${draft.id}`)
     void kick()
@@ -569,9 +587,11 @@ export const listingDraftsService = {
     const images = await copyIn(input.images, LISTING_MAX_IMAGES)
     const description = await copyIn(input.descriptionImages, LISTING_MAX_DESCRIPTION_IMAGES)
     if (!images.length) throw new Error('没有能上架的商品图')
-    const options = normalizeListingOptions((await store.read()).options)
+    const market = shopMarketOf(input.market)
+    const saved = await store.read()
+    const options = normalizeListingOptions({ ...saved.options, market, pricing: pricingFor(saved, market) })
     const costCny = Math.max(0, Number(input.costCny) || 0)
-    const price = Math.max(0, Math.round(input.price)) || listingPrice(costCny, options.pricing)
+    const price = roundPrice(input.price, market) || listingPrice(costCny, options.pricing)
     const sku = { costCny, price, stock: Math.max(0, Math.round(input.stock)), enabled: true }
     const code = text(input.sellerSku).slice(0, 46)
     const variants = (input.variants || []).length > 1 ? input.variants! : []
@@ -581,7 +601,7 @@ export const listingDraftsService = {
     const values = variants.map((variant) => ({ id: variant.id, name: variant.name || variant.nameVi, nameVi: variant.nameVi || variant.name, ...(variant.image && kept.get(variant.image) ? { image: kept.get(variant.image) } : {}) }))
     const draft: ListingDraft = {
       id,
-      market: 'VN',
+      market,
       source: { kind: 'launch', launch: { jobId: input.jobId, itemId: input.itemId, market: input.market }, url: '', offerId: '', title: input.title || text(input.sourceTitle), props: [] },
       options,
       stages: { collect: { status: 'done', updatedAt: at }, copy: { status: 'done', updatedAt: at }, images: { status: 'done', updatedAt: at } },
@@ -597,7 +617,7 @@ export const listingDraftsService = {
       descriptionImages: description,
       ...(values.length
         ? {
-            skuProps: [{ id: 'variant', name: '款式', nameVi: 'Phân loại', values }],
+            skuProps: [{ id: 'variant', name: '款式', nameVi: shopMarket(market).variant, values }],
             skus: values.map((value, index) => ({ ...sku, id: randomUUID(), valueIds: [value.id], sellerSku: `${code}-${String(index + 1).padStart(2, '0')}` })),
             // 自己做的图才能当规格图发出去
             brandImages: [...new Set([...images, ...values.flatMap((value) => value.image || [])])],
@@ -677,7 +697,7 @@ export const listingDraftsService = {
           .filter((sku) => byId.has(sku.id))
           .map((sku) => ({
             ...byId.get(sku.id)!,
-            price: Math.max(0, Math.round(Number(sku.price) || 0)),
+            price: roundPrice(sku.price, draft.market),
             stock: Math.max(0, Math.round(Number(sku.stock) || 0)),
             sellerSku: text(sku.sellerSku).slice(0, 50) || byId.get(sku.id)!.sellerSku,
             enabled: sku.enabled !== false,
@@ -736,7 +756,10 @@ export const listingDraftsService = {
       draft.skus = draft.skus.map((sku) => ({ ...sku, price: listingPrice(sku.costCny, draft.options.pricing) }))
     })
     if (!input.keepDefaults) await store.mutate((db) => {
-      db.options = normalizeListingOptions({ ...normalizeListingOptions(db.options), pricing: { ...normalizeListingOptions(db.options).pricing, ...input.pricing } })
+      const market = shopMarketOf(db.drafts.find((draft) => draft.id === input.id)?.market)
+      const pricing = normalizeListingPricing({ ...pricingFor(db, market), ...input.pricing }, market)
+      keepPricing(db, normalizeListingOptions({ ...db.options, market, pricing }))
+      if (shopMarketOf(db.options?.market) === market) db.options = normalizeListingOptions({ ...db.options, market, pricing })
     })
     return await this.get(input.id)
   },
@@ -778,7 +801,7 @@ export const listingDraftsService = {
     return await (await import('./publisher')).searchSellerCategories(shop, keyword, listingLangOf(input?.lang))
   },
 
-  /** 越南语标题翻成中文给人看；结果记在草稿上，下次不再翻 */
+  /** 标题翻成中文给人看；结果记在草稿上，下次不再翻 */
   async translateTitle(input: { id: string; title: string }) {
     const title = String(input?.title || '').trim().slice(0, 255)
     if (!title) return ''
@@ -786,7 +809,7 @@ export const listingDraftsService = {
     if (!draft) throw new Error('草稿不存在')
     const known = draft.titleZh?.[title]
     if (known) return known
-    const result = await deps.chat({ credentials: await deps.credentials(), system: 'You translate e-commerce product titles. Reply with the translation only.', prompt: buildTitleTranslatePrompt(title), timeoutMs: 60_000 })
+    const result = await deps.chat({ credentials: await deps.credentials(), system: 'You translate e-commerce product titles. Reply with the translation only.', prompt: buildTitleTranslatePrompt(title, draft.market), timeoutMs: 60_000 })
     const zh = text((result as { content?: unknown })?.content).replace(/^["'“”「」]+|["'“”「」]+$/g, '').replace(/\s+/g, ' ').trim().slice(0, 300)
     if (!zh) throw new Error('翻译没出来，稍后再试')
     await patchDraft(draft.id, (next) => {
@@ -799,7 +822,9 @@ export const listingDraftsService = {
     const shop = (await deps.shops()).find((item) => item.shopKey === input?.shopKey)
     if (!shop) throw new Error('店铺不存在')
     const draft = (await store.read()).drafts.find((item) => item.id === input?.draftId)
-    return await (await import('./publisher')).recommendSellerCategories(shop, draft?.title || '', listingLangOf(input?.lang))
+    // 标题不带空格的语言多给一份中文原标题，类目认得更准
+    const title = [draft?.title, shop.region === 'VN' ? '' : draft?.source.title].filter(Boolean).join(' ')
+    return await (await import('./publisher')).recommendSellerCategories(shop, title, listingLangOf(input?.lang))
   },
 
   async categoryChildren(input: { shopKey: string; parentId?: string; lang?: string }) {
@@ -819,18 +844,22 @@ export const listingDraftsService = {
     const shops = await deps.shops()
     const targets = shops.filter((shop) => (input?.shopKeys || []).includes(shop.shopKey))
     if (!targets.length) throw new Error('先选一个店铺')
-    if (targets.some((shop) => shop.region !== 'VN')) throw new Error('现在只支持发到越南店铺')
+    const closed = targets.find((shop) => !isShopMarket(shop.region))
+    if (closed) throw new Error(`「${closed.name}」所在的国家还不能自动上架，现在支持${SHOP_MARKET_CODES.map((code) => shopMarket(code).name).join('、')}`)
     const db = await store.read()
     const drafts = db.drafts.filter((draft) => (input?.ids || []).includes(draft.id))
     const notReady = drafts.filter((draft) => !listingReady(draft))
     if (!drafts.length) throw new Error('先选要发布的商品')
+    // 文案和价格是按国家做的，不能发到别的国家
+    const lost = drafts.find((draft) => !targets.some((shop) => shop.region === shopMarketOf(draft.market)))
+    if (lost) throw new Error(`「${lost.title.slice(0, 30)}」是给${shopMarket(lost.market).name}店铺做的，没有选${shopMarket(lost.market).name}的店铺`)
     if (notReady.length) throw new Error(`还有 ${notReady.length} 个商品没检查通过，先补齐必填项`)
     const gap = Array.isArray(input?.gapMinutes) ? ([Math.max(0, Number(input.gapMinutes[0]) || 0), Math.max(0, Number(input.gapMinutes[1]) || 0)].sort((a, b) => a - b) as [number, number]) : undefined
     await store.mutate((next) => {
       if (gap) next.publishGapMinutes = gap
       for (const draft of next.drafts) {
         if (!drafts.some((entry) => entry.id === draft.id)) continue
-        for (const shop of targets) {
+        for (const shop of targets.filter((entry) => entry.region === shopMarketOf(draft.market))) {
           const existing = draft.publishes.find((entry) => entry.shopKey === shop.shopKey)
           if (existing && (existing.status === 'running' || existing.status === 'queued')) continue
           // 已经发过：草稿可以再「直接上架」（改同一个草稿再提交）；已经提交审核的不再重复发

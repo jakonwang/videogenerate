@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FileText, Plus, X } from 'lucide-vue-next'
 import { BRAND_MAX_SPECS, type BrandCopy, type BrandItemView } from '../../../../../shared/brandTemplates'
+import { shopMarketOf } from '../../../../../shared/shopMarket'
 
 /** 改图上的字：只重新排版，不扣点 */
 const props = defineProps<{ item: BrandItemView; busy: boolean }>()
@@ -27,7 +28,7 @@ onMounted(() => dialog.value?.focus())
   <div class="vg-scope vg-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
     <form ref="dialog" class="vg-dialog vg-dialog--wide bcd" role="dialog" aria-modal="true" aria-labelledby="brand-copy-title" tabindex="-1" data-testid="brand-copy-dialog" @submit.prevent="emit('save', plain(copy))">
       <header class="vg-dialog__head">
-        <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><FileText :size="24" /></span><div><h2 id="brand-copy-title">{{ k('editCopy') }}</h2><p>{{ k('editHint') }}</p></div></div>
+        <div class="vg-dialog__title"><span class="vg-dialog__title-icon"><FileText :size="24" /></span><div><h2 id="brand-copy-title">{{ k('editCopy') }}</h2><p>{{ k('editHint', { lang: t(`ai.launch.lang.${shopMarketOf(props.item.market)}`) }) }}</p></div></div>
         <button type="button" class="vg-icon-btn" :aria-label="k('close')" @click="emit('close')"><X :size="20" /></button>
       </header>
       <div class="vg-dialog__body bcd__body">

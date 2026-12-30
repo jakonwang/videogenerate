@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import { Activity, Check, ExternalLink, LoaderCircle, Plus, Send, Settings2, Store, X } from 'lucide-vue-next'
 import { thumbnailUrl } from '@/lib/localMedia'
 import type { ListingDraftView, ListingPublish, ListingPublishMode, ListingPublishStep, ListingShopOption } from '../../../../../shared/listingDraft'
+import { isShopMarket, shopMarketOf } from '../../../../../shared/shopMarket'
 
 /** 一键上新 · 发布到店铺：选店铺 → 存成商家后台草稿，或直接提交审核上架 → 看进度 */
 const props = defineProps<{ draftIds: string[] }>()
@@ -29,7 +30,14 @@ const stepsOf = (entry: ListingPublish) => (entry.mode === 'live' ? LIVE_STEPS :
 
 const ready = computed(() => drafts.value.filter((draft) => draft.status === 'ready' || draft.status === 'published'))
 const tracked = computed(() => drafts.value.filter((draft) => draft.publishes.length))
-const canPublish = computed(() => chosenShops.value.length > 0 && chosenDrafts.value.length > 0 && !busy.value)
+const marketName = (code: string) => t(`ai.launch.market.${code}`)
+const draftMarkets = computed(() => [...new Set(ready.value.map((draft) => shopMarketOf(draft.market)))])
+/** 选中的商品里，还没选到自己国家店铺的 */
+const lostMarket = computed(() => {
+  const regions = new Set(shops.value.filter((shop) => chosenShops.value.includes(shop.shopKey)).map((shop) => shop.region))
+  return drafts.value.filter((draft) => chosenDrafts.value.includes(draft.id)).map((draft) => shopMarketOf(draft.market)).find((market) => !regions.has(market))
+})
+const canPublish = computed(() => chosenShops.value.length > 0 && chosenDrafts.value.length > 0 && !lostMarket.value && !busy.value)
 const messageOf = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
 const cover = (draft: ListingDraftView) => draft.images[0]?.path || draft.sourceImages[0] || ''
 const stepIndex = (entry: ListingPublish) => (entry.step ? stepsOf(entry).indexOf(entry.step) : -1)
@@ -84,10 +92,11 @@ onMounted(async () => {
   const [list, settings] = await Promise.all([window.api.listingDrafts.shops().catch(() => []), window.api.listingDrafts.settings().catch(() => null)])
   shops.value = list
   if (settings) gap.value = settings.publishGapMinutes
-  const firstVn = list.find((shop) => shop.region === 'VN' && shop.loggedIn)
-  if (firstVn) chosenShops.value = [firstVn.shopKey]
   await load()
   chosenDrafts.value = props.draftIds.filter((id) => ready.value.some((draft) => draft.id === id && canPick(draft)))
+  // 每个国家先选上一家登录着的店
+  const picked = ready.value.filter((draft) => chosenDrafts.value.includes(draft.id)).map((draft) => shopMarketOf(draft.market))
+  chosenShops.value = [...new Set(picked.length ? picked : draftMarkets.value.length ? draftMarkets.value : ['VN'])].flatMap((market) => list.find((shop) => shop.region === market && shop.loggedIn)?.shopKey || [])
   timer = setInterval(load, 3000)
 })
 onUnmounted(() => timer && clearInterval(timer))
@@ -99,10 +108,10 @@ onUnmounted(() => timer && clearInterval(timer))
 
     <section class="vg-card lpb__card">
       <div class="lpb__head"><span class="lpb__ico"><Store :size="15" /></span><h3>{{ k('pickShops') }}</h3><small>{{ k('pickShopsHint') }}</small></div>
-      <button v-for="shop in shops" :key="shop.shopKey" type="button" class="lpb__row" :class="{ 'is-on': chosenShops.includes(shop.shopKey) }" :disabled="shop.region !== 'VN'" @click="toggle(chosenShops, shop.shopKey)">
+      <button v-for="shop in shops" :key="shop.shopKey" type="button" class="lpb__row" :class="{ 'is-on': chosenShops.includes(shop.shopKey) }" :disabled="!isShopMarket(shop.region)" @click="toggle(chosenShops, shop.shopKey)">
         <span class="lpb__box"><Check v-if="chosenShops.includes(shop.shopKey)" :size="12" /></span>
         <span class="lpb__ava">{{ shop.name.slice(0, 2).toUpperCase() }}</span>
-        <span class="lpb__text"><b>{{ shop.name }}</b><small>{{ shop.region }} · {{ shop.region !== 'VN' ? k('onlyVN') : shop.loggedIn ? k('loggedIn') : k('needLogin') }}</small></span>
+        <span class="lpb__text"><b>{{ shop.name }}</b><small>{{ shop.region }} · {{ !isShopMarket(shop.region) ? k('onlyVN') : shop.loggedIn ? k('loggedIn') : k('needLogin') }}</small></span>
       </button>
       <p v-if="!shops.length" class="lpb__empty">{{ k('noShops') }}</p>
       <button type="button" class="vg-btn vg-btn--sm" @click="goShops"><Plus :size="13" />{{ k('addShop') }}</button>
@@ -111,7 +120,7 @@ onUnmounted(() => timer && clearInterval(timer))
       <button v-for="draft in ready" :key="draft.id" type="button" class="lpb__row" :class="{ 'is-on': chosenDrafts.includes(draft.id) }" :disabled="!canPick(draft)" @click="toggle(chosenDrafts, draft.id)">
         <span class="lpb__box"><Check v-if="chosenDrafts.includes(draft.id)" :size="12" /></span>
         <span class="lpb__thumb"><img v-if="cover(draft)" :src="thumbnailUrl(cover(draft), 96)" alt="" /></span>
-        <span class="lpb__text"><b>{{ draft.title }}</b><small>{{ draft.status === 'published' ? k('alreadyPublished') : k('readyToPublish') }}</small></span>
+        <span class="lpb__text"><b>{{ draft.title }}</b><small><template v-if="draftMarkets.length > 1">{{ marketName(shopMarketOf(draft.market)) }} · </template>{{ draft.status === 'published' ? k('alreadyPublished') : k('readyToPublish') }}</small></span>
       </button>
       <p v-if="!ready.length" class="lpb__empty">{{ k('noReady') }}</p>
     </section>
@@ -122,6 +131,7 @@ onUnmounted(() => timer && clearInterval(timer))
       <button type="button" class="lpb__mode" :class="{ 'is-on': mode === 'live' }" role="radio" :aria-checked="mode === 'live'" data-testid="listing-mode-live" @click="mode = 'live'"><b>{{ k('modeLive') }}</b><small>{{ k('modeLiveDesc') }}</small></button>
       <label class="lpb__gap"><span>{{ k('gap') }}</span><span><input v-model.number="gap[0]" type="number" min="0" class="vg-input vg-input--sm" /> – <input v-model.number="gap[1]" type="number" min="0" class="vg-input vg-input--sm" /> {{ k('gapUnit') }}</span></label>
       <small class="lpb__note">{{ k('linkBack') }}</small>
+      <p v-if="chosenShops.length && lostMarket" class="vg-notice lpb__confirm" data-testid="listing-lost-market">{{ k('needMarketShop', { market: marketName(lostMarket) }) }}</p>
       <p v-if="confirmLive" class="vg-notice lpb__confirm" data-testid="listing-live-confirm">{{ k('liveConfirm', { drafts: chosenDrafts.length, shops: chosenShops.length }) }}</p>
       <button type="button" class="vg-btn vg-btn--primary vg-btn--lg vg-btn--block" :disabled="!canPublish" v-need="['products','editShopProducts']" data-testid="listing-publish-start" @click="publish"><LoaderCircle v-if="busy" :size="16" class="vg-spin" /><Send v-else :size="16" />{{ confirmLive ? k('liveConfirmButton') : mode === 'live' ? k('publishLiveCount', { drafts: chosenDrafts.length, shops: chosenShops.length }) : k('publishCount', { drafts: chosenDrafts.length, shops: chosenShops.length }) }}</button>
     </section>

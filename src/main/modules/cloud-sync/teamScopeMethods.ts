@@ -384,7 +384,7 @@ const editDraft = async (ctx: Ctx, id: unknown) => {
 /** 有的返回一个草稿，有的返回整份列表：列表只留他能看的 */
 const ownDrafts = async (ctx: Ctx, value: unknown) => (await filter(list(value), (draft) => canDraft(ctx, draft))).map((draft) => cleanDraft(ctx, draft))
 const draftResult = async (ctx: Ctx, value: Any): Promise<Any> => (Array.isArray(value) ? ownDrafts(ctx, value) : value?.publishes ? cleanDraft(ctx, value) : value)
-const DRAFT_PROFIT = { costCny: ZERO, pricing: { rate: 0, markup: 0, shipping: 0 }, priceText: undefined }
+const DRAFT_PROFIT = { costCny: ZERO, pricing: { rate: 0, markup: 0, shipping: 0 }, pricings: undefined, priceText: undefined }
 const draftProfit = (value: Any) => blank(value, DRAFT_PROFIT)
 const draftCall = (pick: (args: Any[]) => unknown, edit = true): Spec => ({ shop: { args: (ctx, args) => (edit ? editDraft : ownDraft)(ctx, pick(args)), result: draftResult }, profit: draftProfit })
 const listingDrafts: Record<string, Spec> = {
@@ -400,7 +400,7 @@ const listingDrafts: Record<string, Spec> = {
       },
     },
     // 他看不到定价，页面传来的是 0：用店主原来定的
-    profitArgs: async (args, ctx) => [{ ...args[0], options: { ...args[0]?.options, pricing: await ctx.listingPricing() } }],
+    profitArgs: async (args, ctx) => [{ ...args[0], options: { ...args[0]?.options, pricing: await ctx.listingPricing(args[0]?.options?.market) } }],
     profit: draftProfit,
   },
   // 改定价要看得到成本，没有「看成本和利润」的不开

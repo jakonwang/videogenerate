@@ -6,6 +6,7 @@ import { copyFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { drawnOptions } from '../../../shared/brandLineup'
 import { BRAND_LIVE_MAX_MAIN, usableOutputs, type BrandCreateInput, type BrandItemView, type BrandTemplatesState } from '../../../shared/brandTemplates'
+import { homeMarket, shopMarketOf } from '../../../shared/shopMarket'
 import { LAUNCH_BRAND_SHOTS, LAUNCH_BRAND_TEMPLATES, type LaunchItem, type LaunchJob, type LaunchVariant } from '../../../shared/productLaunch'
 
 export type LaunchBrand = {
@@ -36,6 +37,7 @@ export async function orderBrandImages(brand: LaunchBrand, job: LaunchJob, item:
     auto: true,
     ...(job.looks?.length ? { looks: job.looks } : {}),
     launchItemId: item.id,
+    market: homeMarket(job.markets),
   })
   if (!created?.id) throw new Error('没有开始做图，请重试')
   return created.id
@@ -64,13 +66,14 @@ export function brandProgress(view: BrandItemView | null): BrandProgress {
 }
 
 /** 能进店铺的图：没过核对的不要，备选首图留在做图记录里，不放进主图 */
-export function brandPictures(view: BrandItemView): Required<Pick<LaunchItem, 'images' | 'brandDetail' | 'variants'>> {
+export function brandPictures(view: BrandItemView): Required<Pick<LaunchItem, 'images' | 'brandDetail' | 'brandMarket' | 'variants'>> {
   const usable = usableOutputs(view)
   const main = usable.filter((output) => output.kind === 'main')
   const spare = new Set(main.filter((output) => output.key.startsWith('cover:')).slice(1))
   const options = drawnOptions(view.lineup)
   return {
     images: main.filter((output) => !spare.has(output)).slice(0, BRAND_LIVE_MAX_MAIN).map((output) => output.path),
+    brandMarket: shopMarketOf(view.market),
     brandDetail: usable.filter((output) => output.kind === 'detail').map((output) => output.path),
     variants: options.length < 2 ? [] : options.map((option): LaunchVariant => ({ id: option.id, name: option.name, nameVi: option.nameVi || option.name, image: usable.find((output) => output.key === `option:${option.id}`)?.path })),
   }
@@ -97,5 +100,5 @@ export async function keepBrandPictures(dir: string, pictures: ReturnType<typeof
   const brandDetail = await all(pictures.brandDetail)
   const variants: LaunchVariant[] = []
   for (const variant of pictures.variants) variants.push({ ...variant, ...(variant.image ? { image: await keep(variant.image) } : {}) })
-  return { images, brandDetail, variants }
+  return { images, brandDetail, brandMarket: pictures.brandMarket, variants }
 }

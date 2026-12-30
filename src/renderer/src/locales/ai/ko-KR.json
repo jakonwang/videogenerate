@@ -898,6 +898,13 @@
       }
     },
     "dash": {
+      "now": "지금 처리할 일",
+      "focus": "핵심",
+      "content": "콘텐츠 제작",
+      "shareCol": "산출 비중",
+      "shareHint": "비율은 모두 산출 기준",
+      "foldDraft": "확인할 초안 {count}개",
+      "foldReview": "최근 리뷰 {date}",
       "desc": "실시간 비즈니스 모니터링: 성장 기회를 찾고, 문제를 파악하고, AI 제안을 받으세요.",
       "today": "오늘",
       "last7": "7일",
@@ -1415,7 +1422,7 @@
     "pickProducts": "상품 선택",
     "name": "상품명",
     "price": "가격 (선택)",
-    "pricePlaceholder": "예: 199000 ₫",
+    "pricePlaceholder": "예: {price}",
     "sellingPoints": "셀링 포인트 (선택)",
     "sellingPointsPlaceholder": "비워 두면 AI가 사진을 보고 작성합니다",
     "tagUpload": "사진",

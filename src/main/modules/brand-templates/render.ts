@@ -1,4 +1,4 @@
-/** 品牌模板排版：把 AI 出的底图和越南语文字合成主图（1200²）和详情长图（1000×1666）。字转成路径再画，不依赖系统字体渲染。 */
+/** 品牌模板排版：把 AI 出的底图和当地语言的文字合成主图（1200²）和详情长图（1000×1666）。字转成路径再画，不依赖系统字体渲染。 */
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -6,6 +6,7 @@ import * as fontkitModule from 'fontkit'
 import sharp from 'sharp'
 import { listBundledFontFiles } from '../../lib/fontResolve'
 import { DEFAULT_BRAND_ACCENT, brandCrop, type BrandBox, type BrandCopy, type BrandKit } from '../../../shared/brandTemplates'
+import { shopMarket } from '../../../shared/shopMarket'
 
 const fontkit = fontkitModule as unknown as { openSync: (path: string) => any }
 const MAIN = 1200
@@ -15,7 +16,7 @@ const PAPER = '#fbf6f2'
 const INK = '#5d463a'
 const JPEG = { quality: 93, chromaSubsampling: '4:4:4' } as const
 
-type Face = 'regular' | 'italic'
+type Face = 'regular' | 'italic' | 'thai'
 const fonts = new Map<Face, any>()
 /** 衬线体用 Windows 自带的 Palatino（越南语字形齐全），没有就退回随软件带的字体 */
 async function font(face: Face) {
@@ -23,7 +24,7 @@ async function font(face: Face) {
   if (cached) return cached
   const dir = join(process.env.WINDIR || 'C:\\Windows', 'Fonts')
   const bundled = (await listBundledFontFiles()).files
-  const candidates = [
+  const candidates = face === 'thai' ? [...bundled.filter((file) => /NotoSansThai-Regular\.ttf$/i.test(file)), ...['LeelawUI.ttf', 'tahoma.ttf'].map((name) => join(dir, name))] : [
     ...(face === 'italic' ? ['palai.ttf', 'georgiai.ttf', 'timesi.ttf'] : ['pala.ttf', 'georgia.ttf', 'times.ttf']).map((name) => join(dir, name)),
     ...bundled.filter((file) => /NotoSans-Regular\.ttf$/i.test(file)),
   ]
@@ -33,61 +34,75 @@ async function font(face: Face) {
     fonts.set(face, opened)
     return opened
   }
-  throw new Error('电脑上找不到能排越南语的字体')
+  throw new Error(face === 'thai' ? '电脑上找不到能排泰文的字体' : '电脑上找不到能排越南语的字体')
 }
 
 type TextOptions = { x: number; y: number; size: number; fill: string; face?: Face; align?: 'left' | 'center' | 'right'; tracking?: number; maxWidth?: number }
 
-function measure(opened: any, value: string, size: number, tracking = 0) {
-  const run = opened.layout(value)
-  const scale = size / opened.unitsPerEm
-  return run.positions.reduce((sum: number, pos: any) => sum + pos.xAdvance * scale, 0) + tracking * size * Math.max(0, run.glyphs.length - 1)
+const THAI = /[\u0e00-\u0e7f]/
+/** 衬线体没有泰文：一句话里泰文那几段换成泰文字体，品牌名、数字照旧 */
+async function layout(value: string, face: Face) {
+  const parts = THAI.test(value) ? value.match(/[\u0e00-\u0e7f][\u0e00-\u0e7f\s]*|[^\u0e00-\u0e7f]+/g) || [] : [value]
+  return await Promise.all(parts.map(async (part) => {
+    const opened = await font(THAI.test(part) ? 'thai' : face)
+    return { run: opened.layout(part), em: opened.unitsPerEm as number }
+  }))
+}
+
+async function measure(face: Face, value: string, size: number, tracking = 0) {
+  const parts = await layout(value, face)
+  const glyphs = parts.reduce((sum, part) => sum + part.run.glyphs.length, 0)
+  return parts.reduce((sum, part) => sum + part.run.positions.reduce((width: number, pos: any) => width + pos.xAdvance * (size / part.em), 0), 0) + tracking * size * Math.max(0, glyphs - 1)
 }
 
 /** 一行字 → svg 路径；y 是基线。超过 maxWidth 就缩小字号 */
 async function text(value: string, options: TextOptions) {
   if (!value) return ''
-  const opened = await font(options.face || 'regular')
+  const face = options.face || 'regular'
   const tracking = options.tracking || 0
   let size = options.size
-  let width = measure(opened, value, size, tracking)
+  let width = await measure(face, value, size, tracking)
   if (options.maxWidth && width > options.maxWidth) {
     size *= options.maxWidth / width
     width = options.maxWidth
   }
-  const scale = size / opened.unitsPerEm
-  const run = opened.layout(value)
   let x = options.x - (options.align === 'center' ? width / 2 : options.align === 'right' ? width : 0)
   const parts: string[] = []
-  run.glyphs.forEach((glyph: any, index: number) => {
-    const pos = run.positions[index]
-    const d = glyph.path.toSVG()
-    if (d) parts.push(`<path transform="translate(${(x + pos.xOffset * scale).toFixed(2)} ${(options.y - pos.yOffset * scale).toFixed(2)}) scale(${scale.toFixed(6)} ${(-scale).toFixed(6)})" d="${d}"/>`)
-    x += pos.xAdvance * scale + tracking * size
-  })
+  for (const { run, em } of await layout(value, face)) {
+    const scale = size / em
+    run.glyphs.forEach((glyph: any, index: number) => {
+      const pos = run.positions[index]
+      const d = glyph.path.toSVG()
+      if (d) parts.push(`<path transform="translate(${(x + pos.xOffset * scale).toFixed(2)} ${(options.y - pos.yOffset * scale).toFixed(2)}) scale(${scale.toFixed(6)} ${(-scale).toFixed(6)})" d="${d}"/>`)
+      x += pos.xAdvance * scale + tracking * size
+    })
+  }
   return `<g fill="${options.fill}">${parts.join('')}</g>`
 }
 
 /** 按宽度折行；最后一行只剩一个词时匀一下，避免孤字 */
 async function wrap(value: string, size: number, maxWidth: number, maxLines: number, face: Face = 'regular') {
-  const opened = await font(face)
-  const words = value.split(/\s+/).filter(Boolean)
-  const fill = (limit: number) => {
+  // 泰文的词连着写，按词典切开，拼回去时不加空格
+  const words: Array<{ text: string; gap: string }> = value.split(/\s+/).filter(Boolean).flatMap((word) => {
+    const pieces = THAI.test(word) ? Array.from(new Intl.Segmenter('th', { granularity: 'word' }).segment(word), (part) => part.segment) : [word]
+    return pieces.map((text, index) => ({ text, gap: index ? '' : ' ' }))
+  })
+  const fill = async (limit: number) => {
     const lines: string[] = []
     for (const word of words) {
       const last = lines[lines.length - 1]
-      if (last !== undefined && measure(opened, `${last} ${word}`, size) <= limit) lines[lines.length - 1] = `${last} ${word}`
-      else lines.push(word)
+      if (last !== undefined && (await measure(face, `${last}${word.gap}${word.text}`, size)) <= limit) lines[lines.length - 1] = `${last}${word.gap}${word.text}`
+      else lines.push(word.text)
     }
     return lines
   }
-  let lines = fill(maxWidth)
+  let lines = await fill(maxWidth)
   for (let limit = maxWidth * 0.95; limit > maxWidth * 0.55; limit -= maxWidth * 0.05) {
-    const tighter = fill(limit)
+    const tighter = await fill(limit)
     if (tighter.length > lines.length) break
     lines = tighter
   }
-  if (lines.length > maxLines) lines = [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(' ')]
+  if (lines.length > maxLines) lines = [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(THAI.test(value) ? '' : ' ')]
   return lines
 }
 
@@ -247,10 +262,10 @@ async function logoLayer(kit: BrandKit, top: number, size: number): Promise<{ la
 const paper = () => sharp({ create: { width: W, height: H, channels: 3, background: PAPER } })
 
 /** 参数卡：款名、商品照、参数表。没有的参数不写 */
-export async function renderBrandSpec(input: { basePath: string; output: string; kit: BrandKit; copy: BrandCopy; box?: BrandBox }) {
+export async function renderBrandSpec(input: { market?: string; basePath: string; output: string; kit: BrandKit; copy: BrandCopy; box?: BrandBox }) {
   const accent = hex(input.kit.accent)
   const mark = await brandMark(input.kit, accent, W, 66, 330)
-  const specs = [...(input.kit.brandName ? [{ label: 'Thương hiệu', value: input.kit.brandName }] : []), ...input.copy.specs].slice(0, 8)
+  const specs = [...(input.kit.brandName ? [{ label: shopMarket(input.market).card.brand, value: input.kit.brandName }] : []), ...input.copy.specs].slice(0, 8)
   const row = 76
   const tableHeight = specs.length * row + 36
   const photoTop = 258
@@ -282,10 +297,9 @@ export async function renderBrandCraft(input: { largePath: string; largeBox?: Br
   return await save(paper(), [{ input: large, left: 50, top: 50 }, { input: small, left: W - 490, top: 1030 }, { input: svg(W, H, title.svg + paragraph.svg), left: 0, top: 0 }], input.output)
 }
 
-const CARE = ['Tránh nước hoa, mỹ phẩm và hóa chất', 'Tháo ra khi tắm, bơi hoặc vận động mạnh', 'Lau nhẹ bằng khăn mềm, khô sau khi đeo', 'Cất riêng trong hộp hoặc túi kín']
-
 /** 保养页：首饰有保养说明；填了保修规则才有保修这一段。两样都没有就不出这一页 */
-export async function renderBrandCare(input: { output: string; kit: BrandKit; care: boolean }) {
+export async function renderBrandCare(input: { market?: string; output: string; kit: BrandKit; care: boolean }) {
+  const words = shopMarket(input.market).card
   const policy = input.kit.policyVi.split(/\n+/).map((item) => item.trim()).filter(Boolean).slice(0, 6)
   if (!input.care && !policy.length) return null
   const accent = hex(input.kit.accent)
@@ -293,15 +307,15 @@ export async function renderBrandCare(input: { output: string; kit: BrandKit; ca
   const parts: string[] = [logo.svg]
   let y = logo.bottom + 130
   if (input.care) {
-    parts.push(await text('Bảo quản trang sức', { x: W / 2, y, size: 52, fill: accent, align: 'center' }))
-    for (const [index, item] of CARE.entries()) {
+    parts.push(await text(words.careTitle, { x: W / 2, y, size: 52, fill: accent, align: 'center' }))
+    for (const [index, item] of words.care.entries()) {
       const cy = y + 92 + index * 92
       parts.push(`<circle cx="130" cy="${cy}" r="33" fill="${accent}" fill-opacity=".14"/>${await text(String(index + 1), { x: 130, y: cy + 12, size: 34, fill: accent, align: 'center' })}${await text(item, { x: 196, y: cy + 13, size: 37, fill: INK, maxWidth: 730 })}`)
     }
     y += 92 * 4 + 150
   }
   if (policy.length) {
-    parts.push(await text('Chính sách bảo hành', { x: W / 2, y, size: 52, fill: accent, align: 'center' }))
+    parts.push(await text(words.policyTitle, { x: W / 2, y, size: 52, fill: accent, align: 'center' }))
     // 放不下就整段一起缩小一号，不单独把某一行压成小字
     for (const size of [35, 32, 29, 26, 23]) {
       let at = y + 78

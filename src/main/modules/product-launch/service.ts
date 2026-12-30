@@ -55,7 +55,8 @@ import {
   type LaunchStage,
   type LaunchStageStatus,
 } from '../../../shared/productLaunch'
-import { listingPrice, normalizeListingOptions } from '../../../shared/listingDraft'
+import { listingPrice } from '../../../shared/listingDraft'
+import { SHOP_MARKET_CODES, homeMarket, isShopMarket, shopMarket, type ShopMarket } from '../../../shared/shopMarket'
 import { brandPictures, brandProgress, keepBrandPictures, orderBrandImages, redoBrandImages, type LaunchBrand } from './brandImages'
 import { findSameProduct, groupLaunchPhotos, type GroupPhotosDeps } from './groupPhotos'
 import { renderLongImage, type LongStyle } from './longImage'
@@ -87,7 +88,7 @@ type Deps = {
   /** 批量做图：照实拍图画、逐张核对 */
   brand: LaunchBrand
   /** 上架设置里的定价公式 */
-  pricing: () => Promise<Parameters<typeof listingPrice>[1]>
+  pricing: (market: ShopMarket) => Promise<Parameters<typeof listingPrice>[1]>
   sameProduct: GroupPhotosDeps['sameProduct']
 }
 const defaultDeps: Deps = {
@@ -114,7 +115,7 @@ const defaultDeps: Deps = {
     create: async (input) => (await import('../brand-templates/service')).brandTemplatesService.create(input),
     retry: async (input) => (await import('../brand-templates/service')).brandTemplatesService.retry(input),
   },
-  pricing: async () => normalizeListingOptions((await (await import('../listing-drafts/service')).listingDraftsService.settings()).options).pricing,
+  pricing: async (market) => (await (await import('../listing-drafts/service')).listingDraftsService.settings()).pricings[market],
   sameProduct: findSameProduct,
 }
 let deps: Deps = defaultDeps
@@ -203,10 +204,10 @@ async function runImages(job: LaunchJob, item: LaunchItem) {
   if (!item.images.length) throw new Error('出图失败：没有拿到图片')
 }
 
-/** 按成本算出来的是越南盾，别的国家不写价格 */
-const shownPrice = (item: LaunchItem, market: LaunchMarket) => (item.priceFrom === 'cost' && market !== 'VN' ? undefined : item.price)
-/** 越南的详情图：做图时已经排好了 */
-const brandDetailFor = (item: LaunchItem, market: LaunchMarket) => (market === 'VN' && item.brandDetail?.length ? item.brandDetail : null)
+/** 价格只有一个，是主要国家的钱；别的国家币种不同，不写 */
+const shownPrice = (job: LaunchJob, item: LaunchItem, market: LaunchMarket) => (market === homeMarket(job.markets) ? item.price : undefined)
+/** 做图时已经排好的详情图，只给图上那种语言的国家用 */
+const brandDetailFor = (item: LaunchItem, market: LaunchMarket) => (market === (item.brandMarket || 'VN') && item.brandDetail?.length ? item.brandDetail : null)
 
 async function runCopy(job: LaunchJob, item: LaunchItem, update: (done: number) => Promise<void>) {
   const credentials = await deps.credentials()
@@ -221,7 +222,7 @@ async function runCopy(job: LaunchJob, item: LaunchItem, update: (done: number) 
       const result = await deps.chat({
         credentials,
         system: 'You write e-commerce listings. Reply with JSON only.',
-        prompt: buildLaunchCopyPrompt({ market, productName: item.productName, category: item.category, price: shownPrice(item, market), sellingPoints: await sellerNotes(item), titleCount: job.options.titleCount, avoid, detail: job.options.detail }),
+        prompt: buildLaunchCopyPrompt({ market, productName: item.productName, category: item.category, price: shownPrice(job, item, market), sellingPoints: await sellerNotes(item), titleCount: job.options.titleCount, avoid, detail: job.options.detail }),
         images,
         timeoutMs: 120_000,
       })
@@ -255,7 +256,7 @@ async function detailCopy(job: LaunchJob, item: LaunchItem, market: LaunchMarket
   const result = await deps.chat({
     credentials: await deps.credentials(),
     system: 'You write e-commerce listings. Reply with JSON only.',
-    prompt: buildLaunchCopyPrompt({ market, productName: item.productName, category: item.category, price: shownPrice(item, market), sellingPoints: await sellerNotes(item), titleCount: 1, detail: true }),
+    prompt: buildLaunchCopyPrompt({ market, productName: item.productName, category: item.category, price: shownPrice(job, item, market), sellingPoints: await sellerNotes(item), titleCount: 1, detail: true }),
     images,
     timeoutMs: 120_000,
   })
@@ -269,7 +270,7 @@ async function detailCopy(job: LaunchJob, item: LaunchItem, market: LaunchMarket
 
 const longDir = (itemId: string) => join(getAppPaths().dataDir, 'product-launch', itemId, 'long')
 
-/** 各国详情长图：图用商品图（挑过就用挑的），字程序排版；越南直接用做图带出来的详情图 */
+/** 各国详情长图：图用商品图（挑过就用挑的），字程序排版；做图时排过的国家直接用那套 */
 async function runDetail(job: LaunchJob, item: LaunchItem, update: (done: number) => Promise<void>, style?: LongStyle) {
   const pictures = longImagePictures(item)
   if (!pictures.hero) throw new Error('没有能放进长图的商品图')
@@ -721,7 +722,7 @@ export const productLaunchService = {
     const publishMode = isLaunchPublishMode(input?.publishMode) ? input.publishMode : 'draft'
     const targets = normalizeLaunchTargets(input?.targets, markets)
     if (!publishSupported && (publishMode !== 'draft' || hasLaunchTargets(targets))) throw new Error('自动发要用电脑上登录的店铺和发布账号，网页版只能先存草稿，请到电脑端设置自动发')
-    for (const market of markets) if (targets[market]?.shopKey && market !== 'VN') throw new Error('现在只能自动上架到越南店铺，其他国家的店铺先不选')
+    for (const market of markets) if (targets[market]?.shopKey && !isShopMarket(market)) throw new Error(`现在能自动上架的国家是${SHOP_MARKET_CODES.map((code) => shopMarket(code).name).join('、')}，别的国家先不选店铺`)
     if (publishMode !== 'draft') {
       if (!options.videos && !Object.values(targets).some((target) => target?.shopKey)) throw new Error('自动发至少要做视频或选一个上架店铺')
       if (!Object.values(targets).some((target) => target?.shopKey || target?.accounts.length)) throw new Error('选了自动发，先在「发到哪里」给国家选店铺或 TikTok 账号')
@@ -733,7 +734,7 @@ export const productLaunchService = {
     const items: LaunchItem[] = []
     const costs: Record<string, number> = {}
     const byCost = input?.pricing?.mode === 'cost'
-    const pricing = byCost ? await deps.pricing() : null
+    const pricing = byCost ? await deps.pricing(homeMarket(markets)) : null
     const samePrice = input?.pricing?.mode === 'fixed' ? text(input.pricing.price) : ''
     const stockOf = (value: unknown) => (value === undefined || value === null || value === '' || !Number.isFinite(Number(value)) ? undefined : Math.max(0, Math.min(99_999, Math.round(Number(value)))))
     const looks = Array.from(new Set((input?.looks || []).map(text).filter(Boolean))).slice(0, 12)

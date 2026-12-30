@@ -12,6 +12,7 @@ import { squareImage } from './squareImage'
 import { pageFlow } from '../../lib/hiddenPages'
 import { SellerSession } from '../seller-inventory/browser'
 import { LISTING_MAX_DESCRIPTION_IMAGES, type ListingAttribute, type ListingCategoryOption } from '../../../shared/listingDraft'
+import { shopMarket } from '../../../shared/shopMarket'
 import type { ListingPublisher, ListingShop } from './service'
 import { applySellerIdMaps, buildSellerDraftBody, draftSkuImagePaths, makeIdFactory, type SellerImage } from './sellerDraftBody'
 import { SELLER_UPLOAD_SCRIPT } from './sellerUploadScript'
@@ -59,21 +60,22 @@ export type ListingLang = 'zh' | 'en' | 'vi'
 const LANG_LOCALE: Record<ListingLang, string> = { vi: 'vi-VN', en: 'en', zh: 'zh-CN' }
 export const listingLang = (value: unknown): ListingLang => (value === 'en' || value === 'vi' ? value : 'zh')
 
-export type CategoryNode = { id: string; parent: string; names: Partial<Record<ListingLang, string>>; leaf: boolean; unauthorized: boolean }
+export type CategoryNode = { id: string; parent: string; names: Partial<Record<ListingLang | 'local', string>>; leaf: boolean; unauthorized: boolean }
 const categoryCache = new Map<string, { at: number; nodes: Map<string, CategoryNode> }>()
 const CACHE_MS = 6 * 3600_000
 
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
-const nameOf = (node: CategoryNode, lang: ListingLang) => node.names[lang] || node.names.en || node.names.vi || node.names.zh || node.id
+const nameOf = (node: CategoryNode, lang: ListingLang) => node.names[lang] || node.names.en || node.names.vi || node.names.local || node.names.zh || node.id
 const allNames = (node: CategoryNode) => Object.values(node.names).join(' | ')
 
 async function loadCategories(session: SellerSession, shop: Shop) {
   const cached = categoryCache.get(shop.shopKey)
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.nodes
   const nodes = new Map<string, CategoryNode>()
-  // 越南语、英文、中文各拉一次：搜索三种都认，显示按界面语言
-  for (const lang of ['vi', 'en', 'zh'] as ListingLang[]) {
-    const locale = LANG_LOCALE[lang]
+  // 当地语言、英文、中文各拉一次：搜索三种都认，显示按界面语言
+  const local = shopMarket(shop.region).locale
+  for (const lang of [local === LANG_LOCALE.vi ? 'vi' : 'local', 'en', 'zh'] as const) {
+    const locale = lang === 'local' ? local : LANG_LOCALE[lang]
     const json = okOrThrow(await session.api({
       method: 'GET',
       path: '/api/v1/product/product_creation/preload_all_categories',
@@ -137,22 +139,29 @@ const STOP_WORDS = new Set(['cho', 'va', 'cua', 'voi', 'mau', 'nam', 'nu', 'kieu
  */
 export function recommendByTitle(nodes: Map<string, CategoryNode>, title: string, lang: ListingLang = 'zh', preferTops: string[] = [], limit = 8): ListingCategoryOption[] {
   const words = [...new Set(fold(title).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((word) => word.length >= 2 && !STOP_WORDS.has(word)))]
-  if (!words.length) return []
+  // 泰文、中文不带空格，切不出词：反过来看类目名有没有整个出现在标题里
+  const glued = /[\u0e00-\u0e7f\u4e00-\u9fff]/.test(title) ? title.toLowerCase() : ''
+  if (!words.length && !glued) return []
   const leaves = [...nodes.values()].filter((node) => node.leaf && !node.unauthorized)
   const tokens = (value: string) => new Set(fold(value).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean))
-  const leafTokens = new Map(leaves.map((leaf) => [leaf.id, tokens(`${leaf.names.vi || ''} ${leaf.names.en || ''}`)]))
+  const leafTokens = new Map(leaves.map((leaf) => [leaf.id, tokens(`${leaf.names.vi || leaf.names.local || ''} ${leaf.names.en || ''}`)]))
   const df = new Map<string, number>()
   for (const set of leafTokens.values()) for (const word of words) if (set.has(word)) df.set(word, (df.get(word) || 0) + 1)
   const scored = leaves.map((leaf) => {
     const own = leafTokens.get(leaf.id)!
     let parents = ''
-    for (let cur = nodes.get(leaf.parent), guard = 0; cur && guard < 6; cur = nodes.get(cur.parent), guard++) parents += ` ${cur.names.vi || ''} ${cur.names.en || ''}`
+    for (let cur = nodes.get(leaf.parent), guard = 0; cur && guard < 6; cur = nodes.get(cur.parent), guard++) parents += ` ${cur.names.vi || cur.names.local || ''} ${cur.names.en || ''}`
     const up = tokens(parents)
     let score = 0
     for (const word of words) {
       const weight = Math.log(1 + leaves.length / (1 + (df.get(word) || 0)))
       if (own.has(word)) score += weight * 2
       else if (up.has(word)) score += weight * 0.5
+    }
+    if (glued) {
+      const parts = `${leaf.names.local || ''}/${leaf.names.zh || ''}`.toLowerCase().split(/[\s/&,，、()（）]+/).filter((part) => part.length >= 2 && /[\u0e00-\u0e7f\u4e00-\u9fff]/.test(part))
+      const hit = Math.max(0, ...parts.filter((part) => glued.includes(part)).map((part) => part.length))
+      if (hit) score += 6 + Math.min(hit, 12) / 4
     }
     // 店铺有在卖的大类：同大类的明显优先，别的大类大幅降权（仍然会列出来）
     if (score > 0 && preferTops.length) score *= preferTops.includes(topOf(nodes, leaf.id)) ? 2 : 0.3
@@ -212,7 +221,7 @@ function schemaItems(json: any): any[] {
 }
 
 /**
- * 属性：name / 选项 name 用越南语（发到店里的值）；label 是界面语言的显示名（只给人看）。
+ * 属性：name / 选项 name 用当地语言（发到店里的值）；label 是界面语言的显示名（只给人看）。
  * labelJson：同一个类目用界面语言拉的那份 schema，可以不给。
  */
 export function parseCategoryAttributes(json: any, labelJson?: any): ListingAttribute[] {
@@ -244,9 +253,10 @@ export async function sellerCategoryAttributes(shop: Shop, categoryId: string, l
   if (!categoryId) return []
   return await withSession(shop, async (session) => {
     const read = async (locale: string) => okOrThrow(await session.api({ method: 'GET', path: '/api/v1/product/comp/get_schema', query: { locale, language: locale, category_id: categoryId, get_audit_version: 'false' } }), '读取类目属性')
-    const vi = await read('vi-VN')
-    const label = lang === 'vi' ? undefined : await read(LANG_LOCALE[lang]).catch(() => undefined)
-    return parseCategoryAttributes(vi, label)
+    const own = shopMarket(shop.region).locale
+    const local = await read(own)
+    const label = LANG_LOCALE[lang] === own ? undefined : await read(LANG_LOCALE[lang]).catch(() => undefined)
+    return parseCategoryAttributes(local, label)
   })
 }
 
@@ -259,9 +269,9 @@ async function prepareImage(path: string, square = false) {
   return { base64: data.toString('base64'), width: info.width, height: info.height }
 }
 
-export async function uploadImage(session: SellerSession, path: string, sellerId: string, options: { square?: boolean } = {}): Promise<SellerImage> {
+export async function uploadImage(session: SellerSession, path: string, sellerId: string, options: { square?: boolean; locale?: string } = {}): Promise<SellerImage> {
   const prepared = await prepareImage(path, options.square)
-  const result = (await session.contents.executeJavaScript(`(${SELLER_UPLOAD_SCRIPT})(${JSON.stringify({ base64: prepared.base64, sellerId })})`, true)) as { uri?: string }
+  const result = (await session.contents.executeJavaScript(`(${SELLER_UPLOAD_SCRIPT})(${JSON.stringify({ base64: prepared.base64, sellerId, locale: options.locale })})`, true)) as { uri?: string }
   if (!result?.uri) throw new Error('图片传到商家后台失败')
   return { uri: result.uri, width: prepared.width, height: prepared.height }
 }
@@ -282,7 +292,7 @@ export const publishToSellerCenter: ListingPublisher = async ({ draft, shop, pro
     const upload = async (path: string, square = false) => {
       const known = uploaded.get(path)
       if (known) return known
-      const image = await uploadImage(session, path, sellerId, { square })
+      const image = await uploadImage(session, path, sellerId, { square, locale: shopMarket(shop.region).locale })
       uploaded.set(path, image)
       return image
     }

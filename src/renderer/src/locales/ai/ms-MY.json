@@ -898,6 +898,13 @@
       }
     },
     "dash": {
+      "now": "Perlu diurus",
+      "focus": "Utama",
+      "content": "Pengeluaran kandungan",
+      "shareCol": "Bahagian output",
+      "shareHint": "Semua peratusan daripada jumlah dihasilkan",
+      "foldDraft": "{count} draf untuk disahkan",
+      "foldReview": "Ulasan terakhir {date}",
       "desc": "Pemantauan perniagaan langsung: kesan pertumbuhan, cari masalah dan dapatkan cadangan AI.",
       "today": "Hari ini",
       "last7": "7 hari",
@@ -1415,7 +1422,7 @@
     "pickProducts": "Pilih produk",
     "name": "Nama",
     "price": "Harga (pilihan)",
-    "pricePlaceholder": "cth. 199000 ₫",
+    "pricePlaceholder": "cth. {price}",
     "sellingPoints": "Nilai jualan (pilihan)",
     "sellingPointsPlaceholder": "Biarkan kosong dan AI tulis daripada foto",
     "tagUpload": "Foto",

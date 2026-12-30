@@ -3,6 +3,7 @@
  * 提交走商家后台「商品优化」自己用的接口（optimize/multi_edit），只带主图和详情，
  * 标题、价格、库存、规格都不发；没带的字段商家后台保持原样。改完要过 TikTok 审核，审核前买家看到的还是原来的图。
  */
+import { shopMarket } from '../../../shared/shopMarket'
 import { writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
 import type { BrandLiveRow, BrandSellerImage } from '../../../shared/brandTemplates'
@@ -82,9 +83,10 @@ export function missingLiveInfo(product: any, attributes: Array<{ id: string; na
 }
 
 /** 列表里先看出来哪些换不了，别等出完图才发现。列表没带资料的不下结论，提交前还会再查 */
-export function liveBlock(row: any): BrandLiveRow['block'] {
+export function liveBlock(row: any, region = 'VN'): BrandLiveRow['block'] {
   if (row?.has_revision_draft) return 'draft'
-  if (!Array.isArray(row?.product_properties)) return undefined
+  // 别的国家的必填资料各不相同，提交前按类目查
+  if (region !== 'VN' || !Array.isArray(row?.product_properties)) return undefined
   const have = filled(row)
   return Object.keys(MUST_HAVE).some((id) => !have.has(id)) ? 'info' : undefined
 }
@@ -108,7 +110,7 @@ export const liveSeller: LiveSellerApi = {
         total = Number(json?.data?.total_product_count) || total
         for (const product of products) {
           const productId = text(product?.product_id)
-          if (productId) rows.set(productId, { productId, name: text(product.product_name), thumb: text(product.image?.thumb_url_list?.[0] || product.image?.url_list?.[0]), sku: text(product.skus?.[0]?.seller_sku), block: liveBlock(product) })
+          if (productId) rows.set(productId, { productId, name: text(product.product_name), thumb: text(product.image?.thumb_url_list?.[0] || product.image?.url_list?.[0]), sku: text(product.skus?.[0]?.seller_sku), block: liveBlock(product, shop.region) })
         }
         if (products.length < PAGE_SIZE || rows.size >= total) break
       }
@@ -141,7 +143,7 @@ export const liveSeller: LiveSellerApi = {
           return missingLiveInfo(raw, required.get(categoryId)!)
         },
         async upload(path) {
-          const image = await uploadImage(session, path, await seller())
+          const image = await uploadImage(session, path, await seller(), { locale: shopMarket(shop.region).locale })
           return { ...image, url: sellerImageUrl(image.uri) }
         },
         async save({ productId, images, description }) {

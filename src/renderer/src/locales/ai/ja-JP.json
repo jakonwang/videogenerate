@@ -898,6 +898,13 @@
       }
     },
     "dash": {
+      "now": "今やること",
+      "focus": "重点",
+      "content": "コンテンツ制作",
+      "shareCol": "産出の割合",
+      "shareHint": "割合はすべて産出数に対するもの",
+      "foldDraft": "確認待ちの下書き {count} 件",
+      "foldReview": "最新の振り返り {date}",
       "desc": "経営データをリアルタイムで監視し、成長のチャンスを捉え、問題を特定して AI の改善提案を表示します。",
       "today": "今日",
       "last7": "7日間",
@@ -1415,7 +1422,7 @@
     "pickProducts": "商品を選択",
     "name": "商品名",
     "price": "価格（任意）",
-    "pricePlaceholder": "例：199000 ₫",
+    "pricePlaceholder": "例：{price}",
     "sellingPoints": "セールスポイント（任意）",
     "sellingPointsPlaceholder": "空欄の場合はAIが写真から作成します",
     "tagUpload": "写真",

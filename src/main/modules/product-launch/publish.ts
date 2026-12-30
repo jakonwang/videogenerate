@@ -7,6 +7,7 @@
  *   到点前 20 分钟才真正提交给 CreatOK；连着失败 2 次就把这个号停了。商品没审核通过的视频先等着。
  * 全部暂停时一条都不提交；排好的时间过了就重新排。
  */
+import { homeMarket, parseMarketPrice, shopMarket } from '../../../shared/shopMarket'
 import type { ListingAttribute, ListingDraft, ListingLogistics } from '../../../shared/listingDraft'
 import { isGeelarkAccount } from '../../../shared/geelark'
 import { normalizeMatrixAccount, planMatrixSchedule, type MatrixAccountSettings } from '../../../shared/publishMatrix'
@@ -216,14 +217,6 @@ export function launchPublishFinished(publish: LaunchItemPublish | undefined) {
 
 /* ------------------------------------------------------------------ 商品 */
 
-function parsePrice(value: string | undefined) {
-  const digits = text(value).replace(/[^\d.,]/g, '')
-  if (!digits) return 0
-  // 越南盾常写成 199.000 / 199,000：去掉千分位
-  const clean = /[.,]\d{3}(?!\d)/.test(digits) ? digits.replace(/[.,](?=\d{3}(?!\d))/g, '') : digits.replace(',', '.')
-  return Math.round(Number(clean) || 0)
-}
-
 function jsonOf(reply: string): any {
   const match = reply.match(/\{[\s\S]*\}/)
   try {
@@ -276,8 +269,8 @@ const missingText = (draft: Listing) => {
   return missing.length ? `缺${missing.join('、')}，到「上新 · 编辑资料」补齐后会自动接着发` : ''
 }
 
-/** 详情图：排好的长图；没排（跳过了）就用做图带出来的越南语详情图 */
-const detailImages = (item: LaunchItem, market: LaunchMarket) => item.longImages?.[market]?.slices || (market === 'VN' ? item.brandDetail : undefined) || []
+/** 详情图：排好的长图；没排（跳过了）就用做图带出来的，图上的字是这个国家的语言才用 */
+const detailImages = (item: LaunchItem, market: LaunchMarket) => item.longImages?.[market]?.slices || (market === (item.brandMarket || 'VN') ? item.brandDetail : undefined) || []
 
 /** 草稿建好以后又重做了图：换成新的，价格、属性这些人补过的不动 */
 async function refreshImages(draft: Listing, item: LaunchItem, entry: LaunchListingState): Promise<Listing | null> {
@@ -294,6 +287,23 @@ async function refreshImages(draft: Listing, item: LaunchItem, entry: LaunchList
   return await deps.listing.get(draft.id)
 }
 
+/** 颜色名是做图时那个国家的语言，上到别的国家要翻过去 */
+async function localVariants(item: LaunchItem, market: LaunchMarket) {
+  const variants = item.variants || []
+  if (variants.length < 2 || market === (item.brandMarket || 'VN')) return variants
+  const { language } = shopMarket(market)
+  const reply = await deps.chat({
+    system: 'You translate product option names. Reply with JSON only.',
+    prompt: [`Translate these product option names into short ${language} for shoppers. For a silver or gold color say silver-tone or gold-tone, never the bare metal.`, ...variants.map((variant) => `- ${variant.id}: ${variant.name || variant.nameVi}`), `Reply {"<id>": "<${language}>"}`].join('\n'),
+  })
+  const names = jsonOf(reply) || {}
+  return variants.map((variant) => {
+    const name = text(names[variant.id]).slice(0, 40)
+    if (!name) throw new Error('颜色名没翻译出来，点重做再试一次')
+    return { ...variant, nameVi: name }
+  })
+}
+
 /** 标题详情跳过了也照样建草稿：标题空着，停在「缺资料」等人补，不会拿款号当标题发出去 */
 async function createListing(job: LaunchJob, item: LaunchItem, entry: LaunchListingState, costCny?: number) {
   const copy = item.copy[entry.market]
@@ -308,9 +318,10 @@ async function createListing(job: LaunchJob, item: LaunchItem, entry: LaunchList
     description: copy?.description || '',
     images: item.images.length ? item.images : [item.sourceImagePath],
     descriptionImages: detailImages(item, entry.market),
-    variants: item.variants || [],
+    variants: await localVariants(item, entry.market),
     productId: item.productId,
-    price: parsePrice(item.price),
+    // 只有主要国家用得上手填的价；别的国家有成本就按它自己的定价算，没有就停在「缺价格」等人填
+    price: entry.market === homeMarket(job.markets) ? parseMarketPrice(item.price, entry.market) : 0,
     ...(costCny ? { costCny } : {}),
     stock: item.stock ?? settings.stock,
     sellerSku: `${item.productName.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 20)}-${item.id.slice(0, 6)}`.toUpperCase(),

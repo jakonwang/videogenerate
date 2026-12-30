@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Check, Images, Plus, Star, Trash2, X } from 'lucide-vue-next'
 import { thumbnailUrl } from '@/lib/localMedia'
 import { BRAND_CATEGORIES, BRAND_SHOTS, type BrandItemView } from '../../../../../shared/brandTemplates'
+import { shopMarketOf } from '../../../../../shared/shopMarket'
 import { BRAND_MAX_PARTS, lineupOf, planBrandShots, type BrandLineup, type BrandOption } from '../../../../../shared/brandLineup'
 
 /** 批量做图 · 看一眼 AI 认得对不对：有几种颜色、每种用哪几张照片、一套几件；不对就改，再开始出图 */
@@ -12,6 +13,7 @@ const emit = defineEmits<{ close: []; confirm: [input: { id: string; lineup: Bra
 const { t } = useI18n()
 const k = (key: string, params: Record<string, unknown> = {}) => t(`listing.brand.lineup.${key}`, params)
 
+const onImage = computed(() => k('nameVi', { lang: t(`ai.launch.lang.${shopMarketOf(props.item.market)}`) }))
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 /** 只认出一种的，也按同一张表改 */
 const start = plain(props.item.lineup?.options.length ? props.item.lineup : lineupOf(props.item))
@@ -83,7 +85,7 @@ const confirm = () => emit('confirm', { id: props.item.id, lineup: plain({ ...li
                 <small v-if="!option.photos.length">{{ k('noPhoto') }}</small>
               </button>
               <input v-model="option.name" class="vg-input vg-input--sm" maxlength="20" :placeholder="k('namePlaceholder')" :aria-label="k('name')" @change="rename(option)" />
-              <input v-model="option.nameVi" class="vg-input vg-input--sm" maxlength="24" :placeholder="k('nameVi')" :aria-label="k('nameVi')" />
+              <input v-model="option.nameVi" class="vg-input vg-input--sm" maxlength="24" :placeholder="onImage" :aria-label="onImage" />
               <select v-model="option.kind" class="vg-select vg-select--sm" :aria-label="k('kind')"><option value="color">{{ k('kindColor') }}</option><option value="style">{{ k('kindStyle') }}</option><option value="pack">{{ k('kindPack') }}</option></select>
               <span v-if="index === 0 && option.kind !== 'pack'" class="km-tag">{{ k('main') }}</span>
               <button v-else-if="option.kind !== 'pack'" type="button" class="vg-icon-btn vg-icon-btn--sm" :title="k('makeMain')" :aria-label="k('makeMain')" @click="makeMain(option)"><Star :size="14" /></button>

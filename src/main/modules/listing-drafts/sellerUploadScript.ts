@@ -19,7 +19,7 @@ export const SELLER_UPLOAD_SCRIPT = String.raw`async (input) => {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
 
-  const q = new URLSearchParams({ locale: 'vi-VN', language: 'vi-VN', aid: '4068', app_name: 'i18n_ecom_shop', device_platform: 'web' });
+  const q = new URLSearchParams({ locale: input.locale || 'vi-VN', language: input.locale || 'vi-VN', aid: '4068', app_name: 'i18n_ecom_shop', device_platform: 'web' });
   if (input.sellerId) { q.set('oec_seller_id', input.sellerId); q.set('seller_id', input.sellerId); }
   const tokenRes = await fetch('/api/v1/multimedia/image/upload_token/get?' + q.toString(), { credentials: 'include' }).then((r) => r.json());
   const token = tokenRes && tokenRes.data;

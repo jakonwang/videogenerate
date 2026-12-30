@@ -17,7 +17,8 @@ import { storeProductId } from '../../../../../shared/shopPlatform'
 import { launchDrafts as drafts, type LaunchPhotoDraft as Draft } from './launchDrafts'
 import { launchImagesPerProduct, LAUNCH_GROUP_MAX_PHOTOS, LAUNCH_MAX_PHOTOS, LAUNCH_PUBLISH_MODES, LAUNCH_VIDEO_ENGINES, LAUNCH_MARKETS, LAUNCH_MAX_ITEMS, LAUNCH_MAX_TITLES, LAUNCH_MAX_VIDEOS, launchCostEstimate, launchSummary, normalizeLaunchOptions, type LaunchMarket, type LaunchPhotoGroup, type LaunchPublishMode, type LaunchTargets, type LaunchVideoEngine } from '../../../../../shared/productLaunch'
 import { MATRIX_ACCOUNT_DEFAULTS } from '../../../../../shared/publishMatrix'
-import type { ListingShopOption } from '../../../../../shared/listingDraft'
+import { listingPrice, type ListingPricing, type ListingShopOption } from '../../../../../shared/listingDraft'
+import { homeMarket, isShopMarket, shopMarket, type ShopMarket } from '../../../../../shared/shopMarket'
 
 type Product = { id: string; name: string; type?: string; coverImagePath?: string; images?: Array<{ filePath: string; isCover?: boolean }> }
 
@@ -215,6 +216,7 @@ onBeforeUnmount(() => { window.removeEventListener('pointerdown', closeMenu); wi
 
 function toggleMarket(code: LaunchMarket) {
   markets.value = markets.value.includes(code) ? markets.value.filter((item) => item !== code) : [...markets.value, code]
+  if (markets.value.includes(code)) keepShop(code)
 }
 
 const step = (value: number, delta: number, max: number) => Math.min(max, Math.max(1, value + delta))
@@ -223,6 +225,28 @@ function setShop(market: LaunchMarket, shopKey: string) {
   const shop = shops.value.find((item) => item.shopKey === shopKey)
   targets.value = { ...targets.value, [market]: { ...targetOf(market), shopKey: shop?.shopKey, shopName: shop?.name } }
 }
+
+/** 只有一个店就直接选上；上次选的店已经删了就清掉 */
+function keepShop(market: LaunchMarket) {
+  const own = shopsFor(market)
+  if (own.length && !own.some((shop) => shop.shopKey === targetOf(market).shopKey)) setShop(market, own.length === 1 ? own[0].shopKey : '')
+}
+
+/* ---- 右边：选店就是选国家。只做一个国家时，直接从全部店里挑，标题语言和币种跟着换 ---- */
+const openShops = computed(() => shops.value.filter((shop) => isShopMarket(shop.region)))
+const manyRegions = computed(() => new Set(openShops.value.map((shop) => shop.region)).size > 1)
+const sideMarkets = computed(() => (markets.value.length ? markets.value : (['VN'] as LaunchMarket[])))
+const sideShops = (market: LaunchMarket) => (sideMarkets.value.length === 1 ? openShops.value : shopsFor(market))
+function pickSideShop(market: LaunchMarket, shopKey: string) {
+  const region = shops.value.find((shop) => shop.shopKey === shopKey)?.region as ShopMarket | undefined
+  if (region && region !== market) markets.value = markets.value.map((item) => (item === market ? region : item))
+  setShop(region || market, shopKey)
+}
+/** 售价填的是哪个国家的钱 */
+const priceMarket = computed(() => homeMarket(markets.value))
+const pricings = ref<Partial<Record<ShopMarket, ListingPricing>>>({})
+const priceSample = computed(() => listingPrice(20, pricings.value[priceMarket.value]?.rate ? pricings.value[priceMarket.value]! : shopMarket(priceMarket.value).pricing))
+const priceNote = computed(() => (priceMode.value !== 'cost' && sideMarkets.value.filter(isShopMarket).length > 1 ? n('priceFor', { market: k(`market.${priceMarket.value}`), symbol: shopMarket(priceMarket.value).symbol }) : ''))
 
 function toggleAccount(market: LaunchMarket, account: { uid: string; name: string }) {
   const list = targetOf(market).accounts
@@ -250,7 +274,7 @@ async function acceptRisk() {
   }
 }
 
-/** 店铺只能选越南店（别的国家平台接口还没接） */
+/** 一个国家只列自己的店 */
 const shopsFor = (market: LaunchMarket) => shops.value.filter((shop) => shop.region === market)
 
 async function start() {
@@ -321,7 +345,7 @@ async function loadTargets() {
   autoAck.value = Boolean(settings.autoAck)
   targets.value = settings.targets || {}
   if (!settings.supported) return
-  const [shopRows, connections, matrix] = await Promise.all([
+  const [shopRows, connections, matrix, listing] = await Promise.all([
     window.api.listingDrafts.shops().catch(() => []),
     window.api.tiktokPublisher.connections().catch((cause: unknown) => {
       // 还没接 CreatOK 不算出错，就是还没有发布账号
@@ -329,11 +353,14 @@ async function loadTargets() {
       return []
     }),
     window.api.tiktokPublisher.matrixAccounts().catch(() => []),
+    window.api.listingDrafts.settings().catch(() => null),
   ])
+  pricings.value = listing?.pricings || {}
   shops.value = Array.isArray(shopRows) ? shopRows : []
-  // 只有一个店就直接选上；上次选的店已经删了就清掉
-  const own = shopsFor('VN')
-  if (own.length && !own.some((shop) => shop.shopKey === targetOf('VN').shopKey)) setShop('VN', own.length === 1 ? own[0].shopKey : '')
+  // 没有越南店的，直接从他有店的国家开始
+  const first = openShops.value[0]?.region as ShopMarket | undefined
+  if (first && markets.value.length === 1 && !shopsFor(markets.value[0]).length) markets.value = [first]
+  markets.value.forEach(keepShop)
   accounts.value = (Array.isArray(connections) ? connections : []).map((item: any) => ({ uid: String(item.uid), name: String(item.name || item.uid) })).filter((item) => item.uid)
   if (matrix.length) daily.value = Math.min(...matrix.map((item) => item.dailyLimit))
 }
@@ -364,7 +391,7 @@ async function loadTargets() {
               <button type="button" class="ln__thumb" :disabled="!draft.paths.length" :aria-label="draft.name" @click="viewer = { images: draft.paths, index: 0, title: draft.name }"><img v-if="draft.paths[0]" :src="thumbnailUrl(draft.paths[0], 96)" alt="" /><Package v-else :size="22" /><em v-if="draft.paths.length > 1">{{ draft.paths.length }}</em></button>
               <button type="button" class="ln__name" :title="n('edit')" @click="editing = editing === draft.key ? '' : draft.key"><b>{{ draft.name || k('name') }}</b><small>{{ [productCategoryLabel(draft.category, String(locale)), draft.note].filter(Boolean).join(' · ') }}</small></button>
               <label v-if="!classic && priceMode === 'cost'" class="ln__money"><span>{{ n('cost') }}</span><input v-model="draft.cost" type="number" min="0" step="0.1" class="vg-input vg-input--sm" placeholder="¥" data-testid="launch-cost" /></label>
-              <label v-else-if="priceMode === 'each'" class="ln__money"><span>{{ n('price') }}</span><input v-model="draft.price" class="vg-input vg-input--sm" :placeholder="k('pricePlaceholder')" maxlength="40" /></label>
+              <label v-else-if="priceMode === 'each'" class="ln__money"><span>{{ n('price') }}</span><input v-model="draft.price" class="vg-input vg-input--sm" :placeholder="k('pricePlaceholder', { price: `${priceSample} ${shopMarket(priceMarket).symbol}` })" maxlength="40" /></label>
               <span class="ln__tags">
                 <template v-if="draft.quality && draft.quality !== 'ok'"><em class="km-tag warning">{{ n(`quality.${draft.quality}`) }}</em><button type="button" class="vg-btn vg-btn--sm" @click="changePhotos(draft)">{{ n('changePhotos') }}</button></template>
                 <template v-else-if="draft.same"><em class="km-tag info" :title="draft.same.title">{{ n('same') }}</em><button type="button" class="vg-btn vg-btn--sm" data-testid="launch-same" @click="lookAtSame(draft)">{{ n('lookSame') }}</button></template>
@@ -465,7 +492,7 @@ async function loadTargets() {
                 <option value="">{{ k('noShop') }}</option>
                 <option v-for="shop in shopsFor(market)" :key="shop.shopKey" :value="shop.shopKey">{{ shop.name }}{{ shop.loggedIn ? '' : ` · ${k('shopLoggedOut')}` }}</option>
               </select>
-              <small v-else class="ln__muted">{{ market === 'VN' ? k('noVnShop') : k('shopOnlyVN', { market: k(`market.${market}`) }) }}</small>
+              <small v-else class="ln__muted">{{ k(isShopMarket(market) ? 'noVnShop' : 'shopOnlyVN', { market: k(`market.${market}`) }) }}</small>
             </span>
             <span v-if="mode !== 'draft'" class="ln__accounts">
               <button v-for="account in accounts" :key="account.uid" type="button" class="ln__acct" :class="{ 'is-on': targetOf(market).accounts.some((item) => item.uid === account.uid) }" :aria-pressed="targetOf(market).accounts.some((item) => item.uid === account.uid)" @click="toggleAccount(market, account)"><i />{{ account.name }}</button>
@@ -499,15 +526,16 @@ async function loadTargets() {
       <LookPicker v-model="looks" :categories="lookCategories" />
       <dl>
         <div><dt>{{ n('perProduct') }}</dt><dd>{{ n(giftBox ? 'shotsGift' : 'shots') }}</dd></div>
-        <div v-if="publishSupported"><dt>{{ n('shop') }}</dt><dd>
-          <select v-if="shopsFor('VN').length" class="vg-select vg-select--sm" :value="targetOf('VN').shopKey || ''" :aria-label="n('shop')" data-testid="launch-shop" @change="setShop('VN', ($event.target as HTMLSelectElement).value)"><option value="">{{ k('noShop') }}</option><option v-for="shop in shopsFor('VN')" :key="shop.shopKey" :value="shop.shopKey">{{ shop.name }}{{ shop.loggedIn ? '' : ` · ${k('shopLoggedOut')}` }}</option></select>
-          <small v-else>{{ k('noVnShop') }}</small>
+        <div v-for="market in publishSupported ? sideMarkets : []" :key="market"><dt>{{ n('shop') }}<template v-if="sideMarkets.length > 1"> · {{ k(`market.${market}`) }}</template></dt><dd>
+          <select v-if="sideShops(market).length" class="vg-select vg-select--sm" :value="targetOf(market).shopKey || ''" :aria-label="n('shop')" data-testid="launch-shop" @change="pickSideShop(market, ($event.target as HTMLSelectElement).value)"><option value="">{{ k('noShop') }}</option><option v-for="shop in sideShops(market)" :key="shop.shopKey" :value="shop.shopKey">{{ shop.name }}{{ manyRegions && sideMarkets.length === 1 ? ` · ${k(`market.${shop.region}`)}` : '' }}{{ shop.loggedIn ? '' : ` · ${k('shopLoggedOut')}` }}</option></select>
+          <small v-else>{{ k(isShopMarket(market) ? 'noVnShop' : 'shopOnlyVN', { market: k(`market.${market}`) }) }}</small>
         </dd></div>
         <div><dt>{{ n('price') }}</dt><dd><select v-model="priceMode" class="vg-select vg-select--sm" :aria-label="n('price')" data-testid="launch-price-mode"><option v-for="item in ['cost', 'fixed', 'each']" :key="item" :value="item">{{ n(`priceMode.${item}`) }}</option></select></dd></div>
-        <div v-if="priceMode === 'fixed'"><dt>{{ n('fixedPrice') }}</dt><dd><input v-model="fixedPrice" class="vg-input vg-input--sm" inputmode="numeric" placeholder="378000" maxlength="20" :aria-label="n('fixedPrice')" /></dd></div>
+        <div v-if="priceMode === 'fixed'"><dt>{{ n('fixedPrice') }}（{{ shopMarket(priceMarket).symbol }}）</dt><dd><input v-model="fixedPrice" class="vg-input vg-input--sm" inputmode="decimal" :placeholder="String(priceSample)" maxlength="20" :aria-label="n('fixedPrice')" /></dd></div>
         <div><dt>{{ n('stock') }}</dt><dd><input v-model="stock" type="number" min="0" class="vg-input vg-input--sm" :aria-label="n('stock')" data-testid="launch-stock" /></dd></div>
         <div><dt>{{ n('after') }}</dt><dd><select v-model="autoApprove" class="vg-select vg-select--sm" :aria-label="n('after')" data-testid="launch-after"><option :value="false">{{ n('afterLook') }}</option><option :value="true">{{ n('afterAuto') }}</option></select></dd></div>
       </dl>
+      <p v-if="priceNote">{{ priceNote }}</p>
       <p v-if="drafts.length && noCost">{{ n('noCost', { count: noCost }) }}</p>
       <p v-else-if="autoApprove">{{ n('afterAutoHint') }}</p>
     </aside>

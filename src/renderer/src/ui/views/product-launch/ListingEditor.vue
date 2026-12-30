@@ -21,6 +21,7 @@ import {
   type ListingShopOption,
   type ListingStage,
 } from '../../../../../shared/listingDraft'
+import { marketPrice, shopMarket, shopMarketOf } from '../../../../../shared/shopMarket'
 
 /** 一键上新 · 上架编辑：左边这批商品，中间分区编辑，右边买家预览 + 发布前检查 */
 const props = defineProps<{ draftId?: string }>()
@@ -57,7 +58,13 @@ const minPrice = computed(() => {
   return prices.length ? Math.min(...prices) : 0
 })
 const blocking = computed(() => (draft.value?.checks || []).filter((check) => !check.ok && check.blocking).length)
-const vnShop = computed(() => shops.value.find((shop) => shop.region === 'VN' && shop.loggedIn) || shops.value.find((shop) => shop.region === 'VN'))
+/** 这个商品要上到哪个国家：类目、币种、语言都按它 */
+const market = computed(() => shopMarketOf(draft.value?.market))
+const symbol = computed(() => shopMarket(market.value).symbol)
+const priceStep = computed(() => (shopMarket(market.value).decimals ? 1 : shopMarket(market.value).pricing.roundTo))
+const lang = computed(() => t(`ai.launch.lang.${market.value}`))
+const marketName = computed(() => t(`ai.launch.market.${market.value}`))
+const marketShop = computed(() => shops.value.find((shop) => shop.region === market.value && shop.loggedIn) || shops.value.find((shop) => shop.region === market.value))
 // 点图片放大看
 const viewer = ref<{ images: string[]; index: number; title: string } | null>(null)
 const viewImages = (images: string[], index: number, title: string) => { if (images.length) viewer.value = { images, index, title } }
@@ -78,7 +85,6 @@ const SECTIONS = [
 const CHECK_SECTION: Record<string, string> = { title: 'title', images: 'images', skus: 'skus', description: 'description', logistics: 'logistics', category: 'category', attributes: 'category', banned: 'title' }
 const STATUS_PILL: Record<string, string> = { running: 'vg-pill--blue', failed: 'vg-pill--red', ready: 'vg-pill--green', incomplete: 'vg-pill--amber', published: 'vg-pill--accent' }
 const messageOf = (cause: unknown) => String((cause as Error)?.message || cause).replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, '')
-const vnd = (value: number) => `₫${Math.round(value || 0).toLocaleString('vi-VN')}`
 const cover = (item: ListingDraftView) => item.images[0]?.path || item.sourceImages[0] || ''
 const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const sectionHasIssue = (key: string) => (draft.value?.checks || []).some((check) => !check.ok && CHECK_SECTION[check.key] === key)
@@ -294,11 +300,11 @@ function applyStock(value: number) {
 }
 
 async function searchCategory() {
-  if (!vnShop.value || !categoryKeyword.value.trim()) return
+  if (!marketShop.value || !categoryKeyword.value.trim()) return
   categoryBusy.value = true
   error.value = ''
   try {
-    categoryOptions.value = await window.api.listingDrafts.searchCategories({ shopKey: vnShop.value.shopKey, keyword: categoryKeyword.value.trim(), lang: locale.value })
+    categoryOptions.value = await window.api.listingDrafts.searchCategories({ shopKey: marketShop.value.shopKey, keyword: categoryKeyword.value.trim(), lang: locale.value })
     if (!categoryOptions.value.length) error.value = k('categoryNone')
   } catch (cause) {
     error.value = messageOf(cause)
@@ -308,12 +314,12 @@ async function searchCategory() {
 }
 
 async function chooseCategory(option: ListingCategoryOption) {
-  if (!local.value || !vnShop.value) return
+  if (!local.value || !marketShop.value) return
   local.value.category = { id: option.id, path: option.path }
   categoryOptions.value = []
   categoryBusy.value = true
   try {
-    const list = await window.api.listingDrafts.categoryAttributes({ shopKey: vnShop.value.shopKey, categoryId: option.id, lang: locale.value })
+    const list = await window.api.listingDrafts.categoryAttributes({ shopKey: marketShop.value.shopKey, categoryId: option.id, lang: locale.value })
     const old = new Map(local.value.attributes.map((attr) => [attr.name, attr.value]))
     local.value.attributes = list.map((attr): ListingAttribute => ({ id: attr.id, name: attr.name, ...(attr.label ? { label: attr.label } : {}), required: attr.required, value: old.get(attr.name) || attr.value || '', ...(attr.options?.length ? { options: attr.options } : {}) }))
   } catch (cause) {
@@ -326,11 +332,11 @@ async function chooseCategory(option: ListingCategoryOption) {
 
 async function loadRecommend(force = false) {
   const value = local.value
-  if (!value || !vnShop.value || recBusy.value) return
+  if (!value || !marketShop.value || recBusy.value) return
   if (!force && categoryRec.value?.draftId === value.id) return
   recBusy.value = true
   try {
-    const result = await window.api.listingDrafts.recommendCategories({ shopKey: vnShop.value.shopKey, draftId: value.id, lang: locale.value })
+    const result = await window.api.listingDrafts.recommendCategories({ shopKey: marketShop.value.shopKey, draftId: value.id, lang: locale.value })
     categoryRec.value = { draftId: value.id, ...result }
   } catch (cause) {
     error.value = messageOf(cause)
@@ -341,10 +347,10 @@ async function loadRecommend(force = false) {
 }
 
 async function openColumn(depth: number, parentId: string) {
-  if (!vnShop.value) return
+  if (!marketShop.value) return
   browseBusy.value = true
   try {
-    const items = await window.api.listingDrafts.categoryChildren({ shopKey: vnShop.value.shopKey, parentId, lang: locale.value })
+    const items = await window.api.listingDrafts.categoryChildren({ shopKey: marketShop.value.shopKey, parentId, lang: locale.value })
     columns.value = [...columns.value.slice(0, depth), { parentId, items, picked: '' }]
   } catch (cause) {
     error.value = messageOf(cause)
@@ -375,9 +381,9 @@ function suggestKeyword() {
   categoryKeyword.value = value.title.split(/[,，|-]/)[0].split(' ').slice(0, 4).join(' ')
 }
 
-const openSeller = (productId?: string) => vnShop.value && window.api.sellerInventory.openSellerCenter(vnShop.value.shopKey, productId ? `/product/edit/${productId}` : '/product/manage')
+const openSeller = (productId?: string) => marketShop.value && window.api.sellerInventory.openSellerCenter(marketShop.value.shopKey, productId ? `/product/edit/${productId}` : '/product/manage')
 
-watch([section, () => local.value?.id, () => vnShop.value?.shopKey], () => {
+watch([section, () => local.value?.id, () => marketShop.value?.shopKey], () => {
   if (section.value === 'category') void loadRecommend()
 })
 
@@ -504,9 +510,9 @@ onUnmounted(() => {
             <p v-if="single" class="led__muted led__single-tip">{{ k('singleSkuTip') }}</p>
             <div class="led__formula">
               <DollarSign :size="14" />{{ k('formula') }}
-              <label>{{ k('rate') }}<input v-model.number="pricing.rate" type="number" class="vg-input vg-input--sm" /></label>
+              <label>{{ k('rate', { symbol }) }}<input v-model.number="pricing.rate" type="number" step="any" class="vg-input vg-input--sm" /></label>
               <label>{{ k('markup') }}<input v-model.number="pricing.markup" type="number" step="0.1" class="vg-input vg-input--sm" /></label>
-              <label>{{ k('shipping') }}<input v-model.number="pricing.shipping" type="number" step="1000" class="vg-input vg-input--sm" /></label>
+              <label>{{ k('shipping', { symbol }) }}<input v-model.number="pricing.shipping" type="number" step="any" class="vg-input vg-input--sm" /></label>
               <button type="button" class="vg-btn vg-btn--sm" v-need="'listingDrafts.reprice'" @click="reprice"><RefreshCw :size="13" />{{ k('reprice') }}</button>
             </div>
             <div v-for="prop in single ? [] : draft.skuProps" :key="prop.id" class="led__props">
@@ -515,14 +521,14 @@ onUnmounted(() => {
             </div>
             <div class="led__table-wrap">
               <table class="led__table">
-                <thead><tr><th>{{ k('colOn') }}</th><th>{{ k('colSku') }}</th><th>{{ k('colCost') }}</th><th>{{ k('colPrice') }}</th><th>{{ k('colStock') }} <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="applyStock(draft.options.defaultStock)">{{ k('stockAll', { stock: draft.options.defaultStock }) }}</button></th><th>{{ k('colCode') }}</th></tr></thead>
+                <thead><tr><th>{{ k('colOn') }}</th><th>{{ k('colSku') }}</th><th>{{ k('colCost') }}</th><th>{{ k('colPrice', { symbol }) }}</th><th>{{ k('colStock') }} <button type="button" class="vg-btn vg-btn--ghost vg-btn--sm" @click="applyStock(draft.options.defaultStock)">{{ k('stockAll', { stock: draft.options.defaultStock }) }}</button></th><th>{{ k('colCode') }}</th></tr></thead>
                 <tbody>
                   <tr v-for="sku in single ? listingSellableSkus(draft) : draft.skus" :key="sku.id" :class="{ 'is-off': !sku.enabled && !single }">
                     <td><input v-if="!single" v-model="sku.enabled" type="checkbox" @change="touch" /><Check v-else :size="14" class="led__on" /></td>
                     <td v-if="single">{{ k('singleSkuRow') }}<small>{{ k('singleSkuFrom', { name: listingSkuLabel(draft, sku, 'zh') }) }}</small></td>
                     <td v-else>{{ listingSkuLabel(draft, sku) || k('defaultSku') }}<small>{{ listingSkuLabel(draft, sku, 'zh') }}</small></td>
                     <td class="led__muted">¥{{ sku.costCny.toFixed(2) }}</td>
-                    <td><input v-model.number="sku.price" type="number" step="1000" class="vg-input vg-input--sm" @input="touch" /></td>
+                    <td><input v-model.number="sku.price" type="number" :step="priceStep" class="vg-input vg-input--sm" @input="touch" /></td>
                     <td><input v-model.number="sku.stock" type="number" min="0" class="vg-input vg-input--sm" @input="touch" /></td>
                     <td><input v-model="sku.sellerSku" class="vg-input vg-input--sm" @input="touch" /></td>
                   </tr>
@@ -576,13 +582,13 @@ onUnmounted(() => {
           <!-- 类目属性 -->
           <div v-show="section === 'category'" class="led__sec">
             <div class="led__sec-head"><h4>{{ k('section.category') }}</h4><span v-if="draft.category" class="vg-pill vg-pill--accent">{{ draft.category.path.join(' › ') }}</span></div>
-            <p v-if="!vnShop" class="vg-notice">{{ k('needShop') }}</p>
+            <p v-if="!marketShop" class="vg-notice">{{ k('needShop', { market: marketName }) }}</p>
             <div v-else class="led__cat-search">
-              <input v-model="categoryKeyword" class="vg-input vg-input--sm" :placeholder="k('categoryPlaceholder')" @keydown.enter="searchCategory" />
+              <input v-model="categoryKeyword" class="vg-input vg-input--sm" :placeholder="k('categoryPlaceholder', { lang })" @keydown.enter="searchCategory" />
               <button type="button" class="vg-btn vg-btn--sm" :disabled="categoryBusy" @click="searchCategory"><LoaderCircle v-if="categoryBusy" :size="13" class="vg-spin" /><Search v-else :size="13" />{{ k('categorySearch') }}</button>
             </div>
             <button v-for="option in categoryOptions" :key="option.id" type="button" class="led__cat" @click="chooseCategory(option)">{{ option.path.join(' › ') }}</button>
-            <template v-if="vnShop && !categoryOptions.length">
+            <template v-if="marketShop && !categoryOptions.length">
               <div class="led__rec" data-testid="listing-category-rec">
                 <div class="led__rec-head">
                   <span><Sparkles :size="13" />{{ k('categoryRecTitle') }}</span>
@@ -635,7 +641,7 @@ onUnmounted(() => {
         <div v-if="draft" class="led__phone">
           <div class="led__phone-img"><img v-if="draft.images[0]" :src="thumbnailUrl(draft.images[0].path, 320)" alt="" class="led__zoomable" @click="viewImages(draft.images.map((item) => item.path), 0, k('mainImages'))" /></div>
           <div class="led__phone-body">
-            <b>{{ vnd(minPrice) }}</b>
+            <b>{{ marketPrice(minPrice, market) }}</b>
             <span>{{ draft.title || '—' }}</span>
             <small>{{ k('previewVariants', { count: listingSellableSkus(draft).length }) }}</small>
           </div>
@@ -644,7 +650,7 @@ onUnmounted(() => {
       <section v-if="draft" class="vg-card led__card">
         <div class="led__head"><span class="led__ico"><Check :size="15" /></span><h3>{{ k('checkTitle') }}</h3><span class="vg-pill" :class="blocking ? 'vg-pill--amber' : 'vg-pill--green'">{{ blocking ? k('checkMissing', { count: blocking }) : k('checkOk') }}</span></div>
         <button v-for="check in draft.checks" :key="check.key" type="button" class="led__check" :class="{ 'is-bad': !check.ok, 'is-warn': !check.ok && !check.blocking }" @click="section = CHECK_SECTION[check.key]">
-          <Check v-if="check.ok" :size="14" /><AlertTriangle v-else :size="14" />{{ k(`check.${check.key}${check.ok ? '' : 'Bad'}`, check.params || {}) }}
+          <Check v-if="check.ok" :size="14" /><AlertTriangle v-else :size="14" />{{ k(`check.${check.key}${check.ok ? '' : 'Bad'}`, { lang, ...check.params }) }}
         </button>
         <div v-for="entry in draft.publishes" :key="entry.shopKey" class="led__pub">
           <span>{{ entry.shopName }}</span><span class="vg-pill" :class="entry.status === 'done' ? 'vg-pill--green' : entry.status === 'failed' ? 'vg-pill--red' : 'vg-pill--blue'">{{ k(`pub.${entry.status}`) }}</span>

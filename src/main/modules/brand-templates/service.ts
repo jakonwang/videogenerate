@@ -60,6 +60,7 @@ import {
   type BrandTemplate,
 } from '../../../shared/brandTemplates'
 import { brandGiftPlace, brandShotCaption, brandShotRefs, brandSpecImages, buildCloseupPrompt, buildLineupCheckPrompt, buildLineupImagePrompt, buildRealCountPrompt, buildRealLocatePrompt, buildZoomFixPrompt, cleanBrandLineup, isCheckedTemplate, isMultiLineup, lineupFromReal, lineupOf, parseBrandLineup, parseCloseups, parseLineupCheck, parseRealCount, parseRealLocate, planBrandShots, zoomArea, type BrandLineup, type BrandLineupVerdict, type BrandSpecValue } from '../../../shared/brandLineup'
+import { SHOP_MARKET_CODES, isShopMarket, shopMarket, shopMarketOf, type ShopMarket } from '../../../shared/shopMarket'
 import { sellerImageUrl } from '../listing-drafts/sellerDraftBody'
 import { withShopLock } from '../shop-platforms/shopLock'
 import { brandImageRoute, drawBrandImage } from './draw'
@@ -93,7 +94,7 @@ const WORKERS = 2
 const BRAND_MAX_SOURCES = 16
 
 type ChatImage = { mimeType: string; base64: string }
-type DraftLike = { id: string; productId?: string; source: { title: string; props: Array<{ name: string; value: string }> }; images: Array<{ original: string; origin?: string }>; sourceImages: string[]; skuProps?: Array<{ name: string; values: Array<{ id: string; name: string; image?: string }> }> }
+type DraftLike = { id: string; market?: ShopMarket; productId?: string; source: { title: string; props: Array<{ name: string; value: string }> }; images: Array<{ original: string; origin?: string }>; sourceImages: string[]; skuProps?: Array<{ name: string; values: Array<{ id: string; name: string; image?: string }> }> }
 type Deps = {
   now: () => number
   credentials: () => Promise<any>
@@ -200,13 +201,32 @@ async function mustRead(id: string) {
 }
 const allTemplates = (db: Db) => [...db.templates, ...BUILTIN_BRAND_TEMPLATES]
 
+/** 佩戴图里的真人跟着店铺国家走 */
+const localPeople = (item: Pick<BrandItem, 'market'>, prompt: string) => prompt.replace(/\bVietnamese(?= adult (?:wo)?man)/g, shopMarket(item.market).people)
+
+/** 保修规则：越南的在品牌资料里；别的国家第一次用到时翻一次存着 */
+async function localKit(kit: BrandKit, value: unknown): Promise<BrandKit> {
+  const market = shopMarketOf(value)
+  const rules = kit.policy || kit.policyVi
+  if (market === 'VN' || !rules) return kit
+  const known = kit.policyBy?.[market]
+  if (known) return { ...kit, policyVi: known }
+  const words = parsePolicy(contentOf(await deps.chat({ credentials: await deps.credentials(), system: 'You translate shop policies. Reply with the translation only.', prompt: buildPolicyPrompt(rules, market), timeoutMs: 60_000 }))).slice(0, 1500)
+  if (!words || CHINESE.test(words)) throw new Error('保修规则没翻译出来，点重新排版再试一次')
+  await store.mutate((db) => {
+    // 翻的这会儿规则被改了，这份就不存
+    if ((db.kit.policy || db.kit.policyVi) === rules) db.kit.policyBy = { ...db.kit.policyBy, [market]: words }
+  })
+  return { ...kit, policyVi: words }
+}
+
 /* ------------------------------------------------------------------ 每一步 */
 
 async function analyze(item: BrandItem, kit: BrandKit) {
   const result = await chatTwice({
     credentials: await deps.credentials(),
     system: 'You are a jewelry and fashion e-commerce art director. Reply with JSON only.',
-    prompt: buildBrandAnalyzePrompt({ name: item.name, facts: item.facts, imageCount: item.sourceImages.length, brandName: kit.brandName, values: (item.values || []).map((value) => ({ id: value.id, name: value.name, photo: value.image ? item.sourceImages.indexOf(value.image) + 1 || undefined : undefined })) }),
+    prompt: buildBrandAnalyzePrompt({ market: item.market, name: item.name, facts: item.facts, imageCount: item.sourceImages.length, brandName: kit.brandName, values: (item.values || []).map((value) => ({ id: value.id, name: value.name, photo: value.image ? item.sourceImages.indexOf(value.image) + 1 || undefined : undefined })) }),
     images: await Promise.all(item.sourceImages.map((path) => chatImage(path, item.sourceImages.length > 8 ? 768 : 1024))),
     timeoutMs: 120_000,
   })
@@ -358,7 +378,7 @@ async function shoot(itemId: string, key: string) {
     const credentials = await deps.credentials()
     const requestFor = (state: BrandShotState) => ({
       credentials,
-      prompt: mine ? buildLineupImagePrompt({ lineup: mine.lineup, state, template: { ...template, scenePath }, refs: mine.refs, pose: Number.parseInt(item.id.slice(0, 6), 16) || 0 }) : buildBrandImagePrompt({ shot: state.shot as BrandShot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox), fix: state.fix }),
+      prompt: localPeople(item, mine ? buildLineupImagePrompt({ lineup: mine.lineup, state, template: { ...template, scenePath }, refs: mine.refs, pose: Number.parseInt(item.id.slice(0, 6), 16) || 0 }) : buildBrandImagePrompt({ shot: state.shot as BrandShot, template: { ...template, scenePath }, category: item.category, subject: item.subject, sizeMm: item.sizeMm, refCount: refs.length, giftBox: Boolean(giftBox), fix: state.fix })),
       imagePaths: mine ? mine.refs.paths : [...refs, ...(scenePath ? [scenePath] : []), ...(giftBox ? [giftBox] : [])],
       aspectRatio: '1:1',
       outputPath: output,
@@ -590,11 +610,11 @@ async function composeNow(itemId: string) {
       // 生活照不放字，也不硬裁近：只有商品实在太小才裁一点
       const zoom = life ? !multi && ['earring', 'necklace'].includes(item.category) && Math.max(state.box?.w || 1, state.box?.h || 1) < 0.3 : planned && (multi || !closer || !isWornTemplate(state.templateId)) ? false : corner ? item.category !== 'ring' && item.category !== 'other' : state.shot === 'cover' ? !(item.giftBox && kit.giftBoxPath) : state.shot === 'wear'
       // 项链细节图：链子和链上的小坠子总会穿过顶部，放字会压到商品，所以不放
-      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, corner: corner && !life, caption: planned ? brandShotCaption(lineup, state) : '', giftCardPath: giftPath && giftCard(item, state) ? giftPath : undefined, spread: lineup.set, narrow: item.category === 'necklace', crop: life ? { target: 0.45, maxZoom: 1.45, top: 0.1 } : undefined, plain: life || (item.category === 'necklace' && state.shot === 'macro') }) })
+      outputs.push({ key, kind: 'main', path: await renderBrandMain({ basePath: state.path!, output: file(key), kit, name: copy.name, box: state.box, zoom, corner: corner && !life, caption: planned ? brandShotCaption(lineup, state, item.market) : '', giftCardPath: giftPath && giftCard(item, state) ? giftPath : undefined, spread: lineup.set, narrow: item.category === 'necklace', crop: life ? { target: 0.45, maxZoom: 1.45, top: 0.1 } : undefined, plain: life || (item.category === 'necklace' && state.shot === 'macro') }) })
     }
     const cover = of('cover') || done[0][1]
     const mood = of('wear', 'part') || cover
-    outputs.push({ key: 'd-spec', kind: 'detail', path: await renderBrandSpec({ basePath: cover.path!, box: cover.box, output: file('d-spec'), kit, copy }) })
+    outputs.push({ key: 'd-spec', kind: 'detail', path: await renderBrandSpec({ market: item.market, basePath: cover.path!, box: cover.box, output: file('d-spec'), kit, copy }) })
     if (copy.moodTitle && copy.moodText) outputs.push({ key: 'd-mood', kind: 'detail', path: await renderBrandMood({ basePath: mood.path!, box: mood.box, output: file('d-mood'), kit, copy }) })
     const small = of('macro') || done.filter(([, state]) => state.shot === 'part').at(-1)?.[1]
     const large = of('hold', 'group') || (small ? cover : undefined)
@@ -602,7 +622,7 @@ async function composeNow(itemId: string) {
       const detail = small || cover
       outputs.push({ key: 'd-craft', kind: 'detail', path: await renderBrandCraft({ largePath: large.path!, largeBox: large.box, smallPath: detail.path!, smallBox: detail.box, output: file('d-craft'), kit, copy }) })
     }
-    const care = await renderBrandCare({ output: file('d-care'), kit, care: item.category !== 'other' })
+    const care = await renderBrandCare({ market: item.market, output: file('d-care'), kit: await localKit(kit, item.market), care: item.category !== 'other' })
     if (care) outputs.push({ key: 'd-care', kind: 'detail', path: care })
     await patchItem(item.id, (entry) => {
       entry.outputs = outputs
@@ -730,7 +750,7 @@ function kick() {
 async function liveShop(shopKey: string) {
   const shop = (await deps.shops()).find((entry) => entry.shopKey === shopKey)
   if (!shop) throw new Error('店铺已经删掉了')
-  if (shop.region !== 'VN') throw new Error('图上的字是越南语，现在只支持越南店铺')
+  if (!isShopMarket(shop.region)) throw new Error(`图上的字现在只会写${SHOP_MARKET_CODES.map((code) => shopMarket(code).name).join('、')}这几个国家的语言，这家店还不能做`)
   return shop
 }
 
@@ -913,6 +933,7 @@ export const brandTemplatesService = {
     if (!next.brandName) throw new Error('先填品牌名')
     if (input.policy !== undefined) next.policy = String(input.policy).trim().slice(0, 1200)
     if (next.policy !== current.policy) {
+      delete next.policyBy
       next.policyVi = next.policy
       if (CHINESE.test(next.policy)) {
         next.policyVi = parsePolicy(contentOf(await deps.chat({ credentials: await deps.credentials(), system: 'You translate shop policies. Reply with the translation only.', prompt: buildPolicyPrompt(next.policy), timeoutMs: 60_000 }))).slice(0, 1500)
@@ -921,6 +942,7 @@ export const brandTemplatesService = {
     } else if (input.policyVi !== undefined) {
       next.policyVi = String(input.policyVi).trim().slice(0, 1500)
       if (CHINESE.test(next.policyVi)) throw new Error('图上的保修规则还有中文，请改成越南语')
+      if (!next.policy && next.policyVi !== current.policyVi) delete next.policyBy
     }
     await store.mutate((db) => {
       db.kit = next
@@ -1017,7 +1039,7 @@ export const brandTemplatesService = {
         }
         const facts = [text(entry.facts), ...(draft ? draft.source.props.slice(0, 30).map((prop) => `${prop.name}：${prop.value}`) : []), product?.facts || '', live?.facts || ''].filter(Boolean).join('\n').slice(0, 3000)
         items.push({
-          id, draftId: draft?.id, productId: entry.productId || draft?.productId, live: live?.live, name: name.slice(0, 120), sourceImages: copies, values, wants: { templateIds, shots, ...(looks.length ? { looks } : {}) }, ...(input.auto ? { auto: true } : {}), ...(input.launchItemId ? { launchItemId: String(input.launchItemId) } : {}), refs: [], facts, giftBox, category: 'other', subject: '',
+          id, market: live ? shopMarketOf(live.live.region) : draft ? shopMarketOf(draft.market) : shopMarketOf(input.market), draftId: draft?.id, productId: entry.productId || draft?.productId, live: live?.live, name: name.slice(0, 120), sourceImages: copies, values, wants: { templateIds, shots, ...(looks.length ? { looks } : {}) }, ...(input.auto ? { auto: true } : {}), ...(input.launchItemId ? { launchItemId: String(input.launchItemId) } : {}), refs: [], facts, giftBox, category: 'other', subject: '',
           shots: planBrandShots({ templateIds, shots, giftBox }), outputs: [], createdAt: at + index, updatedAt: at + index,
         })
       }
@@ -1218,7 +1240,7 @@ export const brandTemplatesService = {
     return { total: result.total, rows: result.rows.map((row) => ({ ...row, swapped: Boolean(saved[liveKey({ shopKey, productId: row.productId })] && !saved[liveKey({ shopKey, productId: row.productId })].restoredAt) })) }
   },
   async liveShops() {
-    return (await deps.shops()).filter((shop) => shop.region === 'VN')
+    return (await deps.shops()).filter((shop) => isShopMarket(shop.region))
   },
 
   /** 换到店铺：排队一个一个提交，只改主图和详情 */

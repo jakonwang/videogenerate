@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { buildListingCopyPrompt, listingChecklist } from '../src/shared/listingDraft'
 import { applySellerIdMaps, buildSellerDraftBody, makeIdFactory, sellerDescriptionHtml } from '../src/main/modules/listing-drafts/sellerDraftBody'
-import { matchCategories, parseCategoryAttributes, type CategoryNode } from '../src/main/modules/listing-drafts/publisher'
+import { matchCategories, parseCategoryAttributes, recommendByTitle, type CategoryNode } from '../src/main/modules/listing-drafts/publisher'
 
 const ids = makeIdFactory(() => 1_797_000_000_000, () => 0.5)
 const a = ids(), b = ids()
@@ -40,6 +40,12 @@ assert.deepEqual(JSON.parse(body.components[1].value)['101489'], [{ id: '0', nam
 assert.equal(body.package_weight, '0.45')
 assert.equal(body.package_dimension_v2.package_length, '23')
 
+assert.ok(/"region":"VN"/.test(JSON.stringify(body)) && /"currency":"VND"/.test(JSON.stringify(body)))
+// 泰国店：国家、币种换掉，价格留小数
+const thai: any = buildSellerDraftBody({ draft: { ...draft, market: 'TH', skus: [{ ...draft.skus[0], price: 199.5 }] }, images: [{ uri: 'u', width: 1, height: 1 }], warehouseId: 'W', newId: ids })
+assert.ok(JSON.stringify(thai.skus[0]).includes('"199.5"'))
+assert.ok(/"region":"TH"/.test(JSON.stringify(thai)) && /"currency":"THB"/.test(JSON.stringify(thai)) && !/"VN"|"VND"/.test(JSON.stringify(thai)), 'nothing Vietnamese is sent to a Thai shop')
+
 const single: any = buildSellerDraftBody({ draft: { ...draft, skuProps: [], skus: [{ ...draft.skus[0], valueIds: [] }] }, images: [{ uri: 'u', width: 1, height: 1 }], warehouseId: 'W', productId: '17', newId: ids })
 assert.equal(single.product_id, '17')
 assert.deepEqual(single.sale_properties, [])
@@ -57,6 +63,15 @@ assert.deepEqual(matchCategories(nodes, 'tui deo cheo', 'vi'), [{ id: '4', path:
 assert.deepEqual(matchCategories(nodes, 'tui deo cheo', 'en')[0].path, ['Bags', 'Crossbody Bags'])
 assert.deepEqual(matchCategories(nodes, 'bag').map((o) => o.id), ['4'], 'unauthorized left out')
 assert.deepEqual(matchCategories(nodes, 'EARRINGS').map((o) => o.id), ['2'])
+
+const thaiNodes = new Map<string, CategoryNode>([
+  ['1', { id: '1', parent: '0', names: { local: 'เครื่องประดับ', en: 'Jewelry', zh: '首饰' }, leaf: false, unauthorized: false }],
+  ['2', { id: '2', parent: '1', names: { local: 'ต่างหู', en: 'Earrings', zh: '耳环' }, leaf: true, unauthorized: false }],
+  ['3', { id: '3', parent: '1', names: { local: 'สร้อยคอ', en: 'Necklaces', zh: '项链' }, leaf: true, unauthorized: false }],
+])
+assert.deepEqual(matchCategories(thaiNodes, 'ต่างหู').map((o) => o.id), ['2'], 'search in Thai')
+assert.equal(recommendByTitle(thaiNodes, 'ต่างหูผีเสื้อสไตล์เกาหลี')[0]?.id, '2', 'Thai title without spaces')
+assert.equal(recommendByTitle(thaiNodes, '韩系蝴蝶结项链')[0]?.id, '3', 'Chinese source title')
 
 const attrs = parseCategoryAttributes({ component_schema: JSON.stringify({ property_comp: { items: [
   { id: '100157', name: 'Chất liệu', rules: [{ rule_type: 'IS_REQUIRED', rule_value: 'false' }], options: [{ id: '1', value: 'Da' }] },
