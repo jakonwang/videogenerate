@@ -2,7 +2,7 @@
 // 达人账：一人一行，花了多少、收回多少、下一步做什么；上面一行小字是合计。
 // 自动名单和我的名单收在「名单」按钮里；也能切到「阶段看板」看每一步卡了多少人。都是本地数据算的，不往平台写东西。
 import { computed, onActivated, onBeforeUnmount, onDeactivated, ref, shallowRef, watch } from 'vue'
-import { ArrowDownUp, Ban, Bell, ChevronDown, CircleOff, Crown, Download, Ellipsis, Eye, Filter, FolderPlus, Kanban, ListChecks, MessageCircle, Package, Pencil, Plus, RefreshCw, Repeat2, Search, Send, Sparkles, TrendingUp, Users, UserX, Video, Wallet, X } from 'lucide-vue-next'
+import { ArrowDownUp, Ban, Bell, ChevronDown, CircleOff, Clock, Crown, Download, Ellipsis, Eye, Filter, FolderPlus, Kanban, ListChecks, MessageCircle, Package, Pencil, Plus, RefreshCw, Repeat2, Search, Send, Sparkles, TrendingUp, Users, UserX, Video, Wallet, X } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { vNeed } from '@/lib/teamNeed'
@@ -547,7 +547,7 @@ const { dialogEl, requestClose } = useChDialog({ close: () => { filterDlg.value.
                       <span class="vg-list__main">
                         <span class="vg-list__title">{{ row.nickname || row.handle }}<span v-if="isOwn(row)" class="km-tag neutral" :title="t('creatorHub.own.hint')">{{ t('creatorHub.own.tag') }}</span><span class="km-tag cl-lv" :class="levelTone[row.level]" :title="row.levelManual ? t('creatorHub.ledger.levelManual') : levelText(row)">{{ row.level }}</span><Ban v-if="row.blocked" :size="12" class="ch-ban" /></span>
                         <span class="vg-list__sub" :title="`@${row.handle}${showShop ? ` · ${shopNames.get(row.shopId) || '-'}` : ''}`">@{{ row.handle }}<template v-if="showShop"> · {{ shopNames.get(row.shopId) || '-' }}</template> · {{ t('creatorHub.samples.followers', { count: formatCount(row.followers) }) }}</span>
-                        <span class="vg-list__sub cl-why2" :title="levelText(row)">{{ levelText(row) }}<span v-if="row.blockHint" class="is-bad" :title="t('creatorHub.ledger.blockHintTip')"><Ban :size="12" />{{ t('creatorHub.ledger.blockHintShort') }}</span></span>
+                        <span class="vg-list__sub cl-why2" :title="levelText(row)"><span class="cl-why2__text">{{ levelText(row) }}</span><span v-if="row.videoOwed" class="is-owed" :title="t('creatorHub.ledger.owedTip', { n: row.videoOwed })" data-testid="creator-hub-video-owed"><Clock :size="12" />{{ t('creatorHub.ledger.owed', { n: row.videoOwed }) }}</span><span v-if="row.blockHint" class="is-bad" :title="t('creatorHub.ledger.blockHintTip')"><Ban :size="12" />{{ t('creatorHub.ledger.blockHintShort') }}</span></span>
                         <span v-if="active === 'repeat' && row.repeatOut" class="cl-out" data-testid="creator-hub-repeat-out"><span class="km-tag" :class="row.repeatOut.kind === 'unsure' ? 'neutral' : 'warning'">{{ t(`creatorHub.ledger.repeatOut.${row.repeatOut.kind === 'unsure' ? 'unsureTag' : 'tag'}`) }}</span><small>{{ t(`creatorHub.ledger.repeatOut.${row.repeatOut.kind}`, { n: row.repeatOut.value, need: row.repeatOut.need }) }}</small></span>
                       </span>
                     </button>

@@ -201,6 +201,8 @@ export function sampleAdvice(row: Pick<SampleReviewRow, 'reasons' | 'verdict'>, 
   if (row.reasons.some((item) => item.code === 'blocked')) return { advice: 'reject', note: '拉黑的达人' }
   // 审核规则看过他发过几次：发得比漏得多的老达人不在这里拒
   const kept = row.reasons.some((item) => item.code === 'noVideo' && item.posted > item.value)
+  // 还在稳定出单的不拒，但欠着视频也不自动再寄，留给你看
+  if (ledger?.videoOwed && !kept) return { advice: 'skip', note: `还在稳定出单，但 ${ledger.videoOwed} 份样品没发视频，留给你看` }
   if ((ledger?.noVideo || 0) >= 2 && !kept) return { advice: 'reject', note: `寄过 ${ledger?.samplesShipped || 0} 次样品，${ledger?.noVideo || 0} 次没发视频` }
   if (level === 'C') return row.verdict === 'reject' ? { advice: 'reject', note: 'C 级达人，不符合审核规则' } : { advice: 'skip', note: 'C 级达人，留给你看' }
   if (row.verdict === 'approve') return { advice: 'approve', note: '符合你的审核规则' }
@@ -372,11 +374,13 @@ async function sellerContext(m: Mods, shop: CreatorHubShop, now: number, ledger:
   const posted = new Set((await creatokPublisherRepo.list()).flatMap((task) => (task.tiktokVideoId ? [task.tiktokVideoId] : [])))
   const excluded = new Set<string>()
   for (const row of ledger.values()) if (row.blocked || row.blockHint || levelOf(row) === 'C') excluded.add(row.creatorId)
+  // 欠着视频但还在稳定出单的：照样可以请他再拍（样品没到期、在等视频的还是不打扰）
+  const selling = new Set([...ledger.values()].filter((row) => row.videoOwed).map((row) => row.creatorId))
   const talking = new Set<string>()
   const marks = new Map<string, { messagedAt?: number; messages: number }>()
   for (const { id } of m.hub.creatorHubService.listShops()) {
     await breathe()
-    for (const row of m.outreach.creatorOutreachService.samplesShip(id).rows) if (waitingVideo(row) || row.overdue) excluded.add(row.sample.creatorId)
+    for (const row of m.outreach.creatorOutreachService.samplesShip(id).rows) if (row.overdue ? !selling.has(row.sample.creatorId) : waitingVideo(row)) excluded.add(row.sample.creatorId)
     for (const row of m.outreachRepo.inboxRepo.conversations(id, 500)) if (now - row.lastAt < 7 * DAY) talking.add(row.creatorId)
     for (const mark of m.outreachRepo.outreachRepo.marks(id)) {
       const old = marks.get(mark.creatorId)

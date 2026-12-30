@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { CREATOR_HUB_DEFAULT_SETTINGS, type CreatorHubCrmRow, type CreatorHubOrder, type CreatorHubSample, type CreatorHubVideo } from '../src/shared/creatorHub'
 import { costKey, isShipped, sampleCostParts } from '../src/shared/creatorHubFulfillment'
 import { buildMoneyLines, cleanMoneyDays, finishMoney, isDeadOrder, keptRatio, looseOrderKey, moneyState, moneyWindow, orderCommissions, sortMoneyRows, sumMoneys, tallyMoney, type CreatorMoneyRow, type MoneyFacts, type OrderPart, type OrderSettlement } from '../src/shared/creatorMoney'
-import { buildLedger, cleanLevelRules, findSparkCode, inSmartList, isQuiet, LEVEL_RULES_DEFAULT, ledgerAction, ledgerBoard, ledgerTotals, levelChanges, matchFilter, nextStep, previewRules, ruleLevel, withRepeat, worthAds } from '../src/shared/creatorLedger'
+import { buildLedger, cleanLevelRules, findSparkCode, inSmartList, isQuiet, LEVEL_RULES_DEFAULT, ledgerAction, ledgerBoard, ledgerTotals, levelChanges, matchFilter, nextStep, previewRules, repeatOutOf, ruleLevel, withRepeat, worthAds } from '../src/shared/creatorLedger'
 
 const DAY = 86_400_000
 const now = Date.UTC(2026, 11, 18)
@@ -353,3 +353,20 @@ assert.ok(!worth.has(`${shop}:v3`))
 }
 
 console.log('creator-ledger smoke ok')
+
+// 还在稳定出单的：样品没拍只提醒，不降 C、不提示拉黑
+{
+  const rules = cleanLevelRules()
+  const selling = { gmv30: 1, sampleBack: undefined, ruleUnsure: false, ruleNet: 0, videos: 5, orders: 50, orders30: 10, noVideo: 3, lastOrderAt: now }
+  const kept = ruleLevel(selling, 'C', rules, now)
+  assert.deepEqual([kept.level, kept.blockHint, kept.videoOwed, kept.why.kind], ['B', false, 3, 'sold'])
+  assert.equal(ruleLevel({ ...selling, gmv30: rules.upA.gmv30 }, 'C', rules, now).level, 'A', '卖得够多照样升 A')
+  const few = ruleLevel({ ...selling, orders30: 9 }, 'C', rules, now)
+  assert.deepEqual([few.level, few.blockHint, few.videoOwed], ['C', true, undefined], '以前卖得多、最近不出单的照旧')
+  assert.equal(ruleLevel(selling, 'C', cleanLevelRules({ keepSelling: { on: false, orders30: 10 } }), now).level, 'C', '规则能关')
+  assert.deepEqual(ruleLevel({ ...selling, videos: 0, noVideo: 0 }, 'C', rules, now).why, { kind: 'selling', value: 10 }, '没读到视频但在出单：至少 B')
+  assert.equal(ruleLevel({ ...selling, videos: 0, noVideo: 3 }, 'C', rules, now).level, 'B')
+  assert.equal(ruleLevel({ ...selling, noVideo: 1 }, 'C', rules, now).videoOwed, undefined, '没到次数不提醒')
+  assert.deepEqual(cleanLevelRules({ downC: { on: true, noVideo: 4 } }).keepSelling, { on: true, orders30: 10 }, '以前存的规则没有这条：默认开')
+  assert.equal(repeatOutOf({ ...selling, gmv30: 9e9 }, rules), undefined, '复投名单里也不提示移出')
+}

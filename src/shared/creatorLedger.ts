@@ -90,6 +90,8 @@ export type LedgerRow = {
   roi?: number
   /** 近 30 天成交（评等级用，不随所选时间段变） */
   gmv30: number
+  /** 近 30 天出过几单（评等级用） */
+  orders30?: number
   /** 近 90 天净赚是样品成本的几倍（评等级用，不含广告花费）；没寄过样或成本没填全就没有 */
   sampleBack?: number
   /** 近 90 天的账有成本没填，算不准 */
@@ -108,6 +110,8 @@ export type LedgerRow = {
   blocked: boolean
   /** 为什么是这个等级 */
   levelWhy?: LevelWhy
+  /** 几份样品到期没发视频，但还在稳定出单，所以没降级、只提醒 */
+  videoOwed?: number
   /** 规则说该拉黑了（只提示） */
   blockHint: boolean
   replied: boolean
@@ -144,6 +148,8 @@ export type LevelRules = {
   atLeastB: { on: boolean }
   downC: { on: boolean; noVideo: number }
   blockHint: { on: boolean; noVideo: number }
+  /** 近 30 天还在稳定出单的至少是 B：样品没拍只提醒，不降 C、不提示拉黑 */
+  keepSelling: { on: boolean; orders30: number }
   decayA: { on: boolean; days: number }
 }
 export const LEVEL_RULES_DEFAULT: LevelRules = {
@@ -151,6 +157,7 @@ export const LEVEL_RULES_DEFAULT: LevelRules = {
   atLeastB: { on: true },
   downC: { on: true, noVideo: 2 },
   blockHint: { on: true, noVideo: 3 },
+  keepSelling: { on: true, orders30: 10 },
   decayA: { on: false, days: 60 },
 }
 
@@ -166,19 +173,23 @@ export function cleanLevelRules(input?: Partial<LevelRules> | null): LevelRules 
     atLeastB: { on: v.atLeastB?.on ?? d.atLeastB.on },
     downC: { on: v.downC?.on ?? d.downC.on, noVideo: Math.round(num(v.downC?.noVideo, d.downC.noVideo, 1)) },
     blockHint: { on: v.blockHint?.on ?? d.blockHint.on, noVideo: Math.round(num(v.blockHint?.noVideo, d.blockHint.noVideo, 1)) },
+    keepSelling: { on: v.keepSelling?.on ?? d.keepSelling.on, orders30: Math.round(num(v.keepSelling?.orders30, d.keepSelling.orders30, 1)) },
     decayA: { on: v.decayA?.on ?? d.decayA.on, days: Math.round(num(v.decayA?.days, d.decayA.days, 1)) },
   }
 }
 
 /**
  * 为什么是这个等级：manual 你手动定的；gmv / roi 达到升 A；noVideo 拿样没发视频；decay 太久没出单；
- * sold 发过视频也出过单；keep 成本没填全，先保持；score 按综合评分。
+ * sold 发过视频也出过单；selling 近 30 天还在稳定出单；keep 成本没填全，先保持；score 按综合评分。
  * 没升 A 的带上近 30 天成交和门槛，从 A 掉下来时说得清差在哪。
  */
-export type LevelWhy = { kind: 'manual' | 'gmv' | 'roi' | 'noVideo' | 'decay' | 'sold' | 'keep' | 'score'; value?: number; need?: number }
+export type LevelWhy = { kind: 'manual' | 'gmv' | 'roi' | 'noVideo' | 'decay' | 'sold' | 'selling' | 'keep' | 'score'; value?: number; need?: number }
+
+/** 近 30 天还在稳定出单，不该只因几份样品没拍就降成 C、店长再也不联系 */
+export const isSellingOn = (row: Pick<LedgerRow, 'orders30'>, rules: LevelRules) => rules.keepSelling.on && (row.orders30 || 0) >= rules.keepSelling.orders30
 
 /** 规则算出来的等级；起点是原来的达人分（A/B 不变，C/D 算 C）。stored = 上次存下的等级：成本没填全、算不准时，原来是 A 的先不动 */
-export function ruleLevel(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleUnsure' | 'videos' | 'orders' | 'noVideo' | 'lastOrderAt'>, base: CreatorHubCrmRow['tier'], rules: LevelRules, now: number, stored?: LedgerLevel) {
+export function ruleLevel(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleUnsure' | 'videos' | 'orders' | 'orders30' | 'noVideo' | 'lastOrderAt'>, base: CreatorHubCrmRow['tier'], rules: LevelRules, now: number, stored?: LedgerLevel) {
   let level: LedgerLevel = base === 'A' || (stored === 'A' && row.ruleUnsure && row.orders > 0) ? 'A' : base === 'B' ? 'B' : 'C'
   let repeat = false
   const below = rules.upA.on ? { value: row.gmv30, need: rules.upA.gmv30 } : {}
@@ -190,16 +201,20 @@ export function ruleLevel(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleUns
     repeat = true
     why = row.gmv30 >= rules.upA.gmv30 ? { kind: 'gmv', value: row.gmv30, need: rules.upA.gmv30 } : { kind: 'roi', value: Math.floor(row.sampleBack! * 10) / 10, need: rules.upA.roi }
   }
-  if (rules.downC.on && row.noVideo >= rules.downC.noVideo) { level = 'C'; repeat = false; why = { kind: 'noVideo', value: row.noVideo } }
-  const blockHint = rules.blockHint.on && row.noVideo >= rules.blockHint.noVideo
-  return { level, repeat, blockHint, why }
+  const late = rules.downC.on && row.noVideo >= rules.downC.noVideo
+  const block = rules.blockHint.on && row.noVideo >= rules.blockHint.noVideo
+  const spared = (late || block) && isSellingOn(row, rules)
+  if (late && !spared) { level = 'C'; repeat = false; why = { kind: 'noVideo', value: row.noVideo } }
+  // 视频列表只有近期的，没读到视频的也别评成 C
+  if (level === 'C' && isSellingOn(row, rules)) { level = 'B'; why = { kind: 'selling', value: row.orders30 } }
+  return { level, repeat, blockHint: block && !spared, why, videoOwed: spared ? row.noVideo : undefined }
 }
 
 /** 名单里的人按现在的规则还够不够条件；够就返回空。只提示，不自动移出 */
-export function repeatOutOf(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleNet' | 'ruleUnsure' | 'orders' | 'noVideo'>, rules: LevelRules): LedgerRepeatOut | undefined {
+export function repeatOutOf(row: Pick<LedgerRow, 'gmv30' | 'sampleBack' | 'ruleNet' | 'ruleUnsure' | 'orders' | 'orders30' | 'noVideo'>, rules: LevelRules): LedgerRepeatOut | undefined {
   // 「升 A」规则关着：没有标准可比
   if (!rules.upA.on) return undefined
-  const late = rules.downC.on && row.noVideo >= rules.downC.noVideo
+  const late = rules.downC.on && row.noVideo >= rules.downC.noVideo && !isSellingOn(row, rules)
   if (!late && row.orders > 0 && row.gmv30 >= rules.upA.gmv30) return undefined
   if (row.ruleUnsure) return { kind: 'unsure' }
   if (late) return { kind: 'noVideo', value: row.noVideo }
@@ -339,7 +354,7 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     if (!(line.gmv > 0)) continue
     const acc = accs.get(`${line.shopId}:${line.creatorId}`)!
     acc.row.orders += 1
-    if (input.now - line.at <= 30 * DAY) acc.row.gmv30 += line.gmv
+    if (input.now - line.at <= 30 * DAY) { acc.row.gmv30 += line.gmv; acc.row.orders30 = (acc.row.orders30 || 0) + 1 }
     acc.row.lastOrderAt = Math.max(acc.row.lastOrderAt || 0, line.at)
     acc.firstOrder = Math.min(acc.firstOrder ?? Infinity, line.at)
     acc.events.push({ kind: 'order', at: line.at, value: line.gmv, text: line.title })
@@ -369,7 +384,7 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
       row.gmv = shown.gmv
       row.commission = shown.commission
       row.orders = row.rangeOrders = shown.orders
-      if (input.settings.analyticsWindowDays <= 31) row.gmv30 = shown.gmv
+      if (input.settings.analyticsWindowDays <= 31) { row.gmv30 = shown.gmv; row.orders30 = shown.orders }
       row.back = row.gmv
       row.invest = row.sampleCost + row.commission
       row.net = row.ruleNet = row.back - row.invest
@@ -386,6 +401,7 @@ export function buildLedger(input: LedgerInput): { rows: LedgerRow[]; detail: (k
     row.levelWhy = row.levelManual ? { kind: 'manual' } : ruled.why
     row.repeat = row.repeat || (ruled.repeat && !input.local[row.key]?.repeatOff)
     row.blockHint = ruled.blockHint && !row.blocked
+    row.videoOwed = ruled.videoOwed
     if (row.repeat && !row.blocked && input.local[row.key]?.repeatBy !== 'user') row.repeatOut = repeatOutOf(row, input.rules)
     if (input.local[row.key]?.repeatAt) acc.events.push({ kind: 'repeat', at: input.local[row.key].repeatAt! })
     // 阶段：从最远的一步往回看
@@ -575,7 +591,7 @@ export function previewRules(rows: LedgerRow[], tiers: Record<string, CreatorHub
   const up: LedgerRow[] = []
   const down: LedgerRow[] = []
   const block: LedgerRow[] = []
-  const counts = { upA: 0, atLeastB: 0, downC: 0, blockHint: 0, decayA: 0 }
+  const counts = { upA: 0, atLeastB: 0, downC: 0, blockHint: 0, keepSelling: 0, decayA: 0 }
   for (const row of rows) {
     if (row.levelManual || row.blocked) continue
     const base = tiers[row.key] || 'C'
@@ -585,7 +601,8 @@ export function previewRules(rows: LedgerRow[], tiers: Record<string, CreatorHub
     if (next.blockHint) block.push(row)
     if (rules.upA.on && next.level === 'A' && next.repeat) counts.upA += 1
     if (rules.atLeastB.on && row.videos > 0 && row.orders > 0 && base !== 'A' && base !== 'B') counts.atLeastB += 1
-    if (rules.downC.on && row.noVideo >= rules.downC.noVideo) counts.downC += 1
+    if (next.videoOwed || next.why.kind === 'selling') counts.keepSelling += 1
+    if (!next.videoOwed && rules.downC.on && row.noVideo >= rules.downC.noVideo) counts.downC += 1
     if (next.blockHint) counts.blockHint += 1
     if (rules.decayA.on && base === 'A' && (!row.lastOrderAt || now - row.lastOrderAt > rules.decayA.days * DAY)) counts.decayA += 1
   }

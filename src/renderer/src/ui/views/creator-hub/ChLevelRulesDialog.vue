@@ -2,7 +2,7 @@
 // 升降级规则：大白话的几条规则，数字自己改；改的时候下面马上算出今天会升到 A / 降到 C / 提示拉黑的人。
 // 只改本地等级和复投名单；降到 C 的人申请样品时改成要人看；拉黑只提示、不自动拉黑。
 import { computed, reactive, ref, watch } from 'vue'
-import { ArrowDown, ArrowUp, Ban, Clock, Crown, Info, X } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, Ban, Clock, Crown, Info, ShieldCheck, X } from 'lucide-vue-next'
 import { useChDialog } from './useChDialog'
 import { useI18n } from 'vue-i18n'
 import type { CreatorHubShop } from '../../../../../shared/creatorHub'
@@ -101,6 +101,14 @@ const { dialogEl, requestClose } = useChDialog({ close: () => emit('close'), bus
               <small v-if="preview">{{ t('creatorHub.ledger.rules.todayBlock', { n: preview.counts.blockHint }) }}</small>
             </div>
             <label class="vg-switch" :class="{ 'is-on': rules.blockHint.on }" @click.prevent="rules.blockHint.on = !rules.blockHint.on"><span class="vg-switch__track" /></label>
+          </div>
+          <div class="cl-rule" :class="{ 'is-off': !rules.keepSelling.on }" data-testid="creator-hub-rule-keep">
+            <span class="cl-rule__icon is-b"><ShieldCheck :size="15" /></span>
+            <div class="cl-rule__text">
+              <p>{{ t('creatorHub.ledger.rules.keep1') }} <input v-model.number="rules.keepSelling.orders30" class="cl-num" type="number" min="1" /> {{ t('creatorHub.ledger.rules.keep2') }} <b>{{ t('creatorHub.ledger.rules.keep3') }}</b></p>
+              <small v-if="preview">{{ t('creatorHub.ledger.rules.todayUp', { n: preview.counts.keepSelling }) }}</small>
+            </div>
+            <label class="vg-switch" :class="{ 'is-on': rules.keepSelling.on }" @click.prevent="rules.keepSelling.on = !rules.keepSelling.on"><span class="vg-switch__track" /></label>
           </div>
           <div class="cl-rule" :class="{ 'is-off': !rules.decayA.on }">
             <span class="cl-rule__icon"><Clock :size="15" /></span>

@@ -70,7 +70,9 @@ html[data-app-theme] body #app .ch-page .cl-table :is(th, td) { padding-left: 6p
 .cl-table .vg-list__title { display: flex; align-items: center; gap: 6px; }
 .cl-lv { flex: none; }
 .cl-why2 { display: flex; align-items: center; gap: 8px; }
-.cl-why2 .is-bad { display: inline-flex; align-items: center; gap: 3px; }
+.cl-why2__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-why2 .is-bad, .cl-why2 .is-owed { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3px; }
+.cl-why2 .is-owed { color: var(--km-warning); }
 .cl-table .cl-th2 { display: flex; justify-content: flex-end; font-size: 12px; font-weight: 400; }
 html[data-app-theme] body #app .ch-page .cl-table th { white-space: normal; word-break: keep-all; }
 .cl-next { white-space: nowrap; text-align: right; }
