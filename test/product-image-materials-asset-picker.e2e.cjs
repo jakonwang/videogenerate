@@ -44,7 +44,9 @@ async function main() {
     await page.waitForSelector('[data-testid="product-image-materials-title"]', { timeout: 30000 })
 
     const localeSelect = page.locator('[data-testid="app-locale-select"]')
+    await page.locator('[data-testid="app-account-entry"]').click()
     await localeSelect.selectOption('zh-CN')
+    await page.keyboard.press('Escape')
     await assertText(page, '[data-testid="product-image-materials-title"] h1', '\u62c6\u56fe\u6362\u666f')
     await page.locator('[data-testid="product-image-materials-local-videos"]').waitFor()
     await page.locator('[data-testid="product-image-materials-queue"]').waitFor()
@@ -94,11 +96,17 @@ async function main() {
     await page.locator('[data-testid="asset-picker-confirm"]').click()
     await page.locator('[data-testid="product-image-materials-source-grid"] img').waitFor()
 
+    await page.locator('[data-testid="app-account-entry"]').click()
     await localeSelect.selectOption('en-US')
+    await page.keyboard.press('Escape')
     await assertText(page, '[data-testid="product-image-materials-title"] h1', 'Frames & Scenes')
+    await page.locator('[data-testid="app-account-entry"]').click()
     await localeSelect.selectOption('vi-VN')
+    await page.keyboard.press('Escape')
     await assertText(page, '[data-testid="product-image-materials-title"] h1', 'Tach anh doi canh')
+    await page.locator('[data-testid="app-account-entry"]').click()
     await localeSelect.selectOption('zh-CN')
+    await page.keyboard.press('Escape')
     await page.screenshot({ path: screenshotPath, type: 'png' })
 
     const viewport = await page.evaluate(() => ({

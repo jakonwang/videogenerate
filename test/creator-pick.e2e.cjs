@@ -171,7 +171,7 @@ async function main() {
       await id('creator-hub-page').waitFor({ timeout: 60_000 })
     }
 
-    if (!zh) { await id('app-locale-select').selectOption(locale); await page.waitForTimeout(800) }
+    if (!zh) { await id('app-account-entry').click(); await id('app-locale-select').selectOption(locale); await page.waitForTimeout(800) }
 
     /* 1. 找达人：默认按适合程度排，选中很适合的，发邀约先试 50 人 */
     await open('discover', 's-b', { 'creatorHub.findSource': 'market' })

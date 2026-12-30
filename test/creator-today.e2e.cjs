@@ -252,6 +252,7 @@ async function main() {
     }
     /* 6. 越南语、浅色、窄窗口也放得下 */
     await app.evaluate(() => { globalThis.todayRows = globalThis.busy })
+    await id('app-account-entry').click()
     await id('app-locale-select').selectOption('vi-VN')
     await page.evaluate(() => { document.documentElement.dataset.appTheme = 'light-teal' })
     await page.setViewportSize({ width: 1100, height: 800 })

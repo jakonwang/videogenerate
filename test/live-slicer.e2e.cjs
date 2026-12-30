@@ -64,6 +64,7 @@ async function main() {
     await page.evaluate(() => { location.hash = '#/live-slicer' })
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.locator('[data-testid="live-slicer-drop"]').waitFor({ timeout: 30000 })
+    await page.locator('[data-testid="app-account-entry"]').click()
     await page.locator('[data-testid="app-locale-select"]').selectOption('zh-CN')
     await page.screenshot({ path: shots.empty })
 

@@ -5,6 +5,7 @@ import Topbar from './Topbar.vue'
 const props = defineProps<{
   navItems: Array<{ to: string; label: string; active?: boolean; icon?: any; badge?: number }>
   sections?: Array<{
+    key?: string
     title: string
     items: Array<{ to: string; label: string; active?: boolean; icon?: any; badge?: number }>
   }>

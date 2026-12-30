@@ -10,14 +10,13 @@ import {
   Puzzle,
   Store,
   Images,
-  Settings,
+  CircleUser,
+  Languages,
   Scissors,
   BarChart3,
   Clapperboard,
   Megaphone,
   Users,
-  PanelLeftClose,
-  PanelLeftOpen,
   X,
   Package,
   WandSparkles,
@@ -27,6 +26,7 @@ import { storeToRefs } from "pinia";
 import TitleBar from "./components/TitleBar.vue";
 import UiLocaleSelect from "./components/UiLocaleSelect.vue";
 import DsMainLayout from "../design-system/layout/MainLayout.vue";
+import ShellFoot from "../design-system/layout/ShellFoot.vue";
 import AssetLibraryPickerHost from "./components/AssetLibraryPickerHost.vue";
 import AiProducerPanel from "./components/ai/AiProducerPanel.vue";
 import AiCommandBar from "./components/ai/AiCommandBar.vue";
@@ -68,6 +68,7 @@ const denied = computed(() => pageDenied(route.fullPath));
 /** 成员的权限变了，正开着的页面重新来过；店主一直是空的 */
 const pageKey = computed(() => accessKey(teamAccess.value));
 const accountTarget = computed(() => (isOwner() ? "/billing" : "/settings?section=me"));
+const accountLabel = computed(() => t(isOwner() ? "cloud.membership.title" : "team.me.title"));
 
 const isToolRoute = computed(() =>
   route.path === '/plugins' ||
@@ -118,6 +119,7 @@ async function refreshAiManagerPending() {
 // 模板库并进批量混剪，在页面上方用标签切换（navigation/sectionTabs.ts，地址都不变）。
 const allSections = computed(() => [
   {
+    key: "sell",
     title: t("ai.nav.groupSell"),
     items: [
       // 看结果 → 管货 → 找人带货 → 投流；下面的页面用顶栏标签切换（navigation/sectionTabs.ts，地址都不变）
@@ -128,6 +130,7 @@ const allSections = computed(() => [
     ],
   },
   {
+    key: "product",
     title: t("ai.nav.groupProduct"),
     items: [
       { to: "/product-research", icon: SearchCheck, label: t("nav.productResearch"), active: route.path.startsWith("/product-research") },
@@ -135,6 +138,7 @@ const allSections = computed(() => [
     ],
   },
   {
+    key: "content",
     title: t("ai.nav.groupContent"),
     items: [
       { to: sectionTarget("library"), icon: Images, label: t("ai.nav.assets"), active: sectionActive("library", route.path) },
@@ -146,7 +150,8 @@ const allSections = computed(() => [
     ],
   },
   {
-    // 只有一项，不另起标题（分隔线隔开）
+    // 只有一项，不另起标题（沉到菜单底部）
+    key: "",
     title: "",
     items: [
       { to: "/plugins", icon: Store, label: t("ai.tools.title"), active: isToolRoute.value },
@@ -224,46 +229,28 @@ onBeforeUnmount(() => {
         :class="['app-shell__layout', { 'models-route-shell': route.path.includes('/models') }]"
       >
         <template #sidebar-footer>
-          <UiLocaleSelect v-if="!appSidebarCollapsed" />
-          <button
-            class="shell-foot__btn"
-            data-testid="app-settings-button"
-            :class="{ 'is-active': route.path.startsWith('/settings') }"
-            type="button"
-            :title="t('nav.settings')"
-            :aria-label="t('nav.settings')"
-            @click="go('/settings')"
+          <ShellFoot
+            :name="topUserName"
+            :plan="topUserPlan"
+            :collapsed="appSidebarCollapsed"
+            :settings-active="route.path.startsWith('/settings')"
+            :settings-label="t('nav.settings')"
+            :account-label="accountLabel"
+            :toggle-label="t(appSidebarCollapsed ? 'appNavigation.expand' : 'appNavigation.collapse')"
+            @settings="go('/settings')"
+            @toggle="toggleAppSidebar"
           >
-            <span class="shell-foot__tile"><Settings class="shell-foot__icon" /></span>
-            <span class="shell-foot__label">{{ t("nav.settings") }}</span>
-          </button>
-          <div
-            class="shell-foot__user shell-foot__user--link"
-            data-testid="app-account-entry"
-            role="button"
-            tabindex="0"
-            :title="appSidebarCollapsed ? `${topUserName} · ${topUserPlan}` : t(isOwner() ? 'cloud.membership.title' : 'team.me.title')"
-            @click="router.push(accountTarget)"
-            @keydown.enter="router.push(accountTarget)"
-          >
-            <span class="vg-avatar shell-foot__avatar">{{ topUserName.slice(0, 1).toUpperCase() }}</span>
-            <span class="shell-foot__user-copy">
-              <strong>{{ topUserName }}</strong>
-              <small>{{ topUserPlan }}</small>
-            </span>
-            <button
-              class="vg-icon-btn vg-icon-btn--sm shell-foot__collapse"
-              data-testid="app-sidebar-toggle"
-              type="button"
-              :title="appSidebarCollapsed ? t('appNavigation.expand') : t('appNavigation.collapse')"
-              :aria-label="appSidebarCollapsed ? t('appNavigation.expand') : t('appNavigation.collapse')"
-              :aria-expanded="!appSidebarCollapsed"
-              @click.stop="toggleAppSidebar"
-              @keydown.enter.stop
-            >
-              <component :is="appSidebarCollapsed ? PanelLeftOpen : PanelLeftClose" class="shell-foot__icon" />
-            </button>
-          </div>
+            <template #menu="{ close }">
+              <button type="button" data-testid="app-account-open" @click="close(); router.push(accountTarget)">
+                <CircleUser :size="16" />{{ accountLabel }}
+              </button>
+              <!-- 整行都是语言下拉框，显示当前语言（各语言的「界面语言」长短差很多，不另写） -->
+              <div class="shell-lang">
+                <Languages :size="16" />
+                <UiLocaleSelect />
+              </div>
+            </template>
+          </ShellFoot>
         </template>
 
         <div v-if="cloudAuth.status?.updateRequired || cloudAuth.status?.announcement" class="vg-scope app-cloud-banners">
@@ -313,62 +300,12 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-/* ===== Sidebar footer ===== */
-.shell-foot__btn { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--nav-row, 42px); padding: 0 10px; border: 0; border-radius: var(--km-radius-md); background: transparent; color: var(--km-body); font-size: 14px; text-align: left; cursor: pointer; transition: background var(--km-fast) var(--km-ease); }
-.shell-foot__btn:hover { background: var(--km-hover); color: var(--km-text); }
-.shell-foot__btn.is-active { background: var(--km-selected); color: var(--km-text); font-weight: 600; }
-.shell-foot__tile { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; color: var(--km-muted); }
-.shell-foot__tile .shell-foot__icon { width: 20px; height: 20px; stroke-width: 1.7; }
-.shell-foot__btn.is-active .shell-foot__tile { color: var(--km-brand-text); }
-.shell-foot__icon { width: 15px; height: 15px; flex-shrink: 0; stroke-width: 1.8; }
-.shell-foot__user { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; padding: 4px 6px 4px 8px; border: 1px solid var(--km-border); border-radius: var(--km-radius-md); background: var(--km-panel); cursor: pointer; }
-.shell-foot__user:hover { border-color: var(--km-control); }
-.shell-foot__avatar { width: 26px; height: 26px; flex-shrink: 0; border-radius: var(--km-radius-md); background: var(--km-brand); color: var(--km-ink); font-size: 12px; font-weight: 700; }
-/* Language picker rendered as a nav row with an icon tile */
-.app-shell :deep(.vg-nav__footer .locale-select) { height: 42px; }
-.app-shell :deep(.vg-nav__footer .locale-select::before) { content: none; }
-.app-shell :deep(.vg-nav__footer .locale-select__icon) { left: 12px; z-index: 1; width: 20px; height: 20px; color: var(--km-muted); stroke-width: 1.7; }
-.app-shell :deep(.vg-nav__footer .locale-select__control) { height: 34px; padding-left: 43px; border-color: transparent; border-radius: 8px; background-color: transparent; box-shadow: none; color: color-mix(in srgb, var(--theme-text) 92%, transparent); font-size: 14px; font-weight: 400; cursor: pointer; }
-.app-shell :deep(.vg-nav__footer .locale-select__control:hover) { background-color: color-mix(in srgb, var(--theme-text) 5%, transparent); }
-.shell-foot__user-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  line-height: 1.3;
-}
-.shell-foot__user-copy strong {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--theme-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.shell-foot__user-copy small {
-  font-size: 12px;
-  color: var(--theme-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.shell-foot__collapse { color: var(--theme-text-secondary); }
-
-/* Collapsed rail */
-.app-shell.is-sidebar-collapsed .shell-foot__btn { justify-content: center; padding: 0; }
-.app-shell.is-sidebar-collapsed .shell-foot__label,
-.app-shell.is-sidebar-collapsed .shell-foot__user-copy { display: none; }
-.shell-foot__user--link { cursor: pointer; transition: background-color .12s, border-color .12s; }
-.shell-foot__user--link:hover { background: color-mix(in srgb, var(--theme-text) 5%, transparent); }
-.app-shell.is-sidebar-collapsed .shell-foot__user { flex-direction: column; gap: 6px; padding: 6px 0; border-color: transparent; background: transparent; }
-
-@media (max-width: 1180px) {
-  .shell-foot__btn { justify-content: center; padding: 0; }
-  .shell-foot__label,
-  .shell-foot__user-copy,
-  .app-shell :deep(.locale-select) { display: none; }
-  .shell-foot__user { flex-direction: column; gap: 6px; padding: 6px 0; border-color: transparent; background: transparent; }
-}
+/* 头像小菜单里的语言一行：下拉框铺满整行 */
+.shell-lang { position: relative; display: flex; align-items: center; gap: 8px; height: var(--km-control-md); padding: 0 10px; border-radius: var(--km-radius-sm); color: var(--km-text); font-size: 13px; white-space: nowrap; }
+.shell-lang:hover { background: var(--km-hover); }
+.shell-lang :deep(.locale-select) { position: absolute; inset: 0; }
+.shell-lang :deep(.locale-select__icon) { display: none; }
+.shell-lang :deep(.locale-select__control) { height: 100%; padding-left: 34px; border-color: transparent; background-color: transparent; box-shadow: none; color: var(--km-text); font-size: 13px; font-weight: 400; cursor: pointer; }
 
 /* ===== Clone workflow topbar (kept until the clone workspace is migrated) ===== */
 .app-shell :deep(.ds-topbar) {
